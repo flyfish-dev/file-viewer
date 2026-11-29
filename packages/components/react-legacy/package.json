@@ -64,7 +64,7 @@
     "@file-viewer/core": "workspace:3.3.7"
   },
   "devDependencies": {
-    "@types/react": "^17.0.0",
+    "@types/react": "^19.3.3",
     "react": "^17.0.2",
     "typescript": "^6.0.3"
   },
