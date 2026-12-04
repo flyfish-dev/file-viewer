@@ -1214,6 +1214,13 @@ export const createTableConfig = ({
   const headerStyle = getIndexCellStyle(normalizedScale, darkMode)
   const loadingStyle = getLoadingCellStyle(normalizedScale, darkMode)
   const frozenColumns = getFrozenColumnCount(virtualState)
+  // Prefix counts map workbook ranges to the compact leaf header indexes
+  // used by e-virt-table, without scanning a wide merge for every rendered cell.
+  const columnCount = virtualState.columns.length
+  const visibleColumnCounts = new Uint32Array(columnCount + 1)
+  for (let col = 0; col < columnCount; col += 1) {
+    visibleColumnCounts[col + 1] = visibleColumnCounts[col]! + (isVisibleDataColumn(virtualState.columns[col]) ? 1 : 0)
+  }
   let firstVisibleColumn = frozenColumns + 1
   let firstVisibleRow = 0
   let frozenRows = 0
@@ -1240,25 +1247,35 @@ export const createTableConfig = ({
     if (rowIndex !== top) return undefined
 
     const displayCol = getDataColumnIndex(column, colIndex) + 1
-    const mergeRight = merge.col + merge.colspan
+    const mergeRight = Math.min(merge.col + merge.colspan, columnCount)
     const inFrozenColumns = displayCol <= frozenColumns
     const right = inFrozenColumns ? Math.min(frozenColumns + 1, mergeRight) : mergeRight
-    const left = inFrozenColumns ? merge.col : Math.max(merge.col, firstVisibleColumn, frozenColumns + 1)
-    if (displayCol !== left || displayCol >= right) return undefined
+    const paneStart = inFrozenColumns ? merge.col : Math.max(merge.col, firstVisibleColumn, frozenColumns + 1)
+    // A hidden workbook anchor still supplies the value. Only the first
+    // visible column of this pane can stand in for it in the compact grid.
+    if (displayCol < paneStart || displayCol >= right ||
+      visibleColumnCounts[displayCol] !== visibleColumnCounts[paneStart] ||
+      visibleColumnCounts[displayCol] === visibleColumnCounts[displayCol + 1]) return undefined
     const rowspan = bottom - top
-    const colspan = right - left
+    const colspan = visibleColumnCounts[right]! - visibleColumnCounts[displayCol]!
     if (rowspan === merge.rowspan && colspan === merge.colspan) return undefined
 
-    return { merge, anchorKey, top, bottom, left, right, rowspan, colspan }
+    return {
+      merge, anchorKey, top, bottom, left: displayCol, rowspan, colspan,
+      atLeftEdge: visibleColumnCounts[displayCol] === visibleColumnCounts[merge.col],
+      atRightEdge: visibleColumnCounts[right] === visibleColumnCounts[mergeRight]
+    }
   }
 
   const getProjectedLayout = (projected: NonNullable<ReturnType<typeof getProjectedMerge>>): TextOverflowLayout => {
     const { merge, top, left, rowspan } = projected
     let width = 0
     let offsetLeft = 0
-    for (let col = merge.col; col < merge.col + merge.colspan; col += 1) {
-      const sourceWidth = getRenderColumnWidth(virtualState.columns[col])
-      const scaledWidth = sourceWidth > 0 ? scaleNumber(sourceWidth, normalizedScale) : 0
+    for (let col = merge.col; col < Math.min(merge.col + merge.colspan, columnCount); col += 1) {
+      const sourceColumn = virtualState.columns[col]
+      const scaledWidth = isVisibleDataColumn(sourceColumn)
+        ? scaleNumber(getRenderColumnWidth(sourceColumn), normalizedScale)
+        : 0
       width += scaledWidth
       if (col < left) offsetLeft += scaledWidth
     }
@@ -1309,7 +1326,7 @@ export const createTableConfig = ({
     if (!merge) {
       return
     }
-    if (isHiddenVirtualRow(row as VirtualRow)) {
+    if (isHiddenVirtualRow(row as VirtualRow) || !isVisibleDataColumn(virtualState.columns[merge.col])) {
       return { rowspan: 0, colspan: 0 }
     }
 
@@ -1425,8 +1442,8 @@ export const createTableConfig = ({
         ...collapsedStyle,
         borderTop: projected.top === projected.merge.row ? collapsedStyle.borderTop : undefined,
         borderBottom: projected.bottom === projected.merge.row + projected.merge.rowspan ? collapsedStyle.borderBottom : undefined,
-        borderLeft: projected.left === projected.merge.col ? collapsedStyle.borderLeft : undefined,
-        borderRight: projected.right === projected.merge.col + projected.merge.colspan ? collapsedStyle.borderRight : undefined
+        borderLeft: projected.atLeftEdge ? collapsedStyle.borderLeft : undefined,
+        borderRight: projected.atRightEdge ? collapsedStyle.borderRight : undefined
       } : collapsedStyle
       renderCellOverlay(
         cellEl,
