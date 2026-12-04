@@ -77,7 +77,7 @@
 
 修复内容与版本信息见[更新日志](CHANGELOG.md)。
 
-当前稳定版为 [v3.3.3](https://github.com/flyfish-dev/file-viewer/releases/tag/v3.3.3)。本页说明当前源码的能力；主分支与在线 Demo 可能包含稳定版之后的修复，使用 npm 或 Release 归档时请按对应版本验证。
+当前稳定版为 [v3.3.7](https://github.com/flyfish-dev/file-viewer/releases/tag/v3.3.7)。本页说明当前源码的能力；主分支与在线 Demo 可能包含稳定版之后的修复，使用 npm 或 Release 归档时请按对应版本验证。
 
 - 二进制检查器 `@file-viewer/renderer-binary` 提供十六进制、ASCII、字段树和字节范围联动，可检查 BIN、HEX、ELF、PE、Java Class 与 Mach-O 文件，只读分析，不执行文件。
 - IFC 可通过 `@file-viewer/renderer-3d/ifc` 显式启用，提供本地几何预览、构件选择与属性查看；需要另行安装依赖并自托管 Worker/WASM，见 [IFC 接入说明](packages/renderers/3d/IFC.md)。
@@ -440,7 +440,7 @@ Preset 选择:
 
 ## 当前 npm 生态
 
-v3.3.3 对应 89 个 npm 发布目标：88 个包为 `3.3.3`，`msdoc-viewer` 独立版本为 `0.2.15`；按用途分为 81 个标准包和 8 个历史兼容包。`@file-viewer/docx`、`@file-viewer/ppt` 等独立引擎依赖有各自版本，不计入这 89 个目标。实际安装版本以 npm dist-tag 和项目锁文件为准。新项目优先使用 `@file-viewer/*`；历史兼容包继续维护。
+v3.3.7 对应 89 个 npm 发布目标：88 个包为 `3.3.7`，`msdoc-viewer` 独立版本为 `0.2.19`；按用途分为 81 个标准包和 8 个历史兼容包。`@file-viewer/docx`、`@file-viewer/ppt` 等独立引擎依赖有各自版本，不计入这 89 个目标。实际安装版本以 npm dist-tag 和项目锁文件为准。新项目优先使用 `@file-viewer/*`；历史兼容包继续维护。
 
 Adobe 创意文件能力是显式专业包：安装 [`@file-viewer/renderer-design`](https://www.npmjs.com/package/@file-viewer/renderer-design) 后按需启用 PSD/PSB/PDD/PSDT、AI/AIT、EPS/PS、InDesign exchange 与嵌入预览、XD、现代 FLA/XFL、色板和 Photoshop 资源预设；它不会静默进入冻结的 `preset-all` / Full 兼容基线。
 
@@ -494,13 +494,13 @@ pnpm add @file-viewer/pptx
 
 内网或离线部署可以从 [GitHub Releases](https://github.com/flyfish-dev/file-viewer/releases) 下载同一版本的 npm tarball，放入项目自己的 `vendor/` 目录，或导入企业 npm 镜像。仓库不再保存 `artifacts/` 构建产物。
 
-例如，下载 v3.3.3 的 core 与 Web 组件包：
+例如，下载 v3.3.7 的 core 与 Web 组件包：
 
 ```bash
-gh release download v3.3.3 --repo flyfish-dev/file-viewer \
-  --pattern 'file-viewer-core-3.3.3.tgz' \
-  --pattern 'file-viewer-web-3.3.3.tgz' --dir ./vendor
-npm install ./vendor/file-viewer-core-3.3.3.tgz ./vendor/file-viewer-web-3.3.3.tgz
+gh release download v3.3.7 --repo flyfish-dev/file-viewer \
+  --pattern 'file-viewer-core-3.3.7.tgz' \
+  --pattern 'file-viewer-web-3.3.7.tgz' --dir ./vendor
+npm install ./vendor/file-viewer-core-3.3.7.tgz ./vendor/file-viewer-web-3.3.7.tgz
 ```
 
 这只安装示例中的两个包，不包含全部格式或所有传递依赖。完全断网前，还需准备所选组件、preset、renderer、框架及第三方依赖的完整缓存或内网镜像；运行时则部署匹配版本的 Worker、WASM、字体和 vendor 目录。
@@ -935,7 +935,7 @@ pnpm docs:build
 
 File Viewer 自有源码采用 [Apache-2.0](LICENSE)。DWG/DWF/DWFX 运行时（`@flyfish-dev/cad-viewer`、`dwf-viewer`）采用 **AGPL-3.0-only**，使用或分发 CAD 能力时需遵守其许可证。
 
-旧版 PPT 运行时 `@file-viewer/ppt` 保留独立 LICENSE、NOTICE 和内置水印；移除水印需商业授权。其他依赖按各自许可证使用，不因被 File Viewer 引用而改为 Apache-2.0。
+当前 `@file-viewer/ppt@1.0.2` 是 Apache-2.0 的独立 TypeScript 编译包（源码保持私有），不要求内置水印。旧版原生/WASM 发行版仍保留各自的许可证和水印要求，不得借新包修改或移除旧包已有的水印或许可限制。其他依赖按各自许可证使用，不因被 File Viewer 引用而改为 Apache-2.0。
 
 欢迎通过 issue / PR 贡献通用修复与改进，参与方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
