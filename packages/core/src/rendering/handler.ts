@@ -979,6 +979,7 @@ export const buildFileRenderContextFromLoadContext = ({
   registerExportAdapter,
   registerThumbnailAdapter,
   renderContext,
+  renderStatus,
 }: RendererLoadContext): FileRenderContext => ({
   filename: source.filename,
   url: source.url,
@@ -990,6 +991,7 @@ export const buildFileRenderContextFromLoadContext = ({
   registerExportAdapter,
   registerThumbnailAdapter,
   ...renderContext,
+  renderStatus: renderStatus || renderContext?.renderStatus,
 });
 
 export const renderFileViewerHandler = async <
@@ -1004,7 +1006,10 @@ export const renderFileViewerHandler = async <
   throwOnMissingHandler = false,
 }: RenderFileViewerHandlerInput<Rendered, Target>) => {
   const normalizedType = normalizeFileExtension(type);
-  const handler = dispatcher.resolve(normalizedType);
+  const selectedId = context?.rendererSelection?.rendererId;
+  const handler = selectedId
+    ? dispatcher.handlersByRendererId.get(selectedId)
+    : dispatcher.resolve(normalizedType);
 
   if (!handler) {
     if (throwOnMissingHandler) {
@@ -1016,6 +1021,8 @@ export const renderFileViewerHandler = async <
   try {
     return await handler(buffer, target, normalizedType, context);
   } catch (error) {
+    // An explicit document choice never silently changes engines after a failure.
+    if (context?.rendererSelection?.requestedRendererId !== undefined) throw error;
     const redirectedRendererId = resolveFileViewerRendererRedirectId(error);
     const redirectedHandler = redirectedRendererId
       ? dispatcher.handlersByRendererId.get(redirectedRendererId)

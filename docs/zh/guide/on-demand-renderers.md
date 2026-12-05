@@ -1,5 +1,7 @@
 # 按需渲染架构
 
+同一格式安装多个引擎后，可为根文档或容器内文件[逐文档选择渲染器](/zh/guide/renderer-selection)。
+
 <div class="doc-kicker">On-demand Renderer Architecture</div>
 
 <p class="doc-lead">

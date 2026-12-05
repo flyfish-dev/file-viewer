@@ -4,7 +4,7 @@
 // actions such as print/download/export/zoom should be available. Concrete file
 // operation execution remains in `viewer/operations`.
 import { resolvePrintAvailability } from '../registry/capabilities';
-import { getExtension, normalizeFilename } from '../source';
+import { DEFAULT_FILE_VIEWER_SOURCE_FILENAME, getExtension, resolveFileViewerSourceFilename } from '../source';
 import {
   translateFileViewerMessage,
   type FileViewerI18nInput,
@@ -386,7 +386,11 @@ export const buildFileViewerLifecycleContext = <
   timestamp,
   reason,
 }: BuildFileViewerLifecycleContextInput<Source>): BuiltFileViewerLifecycleContext<Source> => {
-  const resolvedFilename = normalizeFilename(file?.name || filename || url || '');
+  const resolvedFilename = resolveFileViewerSourceFilename({
+    filename: file?.name || filename,
+    url,
+    fallback: DEFAULT_FILE_VIEWER_SOURCE_FILENAME,
+  });
   const now = timestamp ?? Date.now();
 
   return {

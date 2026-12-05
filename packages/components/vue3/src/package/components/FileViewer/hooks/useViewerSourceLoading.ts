@@ -183,7 +183,7 @@ export const useViewerSourceLoading = ({
       .flatMap(plugin => [...(plugin.definitions || [])])
 
     for (const definition of definitions) {
-      if (definition.sourceAccess !== 'stream-preferred') continue
+      if (definition.selectionOnly || definition.sourceAccess !== 'stream-preferred') continue
 
       const detected = await definition.resolveSourceType?.({
         filename: sourceFilename,

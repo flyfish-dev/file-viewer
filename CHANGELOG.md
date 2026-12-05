@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Allow each document and nested preview to select an installed compatible renderer without changing default format routing (#545).
+- Expose per-load renderer readiness and later failures, distinguish initial mounting from usable content, and ignore stale notifications after replacement or disposal (#546).
+- Accept official renderer plugins in strict TypeScript browser-viewer options while retaining element-target type checks (#534).
+- Preserve literal `#`, `?`, and percent characters in local filenames and decode URL path names once (#542).
+- Preserve sanitized inline SVG in static HTML previews, including local definitions and references (#541).
+- Keep comments and merge borders visible when XLSX frozen ranges hide an anchor row or column (#539).
+- Recognize complete inline, generated-file, filename, and TypeScript reproductions in issue triage instead of requesting an unnecessary sample.
+- Integrate reviewed dependency updates from #531, #532, and #533, retain React 17 types for legacy packages, and correct Full React declaration references for strict consumers. Preserve dependencies tied to reviewed native assets and source distributions.
+
 - Keep XLSX merged cells aligned and visible across hidden columns, including at the right edge of a sheet (#539).
 - Set `pdf.printScale` for sharper PDF print images while preserving the paper layout (#500).
 - Open wide XLSX sheets without dropping columns by sizing requests to the existing cell budget (#503).

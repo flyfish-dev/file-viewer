@@ -51,7 +51,10 @@ const getAutoRendererBucket = (): FileViewerAutoRendererBucket => {
 
 const normalizeDefinition = (definition: RendererDefinition): RendererDefinition => ({
   ...definition,
-  extensions: definition.extensions.map(normalizeFileExtension),
+  extensions: Array.from(new Set([
+    ...definition.extensions,
+    ...(definition.selectionOnly ? definition.enhancesExtensions || [] : []),
+  ].map(normalizeFileExtension))),
   enhancesExtensions: definition.enhancesExtensions?.map(normalizeFileExtension),
 });
 
@@ -63,6 +66,14 @@ export const createRendererRegistry = (
 
   const register = (definition: RendererDefinition) => {
     const normalized = normalizeDefinition(definition);
+    if (!normalized.selectionOnly) {
+      normalized.extensions.forEach(extension => {
+        const owner = byExtension.get(extension);
+        if (owner && owner.id !== normalized.id) {
+          throw new Error(`File extension "${extension}" is already registered by renderer "${owner.id}".`);
+        }
+      });
+    }
     const existing = byId.get(normalized.id);
     if (existing) {
       existing.extensions.forEach(extension => {
@@ -73,11 +84,8 @@ export const createRendererRegistry = (
     }
 
     byId.set(normalized.id, normalized);
+    if (normalized.selectionOnly) return;
     normalized.extensions.forEach(extension => {
-      const owner = byExtension.get(extension);
-      if (owner && owner.id !== normalized.id) {
-        throw new Error(`File extension "${extension}" is already registered by renderer "${owner.id}".`);
-      }
       byExtension.set(extension, normalized);
     });
   };
@@ -136,7 +144,7 @@ export const resolveFileViewerRendererDefinition = (
   input: { filename?: string; extension?: string }
 ) => {
   const filenameMatch = input.filename
-    ? registry.list().find(definition => matchesFileViewerRendererFilename(definition, input.filename || ''))
+    ? registry.list().find(definition => !definition.selectionOnly && matchesFileViewerRendererFilename(definition, input.filename || ''))
     : undefined;
   if (filenameMatch) return filenameMatch;
   const extension = normalizeFileExtension(input.extension || getExtension(input.filename || ''));
@@ -171,6 +179,7 @@ const collectRendererEnhancementClaims = (
 
   const claimsByOwnerAndExtension = new Map<string, RendererEnhancementClaim>();
   for (const definition of registry.list().map(normalizeDefinition)) {
+    if (definition.selectionOnly) continue;
     const ownerId = definition.enhancesRendererId;
     if (!ownerId || !definition.enhancesExtensions?.length) {
       continue;
@@ -191,6 +200,7 @@ const collectRendererEnhancementClaims = (
   }
 
   for (const definition of normalizedDefinitions) {
+    if (definition.selectionOnly) continue;
     const declaresOwner = definition.enhancesRendererId !== undefined;
     const declaresExtensions = definition.enhancesExtensions !== undefined;
     if (declaresOwner !== declaresExtensions) {

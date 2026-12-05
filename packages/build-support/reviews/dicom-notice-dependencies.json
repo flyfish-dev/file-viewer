@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "scope": "Exact dependency inventory and material binding review; native codec policy is unchanged.",
+  "path": "packages/renderers/dicom/THIRD_PARTY_NOTICES.md",
+  "previous": {
+    "sha256": "e095a1b898726aa52ae8dcf4f53c98910f20bb1e2c0b08833dde07d25645ccf5",
+    "bytes": 14429,
+    "sourceCommit": "2c86c3da7c1c114c11f82af34710c6fb8f35a7d5"
+  },
+  "current": {
+    "sha256": "2f41ef69da171ae9ce24ca03d8d8bd0c86619f23aeb46843b4c3c991430e2a31",
+    "bytes": 14641
+  },
+  "previousPackages": 95,
+  "currentPackages": 98,
+  "added": [
+    [
+      "caniuse-lite",
+      "1.0.30001828"
+    ],
+    [
+      "d3-array",
+      "3.2.5"
+    ],
+    [
+      "d3-color",
+      "3.1.1"
+    ],
+    [
+      "d3-interpolate",
+      "3.0.2"
+    ],
+    [
+      "d3-time",
+      "3.1.1"
+    ],
+    [
+      "d3-time-format",
+      "4.1.1"
+    ],
+    [
+      "dompurify",
+      "3.5.0"
+    ],
+    [
+      "is-core-module",
+      "2.18.0"
+    ],
+    [
+      "resolve",
+      "1.22.14"
+    ]
+  ],
+  "removed": [
+    [
+      "d3-color",
+      "3.1.0"
+    ],
+    [
+      "d3-interpolate",
+      "3.0.1"
+    ],
+    [
+      "d3-time-format",
+      "4.1.0"
+    ],
+    [
+      "dompurify",
+      "3.4.18"
+    ],
+    [
+      "is-core-module",
+      "2.17.0"
+    ],
+    [
+      "resolve",
+      "1.22.13"
+    ]
+  ],
+  "metadataComparisons": [
+    {
+      "name": "caniuse-lite",
+      "from": "1.0.30001819",
+      "to": "1.0.30001828",
+      "license": "CC-BY-4.0",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "d3-array",
+      "from": "3.2.4",
+      "to": "3.2.5",
+      "license": "ISC",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "d3-color",
+      "from": "3.1.0",
+      "to": "3.1.1",
+      "license": "ISC",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "d3-interpolate",
+      "from": "3.0.1",
+      "to": "3.0.2",
+      "license": "ISC",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "d3-time",
+      "from": "3.1.0",
+      "to": "3.1.1",
+      "license": "ISC",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "d3-time-format",
+      "from": "4.1.0",
+      "to": "4.1.1",
+      "license": "ISC",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "dompurify",
+      "from": "3.4.18",
+      "to": "3.5.0",
+      "license": "Apache-2.0",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "is-core-module",
+      "from": "2.17.0",
+      "to": "2.18.0",
+      "license": "MIT",
+      "otherLedgerMetadataUnchanged": true
+    },
+    {
+      "name": "resolve",
+      "from": "1.22.13",
+      "to": "1.22.14",
+      "license": "MIT",
+      "otherLedgerMetadataUnchanged": true
+    }
+  ],
+  "nativeCodecBuildAndLicensePolicyUnchanged": true,
+  "inverseDependencyInventoryChangesReproduceExactPreviousNotice": true,
+  "readOnlyLedgerGate": "Verified 98 runtime/SDK source packages (96 third-party, 1 optional)"
+}

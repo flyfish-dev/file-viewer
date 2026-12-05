@@ -18,8 +18,10 @@ export function createHtmlPreviewDocument(documentRef: Document, source: string)
   const purifier = createDOMPurify(windowRef as unknown as WindowLike)
   const sanitized = purifier.sanitize(source, {
     WHOLE_DOCUMENT: true,
-    USE_PROFILES: { html: true },
-    ADD_TAGS: ['style'],
+    USE_PROFILES: { html: true, svg: true, svgFilters: true },
+    // <use> is safe only with the fragment-only href pass below; DOMPurify's
+    // default SVG profile omits it because it can otherwise load external SVG.
+    ADD_TAGS: ['style', 'use'],
     FORBID_TAGS: [
       'script',
       'base',
@@ -31,7 +33,14 @@ export function createHtmlPreviewDocument(documentRef: Document, source: string)
       'object',
       'embed',
       'form',
-      'template'
+      'template',
+      'foreignobject',
+      'animate',
+      'animatecolor',
+      'animatemotion',
+      'animatetransform',
+      'set',
+      'discard'
     ],
     FORBID_ATTR: ['srcdoc', 'action', 'formaction', 'target', 'ping', 'srcset']
   })
@@ -40,7 +49,9 @@ export function createHtmlPreviewDocument(documentRef: Document, source: string)
     for (const attribute of [...element.attributes]) {
       const name = attribute.name.toLowerCase()
       if (name.startsWith('on')) element.removeAttribute(attribute.name)
-      if (name === 'href' && !attribute.value.trim().startsWith('#'))
+      // SVG uses both href and the namespaced xlink:href. Only references to
+      // definitions in this document may survive the static-preview boundary.
+      if (attribute.localName.toLowerCase() === 'href' && !attribute.value.trim().startsWith('#'))
         element.removeAttribute(attribute.name)
       if (
         name === 'src' &&

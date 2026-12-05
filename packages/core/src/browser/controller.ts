@@ -21,7 +21,6 @@ import {
   hasVisibleFileViewerToolbarActions,
   isFileViewerZoomButtonDisabled,
   normalizeFileViewerToolbar,
-  normalizeFilename,
   readFileViewerBuffer,
   resolveFileViewerSourceFilename,
   resolveFileViewerRemoteSourcePlan,
@@ -41,6 +40,7 @@ import {
   type FileViewerEvent,
   type FileViewerEventHandler,
   type FileViewerEventType,
+  type FileViewerRenderStatus,
   type FileViewerFileRef,
   type FileViewerFitMode,
   type FileViewerFitOptions,
@@ -104,6 +104,8 @@ export type ViewerEvent = FileViewerEvent;
 export type ViewerEventHandler = FileViewerEventHandler;
 
 export interface ViewerState {
+  /** Current outer-document status; embedded notifications remain separate events. */
+  renderStatus?: FileViewerRenderStatus | null;
   loading: boolean;
   ready: boolean;
   error: unknown | null;
@@ -372,14 +374,12 @@ const defaultFetchFile: ViewerFetchFile = async ({ url, signal }) => {
 };
 
 const resolveViewerSourceFilename = (source: ViewerSourceInput) => {
-  return normalizeFilename(
-    source.filename || source.name || resolveFileViewerSourceFilename({
-      file: source.file,
-      url: source.url,
-      fallback: DEFAULT_FILE_VIEWER_SOURCE_FILENAME,
-    }),
-    source.type ? `preview.${source.type}` : DEFAULT_FILE_VIEWER_SOURCE_FILENAME
-  );
+  return resolveFileViewerSourceFilename({
+    filename: source.filename || source.name,
+    file: source.file,
+    url: source.url,
+    fallback: source.type ? `preview.${source.type}` : DEFAULT_FILE_VIEWER_SOURCE_FILENAME,
+  });
 };
 
 const resolveViewerLoadSource = async (
@@ -818,6 +818,7 @@ export const mountViewer = (
     zoom: null,
     location: null,
     viewState: null,
+    renderStatus: null,
   };
   const getCurrentExtension = () => {
     if (state.lifecycle?.type) {
@@ -1212,7 +1213,9 @@ export const mountViewer = (
     listeners.forEach(listener => listener(snapshot, event));
   };
   const refreshSourceFeedback = () => updateSourceFeedback(
-      sourceRequest?.pending ? sourceRequest.phase : null,
+      (sourceRequest?.pending && (!sourceRequest.rendering || !state.renderStatus)) || state.renderStatus?.state === 'loading'
+        ? sourceRequest?.phase || 'reading'
+        : null,
       state.error,
       currentSource ? currentSource.type || getExtension(resolveViewerSourceFilename(currentSource)) : '',
       language,
@@ -1234,6 +1237,7 @@ export const mountViewer = (
     }
     state.lastEvent = event;
     if (event.type === 'load-start') {
+      state.renderStatus = null;
       state.loading = true;
       state.ready = false;
       state.error = null;
@@ -1242,17 +1246,25 @@ export const mountViewer = (
       searchDraft = '';
     } else if (event.type === 'load-complete') {
       if (sourceRequest) sourceRequest.pending = false;
-      state.loading = false;
-      state.ready = true;
+      state.loading = state.renderStatus?.state === 'loading';
+      state.ready = !state.renderStatus || state.renderStatus.state === 'ready';
       state.lifecycle = event.payload;
     } else if (event.type === 'unload-start') {
       state.loading = true;
       state.ready = false;
       state.lifecycle = event.payload;
     } else if (event.type === 'unload-complete') {
+      state.renderStatus = null;
       state.loading = Boolean(sourceRequest?.pending);
       state.ready = false;
       state.lifecycle = event.payload;
+    } else if (event.type === 'render-status' && event.payload.scope === 'document') {
+      state.renderStatus = event.payload;
+      state.loading = event.payload.state === 'loading';
+      state.ready = event.payload.state === 'ready';
+      state.error = event.payload.state === 'error'
+        ? event.payload.error ?? createFileViewerUnknownError(language.options)
+        : null;
     } else if (event.type === 'operation-availability-change') {
       state.availability = event.payload;
     } else if (event.type === 'search-change') {
@@ -1294,6 +1306,7 @@ export const mountViewer = (
     const isCurrent = () => !disposed && sourceRequest === request && !request.abort?.signal.aborted;
     try {
       state.loading = true;
+      state.renderStatus = null;
       state.error = null;
       notifyState();
       await instance.prepare?.();
@@ -1337,7 +1350,7 @@ export const mountViewer = (
     } finally {
       if (isCurrent() && request.pending) {
         request.pending = false;
-        state.loading = false;
+        state.loading = state.renderStatus?.state === 'loading';
         notifyState();
       }
     }
@@ -1428,6 +1441,7 @@ export const mountViewer = (
         state.loading = false;
         state.ready = false;
         state.error = null;
+        state.renderStatus = null;
         notifyState();
         await instance.load({ filename: DEFAULT_FILE_VIEWER_SOURCE_FILENAME });
       }

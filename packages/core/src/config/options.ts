@@ -24,7 +24,7 @@ export type FileViewerSerializableCadOptions = Omit<FileViewerCadOptions, 'worke
 
 export interface FileViewerSerializableOptions extends Omit<
   FileViewerOptions,
-  'toolbar' | 'cad' | 'hooks' | 'beforeOperation' | 'preset' | 'presets' | 'renderers' | 'rendererMode'
+  'toolbar' | 'cad' | 'hooks' | 'beforeOperation' | 'preset' | 'presets' | 'renderers' | 'rendererMode' | 'selectRenderer' | 'onRendererSelected' | 'onRenderStatus'
 > {
   toolbar?: boolean | FileViewerSerializableToolbarOptions;
   archive?: FileViewerArchiveOptions;
@@ -91,6 +91,9 @@ const stripExecutionOnlyOptions = (value: Record<string, unknown>) => {
     presets: _presets,
     renderers: _renderers,
     rendererMode: _rendererMode,
+    selectRenderer: _selectRenderer,
+    onRendererSelected: _onRendererSelected,
+    onRenderStatus: _onRenderStatus,
     ...rest
   } = value;
 

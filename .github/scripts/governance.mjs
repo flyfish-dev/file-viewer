@@ -80,6 +80,40 @@ const hasPrivateArtifact = (value) => {
   )
 }
 
+const fencedCode = (value) =>
+  [
+    ...String(value || '').matchAll(
+      /(?:^|\n)[ \t]*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*\1[ \t]*(?=\n|$)/g
+    )
+  ].map((match) => match[2])
+
+const hasInlineFileSource = (fileType, codeBlocks) => {
+  if (/\bhtml?\b/i.test(fileType)) {
+    return codeBlocks.some((code) => /<html\b[^>]*>[\s\S]*<\/html\s*>/i.test(code))
+  }
+  if (/\bsvg\b/i.test(fileType)) {
+    return codeBlocks.some((code) => /<svg\b[^>]*>[\s\S]*<\/svg\s*>/i.test(code))
+  }
+  if (/\bxml\b/i.test(fileType)) {
+    return codeBlocks.some((code) =>
+      /^\s*(?:<\?xml[^>]*>\s*)?<([a-z_][\w:.-]*)\b[^>]*>[\s\S]*<\/\1\s*>\s*$/i.test(code)
+    )
+  }
+  return false
+}
+
+const hasInlineFileGenerator = (fileType, evidence, codeBlocks) => {
+  const extension = fileType.match(
+    /\b(?:docx?|xlsx?|pptx?|pdf|html?|svg|xml|csv|txt|json|zip)\b/i
+  )?.[0]
+  if (!extension || !/\bnode\s+[^\s`]+\.(?:[cm]?js|ts)\b/.test(evidence)) return false
+  const writesSample = new RegExp(
+    `\\bwriteFile(?:Sync)?\\s*\\(\\s*(['\"])[^'\"\\r\\n]+\\.${extension}\\1`,
+    'i'
+  )
+  return codeBlocks.some((code) => isMeaningful(code, 60) && writesSample.test(code))
+}
+
 const hasImageEvidence = (value) => {
   const text = stripComments(value)
   return (
@@ -270,26 +304,46 @@ export function validateIssueReport({ title, body, labels = [] }) {
     ) ||
     (!privateMethod && hasPublicArtifact(sample))
 
-  const inlineMethod = /inline configuration and commands/i.test(sharingMethod)
+  const inlineMethod = /inline (?:configuration|sample|source|reproduction|html|svg|xml)/i.test(
+    sharingMethod
+  )
   const steps = sections.get('minimal reproduction steps') || ''
   const fileType = sections.get('file type and extension') || ''
   const area = sections.get('affected area') || ''
   const packages = sections.get('package names and exact versions') || ''
-  const inlineReproduction =
+  const evidence = `${sample}\n${steps}`
+  const codeBlocks = fencedCode(evidence)
+  const hasReproductionDetails =
+    /@file-viewer\/[\w.-]+@\d+\.\d+\.\d+/.test(packages) &&
+    isMeaningful(steps, 40) &&
+    isMeaningful(sections.get('actual behavior')) &&
+    isMeaningful(sections.get('expected behavior'))
+  const inlineIntegration =
     /^n\/?a\s*$/i.test(fileType.trim()) &&
     /^(?:packaging or bundler integration|worker \/ wasm \/ fonts \/ deployed assets|framework component or public api)$/i.test(
       area.trim()
     ) &&
-    /@file-viewer\/[\w.-]+@\d+\.\d+\.\d+/.test(packages) &&
     isMeaningful(steps, 60) &&
     /`[^`]*[({=][^`]*`/.test(steps) &&
-    /\b(?:pnpm|npm|yarn|bun)\s+(?:run\s+)?(?:install|start|dev|build|exec)\b/.test(steps) &&
-    isMeaningful(sections.get('actual behavior')) &&
-    isMeaningful(sections.get('expected behavior'))
+    /\b(?:(?:pnpm|npm|yarn|bun)\s+(?:run\s+)?(?:install|start|dev|build|exec)|tsc\s+--[\w-]+)\b/.test(
+      steps
+    )
+  const inlineFile =
+    hasInlineFileSource(fileType, codeBlocks) ||
+    hasInlineFileGenerator(fileType, evidence, codeBlocks)
+  const filenameReproduction =
+    /\b(?:any|all)\s+files?\b|任意文件|所有文件/i.test(`${fileType}\n${steps}`) &&
+    /file\s*names?|文件名/i.test(steps) &&
+    /[^\s`"'<>,，。；/\\]+\.[a-z0-9]{1,10}\b/i.test(steps)
 
-  // Configuration-only failures can be reproduced without a document. This
-  // exception does not waive original samples for format or rendering defects.
-  if (inlineReproduction && (inlineMethod || publicMethod)) {
+  // A full text fixture or runnable generator is already a sample. Filename
+  // parsing also needs no customer document when the report applies to any file.
+  // Do not treat code in Actual behavior (often a stack trace) as reproduction.
+  if (
+    !privateMethod &&
+    hasReproductionDetails &&
+    (inlineFile || filenameReproduction || (inlineIntegration && (inlineMethod || publicMethod)))
+  ) {
     return { applicable: true, ok: true, errors: [] }
   }
   if (inlineMethod) {
@@ -297,7 +351,7 @@ export function validateIssueReport({ title, body, labels = [] }) {
       applicable: true,
       ok: false,
       errors: [
-        'Inline integration reports need N/A file type, exact package versions, configuration/code, commands, and actual/expected behavior. File rendering defects still require a sample.'
+        'Inline reports need exact package versions, reproduction steps and actual/expected behavior. Include complete no-file configuration and commands, the text sample source, or a runnable script that writes the sample file.'
       ]
     }
   }

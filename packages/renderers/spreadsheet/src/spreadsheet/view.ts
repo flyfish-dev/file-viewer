@@ -1224,6 +1224,13 @@ export const createTableConfig = ({
   let firstVisibleColumn = frozenColumns + 1
   let firstVisibleRow = 0
   let frozenRows = 0
+  const hasVisibleRows = (start: number, end: number) => {
+    for (let index = start; index < end; index += 1) {
+      const row = virtualState.rows[index]
+      if (!row || !isHiddenVirtualRow(row)) return true
+    }
+    return false
+  }
 
   // Each pane paints a single representative of the part it can display.
   // Geometry and content still come from the full merge at its original anchor.
@@ -1262,6 +1269,8 @@ export const createTableConfig = ({
 
     return {
       merge, anchorKey, top, bottom, left: displayCol, rowspan, colspan,
+      atTopEdge: !hasVisibleRows(merge.row, top),
+      atBottomEdge: !hasVisibleRows(bottom, mergeBottom),
       atLeftEdge: visibleColumnCounts[displayCol] === visibleColumnCounts[merge.col],
       atRightEdge: visibleColumnCounts[right] === visibleColumnCounts[mergeRight]
     }
@@ -1418,11 +1427,16 @@ export const createTableConfig = ({
       : undefined
     const match = searchCell?.(sourceRowIndex, dataColIndex)
     const renderText = shouldRenderTextInOverlay(style, column) || !!overflowLayout || !!mirror || !!match
-    const hasFrozenAnchor = projected && (
-      projected.merge.col <= frozenColumns && projected.left > frozenColumns ||
-      projected.merge.row < frozenRows && projected.top >= frozenRows
-    )
-    const comment = hasFrozenAnchor ? undefined : commentsByCell.get(cellKey)
+    let comment = commentsByCell.get(cellKey)
+    if (comment && projected) {
+      // Suppress a duplicate only when the frozen pane can actually paint a
+      // representative. A hidden anchor alone cannot display its comment.
+      const hasFrozenColumn = projected.merge.col <= frozenColumns && projected.left > frozenColumns &&
+        visibleColumnCounts[Math.min(frozenColumns + 1, columnCount)]! > visibleColumnCounts[projected.merge.col]!
+      const hasFrozenRow = projected.merge.row < frozenRows && projected.top >= frozenRows &&
+        hasVisibleRows(projected.merge.row, frozenRows)
+      if (hasFrozenColumn || hasFrozenRow) comment = undefined
+    }
     if (!hasBorder(style) && !renderText && !comment) {
       return undefined
     }
@@ -1440,8 +1454,8 @@ export const createTableConfig = ({
         : baseStyle
       const borders = projected ? {
         ...collapsedStyle,
-        borderTop: projected.top === projected.merge.row ? collapsedStyle.borderTop : undefined,
-        borderBottom: projected.bottom === projected.merge.row + projected.merge.rowspan ? collapsedStyle.borderBottom : undefined,
+        borderTop: projected.atTopEdge ? collapsedStyle.borderTop : undefined,
+        borderBottom: projected.atBottomEdge ? collapsedStyle.borderBottom : undefined,
         borderLeft: projected.atLeftEdge ? collapsedStyle.borderLeft : undefined,
         borderRight: projected.atRightEdge ? collapsedStyle.borderRight : undefined
       } : collapsedStyle

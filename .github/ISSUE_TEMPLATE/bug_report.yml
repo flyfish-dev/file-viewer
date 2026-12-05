@@ -57,12 +57,13 @@ body:
     id: sample-sharing
     attributes:
       label: Sample sharing method
-      description: Choose a file/repository or a complete inline integration reproduction. / 选择文件 / 仓库，或完整的内联集成复现。
+      description: Choose a file/repository, complete inline sample source, generation script, or integration reproduction. / 选择文件 / 仓库、完整样例源码、样例生成脚本或集成复现。
       options:
         - Public or sanitized sample attached to this issue
         - Public download or minimal reproduction link provided below
         - Private sample sent to admin@flyfish.dev
         - Inline configuration and commands (no file involved)
+        - Inline sample source or generation script
     validations:
       required: true
 
@@ -75,6 +76,8 @@ body:
         `Sent to admin@flyfish.dev on YYYY-MM-DD: filename.ext` so maintainers can match it without
         exposing the file. For a no-file integration bug, paste the configuration and commands
         in the reproduction steps and write "Inline reproduction below" here.
+        Complete HTML/SVG/XML source or a runnable script that writes the sample file also counts.
+        If any file reproduces a filename bug, include a concrete filename and the exact steps.
         A screenshot alone is not a sample.
         中文：附上附件 / 链接并说明文件如何产生；私有样例请写上面的回执行。只有截图不算样例。
       placeholder: |

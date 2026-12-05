@@ -392,6 +392,7 @@ export {
   resolveFileViewerRendererPresetInputs,
   unregisterFileViewerAutoRendererPreset,
 } from './registry/registry';
+export { FileViewerRendererSelectionError, isFileViewerRendererCompatible, selectFileViewerRenderer } from './registry/selection';
 export type {
   FileViewerAutoRendererPresetEntry,
   RegisterFileViewerAutoRendererPresetOptions,
@@ -1234,6 +1235,10 @@ export type {
   FileRenderExportOptions,
   FileRenderHandler,
   FileRenderHandlerComposite,
+  FileViewerBrowserRenderHandler,
+  FileViewerRenderStatus,
+  FileViewerRenderStatusIdentity,
+  FileViewerRenderStatusReporter,
   FileViewerBuiltinRendererPreset,
   FileViewerInstance,
   FileViewerLoadOptions,
@@ -1287,6 +1292,9 @@ export type {
   FileViewerSearchProvider,
   FileViewerSearchState,
   FileViewerSource,
+  FileViewerRendererSelection,
+  FileViewerRendererSelectionContext,
+  FileViewerRendererSelectionParent,
   FileViewerSourceKind,
   FileViewerThumbnailCaptureOptions,
   FileViewerThumbnailFit,
@@ -1347,4 +1355,6 @@ export type {
 } from './contracts/signature';
 
 export { registerFileViewerLocale, defineFileViewerLocaleDictionary } from './i18n/locale-registry';
+export { createFileViewerRenderStatusController } from './rendering/status';
+export type { CreateFileViewerRenderStatusControllerOptions } from './rendering/status';
 export type { FileViewerLocaleDictionary, FileViewerLocalePluralForms } from './i18n/locale-registry';

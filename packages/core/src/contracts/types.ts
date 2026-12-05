@@ -1036,6 +1036,8 @@ export interface FileRenderContext {
   sourceFile?: File | Blob
   signal?: AbortSignal
   options?: FileViewerOptions
+  /** Selection for this document; inherited as parent metadata by nested previews. */
+  rendererSelection?: FileViewerRendererSelection
   /** Live UI language inherited by attachments; document content is never translated. */
   i18n?: FileViewerI18nContext
   surface?: RenderSurface
@@ -1047,6 +1049,8 @@ export interface FileRenderContext {
     create: (watermark: FileViewerOptions['watermark']) => Promise<{ blob: Blob; filename: string }>
   ) => Promise<boolean>
   onProgressiveRender?: () => void
+  /** Framework-independent notifications for this document's asynchronous content. */
+  renderStatus?: FileViewerRenderStatusReporter
   renderNestedBuffer?: (
     buffer: ArrayBuffer,
     type: string,
@@ -1061,6 +1065,9 @@ export type FileRenderHandler<Rendered = unknown, Target extends HTMLElement = H
   type?: string,
   context?: FileRenderContext
 ) => Promise<Rendered>
+
+/** The browser viewer mounts renderer plugins into its own div render surface. */
+export type FileViewerBrowserRenderHandler<Rendered = unknown> = FileRenderHandler<Rendered, HTMLDivElement>
 
 export interface FileRenderHandlerComposite<
   Rendered = unknown,
@@ -1742,6 +1749,10 @@ export interface FileViewerOptions {
    */
   presets?: FileViewerRendererPresetInput
   renderers?: FileViewerRendererPluginInput
+  /** Select an installed compatible renderer for each root or embedded document. */
+  selectRenderer?: (context: FileViewerRendererSelectionContext) => string | undefined
+  /** Reports the selected engine for root and embedded documents before it is loaded. */
+  onRendererSelected?: (selection: FileViewerRendererSelection) => void
   watermark?: boolean | FileViewerWatermarkOptions
   ui?: FileViewerUiOptions
   toolbar?: boolean | FileViewerToolbarOptions
@@ -1784,6 +1795,8 @@ export interface FileViewerOptions {
   hangul?: FileViewerHangulOptions
   /** Receives non-fatal routing, fallback, and capability diagnostics. */
   onDiagnostic?: (diagnostic: FileViewerDiagnostic) => void
+  /** Observes content readiness/failure separately from mount lifecycle hooks. */
+  onRenderStatus?: (status: FileViewerRenderStatus) => void
   typst?: FileViewerTypstOptions
   geo?: FileViewerGeoOptions
   data?: FileViewerDataOptions
@@ -2051,6 +2064,7 @@ export interface FileViewerComponentProps {
 }
 
 export interface FileViewerComponentEventMap {
+  'render-status': FileViewerRenderStatus
   'load-start': FileViewerLifecycleContext
   'load-complete': FileViewerLifecycleContext
   'unload-start': FileViewerLifecycleContext
@@ -2078,6 +2092,7 @@ export type FileViewerEvent = {
 export type FileViewerEventHandler = (event: FileViewerEvent) => void
 
 export interface FileViewerComponentEmits {
+  (event: 'render-status', status: FileViewerComponentEventMap['render-status']): void
   (event: 'load-start', context: FileViewerComponentEventMap['load-start']): void
   (event: 'load-complete', context: FileViewerComponentEventMap['load-complete']): void
   (event: 'unload-start', context: FileViewerComponentEventMap['unload-start']): void
@@ -2195,6 +2210,25 @@ export interface NormalizedFileViewerSource {
   size?: number
 }
 
+export interface FileViewerRendererSelectionParent {
+  readonly source: Readonly<NormalizedFileViewerSource>
+  readonly rendererId: string
+}
+
+export interface FileViewerRendererSelectionContext {
+  readonly source: Readonly<NormalizedFileViewerSource>
+  readonly defaultRendererId?: string
+  /** Compatible definitions with an installed loader; no engines are loaded to build this list. */
+  readonly availableRendererIds: readonly string[]
+  readonly parent?: FileViewerRendererSelectionParent
+}
+
+export interface FileViewerRendererSelection extends FileViewerRendererSelectionContext {
+  readonly rendererId: string
+  /** Present only when the host explicitly selected an engine. No silent fallback occurs. */
+  readonly requestedRendererId?: string
+}
+
 export interface RenderSurface {
   host?: HTMLElement
   container: HTMLElement
@@ -2232,6 +2266,8 @@ export interface RendererDefinition {
   label: string
   category: FileViewerRendererCategory
   extensions: readonly string[]
+  /** Register an alternative for explicit selection without changing default extension/filename routing. */
+  selectionOnly?: boolean
   /** Optional compound filename claims such as tileset.json or *.copc.laz. */
   filenamePatterns?: readonly string[]
   /** Prefer passing the original URL to the renderer instead of eagerly downloading it. */
@@ -2269,6 +2305,34 @@ export type ViewerOperationContext = FileViewerOperationContext
 
 export type ViewerCapabilityState = FileViewerOperationAvailability
 
+export interface FileViewerRenderStatusIdentity {
+  readonly loadId: string
+  readonly rendererId: string
+  readonly filename: string
+  readonly scope: 'document' | 'embedded'
+  readonly rootLoadId: string
+  readonly parentLoadId?: string
+}
+
+/** Readiness means first usable content, not complete rendering or visual fidelity. */
+export interface FileViewerRenderStatus extends FileViewerRenderStatusIdentity {
+  readonly state: 'loading' | 'ready' | 'error'
+  readonly mounted: boolean
+  readonly readiness?: 'renderer' | 'load-complete'
+  readonly error?: unknown
+}
+
+export interface FileViewerRenderStatusReporter extends FileViewerRenderStatusIdentity {
+  /** Call before the mount promise resolves to opt out of legacy readiness. */
+  deferReady(): void
+  /** First usable content is available. */
+  ready(): void
+  /** Reports a terminal failure, including a failure after first usable content. */
+  error(error: unknown): void
+  /** False after close, replacement, abort, or parent document retirement. */
+  isCurrent(): boolean
+}
+
 export interface RendererLoadContext {
   source: NormalizedFileViewerSource
   surface: RenderSurface
@@ -2277,6 +2341,7 @@ export interface RendererLoadContext {
   registerExportAdapter?: (adapter: FileRenderExportAdapter | null) => void
   registerThumbnailAdapter?: (adapter: FileRenderThumbnailAdapter | null) => void
   renderContext?: FileRenderContext
+  renderStatus?: FileViewerRenderStatusReporter
 }
 
 export interface RendererSession {
@@ -2314,17 +2379,17 @@ export interface FileViewerRendererPluginAssetManifest {
   assets: readonly FileViewerRendererPluginAssetEntry[]
 }
 
-export interface FileViewerRendererHandlerRegistration<Handler = FileRenderHandler> {
+export interface FileViewerRendererHandlerRegistration<Handler = FileViewerBrowserRenderHandler> {
   rendererId: string
   handler: Handler
 }
 
-export interface FileViewerRendererInstallContext<Handler = FileRenderHandler> {
+export interface FileViewerRendererInstallContext<Handler = FileViewerBrowserRenderHandler> {
   registry: RendererRegistry
   registerHandler?: (registration: FileViewerRendererHandlerRegistration<Handler>) => void
 }
 
-export interface FileViewerRendererPlugin<Handler = FileRenderHandler> {
+export interface FileViewerRendererPlugin<Handler = FileViewerBrowserRenderHandler> {
   id: string
   label?: string
   definitions?: readonly RendererDefinition[]
@@ -2333,24 +2398,26 @@ export interface FileViewerRendererPlugin<Handler = FileRenderHandler> {
   install?: (context: FileViewerRendererInstallContext<Handler>) => void | Promise<void>
 }
 
-export interface FileViewerRendererPreset<Handler = FileRenderHandler> {
+export interface FileViewerRendererPreset<Handler = FileViewerBrowserRenderHandler> {
   id: string
   label?: string
   renderers: readonly FileViewerRendererPlugin<Handler>[]
 }
 
-export type FileViewerRendererPluginInput<Handler = FileRenderHandler> =
+export type FileViewerRendererPluginInput<Handler = FileViewerBrowserRenderHandler> =
   | FileViewerRendererPlugin<Handler>
   | FileViewerRendererPreset<Handler>
   | readonly FileViewerRendererPluginInput<Handler>[]
 
-export type FileViewerRendererPresetInput<Handler = FileRenderHandler> =
+export type FileViewerRendererPresetInput<Handler = FileViewerBrowserRenderHandler> =
   | FileViewerRendererPresetName
   | FileViewerRendererPluginInput<Handler>
   | readonly FileViewerRendererPresetInput<Handler>[]
 
 export interface FileViewerLoadOptions {
   signal?: AbortSignal
+  /** One-load override. Takes precedence over options.selectRenderer and is not inherited by attachments. */
+  rendererId?: string
 }
 
 export interface FileViewerInstance {
@@ -2364,6 +2431,7 @@ export interface FileViewerInstance {
   getCapabilities(extension?: string): FileViewerOperationAvailability
   getRenderer(extension?: string): RendererDefinition | undefined
   getSource(): NormalizedFileViewerSource | null
+  getRenderStatus?(): FileViewerRenderStatus | null
   registerExportAdapter(adapter: FileRenderExportAdapter | null): void
   getExportAdapter(): FileRenderExportAdapter | null
   registerThumbnailAdapter?(adapter: FileRenderThumbnailAdapter | null): void

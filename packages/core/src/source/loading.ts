@@ -2206,7 +2206,7 @@ export const resolveFileViewerRemoteSourcePlan = ({
   url: string;
 }): FileViewerRemoteSourcePlan => {
   const sourceUrl = normalizeFileViewerSourceUrl(url) || url;
-  const nextFilename = normalizeFilename(filename || url, fallbackFilename);
+  const nextFilename = resolveFileViewerSourceFilename({ filename, url, fallback: fallbackFilename });
   const extension = normalizeFileExtension(type || getExtension(nextFilename));
 
   const streamPdf = shouldStreamPdfUrl({

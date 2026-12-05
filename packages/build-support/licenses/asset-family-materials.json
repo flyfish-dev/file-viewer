@@ -374,8 +374,8 @@
     },
     {
       "sourcePath": "packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt",
-      "sha256": "e543e3ec605f212445e53dcfcad40d37a2e2203c2f6612fd8112e1d7a4c64ffb",
-      "bytes": 76320,
+      "sha256": "1057055b5a6e2ddf29549a57eeb1e8c9de8c74de43701439694fa0ca8c248f47",
+      "bytes": 76319,
       "kind": "generated-original-bundle-grants",
       "component": "Physical Worker dependency inputs",
       "declaredLicense": null,
@@ -472,8 +472,8 @@
     },
     {
       "sourcePath": "packages/renderers/dicom/THIRD_PARTY_NOTICES.md",
-      "sha256": "e095a1b898726aa52ae8dcf4f53c98910f20bb1e2c0b08833dde07d25645ccf5",
-      "bytes": 14429,
+      "sha256": "2f41ef69da171ae9ce24ca03d8d8bd0c86619f23aeb46843b4c3c991430e2a31",
+      "bytes": 14641,
       "kind": "generated-attribution-inventory",
       "component": "DICOM source inventory",
       "declaredLicense": null,
