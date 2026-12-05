@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep XLSX merged cells aligned and visible across hidden columns, including at the right edge of a sheet (#539).
 - Set `pdf.printScale` for sharper PDF print images while preserving the paper layout (#500).
 - Open wide XLSX sheets without dropping columns by sizing requests to the existing cell budget (#503).
 - Keep the PPTX zoom readout in sync with the preview (#501).

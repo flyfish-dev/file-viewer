@@ -187,8 +187,18 @@ try {
     await page.getByRole('button', { name: 'Merged', exact: true }).click()
     await page.waitForFunction(() => window.reviewTable.ctx.body.data[0]?.c0 === 'Merged')
     await settle(); covers(await snapshot())
-    const span = await page.evaluate(() => window.reviewTable.ctx.config.SPAN_METHOD({ rowIndex: 0, colIndex: 1, column: { key: 'c0' } }))
-    assert.deepEqual(span, { rowspan: 2, colspan: 3 })
+    const geometry = await page.evaluate(() => {
+      const { header, body } = window.reviewTable.ctx
+      const cell = body.renderRows.find(row => row.rowIndex === 0).cells.find(item => item.key === 'c0')
+      const visible = header.leafCellHeaders.filter(item => item.key === 'c0' || item.key === 'c2')
+      return { rowspan: cell.rowspan, colspan: cell.colspan, width: cell.visibleWidth,
+        expectedWidth: visible.reduce((sum, item) => sum + item.width, 0) }
+    })
+    // The A1:C2 workbook range survives; hidden B occupies no physical header slot.
+    // Padding after C must not get counted as part of the merge.
+    assert.equal(geometry.rowspan, 2)
+    assert.equal(geometry.colspan, 2)
+    assert.equal(geometry.width, geometry.expectedWidth)
     const columns = (await snapshot()).columns
     assert.equal(columns[0].fixed, 'left'); assert.equal(columns[1].width, 92)
     assert.equal(columns.some(column => column.key === 'c1'), false)
