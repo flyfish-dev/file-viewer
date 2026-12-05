@@ -6,11 +6,11 @@ The DICOM renderer is not part of any standard/full package or preset. The bundl
 
 ## Required attribution
 
-- `caniuse-lite@1.0.30001819` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
+- `caniuse-lite@1.0.30001819`, `caniuse-lite@1.0.30001828` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
 `pako@1.0.11`, `pako@2.1.0`, `pako@2.2.0` contain zlib-derived code by Jean-loup Gailly and Mark Adler under `(MIT AND Zlib)`; their installed source retains the zlib notices and license terms.
 - `spark-md5@3.0.2` is available under `(WTFPL OR MIT)` as declared by the package. Its installed package retains the upstream license file.
 - `argparse@2.0.1` is licensed under Python-2.0 and retains the complete Python Software Foundation license in its installed `LICENSE` file.
-`dompurify@3.4.18` is dual-licensed as `(MPL-2.0 OR Apache-2.0)`. File Viewer elects Apache-2.0, and the installed `LICENSE` file retains the complete Apache-2.0 text.
+`dompurify@3.5.0` is dual-licensed as `(MPL-2.0 OR Apache-2.0)`. File Viewer elects Apache-2.0, and the installed `LICENSE` file retains the complete Apache-2.0 text.
 
 ### Native libraries statically linked into codec WebAssembly
 
@@ -53,7 +53,7 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 
 - `baseline-browser-mapping@2.11.33` — https://github.com/web-platform-dx/baseline-browser-mapping
 - `comlink@4.4.2` — https://github.com/GoogleChromeLabs/comlink
-- `dompurify@3.4.18` — https://github.com/cure53/DOMPurify
+- `dompurify@3.5.0` — https://github.com/cure53/DOMPurify
 - `typescript@6.0.3` — https://github.com/microsoft/TypeScript
 
 ### BSD-3-Clause
@@ -67,18 +67,21 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 ### CC-BY-4.0
 
 - `caniuse-lite@1.0.30001819` — https://github.com/browserslist/caniuse-lite
+- `caniuse-lite@1.0.30001828` — https://github.com/browserslist/caniuse-lite
 
 ### ISC
 
 - `@cornerstonejs/codec-libjpeg-turbo-8bit@1.2.7` — https://github.com/cornerstonejs/codecs
 - `@msgpack/msgpack@2.8.0` — https://github.com/msgpack/msgpack-javascript
 - `d3-array@3.2.4` — https://github.com/d3/d3-array
-- `d3-color@3.1.0` — https://github.com/d3/d3-color
+- `d3-array@3.2.5` — https://github.com/d3/d3-array
+- `d3-color@3.1.1` — https://github.com/d3/d3-color
 - `d3-format@3.1.2` — https://github.com/d3/d3-format
-- `d3-interpolate@3.0.1` — https://github.com/d3/d3-interpolate
+- `d3-interpolate@3.0.2` — https://github.com/d3/d3-interpolate
 - `d3-scale@4.0.2` — https://github.com/d3/d3-scale
 - `d3-time@3.1.0` — https://github.com/d3/d3-time
-- `d3-time-format@4.1.0` — https://github.com/d3/d3-time-format
+- `d3-time@3.1.1` — https://github.com/d3/d3-time
+- `d3-time-format@4.1.1` — https://github.com/d3/d3-time-format
 - `electron-to-chromium@1.5.451` — https://github.com/Kilian/electron-to-chromium
 - `fs.realpath@1.0.0` — https://github.com/isaacs/fs.realpath
 - `glob@7.2.3` — https://github.com/isaacs/node-glob
@@ -131,7 +134,7 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `interpret@1.4.0` — https://github.com/gulpjs/interpret
 - `iota-array@1.0.0` — https://github.com/mikolalysenko/iota-array
 - `is-buffer@1.1.6` — https://github.com/feross/is-buffer
-- `is-core-module@2.17.0` — https://github.com/inspect-js/is-core-module
+- `is-core-module@2.18.0` — https://github.com/inspect-js/is-core-module
 - `js-yaml@4.3.2` — https://github.com/nodeca/js-yaml
 - `lodash.clonedeep@4.5.0` — https://github.com/lodash/lodash
 - `loglevel@1.9.2` — https://github.com/pimterry/loglevel
@@ -143,7 +146,7 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `postcss@8.5.33` — https://github.com/postcss/postcss
 - `postcss-value-parser@4.2.0` — https://github.com/TrySound/postcss-value-parser
 - `rechoir@0.6.2` — https://github.com/tkellen/node-rechoir
-- `resolve@1.22.13` — https://github.com/browserify/resolve
+- `resolve@1.22.14` — https://github.com/browserify/resolve
 - `seedrandom@3.0.5` — https://github.com/davidbau/seedrandom
 - `supports-preserve-symlinks-flag@1.0.0` — https://github.com/inspect-js/node-supports-preserve-symlinks-flag
 - `update-browserslist-db@1.3.4` — https://github.com/browserslist/update-db

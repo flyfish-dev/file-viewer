@@ -163,6 +163,11 @@
         "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001819; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "caniuse-lite",
+        "spdx": "CC-BY-4.0",
+        "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001828; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "comlink",
         "spdx": "Apache-2.0",
         "notice": "Reviewed runtime/SDK source comlink@4.4.2; repository https://github.com/GoogleChromeLabs/comlink; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
@@ -188,9 +193,14 @@
         "notice": "Reviewed runtime/SDK source d3-array@3.2.4; repository https://github.com/d3/d3-array; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "d3-array",
+        "spdx": "ISC",
+        "notice": "Reviewed runtime/SDK source d3-array@3.2.5; repository https://github.com/d3/d3-array; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "d3-color",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source d3-color@3.1.0; repository https://github.com/d3/d3-color; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source d3-color@3.1.1; repository https://github.com/d3/d3-color; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "d3-format",
@@ -200,7 +210,7 @@
       {
         "packageName": "d3-interpolate",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source d3-interpolate@3.0.1; repository https://github.com/d3/d3-interpolate; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source d3-interpolate@3.0.2; repository https://github.com/d3/d3-interpolate; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "d3-scale",
@@ -213,9 +223,14 @@
         "notice": "Reviewed runtime/SDK source d3-time@3.1.0; repository https://github.com/d3/d3-time; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "d3-time",
+        "spdx": "ISC",
+        "notice": "Reviewed runtime/SDK source d3-time@3.1.1; repository https://github.com/d3/d3-time; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "d3-time-format",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source d3-time-format@4.1.0; repository https://github.com/d3/d3-time-format; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source d3-time-format@4.1.1; repository https://github.com/d3/d3-time-format; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "dcmjs",
@@ -230,7 +245,7 @@
       {
         "packageName": "dompurify",
         "spdx": "Apache-2.0",
-        "notice": "Reviewed runtime/SDK source dompurify@3.4.18; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source dompurify@3.5.0; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "electron-to-chromium",
@@ -330,7 +345,7 @@
       {
         "packageName": "is-core-module",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source is-core-module@2.17.0; repository https://github.com/inspect-js/is-core-module; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source is-core-module@2.18.0; repository https://github.com/inspect-js/is-core-module; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "js-yaml",
@@ -420,7 +435,7 @@
       {
         "packageName": "resolve",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source resolve@1.22.13; repository https://github.com/browserify/resolve; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source resolve@1.22.14; repository https://github.com/browserify/resolve; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "seedrandom",
