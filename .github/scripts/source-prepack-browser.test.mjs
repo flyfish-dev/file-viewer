@@ -528,9 +528,9 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     )
   )
   const asset = {
-    path: 'served/287d75e39313ac942b0e31643123cc8ae9e5e31f77380194de31eaeae780b5ca.js',
+    path: 'served/1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310.js',
     bytes: 794250,
-    sha256: '287d75e39313ac942b0e31643123cc8ae9e5e31f77380194de31eaeae780b5ca'
+    sha256: '1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310'
   }
   for (const [runId, count] of [
     ['issue-211-spreadsheet-table-styles', 9],
