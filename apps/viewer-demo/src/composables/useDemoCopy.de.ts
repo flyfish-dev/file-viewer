@@ -2,6 +2,10 @@
 export const demoCopyDe = {
   openRepositoryAria: "Das GitHub-Repository von File Viewer in einem neuen Tab öffnen",
   openSiteAria: "Die File-Viewer-Website öffnen",
+  openOfficeDemo: 'Auf demo.flyfish.group öffnen',
+  officePopupBlocked: 'Bitte Pop-ups für diese Seite zulassen und die Krone erneut auswählen.',
+  officeHandoffFailed: 'Die Datei konnte nicht übertragen werden. Bitte die Pro-Demo erneut öffnen.',
+  officeEdition: 'Pro',
 
   pageTitle: "Datei-Viewer-Demo – Office, PDF und CAD in Ihrem Browser",
   pureWeb: "Reines Web",

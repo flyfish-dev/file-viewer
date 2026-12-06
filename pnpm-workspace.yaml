@@ -29,7 +29,7 @@ allowBuilds:
   fsevents: true
 
 minimumReleaseAgeExclude:
-  - '@file-viewer/docx@0.3.43'
+  - '@file-viewer/docx@0.3.44'
   - '@file-viewer/ppt@0.3.5'
   - '@file-viewer/ppt@0.3.6'
   - '@file-viewer/ppt@1.0.1'
@@ -44,8 +44,12 @@ overrides:
   # fixing stop-node scanning and the quadratic attribute validator.
   'fast-xml-parser@>=5.0.0 <5.12.1': 5.12.1
   # Patch modern lint/build consumers without replacing unaffected legacy APIs.
-  # GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249.
-  'glob@>=9.0.0 <14.0.2': 14.0.2
+  # GHSA-c6wh-w8c3-cv3g: patch modern consumers and let the VTK Node CLI
+  # use the maintained ShellJS release, which no longer depends on glob 7.
+  'glob@>=9.0.0 <14.0.6': 14.0.6
+  '@kitware/vtk.js@36.4.1>shelljs': 0.10.0
+  # GHSA-37g9-w4hg-h9qr: keep happy-dom's WebSocket in the patched 8.x line.
+  'ws@>=8.0.0 <8.23.0': 8.23.1
   'minimatch@>=7.0.0 <11.0.1': 11.0.1
   'adm-zip@<0.6.1': 0.6.1
   'acorn@>=7.0.0 <7.1.1': 7.4.1
@@ -88,14 +92,14 @@ overrides:
   # @kitware/vtk.js@36.4.1 pins the vulnerable fflate 0.7.3 release. Keep
   # the same API line while consuming the patched 0.7.5 security release.
   '@kitware/vtk.js>fflate': 0.7.5
-  '@file-viewer/example-vanilla-vite>@file-viewer/web': workspace:3.3.7
-  '@file-viewer/example-vanilla-vite>@file-viewer/preset-lite': workspace:3.3.7
-  '@file-viewer/example-vanilla-vite>@file-viewer/vite-plugin': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/react': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/preset-office': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/vite-plugin': workspace:3.3.7
-  '@file-viewer/example-vue3-vite>@file-viewer/vue3-full': workspace:3.3.7
-  '@file-viewer/example-vue3-vite>@file-viewer/vite-plugin': workspace:3.3.7
+  '@file-viewer/example-vanilla-vite>@file-viewer/web': workspace:3.4.0
+  '@file-viewer/example-vanilla-vite>@file-viewer/preset-lite': workspace:3.4.0
+  '@file-viewer/example-vanilla-vite>@file-viewer/vite-plugin': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/react': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/preset-office': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/vite-plugin': workspace:3.4.0
+  '@file-viewer/example-vue3-vite>@file-viewer/vue3-full': workspace:3.4.0
+  '@file-viewer/example-vue3-vite>@file-viewer/vite-plugin': workspace:3.4.0
   # Retain the validated runtime dependency closure.
   'jszip@3.10.2>pako': 1.0.11
   'jszip@3.10.2>readable-stream': 2.3.8

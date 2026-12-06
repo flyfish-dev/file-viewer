@@ -22,6 +22,10 @@ const demoCopyMap: Record<DemoLocale, DemoCopy> = {
   'zh-CN': {
   openRepositoryAria: "在新标签页打开 File Viewer GitHub 开源仓库",
   openSiteAria: "打开 File Viewer 官网",
+  openOfficeDemo: '在 demo.flyfish.group 打开',
+  officePopupBlocked: '请允许浏览器打开新标签页，再点击皇冠。',
+  officeHandoffFailed: '未能传送当前文件，请重新打开专业版。',
+  officeEdition: '专业版',
 
     pageTitle: 'File Viewer Demo - Office、PDF、CAD 在线预览',
     pureWeb: 'Pure Web',
@@ -246,6 +250,10 @@ const demoCopyMap: Record<DemoLocale, DemoCopy> = {
   'en-US': {
   openRepositoryAria: "Open the File Viewer GitHub repository in a new tab",
   openSiteAria: "Open the File Viewer website",
+  openOfficeDemo: 'Open in demo.flyfish.group',
+  officePopupBlocked: 'Allow pop-ups for this site, then select the crown again.',
+  officeHandoffFailed: 'The current file could not be transferred. Open the professional demo again.',
+  officeEdition: 'Pro',
 
     pageTitle: 'File Viewer Demo — Office, PDF & CAD in Your Browser',
     pureWeb: 'Pure Web',

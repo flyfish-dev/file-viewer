@@ -9535,7 +9535,8 @@
     }
     function parseDocumentGrid(elem, xml) {
       const charSpaceRaw = xml.intAttr(elem, "charSpace", null);
-      const charSpacePoints = charSpaceRaw == null ? null : charSpaceRaw / 4096;
+      const charSpaceSigned = charSpaceRaw != null && Number.isInteger(charSpaceRaw) && charSpaceRaw >= 2147483648 && charSpaceRaw <= 4294967295 ? charSpaceRaw - 4294967296 : charSpaceRaw;
+      const charSpacePoints = charSpaceSigned == null ? null : charSpaceSigned / 4096;
       return {
         type: xml.attr(elem, "type"),
         linePitch: xml.lengthAttr(elem, "linePitch"),

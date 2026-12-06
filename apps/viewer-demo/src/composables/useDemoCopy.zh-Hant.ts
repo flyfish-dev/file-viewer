@@ -2,6 +2,10 @@
 export const demoCopyTw = {
   openRepositoryAria: '在新分頁開啟 File Viewer GitHub 開源儲存庫',
   openSiteAria: '開啟 File Viewer 官方網站',
+  openOfficeDemo: '在 demo.flyfish.group 開啟',
+  officePopupBlocked: '請允許瀏覽器開啟新分頁，再點選皇冠。',
+  officeHandoffFailed: '無法傳送目前的檔案，請重新開啟專業版。',
+  officeEdition: '專業版',
 
   pageTitle: 'File Viewer Demo - Office、PDF、CAD 線上預覽',
   pureWeb: 'Pure Web',
@@ -227,6 +231,10 @@ export const demoCopyTw = {
 export const demoCopyHk = {
   openRepositoryAria: '在新分頁開啟 File Viewer GitHub 開源儲存庫',
   openSiteAria: '開啟 File Viewer 官方網站',
+  openOfficeDemo: '在 demo.flyfish.group 開啟',
+  officePopupBlocked: '請允許瀏覽器開啟新分頁，再按皇冠。',
+  officeHandoffFailed: '無法傳送目前的檔案，請重新開啟專業版。',
+  officeEdition: '專業版',
 
   pageTitle: 'File Viewer Demo - Office、PDF、CAD 在線預覽',
   pureWeb: 'Pure Web',

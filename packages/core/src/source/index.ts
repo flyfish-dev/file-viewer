@@ -38,7 +38,7 @@ export const decodeFilename = (name: string) => {
 };
 
 export const getExtension = (name: string) => {
-  const clean = literalFilename(name, '');
+  const clean = normalizeFilename(name, '');
   const dot = clean.lastIndexOf('.');
   return dot === -1 ? '' : normalizeFileExtension(clean.slice(dot + 1));
 };

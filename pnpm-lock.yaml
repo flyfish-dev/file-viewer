@@ -7,7 +7,9 @@ settings:
 overrides:
   '@thatopen/components>jszip': 3.10.2
   fast-xml-parser@>=5.0.0 <5.12.1: 5.12.1
-  glob@>=9.0.0 <14.0.2: 14.0.2
+  glob@>=9.0.0 <14.0.6: 14.0.6
+  '@kitware/vtk.js@36.4.1>shelljs': 0.10.0
+  ws@>=8.0.0 <8.23.0: 8.23.1
   minimatch@>=7.0.0 <11.0.1: 11.0.1
   adm-zip@<0.6.1: 0.6.1
   acorn@>=7.0.0 <7.1.1: 7.4.1
@@ -43,14 +45,14 @@ overrides:
   source-map-js@<1.2.2: 1.2.2
   compression@<1.8.2: 1.8.2
   '@kitware/vtk.js>fflate': 0.7.5
-  '@file-viewer/example-vanilla-vite>@file-viewer/web': workspace:3.3.7
-  '@file-viewer/example-vanilla-vite>@file-viewer/preset-lite': workspace:3.3.7
-  '@file-viewer/example-vanilla-vite>@file-viewer/vite-plugin': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/react': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/preset-office': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/vite-plugin': workspace:3.3.7
-  '@file-viewer/example-vue3-vite>@file-viewer/vue3-full': workspace:3.3.7
-  '@file-viewer/example-vue3-vite>@file-viewer/vite-plugin': workspace:3.3.7
+  '@file-viewer/example-vanilla-vite>@file-viewer/web': workspace:3.4.0
+  '@file-viewer/example-vanilla-vite>@file-viewer/preset-lite': workspace:3.4.0
+  '@file-viewer/example-vanilla-vite>@file-viewer/vite-plugin': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/react': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/preset-office': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/vite-plugin': workspace:3.4.0
+  '@file-viewer/example-vue3-vite>@file-viewer/vue3-full': workspace:3.4.0
+  '@file-viewer/example-vue3-vite>@file-viewer/vite-plugin': workspace:3.4.0
   jszip@3.10.2>pako: 1.0.11
   jszip@3.10.2>readable-stream: 2.3.8
   utif@3.1.0>pako: 1.0.11
@@ -100,46 +102,46 @@ importers:
   apps/component-demo:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/core
       '@file-viewer/jquery':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/jquery
       '@file-viewer/jquery-full':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/jquery-full
       '@file-viewer/preset-standard':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/standard
       '@file-viewer/react':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/react
       '@file-viewer/react-full':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/react-full
       '@file-viewer/react-legacy':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/react-legacy
       '@file-viewer/react-legacy-full':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/react-legacy-full
       '@file-viewer/svelte':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/svelte
       '@file-viewer/svelte-full':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/svelte-full
       '@file-viewer/vue3':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/vue3
       '@file-viewer/vue3-full':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/vue3-full
       '@file-viewer/web':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/web
       '@file-viewer/web-full':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/web-full
       jquery:
         specifier: ^4.1.0
@@ -274,37 +276,37 @@ importers:
   apps/viewer-demo:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/core
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/all
       '@file-viewer/renderer-3d':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/renderers/3d
       '@file-viewer/renderer-binary':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/renderers/binary
       '@file-viewer/renderer-design':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/renderers/design
       '@file-viewer/renderer-dicom':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/renderers/dicom
       '@file-viewer/renderer-drawing':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/renderers/drawing
       '@file-viewer/renderer-signature':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/renderers/signature
       '@file-viewer/renderer-text':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/renderers/text
       '@file-viewer/vue3':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/vue3
       '@file-viewer/web':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/web
       '@lucide/vue':
         specifier: ^1.81.0
@@ -386,13 +388,13 @@ importers:
   apps/web-demo:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/core
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/all
       '@file-viewer/web':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/web
     devDependencies:
       vite:
@@ -402,10 +404,10 @@ importers:
   examples/react-vite:
     dependencies:
       '@file-viewer/preset-office':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/office
       '@file-viewer/react':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/react
       react:
         specifier: ^19.2.7
@@ -415,7 +417,7 @@ importers:
         version: 19.3.0(react@19.3.0)
     devDependencies:
       '@file-viewer/vite-plugin':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/vite-plugin
       '@types/react':
         specifier: ^19.3.3
@@ -436,14 +438,14 @@ importers:
   examples/vanilla-vite:
     dependencies:
       '@file-viewer/preset-lite':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/lite
       '@file-viewer/web':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/web
     devDependencies:
       '@file-viewer/vite-plugin':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/vite-plugin
       typescript:
         specifier: ^6.0.3
@@ -455,14 +457,14 @@ importers:
   examples/vue3-vite:
     dependencies:
       '@file-viewer/vue3-full':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/components/vue3-full
       vue:
         specifier: ^3.5.42
         version: 3.5.42(typescript@6.0.3)
     devDependencies:
       '@file-viewer/vite-plugin':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../packages/presets/vite-plugin
       '@vitejs/plugin-vue':
         specifier: ^6.0.11
@@ -480,7 +482,7 @@ importers:
   packages/capabilities/drawio-official:
     dependencies:
       '@file-viewer/renderer-drawing':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/drawing
     devDependencies:
       typescript:
@@ -490,7 +492,7 @@ importers:
   packages/capabilities/mermaid:
     dependencies:
       '@file-viewer/renderer-text':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/text
     devDependencies:
       mermaid:
@@ -506,7 +508,7 @@ importers:
   packages/capabilities/midi:
     dependencies:
       '@file-viewer/renderer-media':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/media
       '@tonejs/midi':
         specifier: ^2.0.28
@@ -519,10 +521,10 @@ importers:
   packages/capabilities/pdf-identity-repair:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-pdf':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/pdf
     devDependencies:
       esbuild:
@@ -538,7 +540,7 @@ importers:
   packages/capabilities/pptx-charts:
     dependencies:
       '@file-viewer/pptx':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/pptx
       billboard.js:
         specifier: 4.1.5
@@ -557,7 +559,7 @@ importers:
   packages/capabilities/rtf:
     dependencies:
       '@file-viewer/renderer-word':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/word
       rtf.js:
         specifier: ^3.0.9
@@ -570,7 +572,7 @@ importers:
   packages/capabilities/streaming-media:
     dependencies:
       '@file-viewer/renderer-media':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/media
       hls.js:
         specifier: ^1.7.4
@@ -583,7 +585,7 @@ importers:
   packages/capabilities/text-tools:
     dependencies:
       '@file-viewer/renderer-text':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/text
       diff2html:
         specifier: ^3.4.56
@@ -602,19 +604,19 @@ importers:
   packages/compat/create-file-viewer:
     dependencies:
       '@file-viewer/cli':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/cli
 
   packages/compat/file-viewer-cli:
     dependencies:
       '@file-viewer/cli':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/cli
 
   packages/compat/msdoc-viewer:
     dependencies:
       '@file-viewer/doc':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/doc
     devDependencies:
       typescript:
@@ -624,7 +626,7 @@ importers:
   packages/compat/react:
     dependencies:
       '@file-viewer/react':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../components/react
     devDependencies:
       '@types/react':
@@ -640,7 +642,7 @@ importers:
   packages/compat/vue2.7:
     dependencies:
       '@file-viewer/vue2.7':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../components/vue2.7
       vue:
         specifier: '>=2.7 <3'
@@ -649,13 +651,13 @@ importers:
   packages/compat/vue3-scoped:
     dependencies:
       '@file-viewer/vue3':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../components/vue3
 
   packages/compat/vue3-unscoped:
     dependencies:
       '@file-viewer/vue3':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../components/vue3
       vue:
         specifier: 3.5.42
@@ -664,7 +666,7 @@ importers:
   packages/compat/web:
     dependencies:
       '@file-viewer/web':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../components/web
     devDependencies:
       '@types/node':
@@ -680,7 +682,7 @@ importers:
   packages/components/jquery:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       jquery:
         specifier: '>=3 <5'
@@ -696,13 +698,13 @@ importers:
   packages/components/jquery-full:
     dependencies:
       '@file-viewer/jquery':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../jquery
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       file-viewer-copy-assets:
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/copy-assets
       jquery:
         specifier: '>=3 <5'
@@ -718,7 +720,7 @@ importers:
   packages/components/react:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       '@types/react':
@@ -734,13 +736,13 @@ importers:
   packages/components/react-full:
     dependencies:
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       '@file-viewer/react':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../react
       file-viewer-copy-assets:
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/copy-assets
     devDependencies:
       '@types/react':
@@ -756,7 +758,7 @@ importers:
   packages/components/react-legacy:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       '@types/react':
@@ -772,13 +774,13 @@ importers:
   packages/components/react-legacy-full:
     dependencies:
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       '@file-viewer/react-legacy':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../react-legacy
       file-viewer-copy-assets:
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/copy-assets
     devDependencies:
       '@types/react':
@@ -794,7 +796,7 @@ importers:
   packages/components/svelte:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       esbuild:
@@ -810,13 +812,13 @@ importers:
   packages/components/svelte-full:
     dependencies:
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       '@file-viewer/svelte':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../svelte
       file-viewer-copy-assets:
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/copy-assets
     devDependencies:
       esbuild:
@@ -832,7 +834,7 @@ importers:
   packages/components/vue2.6:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       typescript:
@@ -845,13 +847,13 @@ importers:
   packages/components/vue2.6-full:
     dependencies:
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       '@file-viewer/vue2.6':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../vue2.6
       file-viewer-copy-assets:
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/copy-assets
     devDependencies:
       typescript:
@@ -864,7 +866,7 @@ importers:
   packages/components/vue2.7:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       typescript:
@@ -877,13 +879,13 @@ importers:
   packages/components/vue2.7-full:
     dependencies:
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       '@file-viewer/vue2.7':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../vue2.7
       file-viewer-copy-assets:
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/copy-assets
     devDependencies:
       typescript:
@@ -896,7 +898,7 @@ importers:
   packages/components/vue3:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       '@lucide/vue':
@@ -939,13 +941,13 @@ importers:
   packages/components/vue3-full:
     dependencies:
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       '@file-viewer/vue3':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../vue3
       file-viewer-copy-assets:
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/copy-assets
     devDependencies:
       typescript:
@@ -958,7 +960,7 @@ importers:
   packages/components/web:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       '@types/node':
@@ -977,92 +979,92 @@ importers:
   packages/components/web-full:
     dependencies:
       '@file-viewer/assets-cad':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/assets-cad
       '@file-viewer/assets-design':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/assets-design
       '@file-viewer/assets-drawing':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/assets-drawing
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/preset-all':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../presets/all
       '@file-viewer/renderer-3d':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/3d
       '@file-viewer/renderer-archive':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/archive
       '@file-viewer/renderer-cad':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/cad
       '@file-viewer/renderer-data':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/data
       '@file-viewer/renderer-drawing':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/drawing
       '@file-viewer/renderer-eda':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/eda
       '@file-viewer/renderer-email':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/email
       '@file-viewer/renderer-epub':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/ebook
       '@file-viewer/renderer-geo':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/geo
       '@file-viewer/renderer-hangul':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/hangul
       '@file-viewer/renderer-image':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/image
       '@file-viewer/renderer-iwork':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/iwork
       '@file-viewer/renderer-media':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/media
       '@file-viewer/renderer-mindmap':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/mindmap
       '@file-viewer/renderer-ofd':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/ofd
       '@file-viewer/renderer-pdf':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/pdf
       '@file-viewer/renderer-presentation':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/presentation
       '@file-viewer/renderer-spreadsheet':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/spreadsheet
       '@file-viewer/renderer-text':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/text
       '@file-viewer/renderer-typst':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/typst
       '@file-viewer/renderer-word':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/word
       '@file-viewer/renderer-wordperfect':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/wordperfect
       '@file-viewer/web':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../web
     devDependencies:
       '@file-viewer/capability-pdf-identity-repair':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/pdf-identity-repair
       '@file-viewer/ppt':
         specifier: 1.0.2
@@ -1093,106 +1095,106 @@ importers:
   packages/presets/all:
     dependencies:
       '@file-viewer/capability-drawio-official':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/drawio-official
       '@file-viewer/capability-mermaid':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/mermaid
       '@file-viewer/capability-midi':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/midi
       '@file-viewer/capability-pdf-identity-repair':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/pdf-identity-repair
       '@file-viewer/capability-pptx-charts':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/pptx-charts
       '@file-viewer/capability-rtf':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/rtf
       '@file-viewer/capability-streaming-media':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/streaming-media
       '@file-viewer/capability-text-tools':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/text-tools
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-3d':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/3d
       '@file-viewer/renderer-archive':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/archive
       '@file-viewer/renderer-cad':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/cad
       '@file-viewer/renderer-chm':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/chm
       '@file-viewer/renderer-data':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/data
       '@file-viewer/renderer-drawing':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/drawing
       '@file-viewer/renderer-eda':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/eda
       '@file-viewer/renderer-email':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/email
       '@file-viewer/renderer-epub':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/ebook
       '@file-viewer/renderer-geo':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/geo
       '@file-viewer/renderer-hangul':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/hangul
       '@file-viewer/renderer-image':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/image
       '@file-viewer/renderer-iwork':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/iwork
       '@file-viewer/renderer-media':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/media
       '@file-viewer/renderer-mindmap':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/mindmap
       '@file-viewer/renderer-ofd':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/ofd
       '@file-viewer/renderer-pdf':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/pdf
       '@file-viewer/renderer-ppt':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/presentation-ppt
       '@file-viewer/renderer-pptx':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/presentation-pptx
       '@file-viewer/renderer-presentation':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/presentation
       '@file-viewer/renderer-spreadsheet':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/spreadsheet
       '@file-viewer/renderer-text':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/text
       '@file-viewer/renderer-typst':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/typst
       '@file-viewer/renderer-word':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/word
       '@file-viewer/renderer-wordperfect':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/wordperfect
       '@fontsource-variable/noto-sans-sc':
         specifier: 5.3.1
@@ -1205,34 +1207,34 @@ importers:
   packages/presets/engineering:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-3d':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/3d
       '@file-viewer/renderer-archive':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/archive
       '@file-viewer/renderer-cad':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/cad
       '@file-viewer/renderer-data':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/data
       '@file-viewer/renderer-drawing':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/drawing
       '@file-viewer/renderer-eda':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/eda
       '@file-viewer/renderer-geo':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/geo
       '@file-viewer/renderer-mindmap':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/mindmap
       '@file-viewer/renderer-typst':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/typst
     devDependencies:
       typescript:
@@ -1242,16 +1244,16 @@ importers:
   packages/presets/lite:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-image':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/image
       '@file-viewer/renderer-media':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/media
       '@file-viewer/renderer-text':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/text
     devDependencies:
       typescript:
@@ -1261,31 +1263,31 @@ importers:
   packages/presets/office:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-hangul':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/hangul
       '@file-viewer/renderer-iwork':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/iwork
       '@file-viewer/renderer-ofd':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/ofd
       '@file-viewer/renderer-pdf':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/pdf
       '@file-viewer/renderer-presentation':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/presentation
       '@file-viewer/renderer-spreadsheet':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/spreadsheet
       '@file-viewer/renderer-word':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/word
       '@file-viewer/renderer-wordperfect':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/wordperfect
     devDependencies:
       typescript:
@@ -1295,46 +1297,46 @@ importers:
   packages/presets/standard:
     dependencies:
       '@file-viewer/assets-standard':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../tools/assets-standard
       '@file-viewer/capability-pdf-identity-repair':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/pdf-identity-repair
       '@file-viewer/capability-pptx-charts':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/pptx-charts
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-archive':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/archive
       '@file-viewer/renderer-email':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/email
       '@file-viewer/renderer-image':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/image
       '@file-viewer/renderer-media':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/media
       '@file-viewer/renderer-ofd':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/ofd
       '@file-viewer/renderer-pdf':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/pdf
       '@file-viewer/renderer-pptx':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/presentation-pptx
       '@file-viewer/renderer-spreadsheet':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/spreadsheet
       '@file-viewer/renderer-text':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/text
       '@file-viewer/renderer-word':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/word
     devDependencies:
       typescript:
@@ -1356,10 +1358,10 @@ importers:
   packages/renderers/3d:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/geometry-engine':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../geometry-engine
       '@types/emscripten':
         specifier: ^1.41.6
@@ -1399,7 +1401,7 @@ importers:
   packages/renderers/archive:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       jszip:
         specifier: 3.10.2
@@ -1415,7 +1417,7 @@ importers:
   packages/renderers/binary:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       playwright:
@@ -1428,7 +1430,7 @@ importers:
   packages/renderers/cad:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@flyfish-dev/cad-viewer':
         specifier: 0.8.4
@@ -1441,7 +1443,7 @@ importers:
   packages/renderers/chm:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       esbuild:
@@ -1454,7 +1456,7 @@ importers:
   packages/renderers/data:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       ag-psd:
         specifier: ^34.2.1
@@ -1506,10 +1508,10 @@ importers:
   packages/renderers/design:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-data':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../data
       '@paged-media/introspect-wasm':
         specifier: 0.73.4
@@ -1543,7 +1545,7 @@ importers:
   packages/renderers/dicom:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       dicom-parser:
         specifier: 1.8.21
@@ -1587,10 +1589,10 @@ importers:
   packages/renderers/drawing:
     dependencies:
       '@file-viewer/capability-mermaid':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../capabilities/mermaid
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@panzoom/panzoom':
         specifier: ^4.6.2
@@ -1615,7 +1617,7 @@ importers:
   packages/renderers/ebook:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       pako:
         specifier: ^2.2.0
@@ -1640,13 +1642,13 @@ importers:
   packages/renderers/eda:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/eda-layout':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../eda-layout
       '@file-viewer/eda-orcad':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../eda-orcad
       cfb:
         specifier: ^1.2.2
@@ -1671,7 +1673,7 @@ importers:
   packages/renderers/email:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@kenjiuno/msgreader':
         specifier: ^1.29.0
@@ -1690,7 +1692,7 @@ importers:
   packages/renderers/geo:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@tmcw/togeojson':
         specifier: ^7.1.4
@@ -1731,7 +1733,7 @@ importers:
   packages/renderers/hangul:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@ssabrojs/hwpxjs':
         specifier: 0.4.0
@@ -1762,7 +1764,7 @@ importers:
   packages/renderers/image:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       heic2any:
         specifier: ^0.0.4
@@ -1778,7 +1780,7 @@ importers:
   packages/renderers/iwork:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@xmldom/xmldom':
         specifier: ^0.9.12
@@ -1812,7 +1814,7 @@ importers:
   packages/renderers/media:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       '@tonejs/midi':
@@ -1828,7 +1830,7 @@ importers:
   packages/renderers/mindmap:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@ljheee/xmind-parser':
         specifier: ^1.1.3
@@ -1850,7 +1852,7 @@ importers:
   packages/renderers/ofd:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       jszip:
         specifier: 3.10.2
@@ -1869,7 +1871,7 @@ importers:
   packages/renderers/pdf:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@fontsource-variable/noto-sans-sc':
         specifier: 5.3.1
@@ -1928,13 +1930,13 @@ importers:
   packages/renderers/presentation:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/renderer-ppt':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../presentation-ppt
       '@file-viewer/renderer-pptx':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../presentation-pptx
     devDependencies:
       typescript:
@@ -1944,7 +1946,7 @@ importers:
   packages/renderers/presentation-ppt:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/ppt':
         specifier: 1.0.2
@@ -1957,10 +1959,10 @@ importers:
   packages/renderers/presentation-pptx:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/pptx':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../pptx
     devDependencies:
       typescript:
@@ -1970,7 +1972,7 @@ importers:
   packages/renderers/signature:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       jszip:
         specifier: 3.10.2
@@ -1983,7 +1985,7 @@ importers:
   packages/renderers/spreadsheet:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@xmldom/xmldom':
         specifier: ^0.9.12
@@ -2017,7 +2019,7 @@ importers:
   packages/renderers/text:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@prettier/plugin-xml':
         specifier: 3.4.2
@@ -2063,7 +2065,7 @@ importers:
   packages/renderers/typst:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@myriaddreamin/typst-ts-renderer':
         specifier: 0.7.0
@@ -2082,14 +2084,14 @@ importers:
   packages/renderers/word:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
       '@file-viewer/doc':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../doc
       '@file-viewer/docx':
-        specifier: 0.3.43
-        version: 0.3.43
+        specifier: 0.3.44
+        version: 0.3.44
       jszip:
         specifier: 3.10.2
         version: 3.10.2
@@ -2107,7 +2109,7 @@ importers:
   packages/renderers/wordperfect:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../core
     devDependencies:
       esbuild:
@@ -2120,7 +2122,7 @@ importers:
   packages/thumbnail:
     dependencies:
       '@file-viewer/core':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../core
       jszip:
         specifier: 3.10.2
@@ -2160,68 +2162,68 @@ importers:
   packages/tools/assets-cad:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-chm:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-data:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-design:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-drawing:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-hangul:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-iwork:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-model:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-ppt:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-standard:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
     devDependencies:
       '@file-viewer/renderer-pdf':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/pdf
       '@file-viewer/renderer-spreadsheet':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../../renderers/spreadsheet
       '@types/node':
         specifier: ^26.6.11
@@ -2233,23 +2235,23 @@ importers:
   packages/tools/assets-typst:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/assets-wordperfect:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
 
   packages/tools/cli:
     dependencies:
       '@file-viewer/asset-installer':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../asset-installer
     devDependencies:
       '@file-viewer/assets-standard':
-        specifier: workspace:3.3.7
+        specifier: workspace:3.4.0
         version: link:../assets-standard
       '@types/node':
         specifier: ^26.6.11
@@ -2702,8 +2704,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@file-viewer/docx@0.3.43':
-    resolution: {integrity: sha512-dKi6Q/k2EwaQl9IHx3TtWSfeAZQ8o43UlOMnXCYjjx0SYuE1TIifYjcRR8KJmz4UfgkDjMBpnyOs8chXhDsh3g==}
+  '@file-viewer/docx@0.3.44':
+    resolution: {integrity: sha512-1wO6YfpqONsLwosN2nwMBxM5A5C6zT0P4KZ0XKQTl2EGwDMuzj+04y6TxQzyFnVcoNPMBimz0bMVVly7LYJc5g==}
 
   '@file-viewer/ppt@1.0.2':
     resolution: {integrity: sha512-dyq341piRU3vjeImNwkyb+OWAn26SyUqhFNiOxyrsYfDMTGEZgVdk/AmCxlmbCXeIMGRM2zHdzUUWRBRxfSQdg==}
@@ -3211,6 +3213,18 @@ packages:
 
   '@nodable/entities@3.1.0':
     resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
+
+  '@nodelib/fs.scandir@2.1.5':
+    resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
+    engines: {node: '>= 8'}
+
+  '@nodelib/fs.stat@2.0.5':
+    resolution: {integrity: sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A==}
+    engines: {node: '>= 8'}
+
+  '@nodelib/fs.walk@1.2.8':
+    resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
+    engines: {node: '>= 8'}
 
   '@oozcitak/dom@2.0.2':
     resolution: {integrity: sha512-GjpKhkSYC3Mj4+lfwEyI1dqnsKTgwGy48ytZEhm4A/xnH/8z9M3ZVXKr/YGQi3uCLs1AEBS+x5T2JPiueEDW8w==}
@@ -4212,6 +4226,10 @@ packages:
   brace-expansion@1.1.21:
     resolution: {integrity: sha512-9zeA+KLZNNzglF2TPKRQEDyx6Yby7daAkuy8MiPzpXPsYDWi/DRM8jmwUDxokQjYqBpv5DgPiwD4h4ZZSy1Ujw==}
 
+  braces@3.0.3:
+    resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
+    engines: {node: '>=8'}
+
   browserify-zlib@0.2.0:
     resolution: {integrity: sha512-Z942RysHXmJrhqk88FmKBVq/v5tqmSkDz7p54G/MGyjMnCFFnC79XWNbg+Vta8W6Wb2qtSZTSxIGkJrRpCFEiA==}
 
@@ -4433,6 +4451,10 @@ packages:
 
   cross-fetch@3.2.0:
     resolution: {integrity: sha512-Q+xVJLoGOeIMXZmbUK4HYk+69cQH6LudR0Vu/pRm2YlU/hDV9CiS0gKUMaWY5f2NeUH9C1nV3bsTlCo0FsTV1Q==}
+
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
+    engines: {node: '>= 8'}
 
   css-select@7.0.0:
     resolution: {integrity: sha512-snmjEVXy+1LnwXdxhYvTMj1d9tOh4HxkA1YmoayVBeeyR2C14Pum7fcxJIm4SswYspVy866eYNwlH6xC3/VH5g==}
@@ -4987,6 +5009,10 @@ packages:
     resolution: {integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==}
     engines: {node: '>=0.8.x'}
 
+  execa@5.1.1:
+    resolution: {integrity: sha512-8uSpZZocAZRBAPIEINJj3Lo9HyGitllczc27Eh5YYojjMFMn8yHMDMaUHE2Jqfq05D/wucwI4JGURyXt1vchyg==}
+    engines: {node: '>=10'}
+
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
@@ -5003,6 +5029,10 @@ packages:
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
+  fast-glob@3.3.3:
+    resolution: {integrity: sha512-7MptL8U0cqcFdzIzwOTHoilX9x5BrNqye7Z/LuC7kCMRio1EMSyqRK3BEAUD7sXRq4iT4AzTVuZdhgQ2TCvYLg==}
+    engines: {node: '>=8.6.0'}
+
   fast-uri@3.1.9:
     resolution: {integrity: sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==}
 
@@ -5012,6 +5042,9 @@ packages:
   fast-xml-parser@5.12.1:
     resolution: {integrity: sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ==}
     hasBin: true
+
+  fastq@1.20.3:
+    resolution: {integrity: sha512-XKv5nnLs6nLF71NgiKJLIZFLkPyIEuOselLG7ujZnGrRfQK8HpvY+WqKhAJUAdLomwVHErVS4LfxFlPq0/FTAw==}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -5027,6 +5060,10 @@ packages:
 
   fflate@0.8.3:
     resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
+
+  fill-range@7.1.1:
+    resolution: {integrity: sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==}
+    engines: {node: '>=8'}
 
   flatbuffers@25.2.10:
     resolution: {integrity: sha512-7JlN9ZvLDG1McO3kbX0k4v+SUAg48L1rIwEvN6ZQl/eCtgJz9UylTMzE9wrmYrcorgxm3CX/3T/w5VAub99UUw==}
@@ -5054,9 +5091,6 @@ packages:
         optional: true
       remix:
         optional: true
-
-  fs.realpath@1.0.0:
-    resolution: {integrity: sha512-OO0pH2lK6a0hZnAdau5ItzHPI6pUlvI7jMVnxUQRtw4owF2wk8lOSabtGDCTP4Ggrg2MbGnWO9X8K1t4+fGMDw==}
 
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
@@ -5205,6 +5239,10 @@ packages:
     resolution: {integrity: sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==}
     engines: {node: '>= 0.4'}
 
+  get-stream@6.0.1:
+    resolution: {integrity: sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==}
+    engines: {node: '>=10'}
+
   github-slugger@2.0.0:
     resolution: {integrity: sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw==}
 
@@ -5214,12 +5252,12 @@ packages:
   gl-matrix@3.4.4:
     resolution: {integrity: sha512-latSnyDNt/8zYUB6VIJ6PCh2jBjJX6gnDsoCZ7LyW7GkqrD51EWwa9qCoGixj8YqBtETQK/xY7OmpTF8xz1DdQ==}
 
+  glob-parent@5.1.2:
+    resolution: {integrity: sha512-AOIgSQCepiJYwP3ARnGx+5VnTu2HBYdzbGP45eLw1vr3zB3vZLeyed1sC9hnbcOc9/SrMyM5RPQrkGz4aS9Zow==}
+    engines: {node: '>= 6'}
+
   glob-to-regexp@0.4.1:
     resolution: {integrity: sha512-lkX1HJXwyMcprw/5YUZc2s7DrpAiHB21/V+E1rHUrVNokkvB6bqMzT0VfV6/86ZNabt1k14YOIaT7nDvOX3Iiw==}
-
-  glob@7.2.3:
-    resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
-    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
@@ -5309,6 +5347,10 @@ packages:
     resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}
     engines: {node: '>=20.19.0'}
 
+  human-signals@2.1.0:
+    resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
+    engines: {node: '>=10.17.0'}
+
   hyparquet@1.33.2:
     resolution: {integrity: sha512-ShBSTCzDKG+ruyf2LpZ8DkNjYSmMA/VoBiFBQKi3lpQbste0NFGQfrAobgtnqLA+k+WU9dnXYM0wtIxmuid5Cg==}
 
@@ -5340,10 +5382,6 @@ packages:
   import-meta-resolve@4.2.0:
     resolution: {integrity: sha512-Iqv2fzaTQN28s/FwZAoFq0ZSs/7hMAHJVX+w8PZl3cY19Pxk6jFFalxQoIfW2826i/fDLXv8IiEZRIT0lDuWcg==}
 
-  inflight@1.0.6:
-    resolution: {integrity: sha512-k92I/b08q4wvFscXCLvqfsHCrjrF7yiXsQuIVvVE7N82W3+aqpzuUdBbfhWcy/FZR3/4IgflMgKLOsvPDrGCJA==}
-    deprecated: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
-
   inherits-browser@0.1.0:
     resolution: {integrity: sha512-CJHHvW3jQ6q7lzsXPpapLdMx5hDpSF3FSh45pwsj6bKxJJ8Nl8v43i5yXnr3BdfOimGHKyniewQtnAIp3vyJJw==}
 
@@ -5366,10 +5404,6 @@ packages:
     resolution: {integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==}
     engines: {node: '>=12'}
 
-  interpret@1.4.0:
-    resolution: {integrity: sha512-agE4QfB2Lkp9uICn7BAqoscw4SZP9kTE2hxiFI3jBPmXJfdqiahTbUuKGsMoN2GtqL9AxhYioAcVvgsb1HvRbA==}
-    engines: {node: '>= 0.10'}
-
   iota-array@1.0.0:
     resolution: {integrity: sha512-pZ2xT+LOHckCatGQ3DcG/a+QuEqvoxqkiL7tvE8nn3uuu+f6i1TtpB5/FtWFbxUuVr5PZCx8KskuGatbJDXOWA==}
 
@@ -5388,10 +5422,6 @@ packages:
 
   is-callable@1.2.7:
     resolution: {integrity: sha512-1BC0BVFhS/p0qtw6enp8e+8OD0UrK0oFLztSjNzhcKA3WDuJxxAPXzPuPtKkjEY9UUoEWlX/8fgKeu2S8i9JTA==}
-    engines: {node: '>= 0.4'}
-
-  is-core-module@2.18.0:
-    resolution: {integrity: sha512-qyax9fgaKOEC4qK8WZn7Q4IcoZC9RC1O1fFxRcRTq/oMMkWT/uXpqpXa12kzWR409zAt1drYN9N9BO26UmBCmw==}
     engines: {node: '>= 0.4'}
 
   is-decimal@2.0.1:
@@ -5420,6 +5450,10 @@ packages:
     resolution: {integrity: sha512-E+zBKpQ2t6MEo1VsonYmluk9NxGrbzpeeLC2xIViuO2EjU2xsXsBPwTr3Ykv9l08UYEVEdWeRZNouaZqF6RN0w==}
     engines: {node: '>= 0.4'}
 
+  is-number@7.0.0:
+    resolution: {integrity: sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==}
+    engines: {node: '>=0.12.0'}
+
   is-plain-obj@4.1.0:
     resolution: {integrity: sha512-+Pgi+vMuUNkJyExiMBt5IlFoMyKnr5zhJ4Uspz58WOhBF5QoIZkFyNHIbBAtHwzVAgk5RtndVNsDRN61/mmDqg==}
     engines: {node: '>=12'}
@@ -5438,6 +5472,10 @@ packages:
     resolution: {integrity: sha512-MjYsKHO5O7mCsmRGxWcLWheFqN9DJ/2TmngvjKXihe6efViPqc274+Fx/4fYj/r03+ESvBdTXK0V6tA3rgez1g==}
     engines: {node: '>= 0.4'}
 
+  is-stream@2.0.1:
+    resolution: {integrity: sha512-hFoiJiTl63nn+kstHGBtewWSKnQLpyb155KHheA1l39uvtO9nWIop1p3udqPcUd/xbF1VLMO4n7OI6p7RbngDg==}
+    engines: {node: '>=8'}
+
   is-typed-array@1.1.15:
     resolution: {integrity: sha512-p3EcsicXjit7SaskXHs1hA91QxgTw46Fv6EFKKGS5DRFLD8yKnohjF3hxoju94b/OcMZoQukzpPpBE9uLVKzgQ==}
     engines: {node: '>= 0.4'}
@@ -5447,6 +5485,9 @@ packages:
 
   isarray@1.0.0:
     resolution: {integrity: sha512-VLghIWNM6ELQzo7zwmcg0NmTVyWKYjvIeM83yjp0wRDTmUnrM678fQbcKBo6n2CJEF0szoG//ytg+TKla89ALQ==}
+
+  isexe@2.0.0:
+    resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
@@ -5759,6 +5800,13 @@ packages:
   mdast-util-to-string@4.0.0:
     resolution: {integrity: sha512-0H44vDimn51F0YwvxSJSm0eCDOJTRlmN0R1yBh4HLj9wiV1Dn0QoXGbvFAWj2hSItVTlCmBF1hqKlIyUBVFLPg==}
 
+  merge-stream@2.0.0:
+    resolution: {integrity: sha512-abv/qOcuPfk3URPfDzmZU1LKmuw8kT+0nIHvKrKgFrwifol/doWcdA4ZqsWQ8ENrFKkd67Mfpo/LovbIUsbt3w==}
+
+  merge2@1.4.1:
+    resolution: {integrity: sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg==}
+    engines: {node: '>= 8'}
+
   mermaid@12.3.0:
     resolution: {integrity: sha512-4113TdXeLAsMruJ79OpFL5O8+LTFXhQqZ260rF3tgUmiNAtRm4Uume04I+65PRN6yZ69J4f8rVYWW8zRk65UYw==}
     engines: {node: '>=22.12.0'}
@@ -5877,6 +5925,10 @@ packages:
   micromark@4.0.3:
     resolution: {integrity: sha512-oGYfQzHSG5dOMovQcJ3fyTmZlWAWpi0XA0sJwJs+i6OT88o1+Jtw/8z0CmdowSLxGhhFK89rQ/oXph/wN02PNw==}
 
+  micromatch@4.0.8:
+    resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
+    engines: {node: '>=8.6'}
+
   midi-file@1.2.4:
     resolution: {integrity: sha512-B5SnBC6i2bwJIXTY9MElIydJwAmnKx+r5eJ1jknTLetzLflEl0GWveuBB6ACrQpecSRkOB6fhTx1PwXk2BVxnA==}
 
@@ -5891,6 +5943,10 @@ packages:
   mime-types@2.1.18:
     resolution: {integrity: sha512-lc/aahn+t4/SWV/qcmumYjymLsWfN3ELhpmVuUFjgsORruuZPVSwAQryq+HHGvO/SI2KVX26bx+En+zhM8g8hQ==}
     engines: {node: '>= 0.6'}
+
+  mimic-fn@2.1.0:
+    resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
+    engines: {node: '>=6'}
 
   min-dash@5.1.0:
     resolution: {integrity: sha512-HAvN6XzmCQj+js43G9sJRRw8kj/7DvoxN7qhoIN9Xo5ZN1NMljtpyKs/NunXmw0QSWwlgZzNv6tLeEa4xaZ0tg==}
@@ -6022,6 +6078,10 @@ packages:
     resolution: {integrity: sha512-NWmpvLSqUrgrAC9HCuxEvb+PSloHpqVu+FqcO4eeF2h5qYRhA7ev6KvelyQAKtegUbC6RypJnlEOhd8vloNKYg==}
     hasBin: true
 
+  npm-run-path@4.0.1:
+    resolution: {integrity: sha512-S48WzZW777zhNIrn7gxOlISNAqi9ZC/uQFnRdbeIHhZhCA6UqpkOT8T1G7BvfdgP4Er8gF4sUbaS0i7QvIfCWw==}
+    engines: {node: '>=8'}
+
   npm-to-yarn@3.2.0:
     resolution: {integrity: sha512-K1HmQeZT2HrjpsR6KgqbN2FAXL2NrJJmNUSD9ck7HGTVu1JKXox8n9SB+tjbU8m8JGLF4OscrroPepew/L7/Xw==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
@@ -6070,8 +6130,9 @@ packages:
     resolution: {integrity: sha512-737ZY3yNnXy37FHkQxPzt4UZ2UWPWiCZWLvFZ4fu5cueciegX0zGPnrlY6bwRg4FdQOe9YU8MkmJwGhoMybl8A==}
     engines: {node: '>= 0.8'}
 
-  once@1.4.0:
-    resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
+  onetime@5.1.2:
+    resolution: {integrity: sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg==}
+    engines: {node: '>=6'}
 
   oniguruma-parser@0.12.2:
     resolution: {integrity: sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw==}
@@ -6123,15 +6184,12 @@ packages:
     resolution: {integrity: sha512-D6sD8o/EkJdoSbfyn4oOWmJpNrOTFOvb4kfHKq3uiV+pwdkHV3n08kHS0B272+Advy7A25yVqrpTctjw/ExG3A==}
     engines: {node: '>= 14.20'}
 
-  path-is-absolute@1.0.1:
-    resolution: {integrity: sha512-AVbw3UJ2e9bq64vSaS9Am0fje1Pa8pbGqTTsmXfaIiMpnr5DlDhfJOuLj9Sf95ZPVDAUerDfEk88MPmPe7UCQg==}
-    engines: {node: '>=0.10.0'}
-
   path-is-inside@1.0.2:
     resolution: {integrity: sha512-DUWJr3+ULp4zXmol/SZkFf3JGsS9/SIv+Y3Rt93/UjPpDpklB5f1er4O3POIbUuUJ3FXgqte2Q7SrU6zAqwk8w==}
 
-  path-parse@1.0.7:
-    resolution: {integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==}
+  path-key@3.1.1:
+    resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
+    engines: {node: '>=8'}
 
   path-to-regexp@3.3.0:
     resolution: {integrity: sha512-qyCH421YQPS2WFDxDjftfc1ZR5WKQzVzqsp4n9M2kQhVOo/ByahFoUNJfl58kOcEGfQ//7weFTDhm+ss8Ecxgw==}
@@ -6155,6 +6213,10 @@ packages:
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
+
+  picomatch@2.3.2:
+    resolution: {integrity: sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA==}
+    engines: {node: '>=8.6'}
 
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
@@ -6265,6 +6327,9 @@ packages:
   quansync@0.2.11:
     resolution: {integrity: sha512-AifT7QEbW9Nri4tAwR5M/uzpBuqfZf+zwaEM/QkzEjj7NBuFD2rBuy0K3dE+8wltbezDV7JMA0WfnCPYRSYbXA==}
 
+  queue-microtask@1.2.3:
+    resolution: {integrity: sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==}
+
   quick-lru@6.1.2:
     resolution: {integrity: sha512-AAFUA5O1d83pIHEhJwWCq/RQcRukCkn/NSm2QsTEMle5f2hP0ChI2+3Xb051PZCkLryI/Ir1MVKviT2FIloaTQ==}
     engines: {node: '>=12'}
@@ -6342,10 +6407,6 @@ packages:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
 
-  rechoir@0.6.2:
-    resolution: {integrity: sha512-HFM8rkZ+i3zrV+4LQjwQ0W+ez98pApMGM3HUrN04j3CqzPOzl9nmP15Y8YXNm8QHGv/eacOVEjqhmWpkRV0NAw==}
-    engines: {node: '>= 0.10'}
-
   recma-build-jsx@1.0.0:
     resolution: {integrity: sha512-8GtdyqaBcDfva+GUKDr3nev3VpKAhup1+RvkMvUxURHpW7QyIvk9F5wz7Vzo06CEMSilw6uArgRqhpiUcWp8ew==}
 
@@ -6418,10 +6479,9 @@ packages:
   resolve-protobuf-schema@2.1.0:
     resolution: {integrity: sha512-kI5ffTiZWmJaS/huM8wZfEMer1eRd7oJQhDuxeCLe3t7N7mX3z94CN0xPxBQxFYQTSNz9T0i+v6inKqSdK8xrQ==}
 
-  resolve@1.22.14:
-    resolution: {integrity: sha512-1ZjYvR9sbkiwC5+9QHetqW5HmA2pHRMaoupD01t2HlYnV/vydC2zPwLixhsMieSWVZt0JJRg5LVIk0Ow1D/TrA==}
-    engines: {node: '>= 0.4'}
-    hasBin: true
+  reusify@1.1.0:
+    resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
+    engines: {iojs: '>=1.0.0', node: '>=0.10.0'}
 
   robust-predicates@3.0.3:
     resolution: {integrity: sha512-NS3levdsRIUOmiJ8FZWCP7LG3QpJyrs/TE0Zpf1yvZu8cAJJ6QMW92H1c7kWpdIHo8RvmLxN/o2JXTKHp74lUA==}
@@ -6436,6 +6496,9 @@ packages:
 
   rtf.js@3.0.9:
     resolution: {integrity: sha512-I1GpDat4i548WzmeZXv27f/743984fvEeeBS8BC01/Sop17pMlUl3M7DYcdcB3PUvOZTrFIMxGZx8qw7cSMAKQ==}
+
+  run-parallel@1.2.0:
+    resolution: {integrity: sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==}
 
   rw@1.3.3:
     resolution: {integrity: sha512-PdhdWy89SiZogBLaw42zdeqtRJ//zFd2PgQavcICDUgJT5oW10QCRKbJ6bg4r0/UY2M6BWd5tkxuGFRvCkgfHQ==}
@@ -6514,10 +6577,17 @@ packages:
       '@types/node':
         optional: true
 
-  shelljs@0.8.5:
-    resolution: {integrity: sha512-TiwcRcrkhHvbrZbnRcFYMLl30Dfov3HKqzp5tO5b4pt6G/SezKcYhmDg15zXVBswHmctSAQKznqNW2LO5tTDow==}
-    engines: {node: '>=4'}
-    hasBin: true
+  shebang-command@2.0.0:
+    resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
+    engines: {node: '>=8'}
+
+  shebang-regex@3.0.0:
+    resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
+    engines: {node: '>=8'}
+
+  shelljs@0.10.0:
+    resolution: {integrity: sha512-Jex+xw5Mg2qMZL3qnzXIfaxEtBaC4n7xifqaqtrZDdlheR70OGkydrPJWT0V1cA1k3nanC86x9FwAmQl6w3Klw==}
+    engines: {node: '>=18'}
 
   shiki@4.6.0:
     resolution: {integrity: sha512-imjLsVHgPuWhvpU3P+zOekvMYqnel7QmKsFC4Sn0fCuAvaaalBsxwKEsrU8Ko5BdFnZA6Go/8a0RzahS634UgA==}
@@ -6541,6 +6611,9 @@ packages:
   side-channel@1.1.1:
     resolution: {integrity: sha512-6x6dK6zJdpTzF4sQeNYxwtvBzf6Eg4GtlesS94HOvTudUeyK2WXAaIfmDgsyslYrRBeFIlsi54AYsFGUuhmvrQ==}
     engines: {node: '>= 0.4'}
+
+  signal-exit@3.0.7:
+    resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
 
   snappyjs@0.7.0:
     resolution: {integrity: sha512-u5iEEXkMe2EInQio6Wv9LWHOQYRDbD2O9hzS27GpT/lwfIQhTCnHCTqedqHIHe9ZcvQo+9au6vngQayipz1NYw==}
@@ -6597,6 +6670,10 @@ packages:
     resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
     engines: {node: '>=12'}
 
+  strip-final-newline@2.0.0:
+    resolution: {integrity: sha512-BrpvfNAE3dcvq7ll3xVumzjKjZQ5tI1sEUIKr3Uoks0XUl45St3FlatVqef9prk4jRDzhW6WZg+3bk93y6pLjA==}
+    engines: {node: '>=6'}
+
   strip-json-comments@2.0.1:
     resolution: {integrity: sha512-4gB8na07fecVVkOI6Rs4e7T6NOTki5EmL7TUduTs6bu3EdnSycntVJ4re8kgZA+wx9IueI2Y11bfbgwtzuE0KQ==}
     engines: {node: '>=0.10.0'}
@@ -6637,10 +6714,6 @@ packages:
   supports-color@7.1.0:
     resolution: {integrity: sha512-oRSIpR8pxT1Wr2FquTNnGet79b3BWljqOuoW/h4oBhxJ/HUbX5nX6JSruTkvXDCFMwDPvsaTTbvMLKZWSy0R5g==}
     engines: {node: '>=8'}
-
-  supports-preserve-symlinks-flag@1.0.0:
-    resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
-    engines: {node: '>= 0.4'}
 
   svelte@5.59.2:
     resolution: {integrity: sha512-XsSgJYzoRJ1GfD5IOJorwRy77eIEv8I1p+3wDQGkDIEbVd8BFXCy4PTQ8diPtuazRRHq6IWidBg2m3rDrqNtcA==}
@@ -6693,6 +6766,10 @@ packages:
   tldts@7.4.19:
     resolution: {integrity: sha512-48dH6aSpQnpbzDUc4vIQZ1VjB8tkK+e8c1yx05/SZK+rkssgjEOlxDd/yU8/a4vGYQ9vRgJr9dwMq9TJ0b3X2Q==}
     hasBin: true
+
+  to-regex-range@5.0.1:
+    resolution: {integrity: sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==}
+    engines: {node: '>=8.0'}
 
   tough-cookie@6.0.2:
     resolution: {integrity: sha512-exgYmnmL/sJpR3upZfXG5PoatXQii55xAiXGXzY+sROLZ/Y+SLcp9PgJNI9Vz37HpQ74WvDcLT8eqm+kV3FzrA==}
@@ -7049,6 +7126,11 @@ packages:
     resolution: {integrity: sha512-wk4Mf4pR5mRP7eYuuTBCIQ9d0ud2Fv2jRLQpfgnRjbOxAFHmjKFValgTpitVKzJJS8ajnYQV2Du1SZ8j6b/EUQ==}
     engines: {node: '>= 0.4'}
 
+  which@2.0.1:
+    resolution: {integrity: sha512-N7GBZOTswtB9lkQBZA4+zAXrjEIWAUOB93AvzUiudRzRxhUdLURQ7D/gAIMY1gatT/LTbmbcv8SiYazy3eYB7w==}
+    engines: {node: '>= 8'}
+    hasBin: true
+
   why-is-node-running@3.2.1:
     resolution: {integrity: sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==}
     engines: {node: '>=20.11'}
@@ -7065,11 +7147,8 @@ packages:
     resolution: {integrity: sha512-QFF+ufAqhoYHvoHdajT/Po7KoXVBPXS2bgjIam5isfWJPfIOnQZ50JtUiVvCv/sjgacf3yRrt2ZKUZ/V4itN4g==}
     engines: {node: '>=12'}
 
-  wrappy@1.0.2:
-    resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
-
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -7558,7 +7637,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@file-viewer/docx@0.3.43':
+  '@file-viewer/docx@0.3.44':
     dependencies:
       '@xmldom/xmldom': 0.9.12
       jszip: 3.10.2
@@ -7814,7 +7893,7 @@ snapshots:
       fflate: 0.7.5
       gl-matrix: 3.4.3
       seedrandom: 3.0.5
-      shelljs: 0.8.5
+      shelljs: 0.10.0
       spark-md5: 3.0.2
       utif: 3.1.0
       webworker-promise: 0.5.0
@@ -7992,6 +8071,18 @@ snapshots:
     optional: true
 
   '@nodable/entities@3.1.0': {}
+
+  '@nodelib/fs.scandir@2.1.5':
+    dependencies:
+      '@nodelib/fs.stat': 2.0.5
+      run-parallel: 1.2.0
+
+  '@nodelib/fs.stat@2.0.5': {}
+
+  '@nodelib/fs.walk@1.2.8':
+    dependencies:
+      '@nodelib/fs.scandir': 2.1.5
+      fastq: 1.20.3
 
   '@oozcitak/dom@2.0.2':
     dependencies:
@@ -8968,6 +9059,10 @@ snapshots:
       balanced-match: 1.0.0
       concat-map: 0.0.1
 
+  braces@3.0.3:
+    dependencies:
+      fill-range: 7.1.1
+
   browserify-zlib@0.2.0:
     dependencies:
       pako: 1.0.5
@@ -9167,6 +9262,12 @@ snapshots:
       node-fetch: 2.7.0
     transitivePeerDependencies:
       - encoding
+
+  cross-spawn@7.1.2:
+    dependencies:
+      path-key: 3.1.1
+      shebang-command: 2.0.0
+      which: 2.0.1
 
   css-select@7.0.0:
     dependencies:
@@ -9786,6 +9887,18 @@ snapshots:
 
   events@3.3.0: {}
 
+  execa@5.1.1:
+    dependencies:
+      cross-spawn: 7.1.2
+      get-stream: 6.0.1
+      human-signals: 2.1.0
+      is-stream: 2.0.1
+      merge-stream: 2.0.0
+      npm-run-path: 4.0.1
+      onetime: 5.1.2
+      signal-exit: 3.0.7
+      strip-final-newline: 2.0.0
+
   expect-type@1.4.0: {}
 
   exsolve@1.1.3: {}
@@ -9797,6 +9910,14 @@ snapshots:
   extend@3.0.2: {}
 
   fast-deep-equal@3.1.3: {}
+
+  fast-glob@3.3.3:
+    dependencies:
+      '@nodelib/fs.stat': 2.0.5
+      '@nodelib/fs.walk': 1.2.8
+      glob-parent: 5.1.2
+      merge2: 1.4.1
+      micromatch: 4.0.8
 
   fast-uri@3.1.9: {}
 
@@ -9814,6 +9935,10 @@ snapshots:
       strnum: 2.5.1
       xml-naming: 0.3.0
 
+  fastq@1.20.3:
+    dependencies:
+      reusify: 1.1.0
+
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
@@ -9821,6 +9946,10 @@ snapshots:
   fflate@0.7.5: {}
 
   fflate@0.8.3: {}
+
+  fill-range@7.1.1:
+    dependencies:
+      to-regex-range: 5.0.1
 
   flatbuffers@25.2.10: {}
 
@@ -9840,8 +9969,6 @@ snapshots:
     optionalDependencies:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
-
-  fs.realpath@1.0.0: {}
 
   fsevents@2.3.3:
     optional: true
@@ -9970,22 +10097,19 @@ snapshots:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.2
 
+  get-stream@6.0.1: {}
+
   github-slugger@2.0.0: {}
 
   gl-matrix@3.4.3: {}
 
   gl-matrix@3.4.4: {}
 
-  glob-to-regexp@0.4.1: {}
-
-  glob@7.2.3:
+  glob-parent@5.1.2:
     dependencies:
-      fs.realpath: 1.0.0
-      inflight: 1.0.6
-      inherits: 2.0.4
-      minimatch: 3.1.5
-      once: 1.4.0
-      path-is-absolute: 1.0.1
+      is-glob: 4.0.3
+
+  glob-to-regexp@0.4.1: {}
 
   gopd@1.2.0: {}
 
@@ -10001,7 +10125,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.22.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -10134,6 +10258,8 @@ snapshots:
       domutils: 4.0.2
       entities: 8.1.0
 
+  human-signals@2.1.0: {}
+
   hyparquet@1.33.2: {}
 
   iconv-lite@0.6.3:
@@ -10154,11 +10280,6 @@ snapshots:
 
   import-meta-resolve@4.2.0: {}
 
-  inflight@1.0.6:
-    dependencies:
-      once: 1.4.0
-      wrappy: 1.0.2
-
   inherits-browser@0.1.0: {}
 
   inherits@2.0.4: {}
@@ -10172,8 +10293,6 @@ snapshots:
   internmap@1.0.1: {}
 
   internmap@2.0.3: {}
-
-  interpret@1.4.0: {}
 
   iota-array@1.0.0: {}
 
@@ -10193,14 +10312,9 @@ snapshots:
 
   is-callable@1.2.7: {}
 
-  is-core-module@2.18.0:
-    dependencies:
-      hasown: 2.0.4
-
   is-decimal@2.0.1: {}
 
-  is-extglob@2.1.1:
-    optional: true
+  is-extglob@2.1.1: {}
 
   is-fullwidth-code-point@3.0.0: {}
 
@@ -10215,7 +10329,6 @@ snapshots:
   is-glob@4.0.3:
     dependencies:
       is-extglob: 2.1.1
-    optional: true
 
   is-hexadecimal@2.0.1: {}
 
@@ -10223,6 +10336,8 @@ snapshots:
     dependencies:
       call-bind: 1.0.9
       define-properties: 1.2.1
+
+  is-number@7.0.0: {}
 
   is-plain-obj@4.1.0: {}
 
@@ -10241,6 +10356,8 @@ snapshots:
       has-tostringtag: 1.0.2
       hasown: 2.0.4
 
+  is-stream@2.0.1: {}
+
   is-typed-array@1.1.15:
     dependencies:
       which-typed-array: 1.1.24
@@ -10248,6 +10365,8 @@ snapshots:
   is-unsafe@2.0.3: {}
 
   isarray@1.0.0: {}
+
+  isexe@2.0.0: {}
 
   jiti@2.7.0: {}
 
@@ -10654,6 +10773,10 @@ snapshots:
     dependencies:
       '@types/mdast': 4.0.4
 
+  merge-stream@2.0.0: {}
+
+  merge2@1.4.1: {}
+
   mermaid@12.3.0:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
@@ -10953,6 +11076,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  micromatch@4.0.8:
+    dependencies:
+      braces: 3.0.3
+      picomatch: 2.3.2
+
   midi-file@1.2.4: {}
 
   mime-db@1.33.0: {}
@@ -10962,6 +11090,8 @@ snapshots:
   mime-types@2.1.18:
     dependencies:
       mime-db: 1.33.0
+
+  mimic-fn@2.1.0: {}
 
   min-dash@5.1.0: {}
 
@@ -11078,6 +11208,10 @@ snapshots:
     dependencies:
       abbrev: 1.0.3
 
+  npm-run-path@4.0.1:
+    dependencies:
+      path-key: 3.1.1
+
   npm-to-yarn@3.2.0: {}
 
   nth-check@3.0.1:
@@ -11125,9 +11259,9 @@ snapshots:
 
   on-headers@1.1.0: {}
 
-  once@1.4.0:
+  onetime@5.1.2:
     dependencies:
-      wrappy: 1.0.2
+      mimic-fn: 2.1.0
 
   oniguruma-parser@0.12.2: {}
 
@@ -11177,11 +11311,9 @@ snapshots:
 
   path-intersection@4.2.1: {}
 
-  path-is-absolute@1.0.1: {}
-
   path-is-inside@1.0.2: {}
 
-  path-parse@1.0.7: {}
+  path-key@3.1.1: {}
 
   path-to-regexp@3.3.0: {}
 
@@ -11206,6 +11338,8 @@ snapshots:
       node-readable-to-web-readable-stream: 0.4.2
 
   picocolors@1.1.1: {}
+
+  picomatch@2.3.2: {}
 
   picomatch@4.0.7: {}
 
@@ -11290,6 +11424,8 @@ snapshots:
 
   quansync@0.2.11: {}
 
+  queue-microtask@1.2.3: {}
+
   quick-lru@6.1.2: {}
 
   quickselect@3.0.0: {}
@@ -11370,10 +11506,6 @@ snapshots:
       util-deprecate: 1.0.2
 
   readdirp@5.1.1: {}
-
-  rechoir@0.6.2:
-    dependencies:
-      resolve: 1.22.14
 
   recma-build-jsx@1.0.0:
     dependencies:
@@ -11495,12 +11627,7 @@ snapshots:
     dependencies:
       protocol-buffers-schema: 3.6.1
 
-  resolve@1.22.14:
-    dependencies:
-      es-errors: 1.3.0
-      is-core-module: 2.18.0
-      path-parse: 1.0.7
-      supports-preserve-symlinks-flag: 1.0.0
+  reusify@1.1.0: {}
 
   robust-predicates@3.0.3: {}
 
@@ -11536,6 +11663,10 @@ snapshots:
   rtf.js@3.0.9:
     dependencies:
       codepage: 1.15.0
+
+  run-parallel@1.2.0:
+    dependencies:
+      queue-microtask: 1.2.3
 
   rw@1.3.3: {}
 
@@ -11658,11 +11789,16 @@ snapshots:
       '@types/node': 26.6.11
     optional: true
 
-  shelljs@0.8.5:
+  shebang-command@2.0.0:
     dependencies:
-      glob: 7.2.3
-      interpret: 1.4.0
-      rechoir: 0.6.2
+      shebang-regex: 3.0.0
+
+  shebang-regex@3.0.0: {}
+
+  shelljs@0.10.0:
+    dependencies:
+      execa: 5.1.1
+      fast-glob: 3.3.3
 
   shiki@4.6.0:
     dependencies:
@@ -11710,6 +11846,8 @@ snapshots:
       side-channel-list: 1.0.1
       side-channel-map: 1.0.1
       side-channel-weakmap: 1.0.2
+
+  signal-exit@3.0.7: {}
 
   snappyjs@0.7.0: {}
 
@@ -11765,6 +11903,8 @@ snapshots:
     dependencies:
       ansi-regex: 6.4.0
 
+  strip-final-newline@2.0.0: {}
+
   strip-json-comments@2.0.1: {}
 
   strnum@2.5.1:
@@ -11795,8 +11935,6 @@ snapshots:
   supports-color@7.1.0:
     dependencies:
       has-flag: 4.0.0
-
-  supports-preserve-symlinks-flag@1.0.0: {}
 
   svelte@5.59.2:
     dependencies:
@@ -11850,6 +11988,10 @@ snapshots:
   tldts@7.4.19:
     dependencies:
       tldts-core: 7.4.19
+
+  to-regex-range@5.0.1:
+    dependencies:
+      is-number: 7.0.0
 
   tough-cookie@6.0.2:
     dependencies:
@@ -12149,6 +12291,10 @@ snapshots:
       gopd: 1.2.0
       has-tostringtag: 1.0.2
 
+  which@2.0.1:
+    dependencies:
+      isexe: 2.0.0
+
   why-is-node-running@3.2.1: {}
 
   widest-line@4.0.1:
@@ -12163,9 +12309,7 @@ snapshots:
       string-width: 5.1.2
       strip-ansi: 7.2.0
 
-  wrappy@1.0.2: {}
-
-  ws@8.22.0: {}
+  ws@8.23.1: {}
 
   wslink@2.5.0:
     dependencies:

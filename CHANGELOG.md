@@ -2,16 +2,6 @@
 
 ## Unreleased
 
-- Allow each document and nested preview to select an installed compatible renderer without changing default format routing (#545).
-- Expose per-load renderer readiness and later failures, distinguish initial mounting from usable content, and ignore stale notifications after replacement or disposal (#546).
-- Accept official renderer plugins in strict TypeScript browser-viewer options while retaining element-target type checks (#534).
-- Preserve literal `#`, `?`, and percent characters in local filenames and decode URL path names once (#542).
-- Preserve sanitized inline SVG in static HTML previews, including local definitions and references (#541).
-- Keep comments and merge borders visible when XLSX frozen ranges hide an anchor row or column (#539).
-- Recognize complete inline, generated-file, filename, and TypeScript reproductions in issue triage instead of requesting an unnecessary sample.
-- Integrate reviewed dependency updates from #531, #532, and #533, retain React 17 types for legacy packages, and correct Full React declaration references for strict consumers. Preserve dependencies tied to reviewed native assets and source distributions.
-
-- Keep XLSX merged cells aligned and visible across hidden columns, including at the right edge of a sheet (#539).
 - Set `pdf.printScale` for sharper PDF print images while preserving the paper layout (#500).
 - Open wide XLSX sheets without dropping columns by sizing requests to the existing cell budget (#503).
 - Keep the PPTX zoom readout in sync with the preview (#501).
@@ -26,6 +16,14 @@
 - Add `epub.externalResources: 'block'` for archive chapter and cover isolation while retaining local book resources and navigation (#488).
 - Expose the existing code/text and Markdown zoom providers through the shared capability declarations; retain provider-owned action limits (#483).
 - Run the existing PDF annotation regression and retain its reports and screenshots in Public CI (#440).
+
+## File Viewer v3.4.0
+
+- Choose an installed renderer for each document, including nested previews. Listen for readiness and later rendering errors. Strict TypeScript applications can use the official renderer plugins without a cast (#534, #545, #546).
+- Correct DOCX list numbering and character spacing with `@file-viewer/docx@0.3.44` (#537, #538).
+- Keep merged XLSX cells, comments, and borders aligned when a merged range crosses hidden columns or a frozen pane (#539, #540).
+- Show sanitized inline SVG in HTML previews and recognize local filenames that contain `#`, `?`, or `%` (#541, #542).
+- Update DOMPurify and review the dependency updates while preserving the Vue 2.6, Vue 2.7, and Vue 3 compatibility checks (#531–#533, #547).
 
 ## File Viewer v3.3.7
 

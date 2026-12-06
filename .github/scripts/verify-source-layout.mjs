@@ -47,7 +47,7 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 
 const inventory = readFileSync(join(root, 'ecosystem/source-retention.json'))
 assert.equal(
   createHash('sha256').update(inventory).digest('hex'),
-  '1ffab23462bc1e1240bc8d560371f1405f4b771c8dbdd363fd54aabb9ebffb72',
+  '54edb674957c6012d1f88a70177fc2dc54477ab708a46ef31e6514fa5f795b3b',
   'Source retention policy changed; review the complete baseline and each removal'
 )
 const policy = JSON.parse(inventory)

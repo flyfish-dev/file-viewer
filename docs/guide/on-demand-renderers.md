@@ -10,8 +10,6 @@ The additive v3 `standard` profile, CLI plan, measured closure budget, and full-
 
 To choose between installed engines for one root or embedded document, see [Per-document renderer selection](/guide/renderer-selection).
 
-Asynchronous plugins can report first usable content and later failures through the [renderer status contract](/guide/render-status), separately from component mounting.
-
 ## Minimal Import
 
 For a PDF-only Vue 3 product:
