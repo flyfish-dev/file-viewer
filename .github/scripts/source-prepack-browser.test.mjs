@@ -424,19 +424,19 @@ test('DICOM source, built Viewer and packed owners retain distinct exact Worker-
     )
   )
   const source = {
-    path: 'served/def51158f67a8096d3e8f375e85efcb4c8d71b0d645e4c8c04a370a8dd8e0e56.js',
-    bytes: 3331347,
-    sha256: 'def51158f67a8096d3e8f375e85efcb4c8d71b0d645e4c8c04a370a8dd8e0e56'
+    path: 'served/bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc.js',
+    bytes: 3333954,
+    sha256: 'bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc'
   }
   const packed = {
-    path: 'served/ba71b4e77a0342233b9363b4ec289755eb90f02724507251b4f8f53c8edda4d2.js',
-    bytes: 8240714,
-    sha256: 'ba71b4e77a0342233b9363b4ec289755eb90f02724507251b4f8f53c8edda4d2'
+    path: 'served/ef5da53607a79ea252996bd65920e00b7c21e7dcc58d96664d6105dd4e55ceca.js',
+    bytes: 8245792,
+    sha256: 'ef5da53607a79ea252996bd65920e00b7c21e7dcc58d96664d6105dd4e55ceca'
   }
   const viewer = {
-    path: 'served/101d7316a90a8f2c96aca68bf3da12748677d3875ed3eab232009a8ef71d703b.js',
-    bytes: 3327434,
-    sha256: '101d7316a90a8f2c96aca68bf3da12748677d3875ed3eab232009a8ef71d703b'
+    path: 'served/5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88.js',
+    bytes: 3329982,
+    sha256: '5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88'
   }
   for (const [runId, count, asset] of [
     ['dicom-renderer', 27, source],
