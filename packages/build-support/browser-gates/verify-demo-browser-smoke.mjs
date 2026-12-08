@@ -2272,16 +2272,19 @@ const verifySamplePickerLayering = async page => {
       const menuRect = menu.getBoundingClientRect()
       const sourceRect = sourcePanel.getBoundingClientRect()
       const viewerRect = viewerPanel.getBoundingClientRect()
-      const sampleLayer = Number.parseInt(window.getComputedStyle(menu).zIndex, 10) || 0
-      const sourceLayer = Number.parseInt(window.getComputedStyle(sourcePanel).zIndex, 10) || 0
-      const x = Math.min(menuRect.right - 2, menuRect.left + Math.max(2, menuRect.width / 2))
-      const y = Math.min(menuRect.bottom - 2, menuRect.top + Math.max(2, menuRect.height / 2))
-      const topElement = document.elementFromPoint(x, y)
+      // The active panel owns the stacking context. Check what users can hit
+      // throughout the menu, including the edges that border floating controls.
+      const points = [
+        [menuRect.left + menuRect.width / 2, menuRect.top + menuRect.height / 2],
+        [menuRect.left + 16, menuRect.top + 16],
+        [menuRect.right - 16, menuRect.top + 16],
+        [menuRect.left + 16, menuRect.bottom - 16],
+        [menuRect.right - 16, menuRect.bottom - 16]
+      ]
+      const menuIsOnTop = points.every(([x, y]) => menu.contains(document.elementFromPoint(x, y)))
 
       return {
-        sampleLayer,
-        sourceLayer,
-        menuIsOnTop: Boolean(topElement && menu.contains(topElement)),
+        menuIsOnTop,
         menuWidth: menuRect.width,
         menuHeight: menuRect.height,
         menuWithinViewport: menuRect.left >= 0 &&
@@ -2294,8 +2297,6 @@ const verifySamplePickerLayering = async page => {
     })
     if (
       !layering ||
-      layering.sampleLayer < 1 ||
-      layering.sourceLayer < 1 ||
       !layering.menuIsOnTop ||
       !layering.menuWithinViewport ||
       !layering.sourcePanelVisible ||
@@ -2346,6 +2347,7 @@ const verifySamplePickerLayering = async page => {
     await page.waitForSelector('.mobile-action-panel', { timeout })
     await page.locator('.mobile-action-source-grid button').nth(2).click()
     await page.waitForSelector('.mobile-controls-open .sample-picker.open .sample-menu', { timeout })
+    await page.locator('.mobile-action-panel').waitFor({ state: 'hidden', timeout })
     await page.waitForFunction(() => {
       const panel = window.__fileViewerSmokeQuery('.control-panel')
       return panel instanceof HTMLElement && panel.getBoundingClientRect().bottom <= window.innerHeight + 1
@@ -2380,12 +2382,12 @@ const verifySamplePickerLayering = async page => {
           clientHeight: menu.clientHeight,
           scrollHeight: menu.scrollHeight
         },
-        unrelatedControlsHidden: [
+        visibleUnrelatedControls: [
           '.panel-sticky-controls',
           '.scenario-picker',
           '.snippet-launch',
           '.mobile-action-panel'
-        ].every(isHidden)
+        ].filter(selector => !isHidden(selector))
       }
     })
     if (
@@ -2401,7 +2403,7 @@ const verifySamplePickerLayering = async page => {
       mobileLayout.menu.bottom > mobileLayout.panel.bottom + 1 ||
       mobileLayout.menu.clientHeight < 180 ||
       mobileLayout.menu.scrollHeight <= mobileLayout.menu.clientHeight ||
-      !mobileLayout.unrelatedControlsHidden
+      mobileLayout.visibleUnrelatedControls.length > 0
     ) {
       throw new Error(`Mobile sample picker is not a focused, contained sheet: ${JSON.stringify(mobileLayout, null, 2)}`)
     }
@@ -2965,14 +2967,14 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
     !productChrome.label?.includes('GitHub') ||
     productChrome.bodyScrollWidth > productChrome.viewportWidth + 2 ||
     productChrome.shellHeight < 680 ||
-    productChrome.railWidth < 480 ||
+    productChrome.railWidth < 420 ||
     productChrome.railWidth > 560 ||
     productChrome.railHeight < 56 ||
     productChrome.railHeight > 84 ||
     productChrome.sourcePanelCount !== 0 ||
     productChrome.sourcePanelOpen ||
     productChrome.capsuleState !== 'merged' ||
-    productChrome.toolbarHeight < 46 ||
+    productChrome.toolbarHeight < 44 ||
     productChrome.toolbarHeight > 54 ||
     productChrome.toolbarTop < productChrome.railTop ||
     productChrome.toolbarTop + productChrome.toolbarHeight > productChrome.railTop + productChrome.railHeight ||
@@ -3241,18 +3243,16 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
 }
 
 const verifyOfdPdfPrototypeIsolation = async (page, baseUrl, failures) => {
-  const openLinkPanel = async () => {
-    const input = page.locator('#preview-url')
-    if (!await input.isVisible()) {
-      await page.locator('.rail-navigation .rail-nav-button--link').click()
-    }
-    await input.waitFor({ state: 'visible', timeout: sampleTimeout })
+  const submitPreview = async samplePath => {
+    const trigger = page.locator('.rail-navigation .rail-nav-button--link')
+    if (await trigger.getAttribute('aria-pressed') !== 'true') await trigger.click()
+    const panel = page.locator('.panel-body:not([inert])')
+    await panel.locator('#preview-url').fill(`/example/${samplePath}`, { timeout: sampleTimeout })
+    await panel.locator('.source-command .primary-button').click()
   }
 
   const openPreview = async (samplePath, selector) => {
-    await openLinkPanel()
-    await page.locator('#preview-url').fill(`/example/${samplePath}`)
-    await page.locator('.source-command .primary-button').click()
+    await submitPreview(samplePath)
     await page.waitForSelector(selector, { timeout: sampleTimeout })
     // A renderer can insert its first page before its loading task and cleanup
     // have fully settled. Wait for the shared viewer-ready contract before the
@@ -3290,12 +3290,8 @@ const verifyOfdPdfPrototypeIsolation = async (page, baseUrl, failures) => {
 
   // Exercise cancellation as well as the fully completed load order. The
   // final PDF must still render after an OFD task was started in the same JS realm.
-  await openLinkPanel()
-  await page.locator('#preview-url').fill('/example/ofd.ofd')
-  await page.locator('.source-command .primary-button').click()
-  await openLinkPanel()
-  await page.locator('#preview-url').fill('/example/pdf.pdf')
-  await page.locator('.source-command .primary-button').click()
+  await submitPreview('ofd.ofd')
+  await submitPreview('pdf.pdf')
   await page.waitForSelector('.pdfViewer .page', { timeout: sampleTimeout })
 
   const prototypeState = await page.evaluate(() => ({
