@@ -70,7 +70,7 @@
     "file-viewer-copy-assets": "workspace:3.4.0"
   },
   "devDependencies": {
-    "@types/react": "^17.0.0",
+    "@types/react": "^19.3.3",
     "react": "^17.0.2",
     "typescript": "^6.0.3"
   },
