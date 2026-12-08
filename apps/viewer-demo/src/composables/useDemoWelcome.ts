@@ -1,29 +1,8 @@
 import type { DemoLocale } from '@/composables/useDemoCopy'
 
-/**
- * First-visit welcome state. Browsers and automation follow the same rules.
- * Deep links and embeds are handled by the page controller.
- */
-export const DEMO_WELCOME_STORAGE_KEY = 'file-viewer-demo:welcome-dismissed'
-
+/** Open the welcome card on request. The page controller handles deep links and embeds. */
 export function shouldShowDemoWelcome(search = typeof window === 'undefined' ? '' : window.location.search) {
-  if (typeof window === 'undefined') return false
-  const forced = new URLSearchParams(search).get('welcome')
-  if (forced === '1') return true
-  if (forced === '0') return false
-  try {
-    return window.localStorage.getItem(DEMO_WELCOME_STORAGE_KEY) !== '1'
-  } catch {
-    return true
-  }
-}
-
-export function dismissDemoWelcome() {
-  try {
-    window.localStorage.setItem(DEMO_WELCOME_STORAGE_KEY, '1')
-  } catch {
-    // Private mode / disabled storage: the card simply returns next visit.
-  }
+  return new URLSearchParams(search).get('welcome') === '1'
 }
 
 export type DemoWelcomeExampleKind = 'drawing' | 'document' | 'presentation' | 'workbook' | 'model'

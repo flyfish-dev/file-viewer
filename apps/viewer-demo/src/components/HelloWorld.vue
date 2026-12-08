@@ -40,7 +40,7 @@ import {
   resolveDemoSampleParam,
   syncDemoSampleParam
 } from '@/composables/useDemoSampleLink'
-import { demoWelcomeCopy, dismissDemoWelcome, shouldShowDemoWelcome } from '@/composables/useDemoWelcome'
+import { demoWelcomeCopy, shouldShowDemoWelcome } from '@/composables/useDemoWelcome'
 import DemoViewerSettingsPanel from '@/components/demo/DemoViewerSettingsPanel.vue'
 import { useDemoCopy } from '@/composables/useDemoCopy'
 import { useDemoIntegrationSnippet } from '@/composables/useDemoIntegrationSnippet'
@@ -51,7 +51,6 @@ import { useDemoLocaleSwitcher } from '@/composables/useDemoLocaleSwitcher'
 import { useDemoPreferences } from '@/composables/useDemoPreferences'
 import { useDemoRecentFiles } from '@/composables/useDemoRecentFiles'
 import {
-  DEFAULT_DEMO_URL_BY_LOCALE,
   isSameSampleUrl,
   normalizeDemoUrl,
   sampleUrlKey,
@@ -67,7 +66,7 @@ import type { DemoFormatSettingsSection } from '@/composables/useDemoViewerSetti
 import type { DemoLocale } from '@/composables/useDemoCopy'
 import type { DemoSourcePanelAnchor } from '@/composables/useDemoFloatingPanels'
 import type { DemoRecentFile } from '@/composables/useDemoRecentFiles'
-import type { DemoPresetFile } from '@/data/demoSamples'
+import { PRODUCT_INTRO_SAMPLE_URL, type DemoPresetFile } from '@/data/demoSamples'
 import { formatFileViewerDateTime } from '@file-viewer/core'
 import type {
   FileViewerFileRef as FileRef,
@@ -151,9 +150,9 @@ const sampleParam = demoFileHandoff.isEmbedRequest || demoFileHandoff.initialUrl
 const initialSampleUrl = resolveDemoSampleParam(sampleParam, demoLocale.value)
 const url = ref(demoFileHandoff.isEmbedRequest && !demoFileHandoff.initialUrl
   ? ''
-  : initialSampleUrl || DEFAULT_DEMO_URL_BY_LOCALE[demoLocale.value])
-// First-visit welcome card: product shell only, never for shared sample links,
-// embeds or `?url=` handoffs. Dismissal persists in localStorage.
+  : initialSampleUrl || PRODUCT_INTRO_SAMPLE_URL)
+// Keep the document visible by default. The welcome card is available on
+// request in the full demo, outside shared samples, embeds and URL handoffs.
 const welcomeOpen = ref(!demoFileHandoff.isImmersiveRequest && !demoFileHandoff.isEmbedRequest && !demoFileHandoff.initialUrl && !initialSampleUrl && shouldShowDemoWelcome())
 const welcomeSampleAliases = computed(() => demoLocale.value === 'en-US'
   ? ['dwg', 'word', 'xlsx', 'fox'] as const
@@ -1074,7 +1073,6 @@ function closeWelcome() {
     return
   }
   welcomeOpen.value = false
-  dismissDemoWelcome()
 }
 
 function openWelcomeSample(sampleUrl: string) {
@@ -1806,7 +1804,7 @@ function handleWindowResize() {
           </div>
         </section>
 
-        <!-- First-visit welcome: product shell only (hidden for ?sample=, ?url= and embeds). -->
+        <!-- Optional welcome card for the full demo. -->
         <DemoWelcomeCard
           v-if='welcomeOpen'
           :copy='welcomeCopy'

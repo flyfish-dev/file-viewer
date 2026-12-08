@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, type Ref } from 'vue'
 import type { FileViewerFileRef } from '@file-viewer/core'
 import type { DemoLocale } from './useDemoCopy'
-import { DEFAULT_DEMO_URL_BY_LOCALE } from './useDemoSamples'
+import { PRODUCT_INTRO_SAMPLE_URL } from '@/data/demoSamples'
 
 /** Own snippet text, bounded clipboard fallback and copy feedback cleanup. */
 export function useDemoIntegrationSnippet({
@@ -24,7 +24,7 @@ export function Preview({ file }: { file: File }) {
   return <FileViewer file={file} locale="${locale.value}" style={{ height: 720 }} />
 }`
     }
-    const sampleUrl = preview.value || url.value || DEFAULT_DEMO_URL_BY_LOCALE[locale.value]
+    const sampleUrl = preview.value || url.value || PRODUCT_INTRO_SAMPLE_URL
     return `import FileViewer from '@file-viewer/react-full'
 
 export function Preview() {

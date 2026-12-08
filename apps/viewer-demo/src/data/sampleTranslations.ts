@@ -1,6 +1,8 @@
 /** Localized sample labels. URLs identify catalog entries; file contents are unchanged. */
 export const additionalSampleNames = {
   'zh-TW': {
+    '/example/file-viewer-product-intro.pptx': 'File Viewer 產品介紹 PPTX',
+    '/example/file-viewer-agent-60s.mp4': 'File Viewer Agent 60 秒示範',
     '/example/test.doc': 'DOC',
     '/example/word-revisions.doc': 'DOC 文字修訂',
     '/example/word-wps-contract.doc': 'WPS 銷售合同 DOC',
@@ -182,6 +184,8 @@ export const additionalSampleNames = {
     '/example/video.mp4': 'MP4'
   },
   'zh-HK': {
+    '/example/file-viewer-product-intro.pptx': 'File Viewer 產品介紹 PPTX',
+    '/example/file-viewer-agent-60s.mp4': 'File Viewer Agent 60 秒示範',
     '/example/test.doc': 'DOC',
     '/example/word-revisions.doc': 'DOC 文本修訂',
     '/example/word-wps-contract.doc': 'WPS 銷售合同 DOC',
@@ -363,6 +367,8 @@ export const additionalSampleNames = {
     '/example/video.mp4': 'MP4'
   },
   'ru-RU': {
+    '/example/file-viewer-product-intro.pptx': 'Обзор File Viewer (PPTX)',
+    '/example/file-viewer-agent-60s.mp4': 'File Viewer Agent: 60 секунд',
     '/example/test.doc': 'DOC: документ прежнего формата',
     '/example/word-revisions.doc': 'DOC: исправления текста',
     '/example/word-wps-contract.doc': 'Договор продаж WPS (DOC)',
@@ -502,6 +508,8 @@ export const additionalSampleNames = {
     '/example/signature-invoice-cades-bes.pdf.p7m': 'P7M: цифровая подпись CAdES-BES'
   },
   'de-DE': {
+    '/example/file-viewer-product-intro.pptx': 'File Viewer Produktübersicht (PPTX)',
+    '/example/file-viewer-agent-60s.mp4': 'File Viewer Agent: Demo in 60 Sekunden',
     '/example/test.doc': 'DOC: älteres Dokumentformat',
     '/example/word-revisions.doc': 'DOC: nachverfolgte Textänderungen',
     '/example/word-wps-contract.doc': 'WPS-Kaufvertrag (DOC)',

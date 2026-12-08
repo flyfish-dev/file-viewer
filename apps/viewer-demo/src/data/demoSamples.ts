@@ -20,6 +20,9 @@ export type DemoSampleGroup = {
   items: DemoPresetFile[]
 }
 
+export const PRODUCT_INTRO_SAMPLE_URL = '/example/file-viewer-product-intro.pptx'
+export const AGENT_VIDEO_SAMPLE_URL = '/example/file-viewer-agent-60s.mp4'
+
 // Chinese is the canonical catalog: format additions happen once here.
 export const sampleGroupsZh: DemoSampleGroup[] = [
   {
@@ -75,6 +78,7 @@ export const sampleGroupsZh: DemoSampleGroup[] = [
     description: 'PPT / PPTX / CAD',
     family: 'cad',
     items: [
+      { name: 'File Viewer 产品介绍 PPTX', url: PRODUCT_INTRO_SAMPLE_URL },
       { name: 'PowerPoint 97–2003', url: '/example/office-demo.ppt' },
       { name: 'POT 二进制模板', url: '/example/format-matrix-template.pot' },
       { name: 'NASA 月球战略 PPTX', url: '/example/ppt.pptx' },
@@ -310,7 +314,8 @@ export const sampleGroupsZh: DemoSampleGroup[] = [
       { name: 'MP3', url: '/example/audio.mp3' },
       { name: 'OGG', url: '/example/audio.ogg' },
       { name: 'MIDI', url: '/example/melody.mid' },
-      { name: 'MP4', url: '/example/video.mp4' }
+      { name: 'MP4', url: '/example/video.mp4' },
+      { name: 'File Viewer Agent 60 秒演示', url: AGENT_VIDEO_SAMPLE_URL }
     ]
   }
 ]
@@ -397,6 +402,8 @@ const englishSampleNameMap: Record<string, string> = {
   '/example/office-demo.ppt': 'PowerPoint 97–2003 sample',
   '/example/format-matrix-template.pot': 'PowerPoint 97–2003 template',
   '/example/apple-keynote-experimental.key': 'Apple Keynote 15.3.1 native high-fidelity fixture',
+  [PRODUCT_INTRO_SAMPLE_URL]: 'File Viewer product overview PPTX',
+  [AGENT_VIDEO_SAMPLE_URL]: 'File Viewer Agent 60-second demo',
   '/example/en/sample-presentation.pptx': 'NASA lunar strategy PPTX',
   '/example/slides.odp': 'ODP presentation',
   '/example/drawing.dxf': 'DXF drawing',
@@ -543,6 +550,8 @@ const japaneseSampleNameMap: Record<string, string> = {
   '/example/excel.xls': 'XLS 旧形式ワークブック',
   '/example/table.csv': 'CSV テーブル',
   '/example/excel.ods': 'ODS スプレッドシート',
+  [PRODUCT_INTRO_SAMPLE_URL]: 'File Viewer 製品紹介 PPTX',
+  [AGENT_VIDEO_SAMPLE_URL]: 'File Viewer Agent 60 秒デモ',
   '/example/en/sample-presentation.pptx': 'NASA 月面戦略 PPTX',
   '/example/office-demo.ppt': 'PowerPoint 97–2003 サンプル',
   '/example/drawing.dxf': 'DXF 図面',

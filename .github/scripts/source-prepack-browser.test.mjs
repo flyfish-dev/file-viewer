@@ -1251,13 +1251,16 @@ test('the independent static manifest retains the whole original default matrix 
   const manifest = JSON.parse(manifestBytes)
   validateManifest(manifest)
   assert.equal(manifest.runs.length, 22)
-  assert.equal(manifest.requiredCases.length, 1383)
+  assert.equal(manifest.requiredCases.length, 1389)
   assert.equal(manifest.requiredCases.filter((row) => row.runId === 'issue-208-tiff').length, 3)
   assert.equal(
     manifest.requiredCases.filter((row) => row.runId === 'signature-panel-suite').length,
     324
   )
   const demo = manifest.runs.find((row) => row.id === 'demo-browser-smoke')
+  assert.equal(demo.caseIds.length, 224)
+  assert.ok(demo.caseIds.includes('sample:file-viewer-product-intro.pptx'))
+  assert.ok(demo.caseIds.includes('sample:file-viewer-agent-60s.mp4'))
   assert(
     !demo.caseIds.some((id) =>
       /pdf-cjk-font-fallback|pdf-identity-font-repair|markdown-mermaid-state/.test(id)
@@ -1351,7 +1354,7 @@ test('only the two original DICOM-bearing gates receive headed Firefox after amb
   )
   validateManifest(manifest)
   assert.equal(manifest.runs.length, 22)
-  assert.equal(manifest.requiredCases.length, 1383)
+  assert.equal(manifest.requiredCases.length, 1389)
   const headedIds = ['dicom-renderer', 'unified-specialist-demo']
   for (const id of headedIds) {
     const gate = manifest.runs.find((run) => run.id === id)
