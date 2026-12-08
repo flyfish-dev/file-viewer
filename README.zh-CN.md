@@ -791,9 +791,9 @@ File Viewer 自有源码保持 Apache-2.0 开源，部分运行时依赖采用�
 感谢你对 File Viewer 兼容性修复、文档完善和持续发布工作的支持。
 
 <p align="center">
-  <img src="docs/public/_media/sponsors/sponsors.svg" width="320" alt="项目赞助者 @p4535992 和 @jtianling" />
+  <img src="docs/public/_media/sponsors/sponsors.svg" width="320" alt="项目赞助者 @p4535992 和 Tianling Tech" />
   <br />
-  <sub><a href="https://github.com/p4535992">@p4535992</a> · <a href="https://github.com/jtianling">@jtianling</a></sub>
+  <sub><a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">Tianling Tech</a></sub>
 </p>
 
 国内赞赏、联系与商业支持请使用 [官方支持入口](https://dev.flyfish.group/shop)。

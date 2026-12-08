@@ -163,9 +163,9 @@ Maintenance is supported through [GitHub Sponsors](https://github.com/sponsors/w
 ### Thanks to Our Sponsors
 
 <p align="center">
-  <img src="docs/public/_media/sponsors/sponsors.svg" width="320" alt="Project sponsors @p4535992 and @jtianling">
+  <img src="docs/public/_media/sponsors/sponsors.svg" width="320" alt="Project sponsors @p4535992 and Tianling Tech">
   <br>
-  <sub><a href="https://github.com/p4535992">@p4535992</a> · <a href="https://github.com/jtianling">@jtianling</a></sub>
+  <sub><a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">Tianling Tech</a></sub>
 </p>
 
 ## Star History
