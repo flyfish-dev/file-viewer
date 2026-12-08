@@ -139,7 +139,7 @@ try {
     await openFile(name, bytes)
     if (!backend.endsWith('-native')) {
     await page.locator('[data-viewer-action="more"]').click()
-    await page.locator('[data-viewer-action="settings"]').click()
+    await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
     await page.locator('#viewer-settings-tab-formats').click()
     await page.locator('.settings-panel select').first().selectOption('cad')
     await page.locator('.settings-panel select').filter({ has: page.locator('option[value="canvas2d"]') }).selectOption(backend)
@@ -180,7 +180,7 @@ try {
     }
     await page.locator('[data-viewer-action="more"]').click()
     const downloadPromise = page.waitForEvent('download')
-    await page.getByRole('menuitem', { name: 'HTML', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Export rendered HTML', exact: true }).click()
     const download = await downloadPromise
     const exported = resolve(output, `${backend}-monochrome.html`)
     await download.saveAs(exported)

@@ -113,7 +113,7 @@ try {
   report.cases.push({ name: 'drag-sheet-and-zoom-restore', before, after, restored, zoomed, zoomedDrag, roundTrip, restoredAfterZoom, zoomBefore, zoomAfter, passed: true })
 
   await page.locator('[data-viewer-action="more"]').click()
-  await page.locator('[data-viewer-action="settings"]').click()
+  await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
   await page.locator('#viewer-settings-tab-formats').click()
   await page.locator('.settings-panel select').first().selectOption('sheet')
   const toggle = page.getByRole('button', { name: 'Resizable columns', exact: true })
