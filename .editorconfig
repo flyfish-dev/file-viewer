@@ -10,3 +10,8 @@ trim_trailing_whitespace = true
 
 [*.{md,mdx}]
 trim_trailing_whitespace = false
+
+# 头条搜索站长平台 ownership files must stay byte-exact (no trailing newline).
+[ByteDanceVerify.html]
+insert_final_newline = false
+trim_trailing_whitespace = false
