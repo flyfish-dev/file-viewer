@@ -323,95 +323,13 @@
   </head>
   <body>
     <noscript>
-      <main>
-        <h1>纯前端文件预览组件：在浏览器里预览 Office、PDF、CAD</h1>
-        <p>
-          File Viewer 是一个轻量级的纯前端文件预览组件，嵌入你的业务系统后，用户可以在浏览器里直接在线预览
-          Word、Excel、PPT、PDF、OFD、DWG 图纸、压缩包、邮件、图片、音视频和代码。
-          文件由浏览器解析和渲染，不需要后端转码，也不需要安装插件；Worker、WASM 和字体可以自托管，内网和离线环境同样可用。
-          项目维护 89 个 npm 发布目标和 47 条预览链路，已注册的 275 个扩展名中有 225 个稳定、50 个处于实验阶段。
-        </p>
-
-        <h2>适合哪些场景</h2>
-        <ul>
-          <li>在自己的系统里嵌入文件预览：OA、ERP、知识库、工单、附件中心。</li>
-          <li>不想部署 kkFileView、OnlyOffice 这类转换服务，只需要预览附件。</li>
-          <li>Vue 3、Vue 2、React、Svelte、jQuery 项目，或者没有框架的普通页面。</li>
-          <li>内网、离线、私有化部署，文件不方便上传到第三方。</li>
-        </ul>
-
-        <h2>三步接入</h2>
-        <ol>
-          <li>安装对应框架的标准包，例如 <code>@file-viewer/vue3</code>、<code>@file-viewer/react</code> 或 <code>@file-viewer/web</code>。</li>
-          <li>安装一个 preset，办公文档用 <code>@file-viewer/preset-office</code>，图纸和压缩包用 <code>@file-viewer/preset-engineering</code>。</li>
-          <li>把文件 <code>url</code> 或带文件名的 <code>File</code> 传给组件，并给容器设置明确高度。</li>
-        </ol>
-
-        <h2>常见问题</h2>
-        <h3>怎么在自己的系统里嵌入文件预览功能？</h3>
-        <p>安装标准包和一个 preset，传入文件地址或 File，解析和渲染都在浏览器里完成，不需要部署转换服务。</p>
-        <h3>浏览器里怎么在线预览 docx、xlsx、pptx、pdf？</h3>
-        <p>安装 <code>@file-viewer/preset-office</code>，不需要安装 Office 或浏览器插件。</p>
-        <h3>kkFileView 有没有更轻量的替代方案？</h3>
-        <p>
-          只需要在业务页面里预览常见附件时，纯前端组件不用部署预览服务。需要统一转 PDF、归档固化、OCR 或极高还原度时，服务端转码方案更合适，两者可以组合。
-        </p>
-        <h3>它有哪些边界？</h3>
-        <p>
-          File Viewer 是只读预览，不是编辑器；复杂 Office 文件的版式不承诺与原生软件逐像素一致。请用自己的脱敏文件在在线演示里验证。
-        </p>
-
-        <p>
-          旧版 PPT 和 PPTX 使用不同的渲染器。从 2.1.30 起，在 Vite 中可用
-          <code>copyAssets: true</code> 自动复制 Full 包的资源。其他构建工具可运行一次包里的复制命令，
-          也可以直接部署完整的 <code>web-full/dist</code> 目录。
-        </p>
-
-        <h2>文档与链接</h2>
-        <p>
-          <a href="https://doc.file-viewer.app/zh/guide/embed-file-preview">在系统里嵌入文件预览</a>、
-          <a href="https://doc.file-viewer.app/zh/guide/browser-office-preview">浏览器在线预览 docx / xlsx / pptx / pdf</a>、
-          <a href="https://doc.file-viewer.app/zh/guide/kkfileview-alternative">kkFileView 替代方案</a>、
-          <a href="https://doc.file-viewer.app/zh/guide/browser-cad-preview">浏览器预览 DWG 图纸</a>、
-          <a href="https://doc.file-viewer.app/zh/guide/oa-erp-attachment-preview">OA / ERP 附件预览</a>、
-          <a href="https://demo.file-viewer.app/">在线演示</a>、
-          <a href="https://doc.file-viewer.app/">使用文档</a>、
-          <a href="https://github.com/flyfish-dev/file-viewer">GitHub 仓库</a>、
-          <a href="https://www.npmjs.com/search?q=%40file-viewer">npm 包</a>、
-          <a href="https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0">v3.4.0 发布记录</a>。
-        </p>
-        <div
-          aria-label="File Viewer directory badges"
-          style="
-            display: grid;
-            grid-template-columns: minmax(0, 280fr) minmax(0, 204fr);
-            align-items: center;
-            gap: 12px;
-            max-width: 496px;
-          "
-        >
-          <a href="https://kittylaunch.com/p/file-viewer" target="_blank" rel="noopener">
-            <img
-              src="https://kittylaunch.com/api/public/badges/launch_badge.svg?theme=light&name=File%20Viewer"
-              width="280"
-              height="68"
-              alt="File Viewer on KittyLaunch"
-              data-kittylaunch-badge="1"
-              style="display: block; width: 100%; height: auto"
-            />
-          </a>
-          <a href="https://www.saashub.com/fileviewer-app" target="_blank" rel="noopener">
-            <img
-              src="https://cdn-b.saashub.com/img/badges/approved-color.png?v=1"
-              width="300"
-              height="100"
-              alt="FileViewer.app is approved on SaaSHub"
-              data-saashub-badge="1"
-              style="display: block; width: 100%; height: auto"
-            />
-          </a>
-        </div>
-      </main>
+      <p>
+        File Viewer 的完整页面已在 HTML 中预渲染；交互式演示需要启用 JavaScript。
+        <a href="https://demo.file-viewer.app/">在线演示</a>、
+        <a href="https://doc.file-viewer.app/zh/guide/embed-file-preview">在系统里嵌入文件预览</a>、
+        <a href="https://doc.file-viewer.app/">使用文档</a>、
+        <a href="https://github.com/flyfish-dev/file-viewer">GitHub 仓库</a>。
+      </p>
     </noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>

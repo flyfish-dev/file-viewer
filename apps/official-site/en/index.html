@@ -281,59 +281,13 @@
   </head>
   <body>
     <noscript>
-      <section>
-        <h1>Preview files in your browser</h1>
-        <p>
-          File Viewer opens Office files, PDF, OFD, Typst, XMind, CAD, EDA, archives, email, media,
-          code, 3D models, and geospatial files in your browser. You can host it yourself and use it
-          offline. The project maintains 89 npm publishing targets and 47 preview pipelines.
-          Of the 275 registered extensions, 225 are stable and 50 are experimental.
-        </p>
-        <p>
-          Legacy PPT and PPTX use separate renderers. Since 2.1.30, Vite can copy Full package assets
-          with <code>copyAssets: true</code>. For other build tools, run the included copy command
-          once. You can also deploy the complete <code>web-full/dist</code> directory as it is.
-        </p>
-        <p>
-          <a href="https://demo.file-viewer.app/">Live demo</a>,
-          <a href="https://doc.file-viewer.app/">Documentation</a>,
-          <a href="https://github.com/flyfish-dev/file-viewer">GitHub repository</a>,
-          <a href="https://www.npmjs.com/search?q=%40file-viewer">npm packages</a>,
-          <a href="https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0">v3.4.0 release notes</a
-          >.
-        </p>
-        <div
-          aria-label="File Viewer directory badges"
-          style="
-            display: grid;
-            grid-template-columns: minmax(0, 280fr) minmax(0, 204fr);
-            align-items: center;
-            gap: 12px;
-            max-width: 496px;
-          "
-        >
-          <a href="https://kittylaunch.com/p/file-viewer" target="_blank" rel="noopener">
-            <img
-              src="https://kittylaunch.com/api/public/badges/launch_badge.svg?theme=light&name=File%20Viewer"
-              width="280"
-              height="68"
-              alt="File Viewer on KittyLaunch"
-              data-kittylaunch-badge="1"
-              style="display: block; width: 100%; height: auto"
-            />
-          </a>
-          <a href="https://www.saashub.com/fileviewer-app" target="_blank" rel="noopener">
-            <img
-              src="https://cdn-b.saashub.com/img/badges/approved-color.png?v=1"
-              width="300"
-              height="100"
-              alt="FileViewer.app is approved on SaaSHub"
-              data-saashub-badge="1"
-              style="display: block; width: 100%; height: auto"
-            />
-          </a>
-        </div>
-      </section>
+      <p>
+        The full File Viewer page is prerendered in this HTML; the interactive demo needs JavaScript.
+        <a href="https://demo.file-viewer.app/">Live demo</a>,
+        <a href="https://doc.file-viewer.app/guide/embed-file-preview">Embed file preview</a>,
+        <a href="https://doc.file-viewer.app/">Documentation</a>,
+        <a href="https://github.com/flyfish-dev/file-viewer">GitHub</a>.
+      </p>
     </noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>

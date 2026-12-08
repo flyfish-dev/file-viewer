@@ -173,7 +173,9 @@ hljs.registerLanguage('javascript', javascript)
 hljs.registerLanguage('typescript', typescript)
 hljs.registerLanguage('xml', xml)
 
-const locale = ref<Locale>('en')
+// Prerendered pages are static zh at "/" and en at "/en/". The same value is used by the
+// build-time prerender (no window) and by hydration, so the first client render matches the HTML.
+const locale = ref<Locale>(resolveBootLocale())
 const siteTheme = ref<SiteTheme>('light')
 const siteMain = ref<HTMLElement | null>(null)
 const topbar = ref<HTMLElement | null>(null)
@@ -243,7 +245,8 @@ const cliPageUrl = computed(() => (isZh.value ? '/cli/' : '/en/cli/'))
 const commercialPageUrl = computed(() => {
   const path = isZh.value ? '/commercial/' : '/en/commercial/'
   const theme = siteTheme.value
-  return new URLSearchParams(window.location.search).get('theme') === theme
+  return typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('theme') === theme
     ? `${path}?theme=${theme}`
     : path
 })
@@ -995,6 +998,14 @@ const activeFlatNavId = computed<NavAnchorId | null>(() => {
   if (section === 'demo' || section === 'formats' || section === 'ecosystem') return section
   return null
 })
+
+function resolveBootLocale(): Locale {
+  const pathname =
+    typeof window !== 'undefined'
+      ? window.location.pathname
+      : ((globalThis as { __FV_SSR_PATH__?: string }).__FV_SSR_PATH__ ?? '/')
+  return resolveLocaleFromPathname(pathname) ?? 'zh'
+}
 
 function resolveLocaleFromPathname(pathname: string): Locale | undefined {
   const normalizedPathname = pathname.toLowerCase()

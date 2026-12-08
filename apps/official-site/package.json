@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "build": "vue-tsc --noEmit -p tsconfig.json && vite build && node scripts/prerender.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "verify:responsive": "node scripts/verify-responsive-layout.mjs",
     "verify:contact": "node scripts/verify-contact-qr.mjs"
