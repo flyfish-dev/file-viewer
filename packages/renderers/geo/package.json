@@ -63,7 +63,7 @@
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",
     "@tmcw/togeojson": "^7.1.4",
-    "maplibre-gl": "6.19.0",
+    "maplibre-gl": "6.21.0",
     "proj4": "^2.23.0",
     "shpjs": "^6.2.0"
   },
