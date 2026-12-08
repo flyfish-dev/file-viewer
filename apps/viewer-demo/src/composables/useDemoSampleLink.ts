@@ -1,4 +1,4 @@
-import { allDemoPresetFiles } from '@/data/demoSamples'
+import { AGENT_VIDEO_SAMPLE_URL, allDemoPresetFiles, PRODUCT_INTRO_SAMPLE_URL } from '@/data/demoSamples'
 import type { DemoLocale } from '@/composables/useDemoCopy'
 import { sampleUrlKey } from '@/composables/useDemoSamples'
 
@@ -17,6 +17,8 @@ type SampleAlias = { default: string; zh?: string }
 // Short names used in posts and docs. English locales get the English fixture
 // when one exists; Chinese keeps the canonical catalog file.
 export const DEMO_SAMPLE_ALIASES: Record<string, SampleAlias> = {
+  'product-intro': { default: PRODUCT_INTRO_SAMPLE_URL },
+  'agent-video': { default: AGENT_VIDEO_SAMPLE_URL },
   docx: { default: '/example/en/quarterly-operations-report.docx', zh: '/example/word.docx' },
   word: { default: '/example/en/quarterly-operations-report.docx', zh: '/example/word.docx' },
   xlsx: { default: '/example/en/financial-sample.xlsx', zh: '/example/excel.xlsx' },

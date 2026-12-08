@@ -1,28 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref } from 'vue'
 import DemoWelcomeCard from '../apps/viewer-demo/src/components/demo/DemoWelcomeCard.vue'
 import type { DemoWelcomeSample } from '../apps/viewer-demo/src/components/demo/DemoWelcomeCard.vue'
-import { demoWelcomeCopy, dismissDemoWelcome, shouldShowDemoWelcome } from '../apps/viewer-demo/src/composables/useDemoWelcome'
+import { demoWelcomeCopy, shouldShowDemoWelcome } from '../apps/viewer-demo/src/composables/useDemoWelcome'
 
-beforeEach(() => localStorage.clear())
-afterEach(() => vi.restoreAllMocks())
-
-describe('first-visit welcome', () => {
-  it('uses the same first-visit and dismissal behavior in automated browsers', () => {
-    Object.defineProperty(navigator, 'webdriver', { configurable: true, value: true })
-    expect(shouldShowDemoWelcome('')).toBe(true)
-    dismissDemoWelcome()
+describe('demo welcome card', () => {
+  it('keeps the initial document visible and opens the welcome card on request', () => {
     expect(shouldShowDemoWelcome('')).toBe(false)
     expect(shouldShowDemoWelcome('?welcome=1')).toBe(true)
     expect(shouldShowDemoWelcome('?welcome=0')).toBe(false)
-  })
-
-  it('remains usable when persistent storage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Blocked') })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Blocked') })
-    expect(shouldShowDemoWelcome('')).toBe(true)
-    expect(() => dismissDemoWelcome()).not.toThrow()
   })
 
   it('provides complete, nonempty welcome copy in all supported locales', () => {

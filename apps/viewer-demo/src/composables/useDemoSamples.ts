@@ -6,21 +6,6 @@ import {
 } from '@/data/demoSamples'
 import type { DemoLocale } from '@/composables/useDemoCopy'
 
-
-/**
- * Default documents are localized because the first render is part of the
- * product experience. They are also used when generating integration code.
- */
-export const DEFAULT_DEMO_URL_BY_LOCALE: Record<DemoLocale, string> = {
-  'zh-CN': '/example/word.docx',
-  'zh-TW': '/example/word.docx',
-  'zh-HK': '/example/word.docx',
-  'en-US': '/example/en/sample-presentation.pptx',
-  'ja-JP': '/example/en/sample-presentation.pptx',
-  'de-DE': '/example/en/sample-presentation.pptx'
-  , 'ru-RU': '/example/en/sample-presentation.pptx'
-}
-
 const extraUploadExtensions = [
   'docm', 'dot', 'dotx', 'dotm', 'rtf', 'odt',
   'xlt', 'xltx', 'xltm',

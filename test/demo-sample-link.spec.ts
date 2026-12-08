@@ -8,8 +8,8 @@ import {
   resolveDemoSampleParam,
   syncDemoSampleParam
 } from '../apps/viewer-demo/src/composables/useDemoSampleLink'
-import { DEFAULT_DEMO_URL_BY_LOCALE, normalizeDemoUrl, sampleUrlKey } from '../apps/viewer-demo/src/composables/useDemoSamples'
-import { allDemoPresetFiles } from '../apps/viewer-demo/src/data/demoSamples'
+import { normalizeDemoUrl, sampleUrlKey } from '../apps/viewer-demo/src/composables/useDemoSamples'
+import { AGENT_VIDEO_SAMPLE_URL, allDemoPresetFiles, PRODUCT_INTRO_SAMPLE_URL, sampleGroupsByLocale } from '../apps/viewer-demo/src/data/demoSamples'
 
 describe('viewer demo ?sample= links', () => {
   it('resolves every alias to a bundled catalog sample in every locale', () => {
@@ -98,8 +98,16 @@ describe('viewer demo ?sample= links', () => {
     } finally { vi.unstubAllGlobals() }
   })
 
-  it('uses a visual presentation as the English-locale default sample', () => {
-    expect(DEFAULT_DEMO_URL_BY_LOCALE['en-US']).toBe('/example/en/sample-presentation.pptx')
-    expect(DEFAULT_DEMO_URL_BY_LOCALE['zh-CN']).toBe('/example/word.docx')
+  it('provides the default product deck and the Agent video across all locale catalogs', () => {
+    const locales = Object.keys(sampleGroupsByLocale) as Array<keyof typeof sampleGroupsByLocale>
+    for (const locale of locales) {
+      const catalog = sampleGroupsByLocale[locale].flatMap(group => group.items)
+      expect(catalog.filter(item => item.url === PRODUCT_INTRO_SAMPLE_URL)).toHaveLength(1)
+      expect(catalog.filter(item => item.url === AGENT_VIDEO_SAMPLE_URL)).toHaveLength(1)
+      expect(resolveDemoSampleParam('product-intro', locale)).toBe(PRODUCT_INTRO_SAMPLE_URL)
+      expect(resolveDemoSampleParam('agent-video', locale)).toBe(AGENT_VIDEO_SAMPLE_URL)
+    }
+    expect(demoSampleParamFor(PRODUCT_INTRO_SAMPLE_URL)).toBe('product-intro')
+    expect(demoSampleParamFor(AGENT_VIDEO_SAMPLE_URL)).toBe('agent-video')
   })
 })
