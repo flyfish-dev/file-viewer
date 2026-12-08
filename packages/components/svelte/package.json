@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/svelte",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "private": false,
   "type": "module",
   "description": "Lightweight Svelte file viewer. Add PDF, Office and other browser-side previews with renderer presets.",
@@ -84,11 +84,11 @@
     "svelte": ">=3.59 <6"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.3.7"
+    "@file-viewer/core": "workspace:3.4.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "svelte": "^5.57.3",
+    "svelte": "^5.59.2",
     "typescript": "^6.0.3"
   },
   "license": "Apache-2.0"

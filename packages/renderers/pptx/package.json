@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/pptx",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "private": false,
   "type": "module",
   "description": "Native PPTX renderer extracted from File Viewer",
@@ -71,14 +71,14 @@
   },
   "dependencies": {
     "dingbat-to-unicode": "^1.0.1",
-    "dompurify": "3.4.18",
+    "dompurify": "3.5.0",
     "jszip": "3.10.2",
     "tinycolor2": "^1.6.0",
     "utif": "^3.1.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "billboard.js": "4.1.4",
+    "@types/node": "^26.6.11",
+    "billboard.js": "4.1.5",
     "d3-format": "^3.1.3",
     "esbuild": "^0.28.2",
     "typescript": "^6.0.3",

@@ -43,6 +43,7 @@ import {
   createFileViewerTranslator,
   FILE_VIEWER_LOCALE_METADATA,
   formatFileViewerErrorMessage,
+  normalizeFileViewerErrorMessage,
   createFileViewerRequestScope,
   FILE_VIEWER_RENDER_SURFACE_BACKGROUND_PROPERTY,
   normalizeFileViewerRenderSurfaceBackground,
@@ -414,6 +415,7 @@ const {
   rendererSearchAvailable,
   renderedReady,
   progressiveReady,
+  renderStatus,
   clearRenderedContent,
   destroyRenderSession,
   mountRenderedContent,
@@ -422,6 +424,12 @@ const {
   output,
   i18n: viewerI18n,
   onI18nError,
+  onRenderStatus: status => {
+    emit('render-status', status)
+    if (status.scope === 'document' && status.state === 'error' && status.mounted) {
+      showError(normalizeFileViewerErrorMessage(status.error, effectiveLanguageOptions.value))
+    }
+  },
   getOptions: () => effectiveOptions.value,
   beforeDownload: () => runBeforeOperation('download'),
   isCurrentRequest,
@@ -477,9 +485,9 @@ const showToolbar = computed(() => showBuiltInToolbar.value || hasToolbarSlots.v
 const toolbarSearchQuery = ref('')
 const searchToolbarDisabled = computed(() => toolbarDisabled.value || !renderedReady.value)
 const readinessPresentation = computed(() => resolveViewerReadinessPresentation({
-  loading: loading.value,
-  progressiveReady: progressiveReady.value,
-  renderedReady: renderedReady.value,
+  loading: loading.value || renderStatus.value?.state === 'loading',
+  progressiveReady: renderStatus.value ? renderStatus.value.state === 'ready' : progressiveReady.value,
+  renderedReady: renderStatus.value ? renderStatus.value.state === 'ready' : renderedReady.value,
   hasError: Boolean(error.value)
 }))
 

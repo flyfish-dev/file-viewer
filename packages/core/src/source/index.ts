@@ -38,18 +38,35 @@ export const decodeFilename = (name: string) => {
 };
 
 export const getExtension = (name: string) => {
-  const clean = name.split(/[?#]/)[0] || name;
+  const clean = normalizeFilename(name, '');
   const dot = clean.lastIndexOf('.');
   return dot === -1 ? '' : normalizeFileExtension(clean.slice(dot + 1));
 };
 
-export const normalizeFilename = (value: string | undefined, fallback = DEFAULT_FILE_VIEWER_SOURCE_FILENAME) => {
-  const next = (value || '').split(/[?#]/)[0].trim();
+const literalFilename = (value: string | undefined, fallback: string) => {
+  const next = (value || '').trim();
   if (!next) {
     return fallback;
   }
   const slash = Math.max(next.lastIndexOf('/'), next.lastIndexOf('\\'));
-  return decodeFilename(slash === -1 ? next : next.slice(slash + 1));
+  return slash === -1 ? next : next.slice(slash + 1);
+};
+
+const filenameFromUrl = (url: string, fallback: string) => {
+  // Query strings/fragments belong to the URL, but their percent-encoded forms
+  // in the path belong to the filename. Decode once, after splitting the URL.
+  const pathname = url.split(/[?#]/)[0];
+  return decodeFilename(literalFilename(pathname, fallback));
+};
+
+/**
+ * Basenames are literal: `#`, `?` and percent escapes can be authored characters.
+ * Retain support for legacy callers passing a URL/path instead of a basename.
+ * File.name is handled separately below and never interpreted as a URL.
+ */
+export const normalizeFilename = (value: string | undefined, fallback = DEFAULT_FILE_VIEWER_SOURCE_FILENAME) => {
+  const next = (value || '').trim();
+  return next.includes('/') ? filenameFromUrl(next, fallback) : literalFilename(next, fallback);
 };
 
 const getSourceKind = (source: FileViewerSource): FileViewerSourceKind => {
@@ -86,11 +103,11 @@ export const resolveFileViewerSourceFilename = ({
 
   const fileName = getBlobName(file);
   if (fileName) {
-    return normalizeFilename(fileName, fallback);
+    return literalFilename(fileName, fallback);
   }
 
   if (url) {
-    return normalizeFilename(url, fallback);
+    return filenameFromUrl(url, fallback);
   }
 
   return fallback;
@@ -98,10 +115,12 @@ export const resolveFileViewerSourceFilename = ({
 
 export const normalizeSource = (source: FileViewerSource): NormalizedFileViewerSource => {
   const kind = getSourceKind(source);
-  const filename = normalizeFilename(
-    source.filename || getBlobName(source.file) || source.url,
-    source.type ? `preview.${normalizeFileExtension(source.type)}` : DEFAULT_FILE_VIEWER_SOURCE_FILENAME
-  );
+  const filename = resolveFileViewerSourceFilename({
+    filename: source.filename,
+    file: source.file,
+    url: source.url,
+    fallback: source.type ? `preview.${normalizeFileExtension(source.type)}` : DEFAULT_FILE_VIEWER_SOURCE_FILENAME,
+  });
   const extension = normalizeFileExtension(source.type || getExtension(filename));
   const sourceSize =
     typeof source.size === 'number'

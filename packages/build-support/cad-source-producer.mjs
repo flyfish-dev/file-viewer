@@ -135,10 +135,25 @@ function refreshCoreSanitizer(files, manifest, prior) {
   const before = prior.dependencies?.[name]
   const after = manifest.dependencies?.[name]
   if (before === after) return
-  assert.ok(before === '3.4.17' && after === '3.4.18',
+  assert.ok(before === '3.4.17' && after === '3.4.18' || before === '3.4.18' && after === '3.5.0',
     'CAD external dependencies changed; review a new standalone lock before generating: packages/core/package.json dependencies')
 
-  // Both registry tarballs retain identical original grants and dependency metadata.
+  // Exact reviewed transitions only. The 3.5.0 registry/grant evidence is
+  // retained in reviews/dompurify-3.5.0.json and its complete license fixtures.
+  const reviewed = {
+    '3.4.17': {
+      resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz',
+      integrity: 'sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w=='
+    },
+    '3.4.18': {
+      resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.18.tgz',
+      integrity: 'sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg=='
+    },
+    '3.5.0': {
+      resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz',
+      integrity: 'sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw=='
+    }
+  }
   const packageJson = JSON.parse(files.get('package.json'))
   const lock = JSON.parse(files.get('package-lock.json'))
   assert.equal(packageJson.dependencies[name], before, 'Unreviewed standalone DOMPurify root pin')
@@ -148,8 +163,7 @@ function refreshCoreSanitizer(files, manifest, prior) {
   const existing = lock.packages[packagePath]
   assert.deepEqual(existing, {
     version: before,
-    resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz',
-    integrity: 'sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==',
+    ...reviewed[before],
     license: '(MPL-2.0 OR Apache-2.0)',
     optionalDependencies: { '@types/trusted-types': '^2.0.7' }
   }, 'Unreviewed standalone DOMPurify lock entry')
@@ -157,11 +171,7 @@ function refreshCoreSanitizer(files, manifest, prior) {
   packageJson.dependencies[name] = after
   lock.packages[''].dependencies[name] = after
   lock.packages['packages/core'].dependencies[name] = after
-  const updated = {
-    version: after,
-    resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.18.tgz',
-    integrity: 'sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg=='
-  }
+  const updated = { version: after, ...reviewed[after] }
   lock.packages[packagePath] = { ...existing, ...updated }
   files.set('package.json', json(packageJson))
   files.set('package-lock.json', json(lock))

@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { sanitizeOfflineAssetText } from '../components/web-full/scripts/offline-asset-sanitize.mjs'
 import { removeRuntimeSourceReferences } from './runtime-only-javascript.mjs'
-import { resolveWorkspaceAsset } from './public-asset-mirror.mjs'
+import { publicGeneratedCadWasmAliases, resolveWorkspaceAsset } from './public-asset-mirror.mjs'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const workspace = resolve(import.meta.dirname, '../..')
@@ -22,7 +22,7 @@ export function canonicalRuntimePath(path, sourceRoot) {
   }
   if (path === 'vendor/xlsx/sheet.worker.js') return join(sourceRoot, 'packages/renderers/spreadsheet/dist/worker/sheet.worker.js')
   // The CAD stager regenerates these compatibility copies before building the Demo.
-  if (path === 'wasm/cad/0.8.1/libredwg-web.wasm' || path === 'wasm/cad/0.8.3/libredwg-web.wasm') {
+  if (path.startsWith('wasm/cad/') && publicGeneratedCadWasmAliases.includes(path.slice('wasm/cad/'.length))) {
     return join(sourceRoot, 'apps/viewer-demo/public/wasm/cad/libredwg-web.wasm')
   }
   // The normal installed-runtime stagers verify CAD, PPT, fonts and OCCT

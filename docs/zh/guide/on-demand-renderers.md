@@ -1,5 +1,9 @@
 # 按需渲染架构
 
+同一格式安装多个引擎后，可为根文档或容器内文件[逐文档选择渲染器](/zh/guide/renderer-selection)。
+
+异步引擎可以通过[渲染状态接口](/zh/guide/render-status)报告首次可用内容和后续错误。
+
 <div class="doc-kicker">On-demand Renderer Architecture</div>
 
 <p class="doc-lead">

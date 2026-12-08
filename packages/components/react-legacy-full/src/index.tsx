@@ -20,7 +20,7 @@ export {
   setDefaultFullAssetBaseUrl
 } from '@file-viewer/preset-all'
 
-export const fileViewerFullPreset = allRenderers
+export const fileViewerFullPreset: typeof allRenderers = allRenderers
 
 export function withFullViewerOptions(
   options: ViewerOptions = {},

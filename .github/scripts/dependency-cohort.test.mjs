@@ -179,7 +179,7 @@ test('Demo query parsing uses the reviewed qs security patch without losing nest
   assert.equal({}.fileViewerPolluted, undefined)
 })
 test('DOMPurify manifests, override and installed runtimes use the reviewed security release', () => {
-  const patchedVersion = '3.4.18'
+  const patchedVersion = '3.5.0'
   const override = read('pnpm-workspace.yaml').match(/^  dompurify: (\S+)$/m)?.[1]
   assert.equal(override, patchedVersion, 'Workspace override must not restore vulnerable DOMPurify')
   for (const path of [
@@ -248,4 +248,15 @@ test('IFC importer and copied WASM use the same verified physical web-ifc packag
     JSON.parse(readFileSync(join(dirname(entry), 'package.json'), 'utf8')).version,
     version
   )
+})
+
+test('React legacy wrappers keep React 17 declarations when modern type packages update', () => {
+  for (const id of ['react-legacy', 'react-legacy-full']) {
+    const path = `packages/components/${id}/package.json`
+    const manifest = JSON.parse(read(path))
+    assert.equal(manifest.devDependencies['@types/react'], '^17.0.0')
+    const require = createRequire(new URL(`../../${path}`, import.meta.url))
+    assert.match(require('@types/react/package.json').version, /^17\./)
+    assert.match(require('react/package.json').version, /^17\./)
+  }
 })

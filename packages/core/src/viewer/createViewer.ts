@@ -60,8 +60,10 @@ import {
 import { createFileViewerCoreRendererRegistry } from '../renderers/index';
 import { createFileViewerRequestScope } from '../source/loading';
 import { normalizeSource } from '../source';
+import { selectFileViewerRenderer } from '../registry/selection';
 import { buildFileViewerWatermarkInlineStyle } from '../features/watermark';
 import { createFileViewerSnapshotDownload } from '../output/snapshotDownload';
+import { createFileViewerRenderStatusController } from '../rendering/status';
 import { createFileViewerErrorState, createFileViewerUnsupportedState } from './state';
 import { FILE_VIEWER_LOCALE_METADATA } from '../i18n/locales';
 import { createFileViewerI18nBindings } from '../i18n/bindings';
@@ -71,7 +73,8 @@ import type {
   FileRenderContext,
   FileRenderExportAdapter,
   FileRenderThumbnailAdapter,
-  FileRenderHandler,
+  FileViewerBrowserRenderHandler,
+  FileViewerRenderStatusReporter,
   FileViewerAiOptions,
   FileViewerApplyViewStateOptions,
   FileViewerDocumentAnchor,
@@ -90,6 +93,7 @@ import type {
   FileViewerRenderPurpose,
   FileViewerRenderedInstance,
   FileViewerRendererPluginInput,
+  FileViewerRendererSelectionParent,
   FileViewerSource,
   FileViewerViewState,
   NormalizedFileViewerSource,
@@ -105,6 +109,10 @@ export interface CreateViewerOptions {
   /** Explicit parent language scope for nested viewers. */
   i18n?: FileViewerI18nContext;
   renderPurpose?: FileViewerRenderPurpose;
+  /** Associates embedded-document notifications with their owning load. */
+  parentRenderStatus?: FileViewerRenderStatusReporter;
+  /** Immediate outer document for embedded renderer selection. */
+  parentRendererSelection?: FileViewerRendererSelectionParent;
 }
 
 const emitLifecycle = async (
@@ -303,6 +311,7 @@ export const createViewer = (
   let currentRendererId: string | null = null;
   let currentRenderTarget: HTMLElement | null = null;
   let currentDocumentRoot: HTMLElement | null = null;
+  let currentRenderStatus: ReturnType<typeof createFileViewerRenderStatusController> | null = null;
   const renderSurfaceState = createFileViewerRenderSurfaceState<RendererSession>();
   const requestScope = createFileViewerRequestScope();
   const documentTarget = {
@@ -428,17 +437,6 @@ export const createViewer = (
     return surface;
   };
 
-  const disposeStaleSession = async (
-    session: RendererSession | null | undefined,
-    target: HTMLElement
-  ) => {
-    try {
-      await session?.destroy?.();
-    } finally {
-      removeRenderTarget(target);
-    }
-  };
-
   const syncWatermarkOverlay = () => {
     const inlineStyle = buildFileViewerWatermarkInlineStyle(options.watermark);
     if (!inlineStyle) {
@@ -499,25 +497,25 @@ export const createViewer = (
     installedAutoRenderersEnabled = nextAutoRenderersEnabled;
     installedAutoRendererVersion = nextAutoRendererVersion;
 
-    const rendererInputs: FileViewerRendererPluginInput<FileRenderHandler>[] = [];
+    const rendererInputs: FileViewerRendererPluginInput<FileViewerBrowserRenderHandler>[] = [];
     if (nextAutoRenderersEnabled) {
-      rendererInputs.push(...listFileViewerAutoRendererPresets<FileRenderHandler>());
+      rendererInputs.push(...listFileViewerAutoRendererPresets<FileViewerBrowserRenderHandler>());
     }
     rendererInputs.push(
-      ...resolveFileViewerRendererPresetInputs<FileRenderHandler>(nextPresetInput),
-      ...resolveFileViewerRendererPresetInputs<FileRenderHandler>(nextPresetsInput)
+      ...resolveFileViewerRendererPresetInputs<FileViewerBrowserRenderHandler>(nextPresetInput),
+      ...resolveFileViewerRendererPresetInputs<FileViewerBrowserRenderHandler>(nextPresetsInput)
     );
     if (nextRendererInput) {
-      rendererInputs.push(nextRendererInput as FileViewerRendererPluginInput<FileRenderHandler>);
+      rendererInputs.push(nextRendererInput);
     }
-    const plugins = collectFileViewerRendererPlugins<FileRenderHandler>(rendererInputs);
+    const plugins = collectFileViewerRendererPlugins<FileViewerBrowserRenderHandler>(rendererInputs);
     if (!plugins.length) {
       return;
     }
 
     const registerHandler = (registration: {
       rendererId: string;
-      handler: FileRenderHandler;
+      handler: FileViewerBrowserRenderHandler;
     }) => {
       const definition = registry.getById(registration.rendererId);
       if (!definition) {
@@ -547,7 +545,7 @@ export const createViewer = (
     signal?: AbortSignal
   ) => {
     for (const definition of registry.list()) {
-      if (!definition.resolveSourceType) continue
+      if (definition.selectionOnly || !definition.resolveSourceType) continue
       const detected = await definition.resolveSourceType({
         filename: source.filename,
         extension: source.extension,
@@ -569,13 +567,21 @@ export const createViewer = (
     type: string,
     target: HTMLDivElement,
     context: FileRenderContext | undefined,
-    parentI18n: FileViewerI18nContext
+    parentI18n: FileViewerI18nContext,
+    parentRenderStatus: FileViewerRenderStatusReporter,
+    parentRendererSelection?: FileViewerRendererSelectionParent
   ): Promise<FileViewerRenderedInstance | undefined> => {
+    if (!parentRenderStatus.isCurrent()) return undefined;
     const inheritedOptions = context?.options || options;
     const languageScope = createFileViewerNestedI18n(context, parentI18n, target.ownerDocument, reportI18nError);
     const nestedViewer = createViewer(target, {
       registry,
       i18n: languageScope,
+      parentRenderStatus,
+      onEvent: event => {
+        if (event.type === 'render-status' && parentRenderStatus.isCurrent()) createOptions.onEvent?.(event);
+      },
+      parentRendererSelection: context?.rendererSelection ?? parentRendererSelection,
       options: {
         ...inheritedOptions,
         ...languageScope.options,
@@ -600,7 +606,7 @@ export const createViewer = (
       }, {
         signal: context?.signal,
       });
-      if (context?.signal?.aborted) {
+      if (context?.signal?.aborted || !parentRenderStatus.isCurrent()) {
         languageScope.destroy();
         await nestedViewer.destroy('replace');
         return undefined;
@@ -752,6 +758,8 @@ export const createViewer = (
     // One teardown owns the old session through every awaited hook/destructor.
     // Replacements wait for it instead of racing a second partial cleanup.
     if (teardown) return teardown;
+    currentRenderStatus?.destroy();
+    currentRenderStatus = null;
     const session = renderSurfaceState.session;
     const target = currentRenderTarget;
     const source = currentSource;
@@ -832,13 +840,27 @@ export const createViewer = (
         return null;
       }
 
-      const renderer = resolveFileViewerRendererDefinition(registry, {
-        filename: normalized.filename,
-        extension: resolvedExtension,
-      });
       const routedSource = resolvedExtension === normalized.extension
         ? normalized
         : { ...normalized, extension: resolvedExtension };
+      let selected: ReturnType<typeof selectFileViewerRenderer>;
+      try {
+        selected = selectFileViewerRenderer({
+          registry,
+          source: routedSource,
+          options,
+          rendererId: loadOptions.rendererId,
+          parent: createOptions.parentRendererSelection,
+        });
+      } catch (error) {
+        requestScope.requestController.clearAbortController(requestAbortController);
+        throw error;
+      }
+      const { renderer, selection } = selected;
+      if (!requestScope.isCurrentRequest(version) || loadSignal?.aborted || destroyed) {
+        requestScope.requestController.clearAbortController(requestAbortController);
+        return null;
+      }
       currentSource = normalized;
       currentRendererId = renderer?.id || null;
       const startedAt = Date.now();
@@ -872,12 +894,45 @@ export const createViewer = (
       };
       syncLanguage();
       languageScope.subscribe(syncLanguage);
+      const renderStatus = createFileViewerRenderStatusController({
+        rendererId: renderer.id,
+        filename: normalized.filename,
+        parent: createOptions.parentRenderStatus,
+        isCurrent: () => !destroyed && requestScope.isCurrentRequest(version) && !loadSignal?.aborted,
+        onChange: status => {
+          createOptions.onEvent?.({ type: 'render-status', payload: status });
+          options.onRenderStatus?.(status);
+        },
+      });
+      currentRenderStatus = renderStatus;
+      const finishStaleLoad = async () => {
+        renderStatus.destroy();
+        languageScope.destroy();
+        if (currentRenderI18n === languageScope) currentRenderI18n = null;
+        try {
+          // A callback may already be unloading this exact source. Let that
+          // teardown clear its state before removing the target it still owns.
+          if (currentSource === normalized && currentRenderTarget === targetHost) {
+            await destroyCurrent('replace');
+          } else {
+            removeRenderTarget(targetHost);
+          }
+        } finally {
+          requestScope.requestController.clearAbortController(requestAbortController);
+        }
+      };
+      renderStatus.start();
+      if (!renderStatus.reporter.isCurrent()) {
+        await finishStaleLoad();
+        return null;
+      }
       try {
         const rendererSession = await renderer.load({
           source: routedSource,
           surface,
           options: languageScope.options,
           signal: loadSignal,
+          renderStatus: renderStatus.reporter,
           registerExportAdapter: adapter => {
             if (requestScope.isCurrentRequest(version)) {
               applyFileViewerRenderSurfaceState(renderSurfaceState, { exportAdapter: adapter });
@@ -889,9 +944,11 @@ export const createViewer = (
             }
           },
           renderContext: {
+            renderStatus: renderStatus.reporter,
+            rendererSelection: selection,
             renderPurpose: createOptions.renderPurpose || 'preview',
             i18n: languageScope,
-            renderNestedBuffer: (buffer, type, target, context) => renderNestedBuffer(buffer, type, target, context, languageScope),
+            renderNestedBuffer: (buffer, type, target, context) => renderNestedBuffer(buffer, type, target, context, languageScope, renderStatus.reporter, selection),
             requestSnapshotDownload: createFileViewerSnapshotDownload({
               getOptions: () => options,
               isCurrent: () => requestScope.isCurrentRequest(version),
@@ -905,6 +962,7 @@ export const createViewer = (
           getAvailability: rendererSession.getAvailability?.bind(rendererSession),
           destroy: () => {
             if (!sessionDestruction) {
+              renderStatus.destroy();
               languageScope.destroy();
               sessionDestruction = Promise.resolve().then(() => rendererSession.destroy?.());
             }
@@ -912,10 +970,11 @@ export const createViewer = (
           },
         };
       } catch (error) {
+        renderStatus.reporter.error(error);
         languageScope.destroy();
         if (currentRenderI18n === languageScope) currentRenderI18n = null;
-        if (!requestScope.isCurrentRequest(version) || loadSignal?.aborted || isAbortError(error)) {
-          removeRenderTarget(targetHost);
+        if (!renderStatus.reporter.isCurrent() || isAbortError(error)) {
+          await finishStaleLoad();
           return null;
         }
         applyFileViewerRenderSurfaceState(renderSurfaceState, {
@@ -929,37 +988,33 @@ export const createViewer = (
         throw error;
       }
 
-      if (!requestScope.isCurrentRequest(version) || loadSignal?.aborted) {
-        languageScope.destroy();
-        if (currentRenderI18n === languageScope) currentRenderI18n = null;
-        await disposeStaleSession(session, targetHost);
-        requestScope.requestController.clearAbortController(requestAbortController);
+      if (!renderStatus.reporter.isCurrent()) {
+        try {
+          await session?.destroy?.();
+        } finally {
+          await finishStaleLoad();
+        }
         return null;
       }
 
       applyFileViewerRenderSurfaceState(renderSurfaceState, { session });
+      renderStatus.mounted();
+      if (!renderStatus.reporter.isCurrent()) {
+        await finishStaleLoad();
+        return null;
+      }
       syncWatermarkOverlay();
       zoomController.refreshProvider();
       viewStateController.refreshProvider();
-      const finishStaleLoad = async () => {
-        // unload/replace may already have disposed this session. Clear only
-        // the session still owned by this load, preserving a replacement.
-        if (renderSurfaceState.session === session && currentRenderTarget === targetHost) {
-          await destroyCurrent('replace');
-        } else {
-          removeRenderTarget(targetHost);
-        }
-        requestScope.requestController.clearAbortController(requestAbortController);
-      };
       await documentActions.refreshDocumentIndex({ notify: false });
-      if (!requestScope.isCurrentRequest(version) || loadSignal?.aborted) {
+      if (!renderStatus.reporter.isCurrent()) {
         await finishStaleLoad();
         return null;
       }
       await fitController.applyInitialFit({
         skip: hasFileViewerExplicitInitialViewState(options.initialViewState),
       });
-      if (!requestScope.isCurrentRequest(version) || loadSignal?.aborted) {
+      if (!renderStatus.reporter.isCurrent()) {
         await finishStaleLoad();
         return null;
       }
@@ -967,6 +1022,10 @@ export const createViewer = (
       viewStateController.refreshProvider();
       emitZoomAndOperationAvailabilityChange();
       await emitLifecycle(options, createOptions.onEvent, 'load-complete', normalized, version, startedAt);
+      if (!renderStatus.reporter.isCurrent()) {
+        await finishStaleLoad();
+        return null;
+      }
       return session;
     },
     async unload(reason = 'replace') {
@@ -1016,6 +1075,9 @@ export const createViewer = (
     },
     getSource() {
       return currentSource;
+    },
+    getRenderStatus() {
+      return currentRenderStatus?.reporter.isCurrent() ? currentRenderStatus.getStatus() : null;
     },
     registerExportAdapter(adapter: FileRenderExportAdapter | null) {
       applyFileViewerRenderSurfaceState(renderSurfaceState, { exportAdapter: adapter });

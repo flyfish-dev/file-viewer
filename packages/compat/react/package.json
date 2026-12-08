@@ -1,6 +1,6 @@
 {
   "name": "@flyfish-group/file-viewer-react",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "private": false,
   "type": "module",
   "description": "Private-deploy React component for File Viewer",
@@ -60,10 +60,10 @@
     "react": ">=17 <20"
   },
   "dependencies": {
-    "@file-viewer/react": "workspace:3.3.7"
+    "@file-viewer/react": "workspace:3.4.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "react": "^19.2.7",
     "typescript": "^6.0.3"
   },

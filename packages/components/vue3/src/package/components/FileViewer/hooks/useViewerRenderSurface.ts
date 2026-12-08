@@ -11,6 +11,7 @@ import type {
   FileRenderContext,
   FileViewerI18nContext,
   FileViewerLifecycleContext,
+  FileViewerRenderStatus,
   FileViewerOptions
 } from '@file-viewer/core'
 import { createVueRenderSession, type FileViewerVueRenderSession } from '../rendererBridge'
@@ -21,6 +22,7 @@ interface UseViewerRenderSurfaceOptions {
   getOptions: () => FileViewerOptions | undefined;
   i18n?: FileViewerI18nContext;
   onI18nError?: (error: unknown) => void;
+  onRenderStatus?: (status: FileViewerRenderStatus) => void;
   beforeDownload: () => Promise<boolean>;
   isCurrentRequest: (version: number) => boolean;
   notifyActiveUnloadStart: (
@@ -57,6 +59,7 @@ export const useViewerRenderSurface = ({
   getOptions,
   i18n,
   onI18nError,
+  onRenderStatus,
   beforeDownload,
   isCurrentRequest,
   notifyActiveUnloadStart,
@@ -80,6 +83,7 @@ export const useViewerRenderSurface = ({
   const rendererSearchAvailable = ref(false)
   const renderedReady = ref(false)
   const progressiveReady = ref(false)
+  const renderStatus = shallowRef<FileViewerRenderStatus | null>(null)
   const renderReadinessTarget = createFileViewerRenderReadinessTarget({
     renderedReady: {
       get: () => renderedReady.value,
@@ -122,6 +126,7 @@ export const useViewerRenderSurface = ({
     },
     onClearActiveDocumentContext: clearActiveDocumentContext,
     onClearDocumentState: () => {
+      renderStatus.value = null
       rendererSearchAvailable.value = false
       clearDocumentState()
     },
@@ -172,7 +177,15 @@ export const useViewerRenderSurface = ({
           // Streaming URL placeholders are component state only; expose sourceFile
           // exclusively for real local File-backed random access.
           sourceFile: nextStreamUrl ? undefined : sourceFile,
-          options: languageScope.options,
+          options: {
+            ...languageScope.options,
+            onRenderStatus: status => {
+              if (!isCurrentRequest(version)) return
+              if (status.scope === 'document') renderStatus.value = status
+              onRenderStatus?.(status)
+              getOptions()?.onRenderStatus?.(status)
+            },
+          },
           i18n: languageScope,
           requestSnapshotDownload: createFileViewerSnapshotDownload({
             getOptions,
@@ -207,6 +220,7 @@ export const useViewerRenderSurface = ({
     rendererSearchAvailable,
     renderedReady,
     progressiveReady,
+    renderStatus,
     ...actions
   }
 }

@@ -53,3 +53,6 @@ apps/viewer-demo/public/example/licenses/fox/metadata.json -text
 packages/build-support/cad-source-snapshots/** -text -whitespace
 # Preserve the fixed HEIC upstream originals, including the outer MIT's CRLF.
 packages/renderers/image/THIRD_PARTY_NOTICES.md -text
+# Registry-reviewed DOMPurify grants retain their original bytes and whitespace.
+packages/build-support/reviews/dompurify-LICENSE -text -whitespace
+packages/build-support/reviews/dompurify-LICENSE-MPL -text -whitespace

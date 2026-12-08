@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/react-full",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "private": false,
   "type": "module",
   "description": "Browser-native file preview for React 18/19 with the Full renderer preset and self-hosted runtime assets.",
@@ -65,12 +65,12 @@
     "react": ">=17 <20"
   },
   "dependencies": {
-    "@file-viewer/preset-all": "workspace:3.3.7",
-    "@file-viewer/react": "workspace:3.3.7",
-    "file-viewer-copy-assets": "workspace:3.3.7"
+    "@file-viewer/preset-all": "workspace:3.4.0",
+    "@file-viewer/react": "workspace:3.4.0",
+    "file-viewer-copy-assets": "workspace:3.4.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "react": "^19.2.7",
     "typescript": "^6.0.3"
   },

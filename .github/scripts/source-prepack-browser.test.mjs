@@ -99,6 +99,57 @@ test('observes exact streamed runtime bytes and real launch return values withou
   }
 })
 
+test('records empty stylesheet responses separately from executable byte evidence', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'prepack-empty-stylesheet-'))
+  try {
+    const script = join(directory, 'fixture.mjs')
+    await writeFile(
+      script,
+      `
+      import assert from 'node:assert/strict'
+      import { createServer } from 'node:http'
+      const responses = {
+        '/empty.css': ['text/css', ''],
+        '/actual.css': ['text/css', ':root{color:black}'],
+        '/empty.js': ['text/javascript', ''],
+        '/empty.wasm': ['application/wasm', '']
+      }
+      const server = createServer((request, response) => {
+        const [mime, body] = responses[request.url]
+        response.writeHead(200, { 'Content-Type': mime }).end(body)
+      })
+      await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+      for (const [path, [mime, body]] of Object.entries(responses)) {
+        const response = await fetch('http://127.0.0.1:' + server.address().port + path, {
+          headers: { 'user-agent': 'HeadlessChrome/156.0' }
+        })
+        assert.equal(response.status, 200)
+        assert.equal(response.headers.get('content-type'), mime)
+        assert.equal(await response.text(), body)
+      }
+      await new Promise(resolve => server.close(resolve))
+    `
+    )
+    const trace = join(directory, 'trace')
+    const result = run(script, directory, trace)
+    assert.equal(result.status, 0, result.stderr)
+    const [file] = await readdir(trace)
+    const events = (await readFile(join(trace, file), 'utf8')).trim().split('\n').map(JSON.parse)
+    const emptyStylesheets = events.filter((row) => row.kind === 'served-empty-stylesheet')
+    assert.deepEqual(
+      emptyStylesheets.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })),
+      [{ path: '/empty.css', bytes: 0, sha256: createHash('sha256').digest('hex') }]
+    )
+    assert.ok(events.some((row) => row.kind === 'served-fixture' && row.path === '/empty.css'))
+    assert.deepEqual(
+      events.filter((row) => row.kind === 'served-runtime-asset').map((row) => row.path),
+      ['/actual.css', '/empty.js', '/empty.wasm']
+    )
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 const gatePath = 'packages/build-support/browser-gates/verify-issue-200-pptx-layout.mjs'
 const fixture = fileRecord('test/public-document.bin', Buffer.from('actual-public-fixture'))
 const tools = { node: '24.20.0', pnpm: '11.0.9', playwright: '1.65.1' }
@@ -387,6 +438,7 @@ test('real Node fixture events use the effective gate owner for reports and comp
         (event) => (event.kind === 'browser-launched' ? { ...event, engine: 'webkit' } : event),
         (event) => (event.kind === 'served-runtime-asset' ? null : event),
         (event) => (event.kind === 'served-runtime-asset' ? { ...event, engine: 'webkit' } : event),
+        (event) => (event.kind === 'served-runtime-asset' ? { ...event, bytes: 0 } : event),
         (event) =>
           event.kind === 'served-runtime-asset' ? { ...event, sha256: '0'.repeat(64) } : event
       ])
@@ -424,19 +476,19 @@ test('DICOM source, built Viewer and packed owners retain distinct exact Worker-
     )
   )
   const source = {
-    path: 'served/def51158f67a8096d3e8f375e85efcb4c8d71b0d645e4c8c04a370a8dd8e0e56.js',
-    bytes: 3331347,
-    sha256: 'def51158f67a8096d3e8f375e85efcb4c8d71b0d645e4c8c04a370a8dd8e0e56'
+    path: 'served/bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc.js',
+    bytes: 3333954,
+    sha256: 'bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc'
   }
   const packed = {
-    path: 'served/ba71b4e77a0342233b9363b4ec289755eb90f02724507251b4f8f53c8edda4d2.js',
-    bytes: 8240714,
-    sha256: 'ba71b4e77a0342233b9363b4ec289755eb90f02724507251b4f8f53c8edda4d2'
+    path: 'served/ef5da53607a79ea252996bd65920e00b7c21e7dcc58d96664d6105dd4e55ceca.js',
+    bytes: 8245792,
+    sha256: 'ef5da53607a79ea252996bd65920e00b7c21e7dcc58d96664d6105dd4e55ceca'
   }
   const viewer = {
-    path: 'served/101d7316a90a8f2c96aca68bf3da12748677d3875ed3eab232009a8ef71d703b.js',
-    bytes: 3327434,
-    sha256: '101d7316a90a8f2c96aca68bf3da12748677d3875ed3eab232009a8ef71d703b'
+    path: 'served/5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88.js',
+    bytes: 3329982,
+    sha256: '5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88'
   }
   for (const [runId, count, asset] of [
     ['dicom-renderer', 27, source],
@@ -528,9 +580,9 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     )
   )
   const asset = {
-    path: 'served/287d75e39313ac942b0e31643123cc8ae9e5e31f77380194de31eaeae780b5ca.js',
+    path: 'served/1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310.js',
     bytes: 794250,
-    sha256: '287d75e39313ac942b0e31643123cc8ae9e5e31f77380194de31eaeae780b5ca'
+    sha256: '1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310'
   }
   for (const [runId, count] of [
     ['issue-211-spreadsheet-table-styles', 9],

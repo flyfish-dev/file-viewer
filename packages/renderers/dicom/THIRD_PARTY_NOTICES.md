@@ -6,11 +6,11 @@ The DICOM renderer is not part of any standard/full package or preset. The bundl
 
 ## Required attribution
 
-- `caniuse-lite@1.0.30001819` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
+- `caniuse-lite@1.0.30001819`, `caniuse-lite@1.0.30001828` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
 `pako@1.0.11`, `pako@2.1.0`, `pako@2.2.0` contain zlib-derived code by Jean-loup Gailly and Mark Adler under `(MIT AND Zlib)`; their installed source retains the zlib notices and license terms.
 - `spark-md5@3.0.2` is available under `(WTFPL OR MIT)` as declared by the package. Its installed package retains the upstream license file.
 - `argparse@2.0.1` is licensed under Python-2.0 and retains the complete Python Software Foundation license in its installed `LICENSE` file.
-`dompurify@3.4.18` is dual-licensed as `(MPL-2.0 OR Apache-2.0)`. File Viewer elects Apache-2.0, and the installed `LICENSE` file retains the complete Apache-2.0 text.
+`dompurify@3.5.0` is dual-licensed as `(MPL-2.0 OR Apache-2.0)`. File Viewer elects Apache-2.0, and the installed `LICENSE` file retains the complete Apache-2.0 text.
 
 ### Native libraries statically linked into codec WebAssembly
 
@@ -53,42 +53,44 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 
 - `baseline-browser-mapping@2.11.33` — https://github.com/web-platform-dx/baseline-browser-mapping
 - `comlink@4.4.2` — https://github.com/GoogleChromeLabs/comlink
-- `dompurify@3.4.18` — https://github.com/cure53/DOMPurify
+- `dompurify@3.5.0` — https://github.com/cure53/DOMPurify
+- `human-signals@2.1.0` — https://github.com/ehmicky/human-signals
 - `typescript@6.0.3` — https://github.com/microsoft/TypeScript
 
 ### BSD-3-Clause
 
 - `@cornerstonejs/codec-libjxl@1.1.1` — https://github.com/cornerstonejs/codecs
 - `@kitware/vtk.js@36.4.1` — https://github.com/Kitware/vtk-js
-- `shelljs@0.8.5` — https://github.com/shelljs/shelljs
+- `shelljs@0.10.0` — https://github.com/shelljs/shelljs
 - `source-map-js@1.2.2` — https://github.com/7rulnik/source-map-js
 - `wslink@2.5.0` — https://github.com/kitware/wslink
 
 ### CC-BY-4.0
 
 - `caniuse-lite@1.0.30001819` — https://github.com/browserslist/caniuse-lite
+- `caniuse-lite@1.0.30001828` — https://github.com/browserslist/caniuse-lite
 
 ### ISC
 
 - `@cornerstonejs/codec-libjpeg-turbo-8bit@1.2.7` — https://github.com/cornerstonejs/codecs
 - `@msgpack/msgpack@2.8.0` — https://github.com/msgpack/msgpack-javascript
 - `d3-array@3.2.4` — https://github.com/d3/d3-array
-- `d3-color@3.1.0` — https://github.com/d3/d3-color
+- `d3-array@3.2.5` — https://github.com/d3/d3-array
+- `d3-color@3.1.1` — https://github.com/d3/d3-color
 - `d3-format@3.1.2` — https://github.com/d3/d3-format
-- `d3-interpolate@3.0.1` — https://github.com/d3/d3-interpolate
+- `d3-interpolate@3.0.2` — https://github.com/d3/d3-interpolate
 - `d3-scale@4.0.2` — https://github.com/d3/d3-scale
 - `d3-time@3.1.0` — https://github.com/d3/d3-time
-- `d3-time-format@4.1.0` — https://github.com/d3/d3-time-format
+- `d3-time@3.1.1` — https://github.com/d3/d3-time
+- `d3-time-format@4.1.1` — https://github.com/d3/d3-time-format
 - `electron-to-chromium@1.5.451` — https://github.com/Kilian/electron-to-chromium
-- `fs.realpath@1.0.0` — https://github.com/isaacs/fs.realpath
-- `glob@7.2.3` — https://github.com/isaacs/node-glob
-- `inflight@1.0.6` — https://github.com/npm/inflight
-- `inherits@2.0.4` — https://github.com/isaacs/inherits
+- `fastq@1.20.3` — https://github.com/mcollina/fastq
+- `glob-parent@5.1.2` — https://github.com/gulpjs/glob-parent
 - `internmap@2.0.3` — https://github.com/mbostock/internmap
-- `minimatch@3.1.5` — https://github.com/isaacs/minimatch
-- `once@1.4.0` — https://github.com/isaacs/once
+- `isexe@2.0.0` — https://github.com/isaacs/isexe
 - `picocolors@1.1.1` — https://github.com/alexeyraspopov/picocolors
-- `wrappy@1.0.2` — https://github.com/npm/wrappy
+- `signal-exit@3.0.7` — https://github.com/tapjs/signal-exit
+- `which@2.0.1` — https://github.com/isaacs/node-which
 
 ### MIT
 
@@ -102,6 +104,9 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `@cornerstonejs/jpeg-lossless-decoder-js@2.2.1` — https://github.com/cornerstonejs/JPEGLosslessDecoderJS
 - `@cornerstonejs/metadata@5.19.4` — https://github.com/cornerstonejs/cornerstone3D
 - `@cornerstonejs/utils@5.19.4` — https://github.com/cornerstonejs/cornerstone3D
+- `@nodelib/fs.scandir@2.1.5` — https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.scandir
+- `@nodelib/fs.stat@2.0.5` — https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.stat
+- `@nodelib/fs.walk@1.2.8` — https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.walk
 - `@oozcitak/dom@2.0.2` — https://github.com/oozcitak/dom
 - `@oozcitak/infra@2.0.2` — https://github.com/oozcitak/infra
 - `@oozcitak/url@3.0.0` — https://github.com/oozcitak/url
@@ -110,42 +115,54 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `@types/webxr@0.5.5` — https://github.com/DefinitelyTyped/DefinitelyTyped
 - `adm-zip@0.6.1` — https://github.com/cthackers/adm-zip
 - `autoprefixer@10.6.1` — https://github.com/postcss/autoprefixer
-- `balanced-match@1.0.0` — https://github.com/juliangruber/balanced-match
-- `brace-expansion@1.1.21` — https://github.com/juliangruber/brace-expansion
+- `braces@3.0.3` — https://github.com/micromatch/braces
 - `browserslist@4.28.7` — https://github.com/browserslist/browserslist
 - `commander@9.2.0` — https://github.com/tj/commander.js
-- `concat-map@0.0.1` — https://github.com/substack/node-concat-map
 - `core-js-pure@3.51.0` — https://github.com/zloirock/core-js
+- `cross-spawn@7.1.2` — https://github.com/moxystudio/node-cross-spawn
 - `dcmjs@0.52.0` — https://github.com/dcmjs-org/dcmjs
 - `dicom-parser@1.8.21` — https://github.com/cornerstonejs/dicomParser
-- `es-errors@1.3.0` — https://github.com/ljharb/es-errors
 - `escalade@3.2.0` — https://github.com/lukeed/escalade
 - `events@3.3.0` — https://github.com/Gozala/events
+- `execa@5.1.1` — https://github.com/sindresorhus/execa
 - `fast-deep-equal@3.1.3` — https://github.com/epoberezkin/fast-deep-equal
+- `fast-glob@3.3.3` — https://github.com/mrmlnc/fast-glob
 - `fflate@0.7.5` — https://github.com/101arrowz/fflate
+- `fill-range@7.1.1` — https://github.com/jonschlinkert/fill-range
 - `fraction.js@5.3.4` — https://github.com/rawify/Fraction.js
-- `function-bind@1.1.2` — https://github.com/Raynos/function-bind
+- `get-stream@6.0.1` — https://github.com/sindresorhus/get-stream
 - `gl-matrix@3.4.3` — https://github.com/toji/gl-matrix
 - `gl-matrix@3.4.4` — https://github.com/toji/gl-matrix
-- `hasown@2.0.4` — https://github.com/inspect-js/hasOwn
-- `interpret@1.4.0` — https://github.com/gulpjs/interpret
 - `iota-array@1.0.0` — https://github.com/mikolalysenko/iota-array
 - `is-buffer@1.1.6` — https://github.com/feross/is-buffer
-- `is-core-module@2.17.0` — https://github.com/inspect-js/is-core-module
+- `is-extglob@2.1.1` — https://github.com/jonschlinkert/is-extglob
+- `is-glob@4.0.3` — https://github.com/micromatch/is-glob
+- `is-number@7.0.0` — https://github.com/jonschlinkert/is-number
+- `is-stream@2.0.1` — https://github.com/sindresorhus/is-stream
 - `js-yaml@4.3.2` — https://github.com/nodeca/js-yaml
 - `lodash.clonedeep@4.5.0` — https://github.com/lodash/lodash
 - `loglevel@1.9.2` — https://github.com/pimterry/loglevel
+- `merge-stream@2.0.0` — https://github.com/grncdr/merge-stream
+- `merge2@1.4.1` — https://github.com/teambition/merge2
+- `micromatch@4.0.8` — https://github.com/micromatch/micromatch
+- `mimic-fn@2.1.0` — https://github.com/sindresorhus/mimic-fn
 - `nanoid@3.3.18` — https://github.com/ai/nanoid
 - `ndarray@1.0.19` — https://github.com/mikolalysenko/ndarray
 - `node-releases@2.0.58` — https://github.com/chicoxyzzy/node-releases
-- `path-is-absolute@1.0.1` — https://github.com/sindresorhus/path-is-absolute
-- `path-parse@1.0.7` — https://github.com/jbgutierrez/path-parse
+- `npm-run-path@4.0.1` — https://github.com/sindresorhus/npm-run-path
+- `onetime@5.1.2` — https://github.com/sindresorhus/onetime
+- `path-key@3.1.1` — https://github.com/sindresorhus/path-key
+- `picomatch@2.3.2` — https://github.com/micromatch/picomatch
 - `postcss@8.5.33` — https://github.com/postcss/postcss
 - `postcss-value-parser@4.2.0` — https://github.com/TrySound/postcss-value-parser
-- `rechoir@0.6.2` — https://github.com/tkellen/node-rechoir
-- `resolve@1.22.13` — https://github.com/browserify/resolve
+- `queue-microtask@1.2.3` — https://github.com/feross/queue-microtask
+- `reusify@1.1.0` — https://github.com/mcollina/reusify
+- `run-parallel@1.2.0` — https://github.com/feross/run-parallel
 - `seedrandom@3.0.5` — https://github.com/davidbau/seedrandom
-- `supports-preserve-symlinks-flag@1.0.0` — https://github.com/inspect-js/node-supports-preserve-symlinks-flag
+- `shebang-command@2.0.0` — https://github.com/kevva/shebang-command
+- `shebang-regex@3.0.0` — https://github.com/sindresorhus/shebang-regex
+- `strip-final-newline@2.0.0` — https://github.com/sindresorhus/strip-final-newline
+- `to-regex-range@5.0.1` — https://github.com/micromatch/to-regex-range
 - `update-browserslist-db@1.3.4` — https://github.com/browserslist/update-db
 - `utif@3.1.0` — https://github.com/photopea/UTIF.js
 - `uuid@11.1.1` — https://github.com/uuidjs/uuid

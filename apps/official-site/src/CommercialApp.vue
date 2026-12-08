@@ -1,404 +1,349 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { FORMAT_CATALOG_SUMMARY } from './formatCatalog.generated'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  ArrowLeft,
-  ArrowRight,
-  BadgeCheck,
-  Boxes,
-  Cpu,
+  ArrowUpRight,
+  Check,
   FileText,
-  Gauge,
-  Gem,
-  GitBranch,
-  Languages,
-  LifeBuoy,
-  LockKeyhole,
+  Layers,
   Moon,
-  Rocket,
-  Scale,
-  ShieldCheck,
-  Sparkles,
+  Presentation,
+  Sheet,
   Sun
 } from '@lucide/vue'
+import { FORMAT_CATALOG_SUMMARY } from './formatCatalog.generated'
 
-type Locale = 'zh' | 'en'
+type Theme = 'light' | 'dark'
 
-const locale = computed<Locale>(() => (window.location.pathname.startsWith('/en/') ? 'en' : 'zh'))
-const isZh = computed(() => locale.value === 'zh')
+const isZh = !window.location.pathname.startsWith('/en/')
 const themePreferenceKey = 'flyfish-site-theme-preference'
-const search = new URLSearchParams(window.location.search)
-const requestedTheme = search.get('theme')
-const hasThemeOverride = requestedTheme === 'light' || requestedTheme === 'dark'
-let storedTheme: string | null = null
-try {
-  storedTheme = window.localStorage.getItem(themePreferenceKey)
-} catch {
-  // Fall back to the browser preference when storage is unavailable.
-}
-const theme = ref(
-  hasThemeOverride
-    ? requestedTheme
-    : storedTheme === 'light' || storedTheme === 'dark'
-      ? storedTheme
-      : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-)
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+const requestedTheme = new URLSearchParams(window.location.search).get('theme')
 
-function applyTheme() {
-  document.documentElement.dataset.theme = theme.value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    'content', theme.value === 'dark' ? '#0f211f' : '#f5f1e9'
-  )
+function isTheme(value: string | null): value is Theme {
+  return value === 'light' || value === 'dark'
 }
 
-function toggleTheme() {
-  theme.value = theme.value === 'light' ? 'dark' : 'light'
-  applyTheme()
-  if (hasThemeOverride) {
-    const url = new URL(window.location.href)
-    url.searchParams.set('theme', theme.value)
-    window.history.replaceState(window.history.state, '', url)
-  }
+function readThemePreference() {
   try {
-    window.localStorage.setItem(themePreferenceKey, theme.value)
+    const storedTheme = window.localStorage.getItem(themePreferenceKey)
+    if (isTheme(storedTheme)) return storedTheme
   } catch {
-    // The current page can still change theme.
+    // Storage may be unavailable in private browsing.
   }
 }
 
-applyTheme()
-
-const themeQuery = computed(() => (hasThemeOverride ? `?theme=${theme.value}` : ''))
+const keepThemeInUrl = ref(isTheme(requestedTheme))
+let preferredTheme = isTheme(requestedTheme) ? requestedTheme : readThemePreference()
+const theme = ref<Theme>(preferredTheme ?? (systemTheme.matches ? 'dark' : 'light'))
+const themeQuery = computed(() => (keepThemeInUrl.value ? `?theme=${theme.value}` : ''))
 const themeLabel = computed(() =>
   theme.value === 'dark'
-    ? (isZh.value ? '切换到浅色主题' : 'Switch to light theme')
-    : (isZh.value ? '切换到深色主题' : 'Switch to dark theme')
+    ? (isZh ? '切换到浅色主题' : 'Switch to light theme')
+    : (isZh ? '切换到深色主题' : 'Switch to dark theme')
 )
-const homeUrl = computed(() => (isZh.value ? '/' : '/en/') + themeQuery.value)
-const switchLocaleUrl = computed(() => (isZh.value ? '/en/commercial/' : '/commercial/') + themeQuery.value)
-const commercialProductUrl = 'https://product.flyfish.group/'
+
+watch(theme, (nextTheme) => {
+  document.documentElement.dataset.theme = nextTheme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute(
+    'content', nextTheme === 'dark' ? '#06191d' : '#f4f8f6'
+  )
+}, { immediate: true })
+
+function onSystemThemeChange(event: MediaQueryListEvent) {
+  if (!preferredTheme) theme.value = event.matches ? 'dark' : 'light'
+}
+
+onMounted(() => systemTheme.addEventListener('change', onSystemThemeChange))
+onBeforeUnmount(() => systemTheme.removeEventListener('change', onSystemThemeChange))
+
+function toggleTheme() {
+  const nextTheme = theme.value === 'light' ? 'dark' : 'light'
+  preferredTheme = nextTheme
+  theme.value = nextTheme
+
+  try {
+    window.localStorage.setItem(themePreferenceKey, nextTheme)
+  } catch {
+    keepThemeInUrl.value = true
+  }
+
+  if (keepThemeInUrl.value) {
+    const url = new URL(window.location.href)
+    url.searchParams.set('theme', nextTheme)
+    window.history.replaceState(window.history.state, '', url)
+  }
+}
+
+const homeUrl = computed(() => (isZh ? '/' : '/en/') + themeQuery.value)
+const switchLocaleUrl = computed(() => (isZh ? '/en/commercial/' : '/commercial/') + themeQuery.value)
+const formatsUrl = `https://doc.file-viewer.app/${isZh ? 'zh/' : ''}guide/formats?no_lang_redirect=1`
+const demoUrl = `https://demo.flyfish.group/?locale=${isZh ? 'zh-CN' : 'en-US'}`
+const commercialProductUrl = isZh ? 'https://product.flyfish.group/' : 'https://product.flyfish.group/en-US/'
 const commercialSupportUrl = 'https://dev.flyfish.group/shop'
-const demoUrl = 'https://office.flyfish.dev/'
+const communityUrl = 'https://github.com/flyfish-dev/file-viewer/issues'
+const freeLabel = isZh ? '免费开源版' : 'Free and open source'
+const commercialLabel = isZh ? '商业版' : 'Commercial'
+const navItems = [
+  { id: 'editions', label: isZh ? '版本对比' : 'Compare editions' },
+  { id: 'office', label: isZh ? '专业 Office 预览' : 'Office preview' },
+  { id: 'delivery', label: isZh ? '授权与交付' : 'Licensing and delivery' }
+]
 
-const comparisonRows = computed(() =>
-  isZh.value
-    ? [
-        {
-          dimension: '支持哪些文件',
-          icon: Boxes,
-          open: `免费开源，可在浏览器中离线预览。${FORMAT_CATALOG_SUMMARY.rendererCount} 个渲染器覆盖 ${FORMAT_CATALOG_SUMMARY.registeredExtensionCount} 种已注册的扩展名，其中 ${FORMAT_CATALOG_SUMMARY.stableExtensionCount} 种稳定、${FORMAT_CATALOG_SUMMARY.experimentalExtensionCount} 种处于实验阶段。`,
-          commercial:
-            '用于预览 Word、Excel 和 PowerPoint，重点保留原文件版式，并提供企业交付。'
-        },
-        {
-          dimension: 'Office 版式',
-          icon: Scale,
-          open: '可嵌入网页，提供阅读、搜索和打印。DOCX 会按预览窗口重排，分页和版式可能与桌面 Office 不同。',
-          commercial:
-            '可用合同、报表和正式档案核对分页、字体、表格、图形、页眉页脚、批注、修订和复杂幻灯片版式。'
-        },
-        {
-          dimension: '打开大文件',
-          icon: Gauge,
-          open: '按需加载核心、渲染器、Worker 和 WASM，适合在网页和附件列表中查看文件。',
-          commercial: '通过分块渲染、虚拟滚动、缓存和内存优化处理大文档、大表格和复杂演示稿。'
-        },
-        {
-          dimension: '接入方式',
-          icon: GitBranch,
-          open: '用 preset 或渲染器选装 PDF、OFD、CAD、压缩包、邮件、绘图、3D 和数据文件等格式。',
-          commercial:
-            '更换 Office 渲染器，继续使用原有的其他格式、组件 API、主题、工具栏、事件和水印。'
-        },
-        {
-          dimension: '授权与支持',
-          icon: ShieldCheck,
-          open: 'File Viewer 自有源码和软件包采用 Apache-2.0。可在 GitHub 提交问题，由社区和维护者跟进。正式交付需另行约定。',
-          commercial:
-            '可约定商业授权、私有交付、交付周期和支持范围，安排样例回归测试、定制兼容和优先技术支持。'
-        }
-      ]
-    : [
-        {
-          dimension: 'File support',
-          icon: Boxes,
-          open: `Preview files offline in the browser with the free, open-source viewer. The ${FORMAT_CATALOG_SUMMARY.rendererCount} renderers cover ${FORMAT_CATALOG_SUMMARY.registeredExtensionCount} registered file extensions, including ${FORMAT_CATALOG_SUMMARY.stableExtensionCount} stable and ${FORMAT_CATALOG_SUMMARY.experimentalExtensionCount} experimental extensions.`,
-          commercial:
-            'Preview Word, Excel, and PowerPoint files with an engine built to preserve their layout. Enterprise delivery is available.'
-        },
-        {
-          dimension: 'Office layout',
-          icon: Scale,
-          open: 'Embed previews for reading, searching, and printing. DOCX text reflows to fit the viewer, so page breaks and layout can differ from desktop Office.',
-          commercial:
-            'Check page breaks, fonts, tables, shapes, headers, footers, comments, tracked changes, and complex slide layouts in your contracts, reports, and records.'
-        },
-        {
-          dimension: 'Large files',
-          icon: Gauge,
-          open: 'The core, renderers, workers, and WebAssembly modules load when needed. This works for typical web previews and attachment lists.',
-          commercial:
-            'Uses chunked rendering, virtual scrolling, caching, and memory tuning for large documents, spreadsheets, and complex presentations.'
-        },
-        {
-          dimension: 'Integration',
-          icon: GitBranch,
-          open: 'Use presets or individual renderers for formats such as PDF, OFD, CAD, archives, email, drawings, 3D, and data files.',
-          commercial:
-            'Switch the Office renderer and keep your other formats, component APIs, themes, toolbars, events, and watermarks.'
-        },
-        {
-          dimension: 'License and support',
-          icon: ShieldCheck,
-          open: 'File Viewer uses Apache-2.0 for its own source and packages. Report problems on GitHub for community and maintainer support. Agreed delivery terms are a separate arrangement.',
-          commercial:
-            'Agree on licensing, private delivery, timing, and support. You can arrange regression tests using sample files, compatibility work, and priority technical support.'
-        }
-      ]
-)
+const { registeredExtensionCount, stableExtensionCount, experimentalExtensionCount } = FORMAT_CATALOG_SUMMARY
+const comparisonRows = [
+  {
+    id: 'formats',
+    label: isZh ? '支持格式' : 'File formats',
+    free: isZh
+      ? `目录收录 ${registeredExtensionCount} 个扩展名（${stableExtensionCount} 个稳定、${experimentalExtensionCount} 个实验），包括 Office、PDF、OFD、CAD、压缩包、邮件、音视频、3D 等。部分格式需选装对应的渲染器。`
+      : `The catalog lists ${registeredExtensionCount} extensions (${stableExtensionCount} stable and ${experimentalExtensionCount} experimental), including Office, PDF, OFD, CAD, archives, email, media, and 3D. Some formats require an optional renderer.`,
+    commercial: isZh
+      ? '包含免费版支持的全部格式，并为 DOC、DOCX、XLS、XLSX、PPT、PPTX 提供专业渲染。'
+      : 'Includes every format supported by the free edition, with professional rendering for DOC, DOCX, XLS, XLSX, PPT, and PPTX.'
+  },
+  {
+    id: 'fidelity',
+    label: isZh ? '还原度' : 'Fidelity',
+    free: isZh
+      ? '面向日常附件预览。DOCX 主要按阅读窗口重排，Excel 和 PowerPoint 支持常见工作表和幻灯片。'
+      : 'Built for everyday previews. DOCX generally reflows to fit the viewer. Excel and PowerPoint support common worksheet and slide layouts.',
+    commercial: isZh
+      ? '专业引擎侧重保留 Office 原件的分页与版式，包括 Word 页眉页脚、Excel 合并区域与图表，以及复杂幻灯片的图文布局。'
+      : 'The professional engine focuses on preserving the original Office layout, including Word pagination and headers, Excel merged cells and charts, and complex slide layouts.'
+  },
+  {
+    id: 'performance',
+    label: isZh ? '大文件性能' : 'Large files',
+    free: isZh
+      ? '按格式加载渲染器和所需资源，适合在网页和附件列表中预览。'
+      : 'Loads renderers and assets on demand for web pages and attachment lists.',
+    commercial: isZh
+      ? '针对长文档、大工作簿和复杂演示稿优化，例如大型 DOCX 可以先显示首页，再继续排版。'
+      : 'Optimized for long documents, large workbooks, and complex decks. Large DOCX files can show the first page while the rest is still being laid out.'
+  },
+  {
+    id: 'integration',
+    label: isZh ? '接入与部署' : 'Integration and deployment',
+    free: isZh
+      ? '可用现有组件和 preset 自行接入。预览在浏览器中完成，资源可自托管，也可部署到内网。'
+      : 'Integrate with the viewer components and presets. Previews run in the browser, and assets can be self-hosted or deployed on a private network.',
+    commercial: isZh
+      ? '在现有 File Viewer 集成中接入专业 Office 渲染器，沿用组件接口和其他格式的渲染器。可约定私有化交付和联调。'
+      : 'Add the professional Office renderer to your File Viewer integration and keep your component API and other renderers. Private delivery and integration assistance are available by agreement.'
+  },
+  {
+    id: 'support',
+    label: isZh ? '授权与服务' : 'Licensing and support',
+    free: isZh
+      ? 'File Viewer 自有源码和软件包采用 Apache-2.0，可用于商业项目。随附依赖适用各自的许可证，可通过文档自助接入并在 GitHub 提交问题。'
+      : 'File Viewer’s own source and packages use Apache-2.0 and can be used commercially. Bundled dependencies retain their licenses. Use the docs to integrate and GitHub to report issues.',
+    commercial: isZh
+      ? '专业引擎按商业条款授权。优先技术支持、样本回归、定制兼容和响应时间可按项目约定。'
+      : 'The professional engine is commercially licensed. Priority support, sample-based regression testing, compatibility work, and response times can be agreed for your project.'
+  }
+]
 
-const decisionItems = computed(() =>
-  isZh.value
-    ? [
-        { label: '预览一般附件', open: '从开源版开始', commercial: '有 Office 版式要求时再评估', icon: FileText },
-        {
-          label: '预览合同、报表或正式档案',
-          open: '用实际文件核对排版',
-          commercial: '优先用实际文件试用',
-          icon: BadgeCheck
-        },
-        { label: '要求服务级别协议（SLA）或定制兼容', open: '通过 GitHub 获取社区支持', commercial: '联系团队确认服务内容和交付时间', icon: LifeBuoy }
-      ]
-    : [
-        {
-          label: 'Preview everyday attachments',
-          open: 'Start with the open-source viewer',
-          commercial: 'Consider it if you have specific Office layout needs',
-          icon: FileText
-        },
-        {
-          label: 'Preview contracts, reports, or official records',
-          open: 'Check the layout with actual files',
-          commercial: 'Test actual files early',
-          icon: BadgeCheck
-        },
-        {
-          label: 'Agree on a service-level agreement (SLA) or custom compatibility',
-          open: 'Ask for community support on GitHub',
-          commercial: 'Contact the team to agree on scope and timing',
-          icon: LifeBuoy
-        }
-      ]
-)
+const officeApps = [
+  {
+    id: 'word',
+    name: 'Word',
+    formats: ['DOC', 'DOCX'],
+    icon: FileText,
+    features: isZh
+      ? '核对长文档的分页、页眉页脚、段落、表格和插图位置。适合合同、公文和报告。'
+      : 'Check page breaks, headers, footers, paragraphs, tables, and image placement in contracts and reports.'
+  },
+  {
+    id: 'excel',
+    name: 'Excel',
+    formats: ['XLS', 'XLSX'],
+    icon: Sheet,
+    features: isZh
+      ? '切换工作表，查看单元格样式、合并区域、嵌入图片和图表。适合报表和业务台账。'
+      : 'Switch worksheets and inspect cell styles, merged ranges, embedded images, and charts in reports and workbooks.'
+  },
+  {
+    id: 'powerpoint',
+    name: 'PowerPoint',
+    formats: ['PPT', 'PPTX'],
+    icon: Presentation,
+    features: isZh
+      ? '按页浏览幻灯片，核对文字、图形、图片和复杂页面的布局。适合汇报材料和课件。'
+      : 'Browse slides and check the placement of text, shapes, and images in presentations and training decks.'
+  }
+]
 </script>
 
 <template>
-  <div class="commercial-page" :lang="isZh ? 'zh-CN' : 'en'">
+  <div class="commercial-page">
     <header class="commercial-nav">
-      <a class="commercial-brand" :href="homeUrl">
-        <img src="/brand-mark-96.png" alt="" />
+      <a class="commercial-brand" :href="homeUrl" :aria-label="isZh ? 'File Viewer 首页' : 'File Viewer home'">
+        <img src="/brand-mark-96.png" alt="" width="32" height="32" />
         <span>File Viewer</span>
       </a>
+      <nav class="commercial-nav-sections" :aria-label="isZh ? '商业版导航' : 'Commercial edition navigation'">
+        <a v-for="item in navItems" :key="item.id" :href="`#${item.id}`">{{ item.label }}</a>
+      </nav>
       <div class="commercial-nav-actions">
-        <a class="commercial-back" :href="homeUrl">
-          <ArrowLeft :size="16" />
-          {{ isZh ? '返回主页' : 'Back home' }}
-        </a>
-        <a class="commercial-language" :href="switchLocaleUrl">
-          <Languages :size="16" />
-          {{ isZh ? 'EN' : '中文' }}
-        </a>
-        <button
-          class="a-subpage-theme"
-          type="button"
-          :aria-label="themeLabel"
-          @click="toggleTheme"
-        >
-          <Sun v-if="theme === 'dark'" :size="18" aria-hidden="true" />
-          <Moon v-else :size="18" aria-hidden="true" />
+        <button class="commercial-theme" type="button" :aria-label="themeLabel" :title="themeLabel" @click="toggleTheme">
+          <Sun v-if="theme === 'dark'" :size="17" aria-hidden="true" />
+          <Moon v-else :size="17" aria-hidden="true" />
         </button>
-        <a class="commercial-demo" :href="demoUrl" target="_blank" rel="noreferrer">
-          {{ isZh ? '试用商业版' : 'Try the commercial demo' }}
-          <ArrowRight :size="16" />
+        <a
+          class="commercial-language"
+          :href="switchLocaleUrl"
+          :lang="isZh ? 'en' : 'zh-CN'"
+          :hreflang="isZh ? 'en' : 'zh-CN'"
+          :aria-label="isZh ? 'View in English' : '查看中文版'"
+        >{{ isZh ? 'EN' : '中文' }}</a>
+        <a class="commercial-nav-cta" :href="commercialSupportUrl" target="_blank" rel="noreferrer">
+          {{ isZh ? '咨询授权' : 'Licensing' }}
+          <ArrowUpRight :size="15" aria-hidden="true" />
         </a>
       </div>
     </header>
 
     <main>
-      <section class="commercial-hero">
+      <section class="commercial-hero" aria-labelledby="commercial-title">
         <div class="commercial-hero-copy">
-          <p><Gem :size="17" /> File Viewer</p>
-          <h1>
-            <template v-if="isZh">
-              开源预览组件<span>和商业 Office 引擎</span>
-            </template>
-            <template v-else>
-              Open-source viewer and <span>commercial Office engine</span>
-            </template>
-          </h1>
-          <p class="commercial-hero-intro">
-            {{
-              isZh
-                ? '日常附件可用开源版预览。需要保留 Office 文件版式，或要约定交付和支持时，可把 Word、Excel 和 PowerPoint 的渲染器换成商业版。'
-                : 'Use the open-source viewer for everyday attachments. Switch to the commercial Word, Excel, and PowerPoint renderer when document layout or agreed delivery and support matter.'
-            }}
-          </p>
-          <div class="commercial-hero-actions">
-            <a :href="commercialProductUrl" target="_blank" rel="noreferrer">
-              {{ isZh ? '查看商业版' : 'View the commercial edition' }}
-              <ArrowRight :size="17" />
-            </a>
-            <a :href="commercialSupportUrl" target="_blank" rel="noreferrer">
-              {{ isZh ? '联系商业支持' : 'Contact commercial support' }}
-            </a>
-          </div>
-        </div>
-        <div class="edition-stage">
-          <div class="edition-rail" role="region" :aria-label="isZh ? '版本概览' : 'Edition overview'">
-            <article>
-              <Boxes :size="25" />
-              <strong>{{ isZh ? '开源 File Viewer' : 'Open-source File Viewer' }}</strong>
-              <p>
-                {{
-                  isZh
-                    ? '在浏览器中预览多种格式。Apache-2.0'
-                    : 'Preview many file types in the browser. Apache-2.0'
-                }}
-              </p>
-            </article>
-            <ArrowRight :size="20" aria-hidden="true" />
-            <article class="is-commercial">
-              <Sparkles :size="25" />
-              <strong>{{ isZh ? '商业版 Office 引擎' : 'Commercial Office engine' }}</strong>
-              <p>
-                {{
-                  isZh
-                    ? '保留 Office 版式，处理大文件，可约定企业交付。'
-                    : 'Preserve Office layouts, open large files, and arrange enterprise delivery.'
-                }}
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="decision-section" aria-labelledby="decision-title">
-        <div class="commercial-section-heading">
-          <h2 id="decision-title">
-            {{ isZh ? '按使用场景选版本' : 'Choose an edition for your files' }}
-          </h2>
-        </div>
-        <div class="decision-table">
-          <div class="decision-head" aria-hidden="true">
-            <span>{{ isZh ? '使用场景' : 'What you need to do' }}</span>
-            <span>{{ isZh ? '开源版' : 'Open source' }}</span>
-            <span>{{ isZh ? '商业版' : 'Commercial' }}</span>
-          </div>
-          <article v-for="item in decisionItems" :key="item.label">
-            <strong><component :is="item.icon" :size="18" />{{ item.label }}</strong>
-            <span class="decision-answer">
-              <span class="decision-edition">{{ isZh ? '开源版' : 'Open source' }}</span>
-              {{ item.open }}
-            </span>
-            <span class="decision-answer">
-              <span class="decision-edition">{{ isZh ? '商业版' : 'Commercial' }}</span>
-              {{ item.commercial }}
-            </span>
-          </article>
-        </div>
-      </section>
-
-      <section class="comparison-section" aria-labelledby="comparison-title">
-        <div class="commercial-section-heading">
-          <h2 id="comparison-title">
-            {{ isZh ? '比较开源版和商业版' : 'Compare the two editions' }}
-          </h2>
-        </div>
-        <div class="comparison-table">
-          <div class="comparison-head" aria-hidden="true">
-            <span>{{ isZh ? '功能或服务' : 'Feature or service' }}</span>
-            <span>{{ isZh ? '开源 File Viewer' : 'Open-source File Viewer' }}</span>
-            <span>{{ isZh ? '商业版 Office 引擎' : 'Commercial Office engine' }}</span>
-          </div>
-          <article v-for="row in comparisonRows" :key="row.dimension">
-            <strong><component :is="row.icon" :size="19" />{{ row.dimension }}</strong>
-            <p>
-              <span>{{ isZh ? '开源版' : 'Open source' }}</span
-              >{{ row.open }}
-            </p>
-            <p class="commercial-cell">
-              <span>{{ isZh ? '商业版' : 'Commercial' }}</span
-              >{{ row.commercial }}
-            </p>
-          </article>
-        </div>
-      </section>
-
-      <section class="replacement-section" aria-labelledby="replacement-title">
-        <div class="replacement-copy">
-          <h2 id="replacement-title">
-            {{
-              isZh
-                ? '在现有项目中更换 Office 渲染器'
-                : 'Switch the Office renderer in your existing project'
-            }}
-          </h2>
-          <span>
-            {{
-              isZh
-              ? '保留已有组件、配置、事件、主题、水印及其他文件格式。'
-              : 'Keep your components, options, events, themes, watermarks, and support for other file types.'
-            }}
-          </span>
-        </div>
-        <div class="replacement-flow">
-          <article>
-            <span>01</span><FileText :size="21" /><strong>{{
-              isZh ? '沿用现有组件' : 'Keep your viewer component'
-            }}</strong>
-          </article>
-          <ArrowRight :size="17" />
-          <article>
-            <span>02</span><Cpu :size="21" /><strong>{{
-              isZh ? '更换 Office preset' : 'Switch the Office preset'
-            }}</strong>
-          </article>
-          <ArrowRight :size="17" />
-          <article>
-            <span>03</span><LockKeyhole :size="21" /><strong>{{
-              isZh ? '安排私有交付和回归测试' : 'Arrange private delivery and test your files'
-            }}</strong>
-          </article>
-        </div>
-      </section>
-
-      <section class="commercial-cta">
-        <Rocket :size="25" />
-        <div>
-          <h2>
-            {{
-              isZh
-                ? '用你的 Office 文件试用'
-                : 'Test with your own Office files'
-            }}
-          </h2>
+          <h1 id="commercial-title">{{ isZh ? 'File Viewer 商业版' : 'File Viewer Commercial' }}</h1>
           <p>
             {{
               isZh
-                ? '先打开常用文档和最大的几个文件，检查版式和打开速度。如果项目还要求定制兼容或交付支持，可以联系团队。'
-                : 'Start with everyday documents and a few of your largest files. Check the layout and how long they take to open. Contact the team if you need compatibility work or a support agreement.'
+                ? '商业版是免费版的超集，包含免费版支持的全部格式，并为 Word、Excel 和 PowerPoint 提供专业预览和更高的版式还原度。'
+                : 'The commercial edition includes every format supported by the free edition and adds higher-fidelity previews for Word, Excel, and PowerPoint.'
+            }}
+          </p>
+          <div class="commercial-actions">
+            <a class="commercial-button is-primary" :href="demoUrl" target="_blank" rel="noreferrer">
+              {{ isZh ? '试用 Office 演示' : 'Try the Office demo' }}
+              <ArrowUpRight :size="17" aria-hidden="true" />
+            </a>
+            <a class="commercial-button" href="#editions">
+              {{ isZh ? '查看版本对比' : 'Compare editions' }}
+            </a>
+          </div>
+        </div>
+
+        <div class="commercial-coverage">
+          <div class="commercial-coverage-card">
+            <h2><Layers :size="20" aria-hidden="true" />{{ isZh ? '商业版包含' : 'Included in Commercial' }}</h2>
+            <ul>
+              <li>
+                <Check :size="18" aria-hidden="true" />
+                <div>
+                  <strong>{{ isZh ? '免费版全部格式' : 'All free-edition formats' }}</strong>
+                  <p>{{ isZh ? 'Office、PDF、CAD、压缩包及更多' : 'Office, PDF, CAD, archives, and more' }}</p>
+                </div>
+              </li>
+              <li>
+                <Check :size="18" aria-hidden="true" />
+                <div>
+                  <strong>{{ isZh ? '专业 Office 渲染' : 'Professional Office rendering' }}</strong>
+                  <p>Word · Excel · PowerPoint</p>
+                </div>
+              </li>
+              <li>
+                <Check :size="18" aria-hidden="true" />
+                <div>
+                  <strong>{{ isZh ? '商业授权与企业支持' : 'Commercial licensing and support' }}</strong>
+                  <p>{{ isZh ? '可约定交付和支持范围' : 'Delivery and support terms for your project' }}</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="editions" class="commercial-section" aria-labelledby="editions-title">
+        <div class="commercial-section-heading">
+          <h2 id="editions-title">{{ isZh ? '免费版与商业版对比' : 'Compare the free and commercial editions' }}</h2>
+          <a class="commercial-text-link" :href="formatsUrl">
+            {{ isZh ? '完整格式与限制' : 'Full format list and limits' }}
+            <ArrowUpRight :size="17" aria-hidden="true" />
+          </a>
+        </div>
+
+        <div class="commercial-comparison">
+          <table aria-labelledby="editions-title" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">{{ isZh ? '能力' : 'Capability' }}</th>
+                <th scope="col" role="columnheader">{{ freeLabel }}</th>
+                <th scope="col" role="columnheader">{{ commercialLabel }}</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              <tr v-for="row in comparisonRows" :key="row.id" :data-capability="row.id" role="row">
+                <th scope="row" role="rowheader">{{ row.label }}</th>
+                <td role="cell">
+                  <span class="commercial-mobile-label" aria-hidden="true">{{ freeLabel }}</span>
+                  {{ row.free }}
+                </td>
+                <td role="cell">
+                  <span class="commercial-mobile-label" aria-hidden="true">{{ commercialLabel }}</span>
+                  {{ row.commercial }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="office" class="commercial-section" aria-labelledby="office-title">
+        <div class="commercial-section-heading">
+          <h2 id="office-title">{{ isZh ? '专业 Office 预览' : 'Professional Office preview' }}</h2>
+          <a class="commercial-text-link" :href="commercialProductUrl" target="_blank" rel="noreferrer">
+            {{ isZh ? 'Flyfish Office 产品说明' : 'About Flyfish Office' }}
+            <ArrowUpRight :size="17" aria-hidden="true" />
+          </a>
+        </div>
+
+        <div class="commercial-office-grid">
+          <article v-for="app in officeApps" :key="app.id" class="commercial-office-card" :data-office="app.id">
+            <header>
+              <span class="commercial-office-icon"><component :is="app.icon" :size="24" aria-hidden="true" /></span>
+              <h3>{{ app.name }}</h3>
+            </header>
+            <div class="commercial-office-formats">
+              <code v-for="format in app.formats" :key="format">{{ format }}</code>
+            </div>
+            <p>{{ app.features }}</p>
+          </article>
+        </div>
+        <p class="commercial-office-note">
+          {{
+            isZh
+              ? '专业引擎覆盖以上六种格式。DOCM、XLSM、PPTM、Office 模板等仍按免费版格式矩阵预览。可在计划部署的环境里，用实际文件核对版式和打开速度。'
+              : 'The professional engine covers these six formats. DOCM, XLSM, PPTM, and Office templates follow the free edition’s format matrix. Check layout and load times with your files in your deployment environment.'
+          }}
+        </p>
+      </section>
+
+      <section id="delivery" class="commercial-delivery" aria-labelledby="delivery-title">
+        <div>
+          <h2 id="delivery-title">{{ isZh ? '商业授权与交付' : 'Commercial licensing and delivery' }}</h2>
+          <p>
+            {{
+              isZh
+                ? '可以先试用业务中的合同、报表或演示稿。需要内网交付、优先支持或兼容性定制时，可联系团队确认授权和服务范围。'
+                : 'Try the viewer with your contracts, reports, or decks. Contact the team to agree on licensing and service terms for private delivery, priority support, or compatibility work.'
             }}
           </p>
         </div>
-        <a :href="commercialSupportUrl" target="_blank" rel="noreferrer">
-          {{ isZh ? '联系商业支持' : 'Contact commercial support' }}
-          <ArrowRight :size="17" />
+        <a class="commercial-button is-primary" :href="commercialSupportUrl" target="_blank" rel="noreferrer">
+          {{ isZh ? '咨询与购买' : 'Licensing and purchase' }}
+          <ArrowUpRight :size="17" aria-hidden="true" />
         </a>
       </section>
     </main>
 
     <footer class="commercial-footer">
-      <a :href="homeUrl"><img src="/brand-mark-96.png" alt="" /> File Viewer</a>
+      <a class="commercial-brand" :href="homeUrl">
+        <img src="/brand-mark-96.png" alt="" width="26" height="26" />
+        <span>File Viewer</span>
+      </a>
+      <a :href="communityUrl">{{ isZh ? 'GitHub 社区支持' : 'GitHub community support' }}</a>
       <span>© 2026 Flyfish Dev</span>
     </footer>
   </div>

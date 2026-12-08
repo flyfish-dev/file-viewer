@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bindEpubArchiveNavigation, blockEpubChapterResources, captureEpubCover, createEpubArchiveNavigation, EPUB_ARCHIVE_CSP, installEpubResourcePolicy, isLocalEpubResource, rejectEpubNetworkRequest, type EpubSerializedSection } from '../packages/renderers/ebook/src/epub-resource-policy';
 

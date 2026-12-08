@@ -29,7 +29,7 @@ allowBuilds:
   fsevents: true
 
 minimumReleaseAgeExclude:
-  - '@file-viewer/docx@0.3.43'
+  - '@file-viewer/docx@0.3.44'
   - '@file-viewer/ppt@0.3.5'
   - '@file-viewer/ppt@0.3.6'
   - '@file-viewer/ppt@1.0.1'
@@ -40,17 +40,26 @@ minimumReleaseAgeExclude:
 
 overrides:
   '@thatopen/components>jszip': 3.10.2
-  # GHSA-474x-hrwr-fgx4: retain the v5 API while fixing stop-node scanning.
-  'fast-xml-parser@>=5.0.0 <5.12.0': 5.12.0
+  # GHSA-474x-hrwr-fgx4 and GHSA-7cfw-w2rf-f3jc: retain the v5 API while
+  # fixing stop-node scanning and the quadratic attribute validator.
+  'fast-xml-parser@>=5.0.0 <5.12.1': 5.12.1
   # Patch modern lint/build consumers without replacing unaffected legacy APIs.
-  # GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249.
-  'glob@>=9.0.0 <14.0.2': 14.0.2
-  'minimatch@>=7.0.0 <11.0.1': 11.0.1
+  # GHSA-c6wh-w8c3-cv3g: patch modern consumers and let the VTK Node CLI
+  # use the maintained ShellJS release, which no longer depends on glob 7.
+  'glob@>=9.0.0 <14.0.6': 14.0.6
+  '@kitware/vtk.js@36.4.1>shelljs': 0.10.0
+  # GHSA-37g9-w4hg-h9qr: keep happy-dom's WebSocket in the patched 8.x line.
+  'ws@>=8.0.0 <8.23.0': 8.23.1
+  # Use the patched versions already selected elsewhere in this lockfile.
+  # GHSA-w3gc-668g-rf8f affects ESLint's Windows child process launcher.
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
+  # GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 affect modern glob consumers.
+  'minimatch@>=7.0.0 <11.0.8': 11.0.10
   'adm-zip@<0.6.1': 0.6.1
   'acorn@>=7.0.0 <7.1.1': 7.4.1
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   'sharp@<0.35.5': 0.35.5
-  vitest: 5.1.0
+  vitest: 5.1.2
   'epubjs>@xmldom/xmldom': 0.9.12
   # issue #246: @xmldom/xmldom <0.9.12 has six GHSA advisories and the XMind
   # parser reaches it through an open range, so keep the security release pinned.
@@ -62,7 +71,7 @@ overrides:
   'brace-expansion@>=2.0.0 <2.1.7': 2.1.7
   'brace-expansion@>=4.0.0 <5.0.12': 5.0.12
   devalue: 5.9.3
-  dompurify: 3.4.18
+  dompurify: 3.5.0
   '@file-viewer/docx>jszip': 3.10.2
   'immutable@5.1.6': 5.1.9
   'ini@<1.3.6': 1.3.8
@@ -87,14 +96,14 @@ overrides:
   # @kitware/vtk.js@36.4.1 pins the vulnerable fflate 0.7.3 release. Keep
   # the same API line while consuming the patched 0.7.5 security release.
   '@kitware/vtk.js>fflate': 0.7.5
-  '@file-viewer/example-vanilla-vite>@file-viewer/web': workspace:3.3.7
-  '@file-viewer/example-vanilla-vite>@file-viewer/preset-lite': workspace:3.3.7
-  '@file-viewer/example-vanilla-vite>@file-viewer/vite-plugin': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/react': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/preset-office': workspace:3.3.7
-  '@file-viewer/example-react-vite>@file-viewer/vite-plugin': workspace:3.3.7
-  '@file-viewer/example-vue3-vite>@file-viewer/vue3-full': workspace:3.3.7
-  '@file-viewer/example-vue3-vite>@file-viewer/vite-plugin': workspace:3.3.7
+  '@file-viewer/example-vanilla-vite>@file-viewer/web': workspace:3.4.0
+  '@file-viewer/example-vanilla-vite>@file-viewer/preset-lite': workspace:3.4.0
+  '@file-viewer/example-vanilla-vite>@file-viewer/vite-plugin': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/react': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/preset-office': workspace:3.4.0
+  '@file-viewer/example-react-vite>@file-viewer/vite-plugin': workspace:3.4.0
+  '@file-viewer/example-vue3-vite>@file-viewer/vue3-full': workspace:3.4.0
+  '@file-viewer/example-vue3-vite>@file-viewer/vite-plugin': workspace:3.4.0
   # Retain the validated runtime dependency closure.
   'jszip@3.10.2>pako': 1.0.11
   'jszip@3.10.2>readable-stream': 2.3.8

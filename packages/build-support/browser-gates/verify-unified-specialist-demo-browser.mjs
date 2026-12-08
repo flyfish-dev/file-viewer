@@ -92,7 +92,7 @@ try {
             .catch(() => browserType.launch({ channel: 'chrome', headless: true }))
         : await browserType.launch(browserTestLaunchOptions(browserName))
     try {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 960 } })
+      const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 960 } })
       page.setDefaultTimeout(timeout)
       const failures = []
       const requests = []

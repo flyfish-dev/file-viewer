@@ -66,7 +66,7 @@ test('separate native CAD bindings retain their GPL text and independent AGPL ow
   const owner = receipt.materials.find(item => item.path.endsWith('/LICENSE'))
   assert.equal(owner.declaredLicense, 'AGPL-3.0-only')
   assert.ok(owner.runtimePaths.includes('wasm/cad/dwfv-render.wasm'))
-  const aliases = ['0.8.1', '0.8.3']
+  const aliases = ['0.8.0', '0.8.1', '0.8.3']
   for (const version of aliases) {
     const aliasDir = join(cad, version)
     await mkdir(aliasDir)

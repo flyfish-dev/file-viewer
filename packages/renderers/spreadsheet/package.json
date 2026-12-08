@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-spreadsheet",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "private": false,
   "type": "module",
   "description": "Standalone spreadsheet renderer plugin for File Viewer powered by styled-exceljs and e-virt-table.",
@@ -81,10 +81,11 @@
     "verify:github-178": "pnpm --filter @file-viewer/core build && pnpm build && npm exec --yes --package playwright@1.61.1 -- node scripts/verify-github-178.mjs",
     "verify:github-234": "pnpm --filter @file-viewer/core build && pnpm build && node scripts/verify-github-234.mjs",
     "verify:text-containers": "node scripts/verify-text-containers.mjs",
-    "verify:fill-viewport": "node scripts/verify-fill-viewport.mjs"
+    "verify:fill-viewport": "node scripts/verify-fill-viewport.mjs",
+    "verify:hidden-merge-browser": "pnpm build && node scripts/verify-hidden-merge-browser.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.3.7",
+    "@file-viewer/core": "workspace:3.4.0",
     "@xmldom/xmldom": "^0.9.12",
     "e-virt-table": "1.4.18",
     "jszip": "3.10.2",

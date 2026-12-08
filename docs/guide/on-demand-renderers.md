@@ -8,6 +8,10 @@
 
 The additive v3 `standard` profile, CLI plan, measured closure budget, and full-cutover blockers are documented in [V3 Modular Profiles](/guide/v3-modular-profiles).
 
+To choose between installed engines for one root or embedded document, see [Per-document renderer selection](/guide/renderer-selection).
+
+Async renderers can report when content is ready and surface later errors through the [render status API](/guide/render-status).
+
 ## Minimal Import
 
 For a PDF-only Vue 3 product:

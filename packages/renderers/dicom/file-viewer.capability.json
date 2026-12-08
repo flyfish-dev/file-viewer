@@ -93,6 +93,21 @@
         "notice": "Reviewed runtime/SDK source @msgpack/msgpack@2.8.0; repository https://github.com/msgpack/msgpack-javascript; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "@nodelib/fs.scandir",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source @nodelib/fs.scandir@2.1.5; repository https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.scandir; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "@nodelib/fs.stat",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source @nodelib/fs.stat@2.0.5; repository https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.stat; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "@nodelib/fs.walk",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source @nodelib/fs.walk@1.2.8; repository https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.walk; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "@oozcitak/dom",
         "spdx": "MIT",
         "notice": "Reviewed runtime/SDK source @oozcitak/dom@2.0.2; repository https://github.com/oozcitak/dom; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
@@ -138,19 +153,14 @@
         "notice": "Reviewed runtime/SDK source autoprefixer@10.6.1; repository https://github.com/postcss/autoprefixer; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "balanced-match",
-        "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source balanced-match@1.0.0; repository https://github.com/juliangruber/balanced-match; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
         "packageName": "baseline-browser-mapping",
         "spdx": "Apache-2.0",
         "notice": "Reviewed runtime/SDK source baseline-browser-mapping@2.11.33; repository https://github.com/web-platform-dx/baseline-browser-mapping; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "brace-expansion",
+        "packageName": "braces",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source brace-expansion@1.1.21; repository https://github.com/juliangruber/brace-expansion; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source braces@3.0.3; repository https://github.com/micromatch/braces; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "browserslist",
@@ -163,6 +173,11 @@
         "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001819; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "caniuse-lite",
+        "spdx": "CC-BY-4.0",
+        "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001828; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "comlink",
         "spdx": "Apache-2.0",
         "notice": "Reviewed runtime/SDK source comlink@4.4.2; repository https://github.com/GoogleChromeLabs/comlink; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
@@ -173,14 +188,14 @@
         "notice": "Reviewed runtime/SDK source commander@9.2.0; repository https://github.com/tj/commander.js; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "concat-map",
-        "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source concat-map@0.0.1; repository https://github.com/substack/node-concat-map; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
         "packageName": "core-js-pure",
         "spdx": "MIT",
         "notice": "Reviewed runtime/SDK source core-js-pure@3.51.0; repository https://github.com/zloirock/core-js; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "cross-spawn",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source cross-spawn@7.1.2; repository https://github.com/moxystudio/node-cross-spawn; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "d3-array",
@@ -188,9 +203,14 @@
         "notice": "Reviewed runtime/SDK source d3-array@3.2.4; repository https://github.com/d3/d3-array; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "d3-array",
+        "spdx": "ISC",
+        "notice": "Reviewed runtime/SDK source d3-array@3.2.5; repository https://github.com/d3/d3-array; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "d3-color",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source d3-color@3.1.0; repository https://github.com/d3/d3-color; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source d3-color@3.1.1; repository https://github.com/d3/d3-color; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "d3-format",
@@ -200,7 +220,7 @@
       {
         "packageName": "d3-interpolate",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source d3-interpolate@3.0.1; repository https://github.com/d3/d3-interpolate; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source d3-interpolate@3.0.2; repository https://github.com/d3/d3-interpolate; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "d3-scale",
@@ -213,9 +233,14 @@
         "notice": "Reviewed runtime/SDK source d3-time@3.1.0; repository https://github.com/d3/d3-time; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "d3-time",
+        "spdx": "ISC",
+        "notice": "Reviewed runtime/SDK source d3-time@3.1.1; repository https://github.com/d3/d3-time; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "d3-time-format",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source d3-time-format@4.1.0; repository https://github.com/d3/d3-time-format; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source d3-time-format@4.1.1; repository https://github.com/d3/d3-time-format; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "dcmjs",
@@ -230,17 +255,12 @@
       {
         "packageName": "dompurify",
         "spdx": "Apache-2.0",
-        "notice": "Reviewed runtime/SDK source dompurify@3.4.18; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source dompurify@3.5.0; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "electron-to-chromium",
         "spdx": "ISC",
         "notice": "Reviewed runtime/SDK source electron-to-chromium@1.5.451; repository https://github.com/Kilian/electron-to-chromium; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
-        "packageName": "es-errors",
-        "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source es-errors@1.3.0; repository https://github.com/ljharb/es-errors; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "escalade",
@@ -253,9 +273,24 @@
         "notice": "Reviewed runtime/SDK source events@3.3.0; repository https://github.com/Gozala/events; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "execa",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source execa@5.1.1; repository https://github.com/sindresorhus/execa; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "fast-deep-equal",
         "spdx": "MIT",
         "notice": "Reviewed runtime/SDK source fast-deep-equal@3.1.3; repository https://github.com/epoberezkin/fast-deep-equal; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "fast-glob",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source fast-glob@3.3.3; repository https://github.com/mrmlnc/fast-glob; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "fastq",
+        "spdx": "ISC",
+        "notice": "Reviewed runtime/SDK source fastq@1.20.3; repository https://github.com/mcollina/fastq; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "fflate",
@@ -263,19 +298,19 @@
         "notice": "Reviewed runtime/SDK source fflate@0.7.5; repository https://github.com/101arrowz/fflate; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "fill-range",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source fill-range@7.1.1; repository https://github.com/jonschlinkert/fill-range; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "fraction.js",
         "spdx": "MIT",
         "notice": "Reviewed runtime/SDK source fraction.js@5.3.4; repository https://github.com/rawify/Fraction.js; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "fs.realpath",
-        "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source fs.realpath@1.0.0; repository https://github.com/isaacs/fs.realpath; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
-        "packageName": "function-bind",
+        "packageName": "get-stream",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source function-bind@1.1.2; repository https://github.com/Raynos/function-bind; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source get-stream@6.0.1; repository https://github.com/sindresorhus/get-stream; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "gl-matrix",
@@ -288,34 +323,19 @@
         "notice": "Reviewed runtime/SDK source gl-matrix@3.4.4; repository https://github.com/toji/gl-matrix; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "glob",
+        "packageName": "glob-parent",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source glob@7.2.3; repository https://github.com/isaacs/node-glob; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source glob-parent@5.1.2; repository https://github.com/gulpjs/glob-parent; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "hasown",
-        "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source hasown@2.0.4; repository https://github.com/inspect-js/hasOwn; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
-        "packageName": "inflight",
-        "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source inflight@1.0.6; repository https://github.com/npm/inflight; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
-        "packageName": "inherits",
-        "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source inherits@2.0.4; repository https://github.com/isaacs/inherits; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "packageName": "human-signals",
+        "spdx": "Apache-2.0",
+        "notice": "Reviewed runtime/SDK source human-signals@2.1.0; repository https://github.com/ehmicky/human-signals; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "internmap",
         "spdx": "ISC",
         "notice": "Reviewed runtime/SDK source internmap@2.0.3; repository https://github.com/mbostock/internmap; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
-        "packageName": "interpret",
-        "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source interpret@1.4.0; repository https://github.com/gulpjs/interpret; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "iota-array",
@@ -328,9 +348,29 @@
         "notice": "Reviewed runtime/SDK source is-buffer@1.1.6; repository https://github.com/feross/is-buffer; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "is-core-module",
+        "packageName": "is-extglob",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source is-core-module@2.17.0; repository https://github.com/inspect-js/is-core-module; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source is-extglob@2.1.1; repository https://github.com/jonschlinkert/is-extglob; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "is-glob",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source is-glob@4.0.3; repository https://github.com/micromatch/is-glob; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "is-number",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source is-number@7.0.0; repository https://github.com/jonschlinkert/is-number; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "is-stream",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source is-stream@2.0.1; repository https://github.com/sindresorhus/is-stream; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "isexe",
+        "spdx": "ISC",
+        "notice": "Reviewed runtime/SDK source isexe@2.0.0; repository https://github.com/isaacs/isexe; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "js-yaml",
@@ -348,9 +388,24 @@
         "notice": "Reviewed runtime/SDK source loglevel@1.9.2; repository https://github.com/pimterry/loglevel; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "minimatch",
-        "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source minimatch@3.1.5; repository https://github.com/isaacs/minimatch; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "packageName": "merge-stream",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source merge-stream@2.0.0; repository https://github.com/grncdr/merge-stream; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "merge2",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source merge2@1.4.1; repository https://github.com/teambition/merge2; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "micromatch",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source micromatch@4.0.8; repository https://github.com/micromatch/micromatch; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "mimic-fn",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source mimic-fn@2.1.0; repository https://github.com/sindresorhus/mimic-fn; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "nanoid",
@@ -368,9 +423,14 @@
         "notice": "Reviewed runtime/SDK source node-releases@2.0.58; repository https://github.com/chicoxyzzy/node-releases; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "once",
-        "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source once@1.4.0; repository https://github.com/isaacs/once; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "packageName": "npm-run-path",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source npm-run-path@4.0.1; repository https://github.com/sindresorhus/npm-run-path; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "onetime",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source onetime@5.1.2; repository https://github.com/sindresorhus/onetime; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "pako",
@@ -388,19 +448,19 @@
         "notice": "Reviewed runtime/SDK source pako@2.2.0; repository https://github.com/nodeca/pako; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "path-is-absolute",
+        "packageName": "path-key",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source path-is-absolute@1.0.1; repository https://github.com/sindresorhus/path-is-absolute; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
-        "packageName": "path-parse",
-        "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source path-parse@1.0.7; repository https://github.com/jbgutierrez/path-parse; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source path-key@3.1.1; repository https://github.com/sindresorhus/path-key; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "picocolors",
         "spdx": "ISC",
         "notice": "Reviewed runtime/SDK source picocolors@1.1.1; repository https://github.com/alexeyraspopov/picocolors; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "picomatch",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source picomatch@2.3.2; repository https://github.com/micromatch/picomatch; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "postcss",
@@ -413,14 +473,19 @@
         "notice": "Reviewed runtime/SDK source postcss-value-parser@4.2.0; repository https://github.com/TrySound/postcss-value-parser; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "rechoir",
+        "packageName": "queue-microtask",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source rechoir@0.6.2; repository https://github.com/tkellen/node-rechoir; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source queue-microtask@1.2.3; repository https://github.com/feross/queue-microtask; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "resolve",
+        "packageName": "reusify",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source resolve@1.22.13; repository https://github.com/browserify/resolve; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source reusify@1.1.0; repository https://github.com/mcollina/reusify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "run-parallel",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source run-parallel@1.2.0; repository https://github.com/feross/run-parallel; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "seedrandom",
@@ -428,9 +493,24 @@
         "notice": "Reviewed runtime/SDK source seedrandom@3.0.5; repository https://github.com/davidbau/seedrandom; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
+        "packageName": "shebang-command",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source shebang-command@2.0.0; repository https://github.com/kevva/shebang-command; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "shebang-regex",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source shebang-regex@3.0.0; repository https://github.com/sindresorhus/shebang-regex; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
         "packageName": "shelljs",
         "spdx": "BSD-3-Clause",
-        "notice": "Reviewed runtime/SDK source shelljs@0.8.5; repository https://github.com/shelljs/shelljs; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source shelljs@0.10.0; repository https://github.com/shelljs/shelljs; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "signal-exit",
+        "spdx": "ISC",
+        "notice": "Reviewed runtime/SDK source signal-exit@3.0.7; repository https://github.com/tapjs/signal-exit; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "source-map-js",
@@ -443,9 +523,14 @@
         "notice": "Reviewed runtime/SDK source spark-md5@3.0.2; repository https://github.com/satazor/js-spark-md5; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "supports-preserve-symlinks-flag",
+        "packageName": "strip-final-newline",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source supports-preserve-symlinks-flag@1.0.0; repository https://github.com/inspect-js/node-supports-preserve-symlinks-flag; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source strip-final-newline@2.0.0; repository https://github.com/sindresorhus/strip-final-newline; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+      },
+      {
+        "packageName": "to-regex-range",
+        "spdx": "MIT",
+        "notice": "Reviewed runtime/SDK source to-regex-range@5.0.1; repository https://github.com/micromatch/to-regex-range; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "typescript",
@@ -473,9 +558,9 @@
         "notice": "Reviewed runtime/SDK source webworker-promise@0.5.0; repository https://github.com/kwolfy/webworker-promise; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
-        "packageName": "wrappy",
+        "packageName": "which",
         "spdx": "ISC",
-        "notice": "Reviewed runtime/SDK source wrappy@1.0.2; repository https://github.com/npm/wrappy; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source which@2.0.1; repository https://github.com/isaacs/node-which; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "wslink",

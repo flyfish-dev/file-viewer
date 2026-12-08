@@ -1,0 +1,35 @@
+{
+  "svgSize": [
+    200,
+    100
+  ],
+  "bar": [
+    10,
+    20,
+    40,
+    80
+  ],
+  "xlinkBar": [
+    70,
+    40,
+    40,
+    60
+  ],
+  "chart": "Chart",
+  "caption": "Figure 1",
+  "executed": false,
+  "forbidden": 0,
+  "externalHrefs": 0,
+  "policy": "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+  "requests": [
+    "https://example.test/style"
+  ],
+  "blockedRequests": [
+    {
+      "url": "https://example.test/style",
+      "error": "csp"
+    }
+  ],
+  "networkRequests": [],
+  "errors": []
+}

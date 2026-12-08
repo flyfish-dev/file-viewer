@@ -76,8 +76,8 @@ const questions = computed(() => [
   {
     q: props.isZh ? '可以用于商业项目吗？' : 'Can I use it in a commercial project?',
     a: props.isZh
-      ? '可以。仓库源码和软件包采用 Apache-2.0。可选的外部依赖适用各自的许可证，旧版 PPT 内置引擎的水印须保留。高还原 Office 引擎和企业支持见商业版说明。'
-      : 'Yes. The source and packages use Apache-2.0. Optional dependencies have their own licenses. Keep the watermark in the built-in legacy PPT engine. See the commercial edition for its Office rendering engine and enterprise support.'
+      ? '可以。File Viewer 的源码和软件包采用 Apache-2.0，可选依赖适用各自的许可证。当前版本预览 PPT 和 POT 时不会添加内置水印。商业版提供高还原 Office 渲染引擎和企业支持。'
+      : 'Yes. File Viewer source and packages are licensed under Apache-2.0. Optional dependencies have their own licenses. The current PPT and POT renderer does not add a built-in watermark. The commercial edition offers its own Office renderer and enterprise support.'
   },
   {
     q: props.isZh

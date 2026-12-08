@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { stageInstalledPptRuntime } from '../../../components/web-full/scripts/stage-ppt-runtime.mjs'
 import { stagePreparedDesignRuntime } from '../../../build-support/stage-design-runtime.mjs'
 import { stageInstalledCadRuntime } from '../../../build-support/stage-cad-runtime.mjs'
+import { publicGeneratedCadWasmAliases } from '../../../build-support/public-asset-mirror.mjs'
 import { sanitizeOfflineViewerAssetTree } from '../../../components/web-full/scripts/offline-asset-sanitize.mjs'
 import { stageBuiltRetainedWorkers, stageRetainedAssetNotices, withRetainedAssetNoticeManifests } from '../../../build-support/retained-asset-notices.mjs'
 import { stableAssetManifest } from '../../../build-support/stable-asset-manifest.mjs'
@@ -50,6 +51,7 @@ const declaredAssets = rendererAssetManifests
   .flatMap((renderer) => renderer.assets)
   .filter((asset) => asset.target === 'public' && asset.defaultPath)
 const relativePaths = new Set(declaredAssets.map((asset) => asset.defaultPath))
+const generatedCadWasmPaths = new Set(publicGeneratedCadWasmAliases.map(alias => `wasm/cad/${alias}`))
 
 await rm(targetDir, { recursive: true, force: true })
 await mkdir(targetDir, { recursive: true })
@@ -58,10 +60,14 @@ await stageInstalledCadRuntime(targetDir)
 const validationAssets = []
 for (const asset of declaredAssets) {
   const relativePath = asset.defaultPath
-  const sourcePath = resolve(
-    asset.rendererId === 'cad' && !asset.id.startsWith('cad-compat-') ? targetDir : sourceDir,
-    relativePath
+  const declaredSourcePath = resolve(sourceDir, relativePath)
+  const targetPath = resolve(targetDir, relativePath)
+  // A public source checkout leaves these exact duplicates to the CAD stager above.
+  const useStagedCad = asset.rendererId === 'cad' && (
+    !asset.id.startsWith('cad-compat-') ||
+    (generatedCadWasmPaths.has(relativePath) && !existsSync(declaredSourcePath))
   )
+  const sourcePath = useStagedCad ? targetPath : declaredSourcePath
   if (!existsSync(sourcePath)) {
     validationAssets.push({
       id: asset.id,
@@ -78,7 +84,6 @@ for (const asset of declaredAssets) {
     }
     throw new Error(`Missing staged viewer asset: ${sourcePath}`)
   }
-  const targetPath = resolve(targetDir, relativePath)
   await mkdir(dirname(targetPath), { recursive: true })
   if (sourcePath !== targetPath) {
     await cp(sourcePath, targetPath, { recursive: true, force: true })

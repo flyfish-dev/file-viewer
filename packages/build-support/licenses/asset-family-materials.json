@@ -14,12 +14,12 @@
     },
     {
       "sourcePath": "packages/components/web/viewer/wasm/cad/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "2896336772e4acd303c3d8b2b9359579f5921db25ee94920fdbb629fa578a269",
-      "bytes": 3657,
+      "sha256": "5214c1b628236657128341b5c52bbee3ee84fed9b0f3560307640a4a1ce3dd57",
+      "bytes": 3677,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.4",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/9d18de108466e3864b7aed5b4a4bc6e5c1d908bb (SHA-256 7b01c9b4a78a2ae6ca3eb8b04373616e00b701eb736a1eece019e2a885f067ba). All 121 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/2911c5bf7a5e9c14a586a4a9e3f71742a0005cef (SHA-256 94eedeb20f79fc0f0369fb38dfd130990cc074b6a22206e426d974d05d44ffdb). All 125 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "initialOccurrences": 10
     },
     {
@@ -374,8 +374,8 @@
     },
     {
       "sourcePath": "packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt",
-      "sha256": "e543e3ec605f212445e53dcfcad40d37a2e2203c2f6612fd8112e1d7a4c64ffb",
-      "bytes": 76320,
+      "sha256": "1057055b5a6e2ddf29549a57eeb1e8c9de8c74de43701439694fa0ca8c248f47",
+      "bytes": 76319,
       "kind": "generated-original-bundle-grants",
       "component": "Physical Worker dependency inputs",
       "declaredLicense": null,
@@ -472,8 +472,8 @@
     },
     {
       "sourcePath": "packages/renderers/dicom/THIRD_PARTY_NOTICES.md",
-      "sha256": "e095a1b898726aa52ae8dcf4f53c98910f20bb1e2c0b08833dde07d25645ccf5",
-      "bytes": 14429,
+      "sha256": "daa572a08b69669d50b16eeb6248ce6ff5007a41cc25a813219b9c4dcd719000",
+      "bytes": 15645,
       "kind": "generated-attribution-inventory",
       "component": "DICOM source inventory",
       "declaredLicense": null,

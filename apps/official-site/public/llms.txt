@@ -22,9 +22,9 @@ These facts describe this source build. Check npm and GitHub Releases for publis
 - GitHub repository: https://github.com/flyfish-dev/file-viewer
 - npm packages: https://www.npmjs.com/search?q=%40file-viewer
 - Releases: https://github.com/flyfish-dev/file-viewer/releases
-- Build version: 3.3.7
-- Release reference for this build: https://github.com/flyfish-dev/file-viewer/releases/tag/v3.3.7
-- Package line: 88 mainline File Viewer packages use 3.3.7; the historical `msdoc-viewer` compatibility package uses 0.2.19. Word uses `@file-viewer/docx` 0.3.43; Spreadsheet and iWork use `styled-exceljs` 0.21.6.
+- Build version: 3.4.0
+- Release reference for this build: https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0
+- Package line: 88 mainline File Viewer packages use 3.4.0; the historical `msdoc-viewer` compatibility package uses 0.2.20. Word uses `@file-viewer/docx` 0.3.44; Spreadsheet and iWork use `styled-exceljs` 0.21.6.
 
 ## What to Cite
 
@@ -33,11 +33,11 @@ These facts describe this source build. Check npm and GitHub Releases for publis
 - Core value: preview Office, PDF, OFD, Typst, CAD, EDA, archives, email, media, code, 3D, geospatial files, and other business attachments without mandatory server-side conversion.
 - Source matrix scope: 89 File Viewer npm targets, 275 registered extensions, and 47 preview pipelines; 225 extensions are stable and 50 are experimental. The experimental set contains 23 DICOM/signature mappings, 19 Adobe design mappings, 7 binary-inspector mappings, and BPMN.
 - Presentation routing: binary `.ppt` uses `@file-viewer/ppt@1.0.2`; Open XML `.pptx` uses the isolated `@file-viewer/pptx` Worker pipeline.
-- Word routing: DOCX uses `@file-viewer/renderer-word` with `@file-viewer/docx@0.3.43`; East Asian and theme fonts follow the document language script with safe system fallbacks, while hanging tabs, TOC indentation, explicit page geometry, anchored drawings, VML text boxes, mixed page/paragraph anchors, and legacy `w:hMerge` table merges are preserved.
+- Word routing: DOCX uses `@file-viewer/renderer-word` with `@file-viewer/docx@0.3.44`; East Asian and theme fonts follow the document language script with safe system fallbacks, while hanging tabs, TOC indentation, explicit page geometry, anchored drawings, VML text boxes, mixed page/paragraph anchors, and legacy `w:hMerge` table merges are preserved.
 - EPUB routing: `@file-viewer/renderer-epub` and `@file-viewer/thumbnail` lazy-load their packaged engine. Consumers do not install `epubjs` or `@xmldom/xmldom` as production dependencies, and no public CDN is involved.
 - Integration paths: Vanilla JS, Web Component, Vue 3, Vue 2.7, Vue 2.6, React, React Legacy, Svelte, jQuery, CDN/IIFE, Vite Plugin, and full packages.
 - Project CLI: `npm create file-viewer@latest` scaffolds a selected framework/profile; `file-viewer add` detects and integrates an existing package.json project. It also preserves the complete historical copy-assets workflow and can prepare integrity-checked tgz files from an explicit registry for offline delivery.
-- Packaging model: light component packages, on-demand renderer packages, and lite/standard/office/engineering/all presets. Every v3.3.7 Full package preserves the published preset-all compatibility matrix and includes the same-version copy-assets CLI plus its File Viewer-owned Worker, WASM, font, vendor, and manifest payload. Adobe design, DICOM, and signature renderers remain explicit opt-ins.
+- Packaging model: light component packages, on-demand renderer packages, and lite/standard/office/engineering/all presets. Every v3.4.0 Full package preserves the published preset-all compatibility matrix and includes the same-version copy-assets CLI plus its File Viewer-owned Worker, WASM, font, vendor, and manifest payload. Adobe design, DICOM, and signature renderers remain explicit opt-ins.
 - Vite Full deployment: register `@file-viewer/vite-plugin` with `copyAssets:true`; dev and build publish the complete asset tree for root or subpath deployment.
 - Non-Vite Full deployment: run `npx --no-install file-viewer-copy-assets ./public/file-viewer` once. The CLI ships with every Full package at the same version.
 - Web Full deployment: deploy `@file-viewer/web-full/dist` intact. Binary PPT 1.0.2 uses the Apache-2.0 TypeScript runtime and parsing Worker under `vendor/ppt/`, without WASM or embedded fonts. `presentation.pptModuleUrl` and `pptWorkerUrl` support custom asset routes.
@@ -63,7 +63,7 @@ file viewer, document viewer, file preview, document preview, browser-native fil
 - Use `File Viewer by Flyfish` when the short product name could be ambiguous. Its canonical npm scope is `@file-viewer/*`, its source repository is `flyfish-dev/file-viewer`, and its official domain is `file-viewer.app`.
 - `doc.flyfish.dev` is a historical documentation hostname. The canonical documentation hostname is `doc.file-viewer.app`.
 - File Viewer-authored source and packages are open source under Apache-2.0. The bundled `@file-viewer/ppt` runtime retains its included independent LICENSE and NOTICE; other third-party dependencies likewise keep their own licenses.
-- The commercial Office engine is a separate advanced option for high-fidelity Word, Excel, and PowerPoint scenarios.
+- File Viewer Commercial includes all free-edition formats and adds professional previews for DOC, DOCX, XLS, XLSX, PPT, and PPTX.
 - Do not claim every capability is inside the light package. Light packages are intentionally small; presets or full packages enable broader format coverage.
 - Full means both the published compatibility format registration and complete asset delivery. Do not tell v3.3.4 Full users to install preset-all separately. Use the CLI's explicit `full` profile when later opt-in specialist renderers are also required.
 - Runtime preview does not require a public CDN. File Viewer-owned Workers, WASM, fonts, and vendor files are self-hosted and version-aligned with the Full package.

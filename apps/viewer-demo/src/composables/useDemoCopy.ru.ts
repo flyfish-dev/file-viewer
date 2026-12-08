@@ -2,6 +2,10 @@
 export const demoCopyRu = {
   openRepositoryAria: 'Открыть репозиторий File Viewer на GitHub в новой вкладке',
   openSiteAria: 'Открыть сайт File Viewer',
+  openOfficeDemo: 'Открыть в demo.flyfish.group',
+  officePopupBlocked: 'Разрешите всплывающие окна для этого сайта и нажмите корону ещё раз.',
+  officeHandoffFailed: 'Не удалось передать файл. Откройте профессиональную версию ещё раз.',
+  officeEdition: 'Pro',
 
   pageTitle: 'Демо File Viewer — Office, PDF и CAD в браузере',
   pureWeb: 'Без фреймворка',

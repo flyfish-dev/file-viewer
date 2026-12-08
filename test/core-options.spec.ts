@@ -12,6 +12,12 @@ import {
 } from '../packages/core/src'
 
 describe('@file-viewer/core option serialization helpers', () => {
+  it('never accepts a render-status callback from serialized URL configuration', () => {
+    expect(parseFileViewerOptions('{"onRenderStatus":"injected","toolbar":false}'))
+      .toEqual({ toolbar: false })
+    expect(sanitizeFileViewerOptions({ toolbar: false, onRenderStatus: vi.fn() }))
+      .toEqual({ toolbar: false })
+  })
   it('preserves opt-in image panning through JSON and URL options', () => {
     for (const handTool of [true, false]) {
       const options = { image: { handTool, rotation: false } }

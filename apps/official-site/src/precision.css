@@ -3260,18 +3260,6 @@ body::after {
 
 /* Theme-synchronised homepage + lightweight CSS 3D preview stage. */
 
-:root[data-theme='light'] {
-  --site-canvas: #fbfdfc;
-  --site-surface: #ffffff;
-  --site-surface-soft: #f2f8f5;
-  --site-surface-raised: rgba(255, 255, 255, 0.94);
-  --site-ink: #08261e;
-  --site-muted: #5d716a;
-  --site-line: rgba(8, 38, 30, 0.13);
-  --site-code: #f3f8f5;
-  --site-code-toolbar: #eaf3ee;
-}
-
 :root[data-theme='dark'] {
   --precision-ink: #eef9f3;
   --precision-muted: #9dafaa;
@@ -3285,15 +3273,6 @@ body::after {
   --precision-cyan: #4ed8e3;
   --precision-violet: #a28cff;
   --precision-amber: #f2b45e;
-  --site-canvas: #071712;
-  --site-surface: #0d221b;
-  --site-surface-soft: #102820;
-  --site-surface-raised: rgba(14, 36, 28, 0.94);
-  --site-ink: #eef9f3;
-  --site-muted: #9dafaa;
-  --site-line: rgba(214, 242, 228, 0.15);
-  --site-code: #061b15;
-  --site-code-toolbar: #0b261d;
   color: var(--site-ink);
   background: var(--site-canvas);
 }

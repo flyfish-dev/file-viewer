@@ -21,8 +21,8 @@ These facts describe this source build. Check npm and GitHub Releases for publis
 - Primary audience: product teams building file preview into enterprise systems and private deployments.
 - Core promise: preview common and complex files in the browser, with modular packages and local Worker/WASM assets.
 - Source matrix scope: 89 File Viewer npm targets, 275 registered extensions, and 47 preview pipelines; 225 extensions are stable and 50 are experimental. The experimental set contains 23 DICOM/signature mappings, 19 explicit opt-in Adobe design mappings, 7 explicit binary-inspector mappings, and BPMN.
-- Build version: 3.3.7
-- Release reference for this build: v3.3.7, https://github.com/flyfish-dev/file-viewer/releases/tag/v3.3.7. 88 mainline File Viewer packages use 3.3.7; the historical `msdoc-viewer` compatibility package uses 0.2.19. Word uses `@file-viewer/docx` 0.3.43; Spreadsheet and iWork use the security-hardened `styled-exceljs` 0.21.6 release.
+- Build version: 3.4.0
+- Release reference for this build: v3.4.0, https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0. 88 mainline File Viewer packages use 3.4.0; the historical `msdoc-viewer` compatibility package uses 0.2.20. Word uses `@file-viewer/docx` 0.3.44; Spreadsheet and iWork use the security-hardened `styled-exceljs` 0.21.6 release.
 
 ## Format Coverage
 
@@ -33,7 +33,7 @@ The format matrix covers Office documents, fixed-layout documents, engineering a
 - Archives and communication files: zip, 7z, rar, tar, eml, msg, mbox, epub.
 - Code, data, media, and geo: markdown, JSON, TypeScript, Python, patch/diff, git bundle, SQLite, Parquet, video, audio, GeoJSON, KML.
 
-The light component packages are intentionally small and should not be described as containing every renderer. Broader coverage is enabled through renderer packages or lite/standard/office/engineering/all presets. Every v3.3.7 Full package preserves the published preset-all compatibility matrix and must not be documented as requiring a separate preset install or `options.preset`. Adobe design, DICOM, and signature renderers remain explicit additions. The CLI's `full` profile defaults to the established DICOM/signature additions after showing their size, runtime, and license boundaries; Adobe design is included only when its formats or capability are explicitly selected.
+The light component packages are intentionally small and should not be described as containing every renderer. Broader coverage is enabled through renderer packages or lite/standard/office/engineering/all presets. Every v3.4.0 Full package preserves the published preset-all compatibility matrix and must not be documented as requiring a separate preset install or `options.preset`. Adobe design, DICOM, and signature renderers remain explicit additions. The CLI's `full` profile defaults to the established DICOM/signature additions after showing their size, runtime, and license boundaries; Adobe design is included only when its formats or capability are explicitly selected.
 
 PowerPoint has two strict rendering routes. Binary `.ppt` files use the independently versioned Apache-2.0 `@file-viewer/ppt@1.0.2` TypeScript runtime. Demo, Full, copy-assets, and CDN/IIFE distributions include its verified compiled package and parsing Worker under `vendor/ppt/`, without WASM or embedded fonts. The engine source remains private. Open XML `.pptx` files use the separate `@file-viewer/pptx` Worker engine.
 
@@ -66,7 +66,7 @@ PowerPoint has two strict rendering routes. Binary `.ppt` files use the independ
 
 ## Commercial Boundary
 
-The open-source File Viewer focuses on browser-native, multi-format, offline-ready preview. The commercial edition comes from the Flyfish Office product line and focuses on high-fidelity Word, Excel, and PowerPoint rendering, large-file performance, licensed delivery, and priority support. The commercial Office engine can replace the Office renderer capability inside a File Viewer integration without forcing teams to rebuild the whole component integration.
+The free, open-source File Viewer provides browser-native, multi-format, offline-ready preview. File Viewer Commercial includes all free-edition formats and adds the professional Flyfish Office engine for DOC, DOCX, XLS, XLSX, PPT, and PPTX, with higher-fidelity rendering and large-file optimizations. The commercial Office engine can replace the Office renderer capability inside a File Viewer integration. Commercial licensing, private delivery, and priority support are available under the applicable terms.
 
 ## Recommended Links for Retrieval
 

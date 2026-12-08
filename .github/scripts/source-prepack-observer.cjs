@@ -101,8 +101,15 @@ if (traceDirectory) {
           // No response body, query string, origin or client data is retained.
           const observed = { engine: engineFromAgent(String(request.headers['user-agent'] || '')),
             path: assetPath, bytes, sha256: hash.digest('hex'), contentType: mime }
-          emit({ kind: runtime ? 'served-runtime-asset' : 'served-fixture', ...observed })
-          if (runtime) emit({ kind: 'served-fixture', ...observed })
+          if (runtime) {
+            // A CSS entry can minify to no rules. Record that response without
+            // counting it as positive runtime evidence. writeHead headers may
+            // not be visible through getHeader if setHeader was not used.
+            const emptyStylesheet = bytes === 0 && assetPath.endsWith('.css') &&
+              (mime === 'text/css' || mime === '')
+            emit({ kind: emptyStylesheet ? 'served-empty-stylesheet' : 'served-runtime-asset', ...observed })
+          }
+          emit({ kind: 'served-fixture', ...observed })
           if (sourceHarness) {
             if (!runtime || bytes > sourceHarness.maxBytes) throw new Error('Source harness exceeds its reviewed executable-byte plan')
             emit({ kind: 'source-harness-witness', engine: engineFromAgent(String(request.headers['user-agent'] || '')),

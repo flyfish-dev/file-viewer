@@ -18,6 +18,7 @@ import {
   normalizeFileViewerUiDensity,
   normalizeSource,
   resolveFileViewerRendererPresetInputs,
+  selectFileViewerRenderer,
   type FileRenderContext,
   type FileRenderHandler,
   type FileViewerArchivePasswordRequestReason,
@@ -393,7 +394,18 @@ const renderNestedWithCurrentOptions = async (
 ) => {
   const t = createFileViewerTranslator(context?.i18n || context?.options);
   const registry = await createNestedRendererRegistry(context);
-  const renderer = registry.getByExtension(type);
+  const source = normalizeSource({
+    buffer,
+    filename: context?.filename || `preview.${type}`,
+    type,
+    url: context?.url,
+  });
+  const { renderer, selection } = selectFileViewerRenderer({
+    registry,
+    source,
+    options: context?.options,
+    parent: context?.rendererSelection,
+  });
   if (!renderer?.load) {
     const bindings = createFileViewerI18nBindings(context?.i18n);
     bindings.text(target, () => t('archive.error.nestedUnsupported', { type }));
@@ -401,17 +413,13 @@ const renderNestedWithCurrentOptions = async (
   }
 
   const session = await renderer.load({
-    source: normalizeSource({
-      buffer,
-      filename: context?.filename || `preview.${type}`,
-      type,
-      url: context?.url,
-    }),
+    source,
     surface: { container: target },
     options: context?.options || {},
     registerExportAdapter: context?.registerExportAdapter,
     renderContext: {
       ...context,
+      rendererSelection: selection,
       renderNestedBuffer: context?.renderNestedBuffer || renderNestedWithCurrentOptions,
     },
   });

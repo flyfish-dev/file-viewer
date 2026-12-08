@@ -67,6 +67,6 @@ jobs:
                 owner,
                 repo,
                 issue_number,
-                body: `${marker}\nPlease add a sample or minimal reproduction. For configuration-only bugs with no file involved, exact package versions, configuration, commands and actual/expected behavior can be included inline. For rendering bugs, attach a sanitized file or send it to admin@flyfish.dev and record the date and filename. Screenshots alone do not reproduce a file failure.`
+                body: `${marker}\nPlease add a sample or minimal reproduction with exact package versions and actual/expected behavior. Complete inline sample source or a runnable script that writes the sample file is accepted. For configuration-only bugs, include configuration and commands; for filename bugs affecting any file, include a concrete filename and exact steps. You can also attach a sanitized file or send it to admin@flyfish.dev and record the date and filename. Screenshots alone do not reproduce a file failure.`
               })
             }

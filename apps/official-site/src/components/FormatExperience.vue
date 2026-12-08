@@ -300,8 +300,8 @@ function navigateGroups(event: KeyboardEvent, index: number) {
         <p>
           {{
             isZh
-              ? '预览时不会运行宏或外部程序。旧版 PPT 和 POT 文件会显示内置引擎的水印。各格式的排版效果和功能限制见完整格式支持表。'
-              : 'The viewer does not run macros or external programs. Legacy PPT and POT files retain the built-in engine’s watermark. See the full format guide for layout support and limitations.'
+              ? '预览时不会运行宏或外部程序。各格式的排版效果和功能限制见完整格式支持表。'
+              : 'The viewer does not run macros or external programs. See the full format guide for layout support and limitations.'
           }}
         </p>
       </section>

@@ -394,7 +394,12 @@ export function collectRunProof({ run, required, events, reportCases, exitCode, 
       (row) => row.kind === 'served-runtime-asset' && row.engine === engine
     )) {
       assert.ok(
-        /^[a-f0-9]{64}$/.test(event.sha256) && Number.isSafeInteger(event.bytes) && event.bytes > 0
+        /^[a-f0-9]{64}$/.test(event.sha256) && Number.isSafeInteger(event.bytes) && event.bytes > 0,
+        `Invalid observed runtime byte evidence for ${run.id}/${engine}: ${JSON.stringify({
+          suffix: extname(event.path),
+          bytes: event.bytes,
+          contentType: event.contentType
+        })}`
       )
       const suffix =
         extname(event.path).replace(/[^a-z0-9.]/g, '') ||

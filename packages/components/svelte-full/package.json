@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/svelte-full",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "private": false,
   "type": "module",
   "description": "Browser-native file preview for Svelte with the Full renderer preset and self-hosted runtime assets.",
@@ -88,13 +88,13 @@
     "svelte": ">=3.59 <6"
   },
   "dependencies": {
-    "@file-viewer/preset-all": "workspace:3.3.7",
-    "@file-viewer/svelte": "workspace:3.3.7",
-    "file-viewer-copy-assets": "workspace:3.3.7"
+    "@file-viewer/preset-all": "workspace:3.4.0",
+    "@file-viewer/svelte": "workspace:3.4.0",
+    "file-viewer-copy-assets": "workspace:3.4.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "svelte": "^5.57.3",
+    "svelte": "^5.59.2",
     "typescript": "^6.0.3"
   },
   "license": "Apache-2.0"

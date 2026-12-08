@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import { validateIssueReport, validatePullRequest } from './governance.mjs'
@@ -218,6 +219,44 @@ test('accepts complete inline config reproduction without demanding a document',
     )
   ]) {
     assert.deepEqual(validateIssueReport({ title: '[bug]: asset copy path', body }).errors, [])
+  }
+})
+
+const issueReproduction = (number) =>
+  readFileSync(new URL(`./fixtures/issue-reproductions/${number}.md`, import.meta.url), 'utf8')
+
+for (const number of [534, 539, 541, 542]) {
+  test(`accepts the self-contained public reproduction in issue #${number}`, () => {
+    const result = validateIssueReport({
+      title: '[bug]: complete inline reproduction',
+      body: issueReproduction(number)
+    })
+    assert.deepEqual(result.errors, [])
+  })
+}
+
+test('inline samples still require source, reproduction steps and observed behavior', () => {
+  const spreadsheet = issueReproduction(539)
+  const html = issueReproduction(541)
+  const filename = issueReproduction(542)
+  for (const body of [
+    spreadsheet.replace(/```js[\s\S]*?```/, 'See the screenshot.'),
+    spreadsheet.replace('node make-samples.cjs', 'open the browser'),
+    spreadsheet.replaceAll('writeFile', 'readFile'),
+    html.replace(/```html[\s\S]*?```/, 'See the screenshot.'),
+    html.replace(
+      /### Actual behavior[\s\S]*?### Expected behavior/,
+      '### Actual behavior\nnone\n### Expected behavior'
+    ),
+    filename.replaceAll('1234#ASD.docx', 'the file'),
+    filename.replaceAll('任意文件', '这个文件').replace('所有文件', 'docx'),
+    filename.replace('@3.3.7', '@latest'),
+    html.replace(
+      'Inline HTML below (no external file needed)',
+      'Private sample sent to admin@flyfish.dev'
+    )
+  ]) {
+    assert.equal(validateIssueReport({ title: '[bug]: incomplete evidence', body }).ok, false)
   }
 })
 

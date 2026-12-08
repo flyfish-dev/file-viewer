@@ -1,6 +1,6 @@
 {
   "name": "@flyfish-group/file-viewer-demo",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,21 +11,21 @@
     "type-check": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.3.7",
-    "@file-viewer/preset-all": "workspace:3.3.7",
-    "@file-viewer/renderer-3d": "workspace:3.3.7",
-    "@file-viewer/renderer-binary": "workspace:3.3.7",
-    "@file-viewer/renderer-design": "workspace:3.3.7",
-    "@file-viewer/renderer-dicom": "workspace:3.3.7",
-    "@file-viewer/renderer-drawing": "workspace:3.3.7",
-    "@file-viewer/renderer-signature": "workspace:3.3.7",
-    "@file-viewer/renderer-text": "workspace:3.3.7",
-    "@file-viewer/web": "workspace:3.3.7",
-    "@file-viewer/vue3": "workspace:3.3.7",
+    "@file-viewer/core": "workspace:3.4.0",
+    "@file-viewer/preset-all": "workspace:3.4.0",
+    "@file-viewer/renderer-3d": "workspace:3.4.0",
+    "@file-viewer/renderer-binary": "workspace:3.4.0",
+    "@file-viewer/renderer-design": "workspace:3.4.0",
+    "@file-viewer/renderer-dicom": "workspace:3.4.0",
+    "@file-viewer/renderer-drawing": "workspace:3.4.0",
+    "@file-viewer/renderer-signature": "workspace:3.4.0",
+    "@file-viewer/renderer-text": "workspace:3.4.0",
+    "@file-viewer/web": "workspace:3.4.0",
+    "@file-viewer/vue3": "workspace:3.4.0",
     "@thatopen/components": "3.6.0",
     "@thatopen/fragments": "3.6.1",
-    "@lucide/vue": "^1.74.0",
-    "bpmn-js": "18.33.0",
+    "@lucide/vue": "^1.81.0",
+    "bpmn-js": "18.33.1",
     "diff": "^9.0.0",
     "qs": "^6.17.1",
     "vue": "^3.5.42",
@@ -34,7 +34,7 @@
     "xslt-polyfill": "1.0.37"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/qs": "^6.15.1",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vitejs/plugin-vue-jsx": "^5.1.5",
@@ -47,7 +47,7 @@
     "react-dom": "^19.2.7",
     "stream-browserify": "^3.0.0",
     "typescript": "^6.0.3",
-    "vite": "8.3.8",
+    "vite": "8.4.0",
     "vue-tsc": "^3.3.14"
   }
 }

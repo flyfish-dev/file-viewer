@@ -17,6 +17,14 @@
 - Expose the existing code/text and Markdown zoom providers through the shared capability declarations; retain provider-owned action limits (#483).
 - Run the existing PDF annotation regression and retain its reports and screenshots in Public CI (#440).
 
+## File Viewer v3.4.0
+
+- Choose an installed renderer for each document, including nested previews. Listen for readiness and later rendering errors. Strict TypeScript applications can use the official renderer plugins without a cast (#534, #545, #546).
+- Correct DOCX list numbering and character spacing with `@file-viewer/docx@0.3.44` (#537, #538).
+- Keep merged XLSX cells, comments, and borders aligned when a merged range crosses hidden columns or a frozen pane (#539, #540).
+- Show sanitized inline SVG in HTML previews and recognize local filenames that contain `#`, `?`, or `%` (#541, #542).
+- Update DOMPurify and review the dependency updates while preserving the Vue 2.6, Vue 2.7, and Vue 3 compatibility checks (#531–#533, #547).
+
 ## File Viewer v3.3.7
 
 - Reuse Vite dependency lookups during configuration so large workspaces start faster with the same preview dependencies (#516).

@@ -3,6 +3,7 @@ import {
   createFileRenderHandlerLoader,
   createFileRenderHandlerRendererSession,
   createFileViewerCoreRendererRegistry,
+  createFileViewerRenderStatusController,
   createRendererRegistry,
   installFileViewerRendererPlugins,
   listFileViewerAutoRendererPresets,
@@ -10,6 +11,7 @@ import {
   renderFileViewerHandler,
   resolveFileViewerRendererPresetInputs,
   resolveFileViewerRendererDefinition,
+  selectFileViewerRenderer,
   syncFileViewerRenderSurfaceBackground,
   type FileRenderContext,
   type FileRenderHandler,
@@ -109,23 +111,50 @@ export async function createVueRenderSession(
 ): Promise<FileViewerVueRenderSession> {
   syncFileViewerRenderSurfaceBackground(target, context?.options)
   const registry = await createRendererRegistryForContext(context)
-  const renderer = resolveFileViewerRendererDefinition(registry, {
-    filename: context?.filename,
-    extension: type
-  }) || resolveFileViewerRendererDefinition(vueRendererRegistry, {
+  const source = normalizeSource({
+    buffer,
+    filename: context?.filename || `preview.${type}`,
+    type,
+    url: context?.url
+  })
+  const { renderer: selectedRenderer, selection } = selectFileViewerRenderer({
+    registry,
+    source,
+    options: context?.options,
+    parent: context?.rendererSelection
+  })
+  const renderer = selectedRenderer || resolveFileViewerRendererDefinition(vueRendererRegistry, {
     filename: context?.filename,
     extension: type
   })
   onSearchAvailabilityChange?.(!!renderer?.load && !!renderer.capabilities?.search)
 
-  if (renderer?.load) {
-    return await renderer.load({
-      source: normalizeSource({
-        buffer,
-        filename: context?.filename || `preview.${type}`,
-        type,
-        url: context?.url
-      }),
+  const renderStatus = createFileViewerRenderStatusController({
+    rendererId: renderer?.id || type,
+    filename: source.filename,
+    parent: context?.renderStatus,
+    isCurrent: () => !context?.signal?.aborted,
+    onChange: status => context?.options?.onRenderStatus?.(status),
+  })
+  const nestedDelegate = context?.renderNestedBuffer
+  const nestedRender: FileRenderContext['renderNestedBuffer'] = nestedDelegate
+    ? (buffer, type, target, childContext) => nestedDelegate(buffer, type, target, {
+        ...childContext,
+        renderStatus: renderStatus.reporter,
+        rendererSelection: selection,
+        renderNestedBuffer: childContext?.renderNestedBuffer === nestedRender ? undefined : childContext?.renderNestedBuffer,
+      })
+    : undefined
+  const renderContext: FileRenderContext = {
+    ...context,
+    rendererSelection: selection,
+    renderStatus: renderStatus.reporter,
+    renderNestedBuffer: nestedRender,
+  }
+  renderStatus.start()
+  try {
+    const session = renderer?.load ? await renderer.load({
+      source,
       surface: {
         container: target,
         shadowRoot: context?.surface?.shadowRoot,
@@ -133,17 +162,31 @@ export async function createVueRenderSession(
       },
       options: context?.options || {},
       signal: context?.signal,
+      renderStatus: renderStatus.reporter,
       registerExportAdapter: context?.registerExportAdapter,
-      renderContext: context
-    }) as FileRenderHandlerRendererSession<Rendered>
+      renderContext,
+    }) as FileViewerVueRenderSession : createFileRenderHandlerRendererSession(
+      await renderFileViewerHandler<Rendered | undefined, HTMLDivElement>({
+        dispatcher: vueRendererDispatcher, buffer, target, type, context: renderContext,
+      })
+    )
+    renderStatus.mounted()
+    let destruction: Promise<void> | undefined
+    return {
+      ...session,
+      get rendered() { return session.rendered },
+      getAvailability: session.getAvailability?.bind(session),
+      destroy: () => {
+        if (!destruction) {
+          renderStatus.destroy()
+          destruction = Promise.resolve().then(() => session.destroy?.())
+        }
+        return destruction
+      },
+    }
+  } catch (error) {
+    renderStatus.reporter.error(error)
+    renderStatus.destroy()
+    throw error
   }
-
-  const rendered = await renderFileViewerHandler<Rendered | undefined, HTMLDivElement>({
-    dispatcher: vueRendererDispatcher,
-    buffer,
-    target,
-    type,
-    context
-  })
-  return createFileRenderHandlerRendererSession(rendered)
 }

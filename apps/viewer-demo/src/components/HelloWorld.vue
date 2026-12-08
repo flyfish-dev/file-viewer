@@ -28,6 +28,7 @@ import {
   ZoomOut
 } from '@lucide/vue'
 import { createDemoFileHandoff } from '@/components/utils'
+import { useOfficePreviewHandoff } from '@/composables/useOfficeDemoHandoff'
 import DemoFileTypeIcon from '@/components/demo/DemoFileTypeIcon.vue'
 import DemoRecentFiles from '@/components/demo/DemoRecentFiles.vue'
 import DemoWelcomeCard from '@/components/demo/DemoWelcomeCard.vue'
@@ -71,6 +72,7 @@ import { formatFileViewerDateTime } from '@file-viewer/core'
 import type {
   FileViewerFileRef as FileRef,
   FileViewerFitMode,
+  FileViewerLifecycleContext,
   FileViewerOptions,
   FileViewerPublicApi as FileViewerExpose
 } from '@file-viewer/core'
@@ -222,7 +224,7 @@ const {
   resetSettingsDraft,
   clearPendingViewState,
   applySettings: applyViewerSettings,
-  handleViewerLoadComplete
+  handleViewerLoadComplete: restoreSettingsAfterLoad
 } = useDemoViewerSettings({
   initialTheme: demoTheme,
   initialDensity: demoDensity,
@@ -396,6 +398,15 @@ const currentFileTarget = computed(() => {
 })
 
 const currentIconMeta = computed(() => getFileIconMeta(currentFileTarget.value))
+const officeDemo = useOfficePreviewHandoff({
+  file, preview, viewerRevision, filename, currentFileTarget, locale: demoLocale, theme: resolvedDemoTheme
+})
+
+function handleViewerLoadComplete(context: FileViewerLifecycleContext) {
+  officeDemo.loadComplete(context)
+  return restoreSettingsAfterLoad()
+}
+
 const fileSamplesOpen = computed(() => (
   wasMobileViewport.value
     ? mobileControlsOpen.value && desktopSourceMode.value === 'samples'
@@ -871,6 +882,7 @@ onBeforeUnmount(() => {
   desktopFileCapsuleMotionQuery?.removeEventListener?.('change', handleFileCapsuleMotionPreferenceChange)
   reducedFileCapsuleMotionQuery?.removeEventListener?.('change', handleFileCapsuleMotionPreferenceChange)
   stopDemoFileHandoff()
+  officeDemo.dispose()
   recentLocalFiles.clear()
 })
 
@@ -1667,7 +1679,10 @@ function handleWindowResize() {
           </nav>
 
           <Transition name='settings-notice'>
-            <div v-if='settingsNoticeVisible' class='settings-notice' role='status'>
+            <div v-if='officeDemo.error' class='settings-notice office-handoff-notice' role='alert'>
+              {{ demoCopy[officeDemo.error] }}
+            </div>
+            <div v-else-if='settingsNoticeVisible' class='settings-notice' role='status'>
               <Check :size='16' :stroke-width='2.5' />
               <span>{{ demoCopy.settingsApplied }}</span>
             </div>
@@ -1708,12 +1723,32 @@ function handleWindowResize() {
               @load-start='handleViewerLoadStart'
               @operation-availability-change='handleViewerAvailabilityChange'
               @load-complete='handleViewerLoadComplete'
+              @error='officeDemo.loadError'
               @search-change='handleViewerSearchChange'
               @view-state-change='handleViewerViewStateChange'
               @zoom-change='handleViewerZoomChange'
             />
           </div>
           <!-- Stable page/zoom feedback remains outside renderer-specific toolbars. -->
+          <button
+            v-if='officeDemo.showLink && !mobileActionsOpen && !mobileControlsOpen && !settingsPanelOpen && !welcomeOpen'
+            class='office-demo-link'
+            type='button'
+            :aria-busy='officeDemo.busy'
+            :disabled='officeDemo.busy'
+            @click='officeDemo.open'
+            :aria-label='demoCopy.openOfficeDemo'
+            :title='demoCopy.openOfficeDemo'
+          >
+            <svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>
+              <path d='m3.3 8.3 4.3 2.9L12 4.6l4.4 6.6 4.3-2.9-2 8.2a1.8 1.8 0 0 1-1.8 1.4H7.1a1.8 1.8 0 0 1-1.8-1.4z M8.2 20.7h7.6M12 12.5v2.2' />
+            </svg>
+            <span class='office-demo-link-label'>{{ demoCopy.openOfficeDemo }}</span>
+            <span class='office-demo-link-short' aria-hidden='true'>{{ demoCopy.officeEdition }}</span>
+            <svg class='office-demo-link-arrow' viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>
+              <path d='M6.5 17.5 17.5 6.5m-7 .2 7-.2-.2 7' />
+            </svg>
+          </button>
           <div class='viewer-status-dock' :aria-label='demoCopy.previewActions'>
             <span class='viewer-status-context'>{{ viewerPageLabel }}</span>
             <i v-if='visibleExternalToolbar.zoom' class='viewer-status-divider' aria-hidden='true' />

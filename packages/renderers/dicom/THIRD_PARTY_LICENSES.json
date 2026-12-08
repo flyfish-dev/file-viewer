@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "generatedFrom": {
     "packageName": "@file-viewer/renderer-dicom",
-    "packageVersion": "3.3.7",
+    "packageVersion": "3.4.0",
     "packageManager": "pnpm",
     "command": "pnpm --filter @file-viewer/renderer-dicom list --depth Infinity --json; direct runtime and three bundled Cornerstone SDK roots only"
   },
@@ -516,7 +516,7 @@
     },
     {
       "name": "@file-viewer/core",
-      "version": "3.3.7",
+      "version": "3.4.0",
       "license": "Apache-2.0",
       "direct": true,
       "optional": false,
@@ -528,7 +528,7 @@
     },
     {
       "name": "@file-viewer/renderer-dicom",
-      "version": "3.3.7",
+      "version": "3.4.0",
       "license": "Apache-2.0",
       "direct": false,
       "optional": false,
@@ -563,6 +563,48 @@
       "firstParty": false,
       "author": "The MessagePack community",
       "repository": "https://github.com/msgpack/msgpack-javascript",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "@nodelib/fs.scandir",
+      "version": "2.1.5",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "",
+      "repository": "https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.scandir",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "@nodelib/fs.stat",
+      "version": "2.0.5",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "",
+      "repository": "https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.stat",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "@nodelib/fs.walk",
+      "version": "1.2.8",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "",
+      "repository": "https://github.com/nodelib/nodelib/tree/master/packages/fs/fs.walk",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -695,20 +737,6 @@
       "noticeFiles": []
     },
     {
-      "name": "balanced-match",
-      "version": "1.0.0",
-      "license": "MIT",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "Julian Gruber <mail@juliangruber.com> http://juliangruber.com",
-      "repository": "https://github.com/juliangruber/balanced-match",
-      "licenseFiles": [
-        "LICENSE.md"
-      ],
-      "noticeFiles": []
-    },
-    {
       "name": "baseline-browser-mapping",
       "version": "2.11.33",
       "license": "Apache-2.0",
@@ -723,14 +751,14 @@
       "noticeFiles": []
     },
     {
-      "name": "brace-expansion",
-      "version": "1.1.21",
+      "name": "braces",
+      "version": "3.0.3",
       "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Julian Gruber <mail@juliangruber.com> http://juliangruber.com",
-      "repository": "https://github.com/juliangruber/brace-expansion",
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/micromatch/braces",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -753,6 +781,20 @@
     {
       "name": "caniuse-lite",
       "version": "1.0.30001819",
+      "license": "CC-BY-4.0",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Ben Briggs <beneb.info@gmail.com> http://beneb.info",
+      "repository": "https://github.com/browserslist/caniuse-lite",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "caniuse-lite",
+      "version": "1.0.30001828",
       "license": "CC-BY-4.0",
       "direct": false,
       "optional": false,
@@ -793,20 +835,6 @@
       "noticeFiles": []
     },
     {
-      "name": "concat-map",
-      "version": "0.0.1",
-      "license": "MIT",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "James Halliday <mail@substack.net> http://substack.net",
-      "repository": "https://github.com/substack/node-concat-map",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "noticeFiles": []
-    },
-    {
       "name": "core-js-pure",
       "version": "3.51.0",
       "license": "MIT",
@@ -815,6 +843,20 @@
       "firstParty": false,
       "author": "Denis Pushkarev <zloirock@zloirock.ru> http://zloirock.ru",
       "repository": "https://github.com/zloirock/core-js",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "cross-spawn",
+      "version": "7.1.2",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "André Cruz <andre@moxy.studio>",
+      "repository": "https://github.com/moxystudio/node-cross-spawn",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -835,8 +877,22 @@
       "noticeFiles": []
     },
     {
+      "name": "d3-array",
+      "version": "3.2.5",
+      "license": "ISC",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Mike Bostock http://bost.ocks.org/mike",
+      "repository": "https://github.com/d3/d3-array",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
       "name": "d3-color",
-      "version": "3.1.0",
+      "version": "3.1.1",
       "license": "ISC",
       "direct": false,
       "optional": false,
@@ -864,7 +920,7 @@
     },
     {
       "name": "d3-interpolate",
-      "version": "3.0.1",
+      "version": "3.0.2",
       "license": "ISC",
       "direct": false,
       "optional": false,
@@ -905,8 +961,22 @@
       "noticeFiles": []
     },
     {
+      "name": "d3-time",
+      "version": "3.1.1",
+      "license": "ISC",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Mike Bostock http://bost.ocks.org/mike",
+      "repository": "https://github.com/d3/d3-time",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
       "name": "d3-time-format",
-      "version": "4.1.0",
+      "version": "4.1.1",
       "license": "ISC",
       "direct": false,
       "optional": false,
@@ -948,7 +1018,7 @@
     },
     {
       "name": "dompurify",
-      "version": "3.4.18",
+      "version": "3.5.0",
       "license": "Apache-2.0",
       "declaredLicense": "(MPL-2.0 OR Apache-2.0)",
       "direct": false,
@@ -971,20 +1041,6 @@
       "firstParty": false,
       "author": "Kilian Valkhof",
       "repository": "https://github.com/Kilian/electron-to-chromium",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "noticeFiles": []
-    },
-    {
-      "name": "es-errors",
-      "version": "1.3.0",
-      "license": "MIT",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "Jordan Harband <ljharb@gmail.com>",
-      "repository": "https://github.com/ljharb/es-errors",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1019,6 +1075,20 @@
       "noticeFiles": []
     },
     {
+      "name": "execa",
+      "version": "5.1.1",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> https://sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/execa",
+      "licenseFiles": [
+        "license"
+      ],
+      "noticeFiles": []
+    },
+    {
       "name": "fast-deep-equal",
       "version": "3.1.3",
       "license": "MIT",
@@ -1027,6 +1097,34 @@
       "firstParty": false,
       "author": "Evgeny Poberezkin",
       "repository": "https://github.com/epoberezkin/fast-deep-equal",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "fast-glob",
+      "version": "3.3.3",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Denis Malinochkin https://mrmlnc.com",
+      "repository": "https://github.com/mrmlnc/fast-glob",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "fastq",
+      "version": "1.20.3",
+      "license": "ISC",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Matteo Collina <hello@matteocollina.com>",
+      "repository": "https://github.com/mcollina/fastq",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1047,6 +1145,20 @@
       "noticeFiles": []
     },
     {
+      "name": "fill-range",
+      "version": "7.1.1",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/jonschlinkert/fill-range",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
       "name": "fraction.js",
       "version": "5.3.4",
       "license": "MIT",
@@ -1061,30 +1173,16 @@
       "noticeFiles": []
     },
     {
-      "name": "fs.realpath",
-      "version": "1.0.0",
-      "license": "ISC",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
-      "repository": "https://github.com/isaacs/fs.realpath",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "noticeFiles": []
-    },
-    {
-      "name": "function-bind",
-      "version": "1.1.2",
+      "name": "get-stream",
+      "version": "6.0.1",
       "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Raynos <raynos2@gmail.com>",
-      "repository": "https://github.com/Raynos/function-bind",
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> https://sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/get-stream",
       "licenseFiles": [
-        "LICENSE"
+        "license"
       ],
       "noticeFiles": []
     },
@@ -1117,56 +1215,28 @@
       "noticeFiles": []
     },
     {
-      "name": "glob",
-      "version": "7.2.3",
+      "name": "glob-parent",
+      "version": "5.1.2",
       "license": "ISC",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
-      "repository": "https://github.com/isaacs/node-glob",
+      "author": "Gulp Team <team@gulpjs.com> (https://gulpjs.com/)",
+      "repository": "https://github.com/gulpjs/glob-parent",
       "licenseFiles": [
         "LICENSE"
       ],
       "noticeFiles": []
     },
     {
-      "name": "hasown",
-      "version": "2.0.4",
-      "license": "MIT",
+      "name": "human-signals",
+      "version": "2.1.0",
+      "license": "Apache-2.0",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Jordan Harband <ljharb@gmail.com>",
-      "repository": "https://github.com/inspect-js/hasOwn",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "noticeFiles": []
-    },
-    {
-      "name": "inflight",
-      "version": "1.0.6",
-      "license": "ISC",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
-      "repository": "https://github.com/npm/inflight",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "noticeFiles": []
-    },
-    {
-      "name": "inherits",
-      "version": "2.0.4",
-      "license": "ISC",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "",
-      "repository": "https://github.com/isaacs/inherits",
+      "author": "ehmicky <ehmicky@gmail.com> (https://github.com/ehmicky)",
+      "repository": "https://github.com/ehmicky/human-signals",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1181,20 +1251,6 @@
       "firstParty": false,
       "author": "Mike Bostock https://bost.ocks.org/mike",
       "repository": "https://github.com/mbostock/internmap",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "noticeFiles": []
-    },
-    {
-      "name": "interpret",
-      "version": "1.4.0",
-      "license": "MIT",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "Gulp Team <team@gulpjs.com> (http://gulpjs.com/)",
-      "repository": "https://github.com/gulpjs/interpret",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1229,14 +1285,70 @@
       "noticeFiles": []
     },
     {
-      "name": "is-core-module",
-      "version": "2.17.0",
+      "name": "is-extglob",
+      "version": "2.1.1",
       "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Jordan Harband <ljharb@gmail.com>",
-      "repository": "https://github.com/inspect-js/is-core-module",
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/jonschlinkert/is-extglob",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "is-glob",
+      "version": "4.0.3",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/micromatch/is-glob",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "is-number",
+      "version": "7.0.0",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/jonschlinkert/is-number",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "is-stream",
+      "version": "2.0.1",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> https://sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/is-stream",
+      "licenseFiles": [
+        "license"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "isexe",
+      "version": "2.0.0",
+      "license": "ISC",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
+      "repository": "https://github.com/isaacs/isexe",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1285,16 +1397,58 @@
       "noticeFiles": []
     },
     {
-      "name": "minimatch",
-      "version": "3.1.5",
-      "license": "ISC",
+      "name": "merge-stream",
+      "version": "2.0.0",
+      "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me)",
-      "repository": "https://github.com/isaacs/minimatch",
+      "author": "Stephen Sugden <me@stephensugden.com>",
+      "repository": "https://github.com/grncdr/merge-stream",
       "licenseFiles": [
         "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "merge2",
+      "version": "1.4.1",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "",
+      "repository": "https://github.com/teambition/merge2",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "micromatch",
+      "version": "4.0.8",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/micromatch/micromatch",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "mimic-fn",
+      "version": "2.1.0",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/mimic-fn",
+      "licenseFiles": [
+        "license"
       ],
       "noticeFiles": []
     },
@@ -1341,16 +1495,30 @@
       "noticeFiles": []
     },
     {
-      "name": "once",
-      "version": "1.4.0",
-      "license": "ISC",
+      "name": "npm-run-path",
+      "version": "4.0.1",
+      "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
-      "repository": "https://github.com/isaacs/once",
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/npm-run-path",
       "licenseFiles": [
-        "LICENSE"
+        "license"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "onetime",
+      "version": "5.1.2",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> https://sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/onetime",
+      "licenseFiles": [
+        "license"
       ],
       "noticeFiles": []
     },
@@ -1397,30 +1565,16 @@
       "noticeFiles": []
     },
     {
-      "name": "path-is-absolute",
-      "version": "1.0.1",
+      "name": "path-key",
+      "version": "3.1.1",
       "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
       "author": "Sindre Sorhus <sindresorhus@gmail.com> sindresorhus.com",
-      "repository": "https://github.com/sindresorhus/path-is-absolute",
+      "repository": "https://github.com/sindresorhus/path-key",
       "licenseFiles": [
         "license"
-      ],
-      "noticeFiles": []
-    },
-    {
-      "name": "path-parse",
-      "version": "1.0.7",
-      "license": "MIT",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "Javier Blanco <http://jbgutierrez.info>",
-      "repository": "https://github.com/jbgutierrez/path-parse",
-      "licenseFiles": [
-        "LICENSE"
       ],
       "noticeFiles": []
     },
@@ -1433,6 +1587,20 @@
       "firstParty": false,
       "author": "Alexey Raspopov",
       "repository": "https://github.com/alexeyraspopov/picocolors",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "picomatch",
+      "version": "2.3.2",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/micromatch/picomatch",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1467,28 +1635,42 @@
       "noticeFiles": []
     },
     {
-      "name": "rechoir",
-      "version": "0.6.2",
+      "name": "queue-microtask",
+      "version": "1.2.3",
       "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Tyler Kellen http://goingslowly.com/",
-      "repository": "https://github.com/tkellen/node-rechoir",
+      "author": "Feross Aboukhadijeh <feross@feross.org> https://feross.org",
+      "repository": "https://github.com/feross/queue-microtask",
       "licenseFiles": [
         "LICENSE"
       ],
       "noticeFiles": []
     },
     {
-      "name": "resolve",
-      "version": "1.22.13",
+      "name": "reusify",
+      "version": "1.1.0",
       "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "James Halliday <mail@substack.net> http://substack.net",
-      "repository": "https://github.com/browserify/resolve",
+      "author": "Matteo Collina <hello@matteocollina.com>",
+      "repository": "https://github.com/mcollina/reusify",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "run-parallel",
+      "version": "1.2.0",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Feross Aboukhadijeh <feross@feross.org> https://feross.org",
+      "repository": "https://github.com/feross/run-parallel",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1507,8 +1689,36 @@
       "noticeFiles": []
     },
     {
+      "name": "shebang-command",
+      "version": "2.0.0",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Kevin Mårtensson <kevinmartensson@gmail.com> github.com/kevva",
+      "repository": "https://github.com/kevva/shebang-command",
+      "licenseFiles": [
+        "license"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "shebang-regex",
+      "version": "3.0.0",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/shebang-regex",
+      "licenseFiles": [
+        "license"
+      ],
+      "noticeFiles": []
+    },
+    {
       "name": "shelljs",
-      "version": "0.8.5",
+      "version": "0.10.0",
       "license": "BSD-3-Clause",
       "direct": false,
       "optional": false,
@@ -1517,6 +1727,20 @@
       "repository": "https://github.com/shelljs/shelljs",
       "licenseFiles": [
         "LICENSE"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "signal-exit",
+      "version": "3.0.7",
+      "license": "ISC",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Ben Coe <ben@npmjs.com>",
+      "repository": "https://github.com/tapjs/signal-exit",
+      "licenseFiles": [
+        "LICENSE.txt"
       ],
       "noticeFiles": []
     },
@@ -1549,14 +1773,28 @@
       "noticeFiles": []
     },
     {
-      "name": "supports-preserve-symlinks-flag",
-      "version": "1.0.0",
+      "name": "strip-final-newline",
+      "version": "2.0.0",
       "license": "MIT",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Jordan Harband <ljharb@gmail.com>",
-      "repository": "https://github.com/inspect-js/node-supports-preserve-symlinks-flag",
+      "author": "Sindre Sorhus <sindresorhus@gmail.com> sindresorhus.com",
+      "repository": "https://github.com/sindresorhus/strip-final-newline",
+      "licenseFiles": [
+        "license"
+      ],
+      "noticeFiles": []
+    },
+    {
+      "name": "to-regex-range",
+      "version": "5.0.1",
+      "license": "MIT",
+      "direct": false,
+      "optional": false,
+      "firstParty": false,
+      "author": "Jon Schlinkert (https://github.com/jonschlinkert)",
+      "repository": "https://github.com/micromatch/to-regex-range",
       "licenseFiles": [
         "LICENSE"
       ],
@@ -1633,14 +1871,14 @@
       "noticeFiles": []
     },
     {
-      "name": "wrappy",
-      "version": "1.0.2",
+      "name": "which",
+      "version": "2.0.1",
       "license": "ISC",
       "direct": false,
       "optional": false,
       "firstParty": false,
-      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)",
-      "repository": "https://github.com/npm/wrappy",
+      "author": "Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me)",
+      "repository": "https://github.com/isaacs/node-which",
       "licenseFiles": [
         "LICENSE"
       ],

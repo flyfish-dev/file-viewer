@@ -2,6 +2,10 @@
 export const demoCopyJa = {
   openRepositoryAria: "File Viewer の GitHub リポジトリを新しいタブで開く",
   openSiteAria: "File Viewer の公式サイトを開く",
+  openOfficeDemo: 'demo.flyfish.group で開く',
+  officePopupBlocked: 'このサイトのポップアップを許可して、もう一度王冠を選んでください。',
+  officeHandoffFailed: 'ファイルを転送できませんでした。プロ版をもう一度開いてください。',
+  officeEdition: 'Pro',
 
   pageTitle: 'File Viewer Demo — Office・PDF・CADをブラウザで表示',
   pureWeb: 'Pure Web',
