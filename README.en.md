@@ -45,6 +45,8 @@ For fixes and package versions, see the [changelog](CHANGELOG.md).
 
 ## Live Demo
 
+Open the [live demo](https://demo.file-viewer.app/) to try a sample, open a local file, or paste a file URL.
+
 [Fox model credits and license](https://demo.file-viewer.app/example/licenses/fox/NOTICE.txt).
 
 ## Browser Compatibility

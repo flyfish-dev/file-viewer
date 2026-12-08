@@ -2,6 +2,14 @@
 
 File Viewer remains Apache-2.0 open source. Sponsorship helps fund compatibility work, documentation, examples, offline assets, and long-term maintenance.
 
+## Sponsors
+
+<object data="/_media/sponsors/sponsors.svg" type="image/svg+xml" width="320" height="128" class="block max-w-full" title="File Viewer sponsors">
+  <a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">Tianling Tech</a>
+</object>
+
+## Ways to support
+
 - [GitHub Sponsors](https://github.com/sponsors/wybaby168): one-time or recurring sponsorship through GitHub.
 - [WeChat / Alipay](https://dev.flyfish.group/sponsor?source=github): convenient one-time support for domestic users.
 - [Enterprise support](https://dev.flyfish.group/shop): private deployment, custom compatibility work, and requirements with committed response expectations.

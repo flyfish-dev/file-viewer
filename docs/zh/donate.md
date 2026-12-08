@@ -2,6 +2,12 @@
 
 File Viewer 会持续保持 Apache-2.0 开源。赞助主要用于真实文件兼容、文档与示例、离线资产以及项目的长期维护。
 
+## 赞助者
+
+<object data="/_media/sponsors/sponsors.svg" type="image/svg+xml" width="320" height="128" class="block max-w-full" title="File Viewer 赞助者">
+  <a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">Tianling Tech</a>
+</object>
+
 ## GitHub Sponsors
 
 可通过 [GitHub Sponsors 赞助 File Viewer](https://github.com/sponsors/wybaby168)，支持一次性或持续赞助。该账号属于 File Viewer 主要维护者 [@wybaby168](https://github.com/wybaby168)。
