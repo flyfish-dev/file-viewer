@@ -31,20 +31,20 @@
   ],
   "productionAuditPayloadSha256": {
     "web-standard": "21d836f545aa8f751246bb077c5b83937ccc087f302a9d4dc023f7b180f0f720",
-    "web-full": "64c96957fdc702098bdd8d961929e036596a629274f2391980e874bee2e007a5",
+    "web-full": "af6fae6ec1e9f40c06e7233c9e9bd5c9ab9352929765c0e5d196af20fc5dbea4",
     "vue3-standard": "8447c30adb514696e2e4b7876ffd0d556e8ff7b046e7d98873664bfc3af4aa21",
-    "vue3-full": "48e481c841dc15236767af00be0eb865ce93fca0aad623230f411adaff325a0e",
+    "vue3-full": "c0a3176f3043b20a4c66a7e27fe9e2d7e86ba43c7ae5c65872f6f58223f0bc17",
     "vue2.7-standard": "15cde78aa3a71118d1b8c8aa9a64cae6d33efa282835f4fd8438c615883803f9",
-    "vue2.7-full": "0282c725e0e0fea218152acab91776ecd22fd67278769eb69ab00eafb8825dc4",
+    "vue2.7-full": "e5f267c8c86d5a6d1788b7d04c530a784040bb18a0acf992c99c411078c59104",
     "vue2.6-standard": "e35c44382991d751f09e08031dda1e53c9c3ae06053bf4999a2ce139a0acb705",
-    "vue2.6-full": "a429beb5cd484f4c4c557b3deb3a4ab6029b689dfbe32811fc21c7197eeae463",
+    "vue2.6-full": "ce02da7344d511d7cda274752cd2c06faef2813cc49cff488a5f9fa98e54af42",
     "react-standard": "cdbdd94613337cf145215f7496d6a63a4dfc18b78eba08d077459c98e3761cca",
-    "react-full": "5d889cd337ea3303b8a9a6abdd8566d7bd75d167d89803835a33b697859f9587",
+    "react-full": "14b4605ce5d0dfb59e818d9f707609cafd09bc920fda7406eaa22476429a92a5",
     "react-legacy-standard": "83170723c0bcf98db4dc4f382b01caa525e9ca934808bbf1f1bc90e0df1e7637",
-    "react-legacy-full": "7c10c305a5ab9c157b326d51606737f8e643684dcbbcafe19e624c82f56ada52",
+    "react-legacy-full": "eb9120ffc6eeddbb46bf3de8c9724d0323c9e1082bbd0aa1d35801581f8cbb9a",
     "svelte-standard": "3d4abe6a2bcd95aee668dfb61cd5fbca302192ff1e88323cfa87064ca021bef2",
-    "svelte-full": "c13beda4a4499f0fa9c92188924b47184ca5372bcf7cdd111671f6630897d971",
+    "svelte-full": "b04b068c8c624d4f532044cccccafaf7a84c9c3000514f7e408477ab9e10acb8",
     "jquery-standard": "043ee5af925e7074b8c7198e15c5aa6519a0af25de2ae2d9e985cc06ef6ef5d3",
-    "jquery-full": "10e405fa8fcde88f5947fcd12bdbecce42e5584f194ea7eccfc1978a61171a56"
+    "jquery-full": "bb9f4cf7c9780a80af02b181d04f7b338b1ecf433eb30b29c51c4a132ebf4ad1"
   }
 }

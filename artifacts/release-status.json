@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T00:37:55.938Z",
+  "generatedAt": "2026-12-08T01:06:13.194Z",
   "version": "3.4.0",
   "sourcePolicy": "private-complete-original-workspace",
   "openSourcePolicy": "public-open-source-main-repository",
@@ -45,9 +45,9 @@
     "inSync": false,
     "syncMode": "unchecked",
     "treeChecked": false,
-    "referenceTree": "e8b6463e30c29f7544169826234bd451a04a6c1b",
+    "referenceTree": "856e0ad93cd2cd7d9d024e976f6db441a90638f4",
     "giteeTree": "",
-    "treeError": "local public repository 04bb8f1b1c7f does not match GitHub 2c86c3da7c1c",
+    "treeError": "local public repository ca0b8b6367e7 does not match GitHub 2c86c3da7c1c",
     "reportHashNote": "The open-source main repository mirrors the current public source tree and records the private source commit in the public commit body for traceability. The observed remote hash can trail until that mirror commit is pushed. Gitee can intentionally use a shallow snapshot commit; inSync is true when the file tree matches even if commit hashes differ. Use pnpm audit:ecosystem-status for live remote heads."
   },
   "githubRelease": {
