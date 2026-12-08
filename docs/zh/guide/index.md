@@ -13,6 +13,11 @@
   <a href="https://github.com/flyfish-dev/file-viewer" target="_blank" rel="noreferrer">GitHub 开源总仓库</a>
   <a href="https://gitee.com/flyfish-dev/file-viewer" target="_blank" rel="noreferrer">Gitee 开源总仓库</a>
   <a href="/zh/guide/quickstart">快速开始</a>
+  <a href="/zh/guide/embed-file-preview">在系统里嵌入文件预览</a>
+  <a href="/zh/guide/browser-office-preview">浏览器在线预览 Office / PDF</a>
+  <a href="/zh/guide/kkfileview-alternative">kkFileView 替代方案</a>
+  <a href="/zh/guide/browser-cad-preview">浏览器预览 DWG 图纸</a>
+  <a href="/zh/guide/oa-erp-attachment-preview">OA / ERP 附件预览</a>
   <a href="/zh/guide/ecosystem">生态接入</a>
   <a href="/zh/guide/formats">支持格式</a>
   <a href="/zh/guide/format-fidelity">格式完整度</a>

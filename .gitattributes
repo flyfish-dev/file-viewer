@@ -56,3 +56,6 @@ packages/renderers/image/THIRD_PARTY_NOTICES.md -text
 # Registry-reviewed DOMPurify grants retain their original bytes and whitespace.
 packages/build-support/reviews/dompurify-LICENSE -text -whitespace
 packages/build-support/reviews/dompurify-LICENSE-MPL -text -whitespace
+
+# 头条搜索站长平台 ownership files must stay byte-exact (no trailing newline).
+**/ByteDanceVerify.html -text -whitespace

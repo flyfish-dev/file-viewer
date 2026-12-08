@@ -23,6 +23,9 @@ export const metadata: Metadata = {
     apple: [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
     shortcut: ['/favicon.ico'],
   },
+  other: {
+    'bytedance-verification-code': 'HwWtQ4i+j9YmOL3L4xuz',
+  },
 };
 
 export const viewport: Viewport = {

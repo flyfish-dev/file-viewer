@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, createSSRApp } from 'vue'
 
 import App from './App.vue'
 import './styles.css'
@@ -9,4 +9,8 @@ import './a-format-grid.css'
 import './site-theme.css'
 import './a-home.css'
 
-createApp(App).mount('#app')
+// Production builds ship prerendered HTML (see scripts/prerender.mjs), so hydrate it. The dev
+// server and any page without prerendered markup fall back to a normal client render.
+const root = document.getElementById('app')!
+const app = root.hasChildNodes() ? createSSRApp(App) : createApp(App)
+app.mount(root)
