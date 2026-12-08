@@ -15,6 +15,11 @@
 | Run the viewer in a project | [Quickstart](/guide/quickstart) |
 | Pick the right npm package | [Ecosystem packages](/guide/ecosystem) |
 | Embed the official demo without npm packages | [Quickstart: Zero-dependency integration](/guide/quickstart#zero-dependency-integration-official-demo-iframe) |
+| Embed file preview in my own system (no backend) | [Embed file preview](/guide/embed-file-preview) |
+| Preview docx / xlsx / pptx / pdf in the browser | [Browser Office preview](/guide/browser-office-preview) |
+| Compare with kkFileView and server-side conversion | [kkFileView alternative](/guide/kkfileview-alternative) |
+| Preview DWG / DXF drawings in the browser | [Browser CAD preview](/guide/browser-cad-preview) |
+| Attachment preview for OA / ERP systems | [OA / ERP attachment preview](/guide/oa-erp-attachment-preview) |
 | Choose minimal imports or composed presets | [2.1.0 modular import paths](/guide/ecosystem#_2-1-0-modular-import-paths) |
 | Keep host CSS from leaking into the viewer | [Style isolation and customization](/guide/style-isolation) |
 | Check format coverage | [Supported formats](/guide/formats) |

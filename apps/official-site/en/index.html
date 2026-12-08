@@ -195,6 +195,46 @@
             "mainEntity": [
               {
                 "@type": "Question",
+                "name": "How do I embed file preview in my own web system?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Install the standard package for your framework (@file-viewer/vue3, @file-viewer/react or @file-viewer/web) and a preset, pass a file url or File, and give the container a fixed height. Parsing and rendering happen in the browser, so no conversion service is required."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I preview docx, xlsx, pptx and pdf in the browser without plugins?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Install @file-viewer/preset-office with a component package. Files render directly in the browser; users do not install Office or a browser plugin, and files are not uploaded to a conversion service."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is there a lightweight alternative to kkFileView?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "If you only need attachment preview inside a business page, a browser-only component needs no preview service and no LibreOffice or OpenOffice. If you need server-side PDF conversion, archiving, OCR or very high fidelity, a server-side service remains the better fit."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can DWG drawings be previewed without CAD software?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. DWG is parsed in the browser with a Worker and WebAssembly. The CAD runtimes are licensed AGPL-3.0-only, so review the licence before commercial use."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I preview authenticated files in an intranet or offline OA / ERP system?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Runtime assets (Worker, WASM, fonts) can be self-hosted and no public CDN is used by default. Fetch authenticated files in your own code and pass the Blob together with its file name."
+                }
+              },
+              {
+                "@type": "Question",
                 "name": "Does File Viewer require server-side file conversion?",
                 "acceptedAnswer": {
                   "@type": "Answer",

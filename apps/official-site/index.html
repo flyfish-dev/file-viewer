@@ -21,11 +21,11 @@
     />
     <meta
       name="description"
-      content="File Viewer by Flyfish 是浏览器原生、离线优先的多格式预览组件：275 个已注册扩展名（225 个稳定、50 个实验）通过 47 条链路按需加载，89 个 npm 目标覆盖主流前端生态。"
+      content="轻量级纯前端文件预览组件：嵌入业务系统，在浏览器里在线预览 Word、Excel、PPT、PDF、OFD 和 DWG 图纸，无需后端转码、无需安装插件，支持 Vue、React、Web Component，可内网离线私有化部署。275 个已注册扩展名（225 个稳定、50 个实验）。"
     />
     <meta
       name="keywords"
-      content="File Viewer, Flyfish File Viewer, 文件预览, 文档预览, Vue 文件预览, React 文件预览, Web Component 文件预览, Office viewer, PDF viewer, DOCX preview, PPT preview, PPTX preview, XLSX preview, OFD viewer, CAD viewer, DWG viewer, DXF viewer, XMind viewer, archive viewer, offline document preview, private deployment"
+      content="File Viewer, Flyfish File Viewer, 纯前端文件预览, 文件预览组件, 轻量级文件预览组件, 系统内嵌文件预览, 附件在线预览, 浏览器在线预览, 不需要后端, 无需转码, 不装插件, kkFileView 替代方案, OA 附件预览, 文件预览, 文档预览, Vue 文件预览, React 文件预览, Web Component 文件预览, Office viewer, PDF viewer, DOCX preview, PPT preview, PPTX preview, XLSX preview, OFD viewer, CAD viewer, DWG viewer, DXF viewer, XMind viewer, archive viewer, offline document preview, private deployment"
     />
     <meta name="theme-color" content="#31a66f" />
     <script>
@@ -85,10 +85,10 @@
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:url" content="https://file-viewer.app/" />
-    <meta property="og:title" content="File Viewer - Office、PDF、CAD 浏览器文件预览" />
+    <meta property="og:title" content="File Viewer：纯前端文件预览组件，浏览器在线预览 Office、PDF、CAD" />
     <meta
       property="og:description"
-      content="275 个已注册扩展名按 47 条独立预览链路组织；225 个稳定、50 个实验，Worker、WASM、字体与 vendor 资产按需加载。"
+      content="在系统里嵌入文件预览：浏览器在线预览 Word、Excel、PPT、PDF、CAD，不需要后端转码，Worker、WASM、字体可自托管，内网离线可用。"
     />
     <meta
       property="og:image"
@@ -103,16 +103,16 @@
     <meta property="og:image:height" content="640" />
     <meta property="og:image:alt" content="File Viewer：浏览器内预览文件，资源可自托管" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="File Viewer - Office、PDF、CAD 浏览器文件预览" />
+    <meta name="twitter:title" content="File Viewer：纯前端文件预览组件，浏览器在线预览 Office、PDF、CAD" />
     <meta
       name="twitter:description"
-      content="当前源码覆盖 89 个 npm 发布目标、275 个已注册扩展名和 47 条预览链路；其中 225 个稳定、50 个实验。"
+      content="纯前端文件预览组件：Vue、React、Web Component 接入，Office、PDF、CAD 浏览器在线预览，无需后端、内网离线可用。"
     />
     <meta
       name="twitter:image"
       content="https://file-viewer.app/social-preview.png"
     />
-    <title>File Viewer - Office、PDF、CAD 浏览器文件预览</title>
+    <title>File Viewer：纯前端文件预览组件，浏览器在线预览 Office、PDF、CAD</title>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -142,12 +142,13 @@
             "@type": "SoftwareApplication",
             "@id": "https://file-viewer.app/#software",
             "name": "File Viewer",
-            "alternateName": ["File Viewer by Flyfish", "Flyfish File Viewer", "Flyfish Viewer"],
+            "alternateName": ["File Viewer by Flyfish", "Flyfish File Viewer", "Flyfish Viewer", "文件预览组件", "纯前端文件预览组件"],
             "url": "https://file-viewer.app/",
             "mainEntityOfPage": "https://file-viewer.app/en/browser-file-viewer/",
             "image": "https://file-viewer.app/social-preview.png",
-            "description": "浏览器原生、离线优先、可私有化部署的多格式文件预览组件生态，维护 89 个 npm 发布目标、275 个已注册扩展名和 47 条预览链路。",
+            "description": "纯前端文件预览组件：嵌入业务系统，在浏览器里在线预览 Word、Excel、PPT、PDF、OFD、DWG 图纸等文件，无需后端转码、无需安装插件，可内网离线私有化部署。维护 89 个 npm 发布目标、275 个已注册扩展名和 47 条预览链路。",
             "applicationCategory": "DeveloperApplication",
+            "applicationSubCategory": "文件预览组件",
             "operatingSystem": "Web Browser",
             "runtimePlatform": "Web Browser",
             "programmingLanguage": "TypeScript",
@@ -167,6 +168,9 @@
             "releaseNotes": "https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0",
             "featureList": [
               "纯前端文件预览，无需服务端转换",
+              "在业务系统、OA、ERP、知识库里嵌入附件在线预览",
+              "浏览器内预览 Word、Excel、PPT、PDF、OFD 和 DWG 图纸，无需安装插件",
+              "带登录态的文件取回 Blob 后预览，支持水印与下载、打印权限控制",
               "Vue、React、Web Component、Svelte、jQuery 和 Vanilla JS 标准组件",
               "lite、office、engineering、all preset 按需装配",
               "PDF 搜索、缩放、旋转、打印和目录导航",
@@ -207,6 +211,70 @@
             "@type": "FAQPage",
             "@id": "https://file-viewer.app/#faq",
             "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "怎么在自己的系统里嵌入文件预览功能？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "安装对应框架的标准包（Vue 3 用 @file-viewer/vue3，React 用 @file-viewer/react，原生页面用 @file-viewer/web）和一个 preset，把文件 url 或 File 传给组件，并给容器设置明确高度。解析和渲染都在浏览器里完成，不需要部署转换服务。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "有什么轻量级的网页文件预览方案？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "标准组件包只包含当前框架的原生组件和基础能力，PDF、Office、CAD 等重型渲染器在命中文件类型时才按需加载；也可以只安装单个 renderer，例如只装 PDF。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "浏览器里怎么在线预览 docx、xlsx、pptx、pdf？需要装插件吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "安装 @file-viewer/preset-office 和对应框架的组件包即可。文件在浏览器里直接渲染，不需要安装 Office 或浏览器插件，也不需要把文件上传到转换服务。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "文件预览可以不要后端吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "内置渲染器不依赖转换后端。需要长期归档固化为 PDF、OCR 或批量转换时，服务端转码更合适，两种方式可以组合使用。复杂 Office 文件的版式不承诺与原生软件逐像素一致。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "kkFileView 有没有更轻量的替代方案？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "如果只需要在业务页面里预览常见附件，纯前端组件不用部署预览服务，也不依赖 LibreOffice 或 OpenOffice，可以作为替代。需要统一转 PDF、归档固化或极高还原度时，kkFileView 这类服务端方案仍然更合适。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "前端能预览 DWG 图纸吗？需要安装 CAD 软件吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "可以，不需要安装 CAD 软件或插件。DWG 在浏览器里通过 Worker 和 WebAssembly 解析。注意 CAD 运行时使用 AGPL-3.0-only 许可证，商业使用前请评估。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "支持 Vue、React 吗？老项目怎么接入？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "提供 Vue 3、Vue 2.7、Vue 2.6、React、React Legacy（16.8 / 17）、Svelte、jQuery、Web Component 和 CDN / IIFE 接入。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "内网离线环境和 OA / ERP 带登录态的附件怎么预览？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Worker、WASM、字体等运行时资源可以全部自托管，不默认访问公共 CDN。带登录态的文件先在业务代码里取回 Blob，再连同文件名一起传给组件。"
+                }
+              },
               {
                 "@type": "Question",
                 "name": "File Viewer 是否需要服务端转换文件？",
@@ -255,25 +323,62 @@
   </head>
   <body>
     <noscript>
-      <section>
-        <h1>在浏览器里预览文件</h1>
+      <main>
+        <h1>纯前端文件预览组件：在浏览器里预览 Office、PDF、CAD</h1>
         <p>
-          File Viewer 可以预览 Office、PDF、OFD、Typst、XMind、CAD、EDA、压缩包、邮件、媒体、代码、
-          三维模型和地理数据。文件由浏览器处理，也可在内网或离线使用。
+          File Viewer 是一个轻量级的纯前端文件预览组件，嵌入你的业务系统后，用户可以在浏览器里直接在线预览
+          Word、Excel、PPT、PDF、OFD、DWG 图纸、压缩包、邮件、图片、音视频和代码。
+          文件由浏览器解析和渲染，不需要后端转码，也不需要安装插件；Worker、WASM 和字体可以自托管，内网和离线环境同样可用。
           项目维护 89 个 npm 发布目标和 47 条预览链路，已注册的 275 个扩展名中有 225 个稳定、50 个处于实验阶段。
         </p>
+
+        <h2>适合哪些场景</h2>
+        <ul>
+          <li>在自己的系统里嵌入文件预览：OA、ERP、知识库、工单、附件中心。</li>
+          <li>不想部署 kkFileView、OnlyOffice 这类转换服务，只需要预览附件。</li>
+          <li>Vue 3、Vue 2、React、Svelte、jQuery 项目，或者没有框架的普通页面。</li>
+          <li>内网、离线、私有化部署，文件不方便上传到第三方。</li>
+        </ul>
+
+        <h2>三步接入</h2>
+        <ol>
+          <li>安装对应框架的标准包，例如 <code>@file-viewer/vue3</code>、<code>@file-viewer/react</code> 或 <code>@file-viewer/web</code>。</li>
+          <li>安装一个 preset，办公文档用 <code>@file-viewer/preset-office</code>，图纸和压缩包用 <code>@file-viewer/preset-engineering</code>。</li>
+          <li>把文件 <code>url</code> 或带文件名的 <code>File</code> 传给组件，并给容器设置明确高度。</li>
+        </ol>
+
+        <h2>常见问题</h2>
+        <h3>怎么在自己的系统里嵌入文件预览功能？</h3>
+        <p>安装标准包和一个 preset，传入文件地址或 File，解析和渲染都在浏览器里完成，不需要部署转换服务。</p>
+        <h3>浏览器里怎么在线预览 docx、xlsx、pptx、pdf？</h3>
+        <p>安装 <code>@file-viewer/preset-office</code>，不需要安装 Office 或浏览器插件。</p>
+        <h3>kkFileView 有没有更轻量的替代方案？</h3>
+        <p>
+          只需要在业务页面里预览常见附件时，纯前端组件不用部署预览服务。需要统一转 PDF、归档固化、OCR 或极高还原度时，服务端转码方案更合适，两者可以组合。
+        </p>
+        <h3>它有哪些边界？</h3>
+        <p>
+          File Viewer 是只读预览，不是编辑器；复杂 Office 文件的版式不承诺与原生软件逐像素一致。请用自己的脱敏文件在在线演示里验证。
+        </p>
+
         <p>
           旧版 PPT 和 PPTX 使用不同的渲染器。从 2.1.30 起，在 Vite 中可用
           <code>copyAssets: true</code> 自动复制 Full 包的资源。其他构建工具可运行一次包里的复制命令，
           也可以直接部署完整的 <code>web-full/dist</code> 目录。
         </p>
+
+        <h2>文档与链接</h2>
         <p>
+          <a href="https://doc.file-viewer.app/zh/guide/embed-file-preview">在系统里嵌入文件预览</a>、
+          <a href="https://doc.file-viewer.app/zh/guide/browser-office-preview">浏览器在线预览 docx / xlsx / pptx / pdf</a>、
+          <a href="https://doc.file-viewer.app/zh/guide/kkfileview-alternative">kkFileView 替代方案</a>、
+          <a href="https://doc.file-viewer.app/zh/guide/browser-cad-preview">浏览器预览 DWG 图纸</a>、
+          <a href="https://doc.file-viewer.app/zh/guide/oa-erp-attachment-preview">OA / ERP 附件预览</a>、
           <a href="https://demo.file-viewer.app/">在线演示</a>、
           <a href="https://doc.file-viewer.app/">使用文档</a>、
           <a href="https://github.com/flyfish-dev/file-viewer">GitHub 仓库</a>、
           <a href="https://www.npmjs.com/search?q=%40file-viewer">npm 包</a>、
-          <a href="https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0">v3.4.0 发布记录</a
-          >。
+          <a href="https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0">v3.4.0 发布记录</a>。
         </p>
         <div
           aria-label="File Viewer directory badges"
@@ -306,7 +411,7 @@
             />
           </a>
         </div>
-      </section>
+      </main>
     </noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
