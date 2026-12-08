@@ -147,6 +147,25 @@ try {
     'Wide hosts lost their inline search field'
   )
   report.cases.push({ name: 'wide-host-inline-search', passed: true })
+  await page.close()
+
+  for (const width of [320, 390]) {
+    const name = `phone-${width}-workbook-tabs`
+    page = await browser.newPage({ viewport: { width, height: 820 } })
+    await page.goto(`${demo.origin}/?lang=zh-CN&sample=%2Fexample%2Fexcel.xlsx`)
+    const tab = page.getByRole('button', { name: '数据填报', exact: true })
+    await tab.waitFor({ state: 'visible' })
+    const workbookTab = await tab.boundingBox()
+    const history = await page.locator('.recent-history-fab').boundingBox()
+    assert.ok(workbookTab && history && workbookTab.y + workbookTab.height < history.y,
+      `${name}: sheet tabs need room above the floating history and source controls`)
+    await tab.click()
+    await page.locator('.sheet-tab.active').filter({ hasText: '数据填报' }).waitFor()
+    await page.screenshot({ path: resolve(output, `${name}.png`) })
+    report.cases.push({ name, passed: true })
+    await page.close()
+  }
+
   report.passed = true
 } catch (error) {
   report.error = String(error)

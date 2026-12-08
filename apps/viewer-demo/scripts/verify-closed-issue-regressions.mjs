@@ -143,7 +143,7 @@ try {
   } catch {
     browser = await chromium.launch({ channel: 'chrome', headless: true })
   }
-  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 820 }, locale: 'en-US' })
   if (process.env.CLOSED_ISSUE_EXPECTED_COMMIT) {
     const response = await page.request.get(`${origin}/build-info.json`)
     const build = await response.json()
@@ -301,7 +301,7 @@ try {
     await input.press('Enter')
     for (let step = 0; step <= cells.length; step++) {
       const index = step % cells.length
-      if (step) await page.locator('.viewer-search-popover button').nth(1).click()
+      if (step) await page.locator('.viewer-search-next').click()
       const [row, col] = cells[index]
       await page
         .waitForFunction(
@@ -357,7 +357,7 @@ try {
         })
       await page.screenshot({ path: resolve(output, `${name}-${step}.png`) })
     }
-    await page.locator('.viewer-search-popover button').nth(0).click()
+    await page.locator('.viewer-search-previous').click()
     await page.waitForFunction(
       () => document.querySelector('.viewer-search-summary')?.textContent === '3/3',
       null,
@@ -367,7 +367,8 @@ try {
     await input.press('Enter')
     await page.waitForFunction(
       (root) =>
-        document.querySelector('.viewer-search-summary')?.textContent === '0/0' &&
+        document.querySelector('.viewer-search-summary')?.textContent === 'No matches' &&
+        document.querySelector('.viewer-search-next')?.disabled &&
         !root.querySelector('[data-spreadsheet-search]'),
       await page.locator('.excel-wrapper').elementHandle(),
       { timeout }

@@ -1,0 +1,99 @@
+/* Keep the real renderer's readiness and progressive preview behavior. */
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-state),
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(error-state),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel),
+.layout-shell .viewport :deep(.viewer-content-shell > .error-panel) {
+  padding: 20px;
+  background: transparent;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-card),
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(error-card),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel > .loading-card),
+.layout-shell .viewport :deep(.viewer-content-shell > .error-panel > .error-card) {
+  box-sizing: border-box;
+  width: min(100%, 308px);
+  padding: var(--demo-panel-padding);
+  border: 1px solid var(--demo-ui-divider);
+  border-radius: var(--demo-radius-panel);
+  background: var(--demo-panel-surface);
+  box-shadow: var(--demo-panel-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-card),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel > .loading-card) {
+  --viewer-accent: var(--demo-ui-accent);
+  --viewer-accent-secondary: var(--demo-ui-accent);
+  --viewer-soft: var(--demo-ui-selected);
+  --viewer-glow: transparent;
+  /* A completed render can replace this card immediately, even during the delay. */
+  animation: demo-document-loader-in var(--demo-motion-enter) var(--demo-overlay-ease) 120ms both;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-card)::before,
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-card)::after,
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel > .loading-card)::before,
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel > .loading-card)::after {
+  content: none;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-art),
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-label),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel .loading-visual),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel .loading-kicker) {
+  display: none;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-message),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel .loading-copy strong) {
+  margin: 0;
+  color: var(--demo-text);
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-hint),
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(error-message),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel .loading-copy p),
+.layout-shell .viewport :deep(.viewer-content-shell > .error-panel .error-card p) {
+  margin: var(--demo-space-1) 0 0;
+  color: var(--demo-ui-muted);
+  font-size: var(--demo-meta-font-size);
+  line-height: 1.5;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(error-title),
+.layout-shell .viewport :deep(.viewer-content-shell > .error-panel .error-card strong) {
+  color: var(--demo-ui-error);
+  font-size: 1rem;
+  font-weight: 680;
+}
+
+.layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-progress),
+.layout-shell .viewport :deep(.viewer-content-shell > .loading-panel .loading-progress) {
+  height: 2px;
+  margin-top: 11px;
+}
+
+@keyframes demo-document-loader-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout-shell .viewport :deep(.file-viewer-vue3-shadow-host)::part(loading-card),
+  .layout-shell .viewport :deep(.viewer-content-shell > .loading-panel > .loading-card) {
+    animation: none;
+  }
+}

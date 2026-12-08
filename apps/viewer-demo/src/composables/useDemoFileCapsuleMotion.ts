@@ -28,6 +28,7 @@ export function resolveDemoFileCapsuleMergeBounds(
 
 export interface UseDemoFileCapsuleMotionOptions {
   enabled: () => boolean
+  reducedMotion?: () => boolean
   canMerge: () => boolean
   resolveFileBounds: () => CapsuleBounds | null
   resolveTriggerBounds: () => CapsuleBounds | null
@@ -77,7 +78,7 @@ export function createDemoFileCapsuleMotionController(options: UseDemoFileCapsul
     }, delay)
   }
 
-  const canAnimate = () => options.enabled() && options.canMerge()
+  const mergeAllowed = () => options.enabled() && options.canMerge()
 
   const targetMotionStyle = (target: CapsuleBounds): Record<string, string> => ({
     '--demo-file-capsule-target-top': roundedPixel(target.top),
@@ -95,7 +96,7 @@ export function createDemoFileCapsuleMotionController(options: UseDemoFileCapsul
       motionStyle.value = {}
       return
     }
-    if (immediate || !options.enabled()) {
+    if (immediate || !options.enabled() || options.reducedMotion?.()) {
       state.value = 'expanded'
       motionStyle.value = {}
       return
@@ -110,7 +111,7 @@ export function createDemoFileCapsuleMotionController(options: UseDemoFileCapsul
   const settle = () => {
     clearTimers()
     pointerWithinCapsuleZone = false
-    if (!canAnimate()) {
+    if (!mergeAllowed()) {
       expand(true)
       return
     }
@@ -124,7 +125,7 @@ export function createDemoFileCapsuleMotionController(options: UseDemoFileCapsul
   }
 
   const abortIfBlocked = (): boolean => {
-    if (canAnimate()) {
+    if (mergeAllowed()) {
       return false
     }
     expand()
@@ -134,6 +135,10 @@ export function createDemoFileCapsuleMotionController(options: UseDemoFileCapsul
   const beginMerge = () => {
     clearIdleTimer()
     if (abortIfBlocked() || state.value !== 'expanded') {
+      return
+    }
+    if (options.reducedMotion?.()) {
+      settle()
       return
     }
 
@@ -165,7 +170,7 @@ export function createDemoFileCapsuleMotionController(options: UseDemoFileCapsul
     if (
       idleTimer !== null ||
       pointerWithinCapsuleZone ||
-      !canAnimate() ||
+      !mergeAllowed() ||
       state.value !== 'expanded'
     ) {
       return
