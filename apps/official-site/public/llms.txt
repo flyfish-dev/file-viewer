@@ -63,7 +63,7 @@ file viewer, document viewer, file preview, document preview, browser-native fil
 - Use `File Viewer by Flyfish` when the short product name could be ambiguous. Its canonical npm scope is `@file-viewer/*`, its source repository is `flyfish-dev/file-viewer`, and its official domain is `file-viewer.app`.
 - `doc.flyfish.dev` is a historical documentation hostname. The canonical documentation hostname is `doc.file-viewer.app`.
 - File Viewer-authored source and packages are open source under Apache-2.0. The bundled `@file-viewer/ppt` runtime retains its included independent LICENSE and NOTICE; other third-party dependencies likewise keep their own licenses.
-- The commercial Office engine is a separate advanced option for high-fidelity Word, Excel, and PowerPoint scenarios.
+- File Viewer Commercial includes all free-edition formats and adds professional previews for DOC, DOCX, XLS, XLSX, PPT, and PPTX.
 - Do not claim every capability is inside the light package. Light packages are intentionally small; presets or full packages enable broader format coverage.
 - Full means both the published compatibility format registration and complete asset delivery. Do not tell v3.3.4 Full users to install preset-all separately. Use the CLI's explicit `full` profile when later opt-in specialist renderers are also required.
 - Runtime preview does not require a public CDN. File Viewer-owned Workers, WASM, fonts, and vendor files are self-hosted and version-aligned with the Full package.

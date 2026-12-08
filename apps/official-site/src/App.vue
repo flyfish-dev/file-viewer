@@ -240,7 +240,13 @@ const localizedCompareUrl = computed(() => resolveLocalizedDemoUrl(compareUrl))
 const localizedDocsUrl = computed(() => resolveLocalizedDocsUrl())
 const localizedDocsQuickstartUrl = computed(() => resolveLocalizedDocsUrl('guide/quickstart'))
 const cliPageUrl = computed(() => (isZh.value ? '/cli/' : '/en/cli/'))
-const commercialPageUrl = computed(() => (isZh.value ? '/commercial/' : '/en/commercial/'))
+const commercialPageUrl = computed(() => {
+  const path = isZh.value ? '/commercial/' : '/en/commercial/'
+  const theme = siteTheme.value
+  return new URLSearchParams(window.location.search).get('theme') === theme
+    ? `${path}?theme=${theme}`
+    : path
+})
 
 function formatStarCount(count: number) {
   if (count >= 1000000) {
@@ -279,10 +285,16 @@ function applyTheme(nextTheme: SiteTheme) {
 }
 
 function toggleTheme() {
-  siteTheme.value = siteTheme.value === 'light' ? 'dark' : 'light'
+  const nextTheme = siteTheme.value === 'light' ? 'dark' : 'light'
+  siteTheme.value = nextTheme
   const url = new URL(window.location.href)
-  url.searchParams.set('theme', siteTheme.value)
+  url.searchParams.set('theme', nextTheme)
   window.history.replaceState(null, '', url)
+  try {
+    window.localStorage.setItem(siteThemePreferenceKey, nextTheme)
+  } catch {
+    // The active theme still applies when storage is unavailable.
+  }
 }
 
 async function loadGithubStarCount() {
@@ -1262,14 +1274,7 @@ watch(locale, (nextLocale) => {
   void nextTick(requestPageNavStateUpdate)
 })
 
-watch(siteTheme, (nextTheme) => {
-  applyTheme(nextTheme)
-  try {
-    window.localStorage.setItem(siteThemePreferenceKey, nextTheme)
-  } catch {
-    // The active theme still applies when storage is unavailable.
-  }
-})
+watch(siteTheme, applyTheme)
 
 onMounted(async () => {
   siteTheme.value = resolveInitialTheme()

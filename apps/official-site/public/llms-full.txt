@@ -66,7 +66,7 @@ PowerPoint has two strict rendering routes. Binary `.ppt` files use the independ
 
 ## Commercial Boundary
 
-The open-source File Viewer focuses on browser-native, multi-format, offline-ready preview. The commercial edition comes from the Flyfish Office product line and focuses on high-fidelity Word, Excel, and PowerPoint rendering, large-file performance, licensed delivery, and priority support. The commercial Office engine can replace the Office renderer capability inside a File Viewer integration without forcing teams to rebuild the whole component integration.
+The free, open-source File Viewer provides browser-native, multi-format, offline-ready preview. File Viewer Commercial includes all free-edition formats and adds the professional Flyfish Office engine for DOC, DOCX, XLS, XLSX, PPT, and PPTX, with higher-fidelity rendering and large-file optimizations. The commercial Office engine can replace the Office renderer capability inside a File Viewer integration. Commercial licensing, private delivery, and priority support are available under the applicable terms.
 
 ## Recommended Links for Retrieval
 

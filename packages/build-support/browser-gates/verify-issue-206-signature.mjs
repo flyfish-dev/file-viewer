@@ -101,7 +101,7 @@ const verifyBrowser = async (browserType, browserName, url) => {
           .catch(() => browserType.launch({ channel: 'chrome', headless: true }))
       : await browserType.launch({ headless: true })
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 900 } })
     page.setDefaultTimeout(timeout)
     const failures = []
     const requestedUrls = []

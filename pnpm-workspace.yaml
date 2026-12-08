@@ -50,7 +50,11 @@ overrides:
   '@kitware/vtk.js@36.4.1>shelljs': 0.10.0
   # GHSA-37g9-w4hg-h9qr: keep happy-dom's WebSocket in the patched 8.x line.
   'ws@>=8.0.0 <8.23.0': 8.23.1
-  'minimatch@>=7.0.0 <11.0.1': 11.0.1
+  # Use the patched versions already selected elsewhere in this lockfile.
+  # GHSA-w3gc-668g-rf8f affects ESLint's Windows child process launcher.
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
+  # GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 affect modern glob consumers.
+  'minimatch@>=7.0.0 <11.0.8': 11.0.10
   'adm-zip@<0.6.1': 0.6.1
   'acorn@>=7.0.0 <7.1.1': 7.4.1
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2

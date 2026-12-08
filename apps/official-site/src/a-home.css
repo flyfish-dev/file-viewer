@@ -1,15 +1,6 @@
 /* The A artwork belongs to the opening stage. The long page uses the same quiet palette. */
 :root {
-  --a-gutter: clamp(17px, 3.4vw, 58px);
-  --a-width: min(1480px, calc(100% - 2 * var(--a-gutter)));
-  --a-art: url('/a-media/folded-glass-light.webp');
-  --a-accent: #116659;
-  --a-button-bg: #133c34;
-  --a-button-text: #fcfffd;
-  --a-edge: #4f817a8c;
-  --a-shadow: #21484646;
   --a-ease: cubic-bezier(.22, .8, .22, 1);
-  --a-ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --a-code-font: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
@@ -19,37 +10,14 @@
   --precision-muted: #3c5b59;
   --precision-line: #365b5538;
   --precision-soft-line: #365b5522;
-  --site-canvas: #f4f8f6;
-  --site-surface: #fdfefd;
-  --site-surface-soft: #eaf4ef;
-  --site-ink: #132f2d;
-  --site-muted: #405f5c;
-  --site-line: #365b5538;
-  --site-code: #f5faf8;
-  --site-code-toolbar: #e7f1ec;
 }
 
 :root[data-theme='dark'] {
-  --a-art: url('/a-media/folded-glass.webp');
-  --a-accent: #aef1d4;
-  --a-button-bg: #aef1d4;
-  --a-button-text: #092b22;
-  --a-edge: #a9ebd387;
-  --a-shadow: #01080a9e;
   --precision-paper: #06191d;
   --precision-ink: #f0faf6;
   --precision-muted: #a9c2c1;
   --precision-line: #9ec8c448;
   --precision-soft-line: #9ec8c428;
-  --site-canvas: #06191d;
-  --site-surface: #10282d;
-  --site-surface-soft: #102e32;
-  --site-surface-raised: #132e32f5;
-  --site-ink: #f0faf6;
-  --site-muted: #a9c2c1;
-  --site-line: #9ec8c448;
-  --site-code: #0b2026;
-  --site-code-toolbar: #112c31;
 }
 
 html[data-theme],

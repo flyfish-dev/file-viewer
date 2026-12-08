@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "b5f8219fa4ccf48b6f415a7a54c53c9f6aeb9bf0",
-  "manifestSha256": "19f7146eed6a6a7621a4acb28a0a015f0fcc95a7ea9341e069ec7724729c4b14",
-  "tag": "v3.3.7-candidate-19f7146eed6a",
+  "sourceCommit": "932290b12f179221065dae151738559372c7ecfa",
+  "manifestSha256": "e3ce76652db0ef1d17b5c42d5ed6cc5540e8570a3ada361f19d5db9a299fbca2",
+  "tag": "v3.4.0-candidate-e3ce76652db0",
   "registrySupport": [
     {
       "packageName": "@file-viewer/docx",
-      "version": "0.3.43",
-      "tarball": "file-viewer-docx-0.3.43.tgz",
-      "tarballSize": 727698,
-      "sha256": "6726f28185f647bef424b9bdcc36b1aa4d2f05b5cf55beec8504e5f46fdb7615",
-      "integrity": "sha512-dKi6Q/k2EwaQl9IHx3TtWSfeAZQ8o43UlOMnXCYjjx0SYuE1TIifYjcRR8KJmz4UfgkDjMBpnyOs8chXhDsh3g=="
+      "version": "0.3.44",
+      "tarball": "file-viewer-docx-0.3.44.tgz",
+      "tarballSize": 731931,
+      "sha256": "57a86b74a7769f374b7bec99d6e0ed626dbb67a9cca394bf5a434e5a933018a9",
+      "integrity": "sha512-1wO6YfpqONsLwosN2nwMBxM5A5C6zT0P4KZ0XKQTl2EGwDMuzj+04y6TxQzyFnVcoNPMBimz0bMVVly7LYJc5g=="
     },
     {
       "packageName": "styled-exceljs",
@@ -30,21 +30,21 @@
     }
   ],
   "productionAuditPayloadSha256": {
-    "web-standard": "4490df55d27a482747c801af355dbc66e0ee95e5b119aedc1aa79d793dc79c8d",
-    "web-full": "9e5a255b5408b34952e43aabfb2a21f5de187acec1dec15baadd87df53fb8991",
-    "vue3-standard": "76286a3f68c234c2eb088f2732973453a1ef38e85f44b8714b81cab6ceeaecab",
-    "vue3-full": "3044ea715b659aeb18befcd7465686589f957a32ca80fc1556bfb9c858ceb2d0",
-    "vue2.7-standard": "7621e5d49ad526c12ef4ea9bc8e6419004052ccf5e69373f99b4c712fe10b281",
-    "vue2.7-full": "be2bfdeee24752e42fd121071a41b851c06d03f6f7099d82891cd4b1cef897ba",
-    "vue2.6-standard": "0a67d3db6a7deba240e77078ba6c7cbecf04fc8c83e4d9109be67e1d610da264",
-    "vue2.6-full": "b621e15b09ab905f639c8b8b807b5b035695c5b846934bb10c8fb47ef44c4b85",
-    "react-standard": "674c78ebd1683a5659e5c84e1bd500ebf0859b94c508c5db032727109756cc36",
-    "react-full": "76a8b5b2b7912d191ae6d3159fb3e43719c99206615086dc3db37b7bb42d591a",
-    "react-legacy-standard": "1da25c2d3e9e01e28ddf989b2be062782929b85f2442286221ecb7ebfd6d8ba2",
-    "react-legacy-full": "63802c5564a9ae41d2ae8a3797f912a6c236468097118252df61b71a2b213996",
-    "svelte-standard": "705ebb238a94a04428cc0cd73c890ec838042b049220366659a3440674e855d7",
-    "svelte-full": "159a1a89b0ba47ee604180ad1010ff32dc102667ea7cf0ecc4b2175ec4988608",
-    "jquery-standard": "a5753ea580d167977615f5eb73a7b24c9f703f25ffb174fc3ea03ff49654a01d",
-    "jquery-full": "5e06458f8e6da5d946f467b52f5b8a59bcd3df6c42c92da33e6a76c123556db6"
+    "web-standard": "21d836f545aa8f751246bb077c5b83937ccc087f302a9d4dc023f7b180f0f720",
+    "web-full": "64c96957fdc702098bdd8d961929e036596a629274f2391980e874bee2e007a5",
+    "vue3-standard": "8447c30adb514696e2e4b7876ffd0d556e8ff7b046e7d98873664bfc3af4aa21",
+    "vue3-full": "48e481c841dc15236767af00be0eb865ce93fca0aad623230f411adaff325a0e",
+    "vue2.7-standard": "15cde78aa3a71118d1b8c8aa9a64cae6d33efa282835f4fd8438c615883803f9",
+    "vue2.7-full": "0282c725e0e0fea218152acab91776ecd22fd67278769eb69ab00eafb8825dc4",
+    "vue2.6-standard": "e35c44382991d751f09e08031dda1e53c9c3ae06053bf4999a2ce139a0acb705",
+    "vue2.6-full": "a429beb5cd484f4c4c557b3deb3a4ab6029b689dfbe32811fc21c7197eeae463",
+    "react-standard": "cdbdd94613337cf145215f7496d6a63a4dfc18b78eba08d077459c98e3761cca",
+    "react-full": "5d889cd337ea3303b8a9a6abdd8566d7bd75d167d89803835a33b697859f9587",
+    "react-legacy-standard": "83170723c0bcf98db4dc4f382b01caa525e9ca934808bbf1f1bc90e0df1e7637",
+    "react-legacy-full": "7c10c305a5ab9c157b326d51606737f8e643684dcbbcafe19e624c82f56ada52",
+    "svelte-standard": "3d4abe6a2bcd95aee668dfb61cd5fbca302192ff1e88323cfa87064ca021bef2",
+    "svelte-full": "c13beda4a4499f0fa9c92188924b47184ca5372bcf7cdd111671f6630897d971",
+    "jquery-standard": "043ee5af925e7074b8c7198e15c5aa6519a0af25de2ae2d9e985cc06ef6ef5d3",
+    "jquery-full": "10e405fa8fcde88f5947fcd12bdbecce42e5584f194ea7eccfc1978a61171a56"
   }
 }
