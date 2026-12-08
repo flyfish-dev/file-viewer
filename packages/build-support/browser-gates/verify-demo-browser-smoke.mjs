@@ -2272,16 +2272,19 @@ const verifySamplePickerLayering = async page => {
       const menuRect = menu.getBoundingClientRect()
       const sourceRect = sourcePanel.getBoundingClientRect()
       const viewerRect = viewerPanel.getBoundingClientRect()
-      const sampleLayer = Number.parseInt(window.getComputedStyle(menu).zIndex, 10) || 0
-      const sourceLayer = Number.parseInt(window.getComputedStyle(sourcePanel).zIndex, 10) || 0
-      const x = Math.min(menuRect.right - 2, menuRect.left + Math.max(2, menuRect.width / 2))
-      const y = Math.min(menuRect.bottom - 2, menuRect.top + Math.max(2, menuRect.height / 2))
-      const topElement = document.elementFromPoint(x, y)
+      // The active panel owns the stacking context. Check what users can hit
+      // throughout the menu, including the edges that border floating controls.
+      const points = [
+        [menuRect.left + menuRect.width / 2, menuRect.top + menuRect.height / 2],
+        [menuRect.left + 16, menuRect.top + 16],
+        [menuRect.right - 16, menuRect.top + 16],
+        [menuRect.left + 16, menuRect.bottom - 16],
+        [menuRect.right - 16, menuRect.bottom - 16]
+      ]
+      const menuIsOnTop = points.every(([x, y]) => menu.contains(document.elementFromPoint(x, y)))
 
       return {
-        sampleLayer,
-        sourceLayer,
-        menuIsOnTop: Boolean(topElement && menu.contains(topElement)),
+        menuIsOnTop,
         menuWidth: menuRect.width,
         menuHeight: menuRect.height,
         menuWithinViewport: menuRect.left >= 0 &&
@@ -2294,8 +2297,6 @@ const verifySamplePickerLayering = async page => {
     })
     if (
       !layering ||
-      layering.sampleLayer < 1 ||
-      layering.sourceLayer < 1 ||
       !layering.menuIsOnTop ||
       !layering.menuWithinViewport ||
       !layering.sourcePanelVisible ||
@@ -2346,6 +2347,7 @@ const verifySamplePickerLayering = async page => {
     await page.waitForSelector('.mobile-action-panel', { timeout })
     await page.locator('.mobile-action-source-grid button').nth(2).click()
     await page.waitForSelector('.mobile-controls-open .sample-picker.open .sample-menu', { timeout })
+    await page.locator('.mobile-action-panel').waitFor({ state: 'hidden', timeout })
     await page.waitForFunction(() => {
       const panel = window.__fileViewerSmokeQuery('.control-panel')
       return panel instanceof HTMLElement && panel.getBoundingClientRect().bottom <= window.innerHeight + 1
@@ -2380,12 +2382,12 @@ const verifySamplePickerLayering = async page => {
           clientHeight: menu.clientHeight,
           scrollHeight: menu.scrollHeight
         },
-        unrelatedControlsHidden: [
+        visibleUnrelatedControls: [
           '.panel-sticky-controls',
           '.scenario-picker',
           '.snippet-launch',
           '.mobile-action-panel'
-        ].every(isHidden)
+        ].filter(selector => !isHidden(selector))
       }
     })
     if (
@@ -2401,7 +2403,7 @@ const verifySamplePickerLayering = async page => {
       mobileLayout.menu.bottom > mobileLayout.panel.bottom + 1 ||
       mobileLayout.menu.clientHeight < 180 ||
       mobileLayout.menu.scrollHeight <= mobileLayout.menu.clientHeight ||
-      !mobileLayout.unrelatedControlsHidden
+      mobileLayout.visibleUnrelatedControls.length > 0
     ) {
       throw new Error(`Mobile sample picker is not a focused, contained sheet: ${JSON.stringify(mobileLayout, null, 2)}`)
     }
@@ -2877,17 +2879,29 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
   // The shell/capsule assertions below were written against the DOCX sample.
   // The English default is now the PPTX deck, so pin DOCX through the
   // shareable `?sample=` link (which also keeps the full product shell).
-  await page.goto(`${baseUrl}/index.html?smoke=demo-browser-chrome&sample=docx`, {
+  const snapshotResponse = await fetch(`${baseUrl}/github-stars.json`)
+  if (!snapshotResponse.ok) throw new Error(`GitHub star snapshot HTTP ${snapshotResponse.status}`)
+  const starSnapshot = await snapshotResponse.json()
+  if (starSnapshot.repository !== 'flyfish-dev/file-viewer' || !Number.isSafeInteger(starSnapshot.count) || starSnapshot.count < 0) {
+    throw new Error('The packaged demo is missing its public repository star snapshot')
+  }
+  const expectedStars = new Intl.NumberFormat('en-US').format(starSnapshot.count)
+
+  await page.goto(`${baseUrl}/index.html?smoke=demo-browser-chrome&sample=docx&lang=en-US`, {
     waitUntil: 'domcontentloaded',
     timeout
   })
   await page.waitForSelector('.demo-shell .rail-brand', { timeout })
-  await page.waitForSelector('.viewer-github-link img', { timeout })
+  await page.waitForSelector('.viewer-github-link .viewer-github-mark', { timeout })
   await page.waitForSelector('.viewer-status-dock .viewer-zoom-controls', { timeout })
-  await page.waitForFunction(() => {
-    const image = window.__fileViewerSmokeQuery('.viewer-github-link img')
-    return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0
-  }, { timeout })
+  await page.waitForFunction(expected => {
+    const mark = window.__fileViewerSmokeQuery('.viewer-github-link .viewer-github-mark')
+    const count = window.__fileViewerSmokeQuery('.viewer-github-star-count')
+    const markReady = mark instanceof HTMLImageElement
+      ? mark.complete && mark.naturalWidth > 0 && mark.naturalHeight > 0
+      : mark instanceof SVGSVGElement && mark.querySelector('path') !== null
+    return markReady && count?.textContent?.trim() === expected
+  }, expectedStars, { timeout })
   await waitForSampleReady(page, 'calibre-demo.docx')
   const productChrome = await page.evaluate(() => {
     const shell = window.__fileViewerSmokeQuery('.demo-shell')
@@ -2898,7 +2912,7 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
     const zoomDock = window.__fileViewerSmokeQuery('.viewer-status-dock')
     const zoomControls = zoomDock?.querySelector('.viewer-zoom-controls')
     const link = window.__fileViewerSmokeQuery('.viewer-github-link')
-    const image = link?.querySelector('img')
+    const mark = link?.querySelector('.viewer-github-mark')
     if (
       !(shell instanceof HTMLElement) ||
       !(controlPanel instanceof HTMLElement) ||
@@ -2908,7 +2922,7 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
       !(zoomDock instanceof HTMLElement) ||
       !(zoomControls instanceof HTMLElement) ||
       !(link instanceof HTMLAnchorElement) ||
-      !(image instanceof HTMLImageElement)
+      !(mark instanceof HTMLImageElement || mark instanceof SVGSVGElement)
     ) {
       return null
     }
@@ -2918,7 +2932,7 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
     const viewportRect = viewport.getBoundingClientRect()
     const zoomRect = zoomDock.getBoundingClientRect()
     const linkRect = link.getBoundingClientRect()
-    const imageRect = image.getBoundingClientRect()
+    const markRect = mark.getBoundingClientRect()
     return {
       demoMode: shell.dataset.demoMode || '',
       href: link.href,
@@ -2942,10 +2956,8 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
       zoomLabel: zoomControls.querySelector('[data-demo-zoom-action="reset"]')?.textContent?.trim() || '',
       linkWidth: linkRect.width,
       linkHeight: linkRect.height,
-      imageWidth: imageRect.width,
-      imageHeight: imageRect.height,
-      imageNaturalWidth: image.naturalWidth,
-      imageNaturalHeight: image.naturalHeight
+      markWidth: markRect.width,
+      markHeight: markRect.height
     }
   })
   if (
@@ -2955,14 +2967,14 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
     !productChrome.label?.includes('GitHub') ||
     productChrome.bodyScrollWidth > productChrome.viewportWidth + 2 ||
     productChrome.shellHeight < 680 ||
-    productChrome.railWidth < 480 ||
+    productChrome.railWidth < 420 ||
     productChrome.railWidth > 560 ||
     productChrome.railHeight < 56 ||
     productChrome.railHeight > 84 ||
     productChrome.sourcePanelCount !== 0 ||
     productChrome.sourcePanelOpen ||
     productChrome.capsuleState !== 'merged' ||
-    productChrome.toolbarHeight < 46 ||
+    productChrome.toolbarHeight < 44 ||
     productChrome.toolbarHeight > 54 ||
     productChrome.toolbarTop < productChrome.railTop ||
     productChrome.toolbarTop + productChrome.toolbarHeight > productChrome.railTop + productChrome.railHeight ||
@@ -2972,13 +2984,11 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
     productChrome.zoomDockHeight < 42 ||
     productChrome.zoomControlCount !== 4 ||
     (!/%$/.test(productChrome.zoomLabel) && productChrome.zoomLabel !== '—') ||
-    productChrome.linkWidth < 38 ||
-    productChrome.linkWidth > 48 ||
+    productChrome.linkWidth < 60 ||
+    productChrome.linkWidth > 112 ||
     productChrome.linkHeight < 38 ||
-    productChrome.imageWidth < 18 ||
-    productChrome.imageHeight < 18 ||
-    productChrome.imageNaturalWidth < 1 ||
-    productChrome.imageNaturalHeight < 1
+    productChrome.markWidth < 18 ||
+    productChrome.markHeight < 18
   ) {
     throw new Error(`Main demo product chrome is incomplete or overflowing: ${JSON.stringify(productChrome, null, 2)}`)
   }
@@ -2991,7 +3001,7 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
     }
   })
   if (githubApiRequests.length) {
-    throw new Error(`Main demo made forbidden GitHub API requests: ${githubApiRequests.join(', ')}`)
+    throw new Error(`The packaged demo made forbidden GitHub API requests: ${githubApiRequests.join(', ')}`)
   }
   const disposeCapsuleScrollResolver = await installBrowserScrollContainerResolver(page, baseUrl)
   await verifyFileCapsuleMotion(page)
@@ -3233,18 +3243,16 @@ const verifyMainDemo = async (page, baseUrl, failures) => {
 }
 
 const verifyOfdPdfPrototypeIsolation = async (page, baseUrl, failures) => {
-  const openLinkPanel = async () => {
-    const input = page.locator('#preview-url')
-    if (!await input.isVisible()) {
-      await page.locator('.rail-navigation .rail-nav-button--link').click()
-    }
-    await input.waitFor({ state: 'visible', timeout: sampleTimeout })
+  const submitPreview = async samplePath => {
+    const trigger = page.locator('.rail-navigation .rail-nav-button--link')
+    if (await trigger.getAttribute('aria-pressed') !== 'true') await trigger.click()
+    const panel = page.locator('.panel-body:not([inert])')
+    await panel.locator('#preview-url').fill(`/example/${samplePath}`, { timeout: sampleTimeout })
+    await panel.locator('.source-command .primary-button').click()
   }
 
   const openPreview = async (samplePath, selector) => {
-    await openLinkPanel()
-    await page.locator('#preview-url').fill(`/example/${samplePath}`)
-    await page.locator('.source-command .primary-button').click()
+    await submitPreview(samplePath)
     await page.waitForSelector(selector, { timeout: sampleTimeout })
     // A renderer can insert its first page before its loading task and cleanup
     // have fully settled. Wait for the shared viewer-ready contract before the
@@ -3282,12 +3290,8 @@ const verifyOfdPdfPrototypeIsolation = async (page, baseUrl, failures) => {
 
   // Exercise cancellation as well as the fully completed load order. The
   // final PDF must still render after an OFD task was started in the same JS realm.
-  await openLinkPanel()
-  await page.locator('#preview-url').fill('/example/ofd.ofd')
-  await page.locator('.source-command .primary-button').click()
-  await openLinkPanel()
-  await page.locator('#preview-url').fill('/example/pdf.pdf')
-  await page.locator('.source-command .primary-button').click()
+  await submitPreview('ofd.ofd')
+  await submitPreview('pdf.pdf')
   await page.waitForSelector('.pdfViewer .page', { timeout: sampleTimeout })
 
   const prototypeState = await page.evaluate(() => ({

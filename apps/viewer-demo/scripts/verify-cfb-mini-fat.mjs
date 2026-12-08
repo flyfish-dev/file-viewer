@@ -46,7 +46,7 @@ try {
     try {
       await page.goto(`${origin}/?locale=en-US`)
       await page.locator('[data-viewer-action="more"]').click()
-      await page.locator('[data-viewer-action="settings"]').click()
+      await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
       await page.locator('#viewer-settings-tab-formats').click()
       await page.locator('.settings-panel select').first().selectOption('sheet')
       await page.locator('.settings-panel input[min="0.25"]').fill(worker ? '0.25' : '64')

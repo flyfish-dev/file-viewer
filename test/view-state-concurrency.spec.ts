@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
+import { ref } from 'vue';
+import { useViewerViewState } from '../packages/components/vue3/src/package/components/FileViewer/hooks/useViewerViewState';
 import {
   createFileViewerViewStateController,
   registerFileViewerViewStateProvider,
@@ -17,6 +19,36 @@ const host = () => parseHTML('<html><body><div id="viewer"></div></body></html>'
   .document.getElementById('viewer')! as unknown as HTMLElement;
 
 describe('view-state controller request ownership', () => {
+  it('restarts observation across render-surface replacement', async () => {
+    const root = host();
+    const unsubscribe = vi.fn();
+    const result = deferred<FileViewerViewState>();
+    const oldProvider = {
+      getState: () => ({ scroll: { top: 120 } }),
+      subscribe: () => unsubscribe,
+      applyState: () => result.promise,
+    };
+    const actions = useViewerViewState({
+      output: ref(root as HTMLDivElement),
+      emitViewStateChange: vi.fn(),
+    });
+    actions.stopViewStateObserver();
+    registerFileViewerViewStateProvider(root, oldProvider);
+    expect(actions.startViewStateObserver()?.scroll?.top).toBe(120);
+
+    const applying = actions.applyViewState({ scroll: { top: 200 } });
+    actions.stopViewStateObserver();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    expect(actions.getViewState()).toBeNull();
+    registerFileViewerViewStateProvider(root, { getState: () => ({ scroll: { top: 320 } }) });
+    expect(actions.startViewStateObserver()?.scroll?.top).toBe(320);
+    result.resolve({ scroll: { top: 200 } });
+    expect(await applying).toBeNull();
+    expect(actions.getViewState()?.scroll?.top).toBe(320);
+    actions.destroyViewStateController();
+    expect(actions.startViewStateObserver()).toBeNull();
+  });
+
   it('does not commit a late result over the latest completed request', async () => {
     const root = host();
     const first = deferred<FileViewerViewState>();

@@ -14,7 +14,7 @@ import { enableFileViewerXmlProfiles } from '@file-viewer/renderer-text/xml-prof
 import { normalizeDemoDensity } from '@/composables/useDemoPreferences'
 import { createDemoModelOptions } from '@/composables/useDemoViewerSettings'
 import type { DemoLocale } from '@/composables/useDemoCopy'
-import type { DemoViewerSettings } from '@/composables/useDemoViewerSettings'
+import type { DemoFormatSettingsSection, DemoViewerSettings } from '@/composables/useDemoViewerSettings'
 import type {
   FileViewerFitMode,
   FileViewerOptions,
@@ -27,6 +27,7 @@ export type DemoExternalToolbar = {
   print: boolean
   exportHtml: boolean
   zoom: boolean
+  search: boolean
 }
 
 export type UseDemoViewerOptionsInput = {
@@ -35,6 +36,7 @@ export type UseDemoViewerOptionsInput = {
   demoTheme: Readonly<Ref<FileViewerThemeMode>>
   demoDensity: Readonly<Ref<FileViewerUiDensity>>
   immersiveMode: Readonly<Ref<boolean>>
+  currentFormatSection: () => Exclude<DemoFormatSettingsSection, 'current'>
   settings: Readonly<Ref<DemoViewerSettings>>
   fitMode: Readonly<Ref<FileViewerFitMode | 'default'>>
   watermarkEnabled: Readonly<Ref<boolean>>
@@ -96,21 +98,15 @@ export function useDemoViewerOptions(input: UseDemoViewerOptionsInput) {
     const settings = input.settings.value
     const toolbar = input.runtimeOptions.value.toolbar
     if (toolbar === false) {
-      return { download: false, print: false, exportHtml: false, zoom: false }
+      return { download: false, print: false, exportHtml: false, zoom: false, search: false }
     }
-    if (toolbar && typeof toolbar === 'object') {
-      return {
-        download: settings.toolbarDownload && toolbar.download !== false,
-        print: settings.toolbarPrint && toolbar.print !== false,
-        exportHtml: settings.toolbarExportHtml && toolbar.exportHtml !== false,
-        zoom: settings.toolbarZoom && toolbar.zoom !== false
-      }
-    }
+    const restriction = typeof toolbar === 'object' ? toolbar : undefined
     return {
-      download: settings.toolbarDownload,
-      print: settings.toolbarPrint,
-      exportHtml: settings.toolbarExportHtml,
-      zoom: settings.toolbarZoom
+      download: settings.toolbarDownload && restriction?.download !== false,
+      print: settings.toolbarPrint && restriction?.print !== false,
+      exportHtml: settings.toolbarExportHtml && restriction?.exportHtml !== false,
+      zoom: settings.toolbarZoom && restriction?.zoom !== false,
+      search: settings.toolbarSearch && settings.searchEnabled && restriction?.search !== false
     }
   })
 
@@ -203,10 +199,11 @@ export function useDemoViewerOptions(input: UseDemoViewerOptionsInput) {
     }
 
     if (!immersive) {
-      // Format-specific controls belong only to the product configurator. This
-      // block is intentionally the single mapping from UI settings to renderer
-      // options, which keeps format logic out of HelloWorld.vue.
-      options.pdf = {
+      // The Vue preview watches these renderer option groups for reloads.
+      // Keep inactive preferences in settings until the matching file opens.
+      const format = input.currentFormatSection()
+      const mayPreviewEntries = format === 'archive'
+      if (format === 'pdf' || mayPreviewEntries) options.pdf = {
         ...runtime.pdf,
         toolbar: settings.pdfToolbar,
         navigation: settings.pdfNavigation,
@@ -217,7 +214,7 @@ export function useDemoViewerOptions(input: UseDemoViewerOptionsInput) {
         cjkFontFallback: settings.pdfCjkFontFallback,
         identityFontRepair: settings.pdfIdentityFontRepair
       }
-      options.docx = {
+      if (format === 'word' || mayPreviewEntries) options.docx = {
         ...runtime.docx,
         reviewMode: settings.docxReviewMode,
         progressive: settings.docxProgressive,
@@ -227,7 +224,7 @@ export function useDemoViewerOptions(input: UseDemoViewerOptionsInput) {
         hideWebHiddenContent: settings.docxHideWebHiddenContent,
         ignoreLastRenderedPageBreak: settings.docxIgnoreLastRenderedPageBreak
       }
-      options.text = {
+      if (format === 'text' || mayPreviewEntries) options.text = {
         ...runtime.text,
         htmlView: settings.textHtmlView,
         toolbar: settings.textToolbar,
@@ -319,6 +316,10 @@ export function useDemoViewerOptions(input: UseDemoViewerOptionsInput) {
   return {
     viewerDensity,
     externalToolbar,
+    searchEnabled: computed(() => {
+      const search = viewerOptions.value.search
+      return search !== false && (!search || typeof search !== 'object' || search.enabled !== false)
+    }),
     viewerOptions
   }
 }

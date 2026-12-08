@@ -380,6 +380,7 @@ const {
   refreshViewStateProvider,
   startViewStateObserver,
   stopViewStateObserver,
+  destroyViewStateController,
   clearViewStateProvider,
   getViewState,
   applyViewState
@@ -662,7 +663,7 @@ const destroyViewer = () => {
   resetLoading()
   stopZoomObserver()
   stopFitObserver()
-  stopViewStateObserver()
+  destroyViewStateController()
 }
 
 const publicApi = useViewerPublicApi({
@@ -716,7 +717,7 @@ useViewerPreviewLifecycle({
   resetLoading,
   stopZoomObserver,
   stopFitObserver,
-  stopViewStateObserver
+  stopViewStateObserver: destroyViewStateController
 })
 </script>
 
@@ -1030,8 +1031,8 @@ useViewerPreviewLifecycle({
         <div v-if='watermarkStyle' class='viewer-watermark' part='watermark' :style='watermarkStyle' />
 
         <div v-if='readinessPresentation.loadingStateVisible' class='state-panel loading-panel' part='state-panel loading-state'>
-          <div class='loading-card' part='state-card' :data-loading-family='loadingVisual.family'>
-            <div class='loading-visual' aria-hidden='true'>
+          <div class='loading-card' part='state-card loading-card' :data-loading-family='loadingVisual.family'>
+            <div class='loading-visual' part='loading-art' aria-hidden='true'>
               <span class='loading-aura' />
               <span class='loading-orbit'>
                 <i />
@@ -1044,19 +1045,19 @@ useViewerPreviewLifecycle({
                 <span class='loading-icon__scan' />
               </div>
             </div>
-            <div class='loading-copy'>
-              <span class='loading-kicker'>{{ loadingTheme.label }}</span>
-              <strong>{{ message }}</strong>
-              <p>{{ loadingTheme.hint }}</p>
-              <span class='loading-progress' aria-hidden='true'><i /></span>
+            <div class='loading-copy' role='status'>
+              <span class='loading-kicker' part='loading-label'>{{ loadingTheme.label }}</span>
+              <strong part='loading-message'>{{ message }}</strong>
+              <p part='loading-hint'>{{ loadingTheme.hint }}</p>
+              <span class='loading-progress' part='loading-progress' aria-hidden='true'><i /></span>
             </div>
           </div>
         </div>
 
         <div v-else-if='error' class='state-panel error-panel' part='state-panel error-state'>
-          <div class='error-card' part='state-card'>
-            <strong>{{ errorState.title }}</strong>
-            <p>{{ errorState.message }}</p>
+          <div class='error-card' part='state-card error-card' role='alert'>
+            <strong part='error-title'>{{ errorState.title }}</strong>
+            <p part='error-message'>{{ errorState.message }}</p>
           </div>
         </div>
 

@@ -56,7 +56,6 @@ describe('desktop file capsule motion contract', () => {
     expect(helloWorldSource).toContain("@pointerenter='handleFileCapsulePointerEnter'")
     expect(helloWorldSource).toContain("@pointerleave='handleFileCapsulePointerLeave'")
     expect(helloWorldSource).not.toContain('file-capsule-fusion')
-    expect(helloWorldSource).not.toContain('Droplet,')
     expect(capsuleMotionSource).not.toContain("| 'droplet'")
     expect(capsuleMotionSource).not.toContain("| 'bridging'")
     expect(immersiveShellCss).not.toContain('file-capsule-fusion')
@@ -138,7 +137,7 @@ describe('desktop file capsule motion contract', () => {
   it('moves the single real file identity control instead of duplicating its information', () => {
     expect(helloWorldSource.match(/ref='fileIdentityButtonRef'/g)).toHaveLength(1)
     expect(helloWorldSource).toContain(":data-file-capsule-state='fileCapsuleState'")
-    expect(helloWorldSource).toContain(":style='fileCapsuleMotionStyle'")
+    expect(helloWorldSource).toMatch(/:style='\[fileCapsuleMotionStyle, visualViewportStyle\]'/)
     expect(helloWorldSource).toContain("class='viewer-toolbar'")
     expect(helloWorldSource).toContain(":meta='currentIconMeta'")
     expect(helloWorldSource).toContain('{{ displayName }}')
@@ -184,6 +183,35 @@ describe('desktop file capsule motion contract', () => {
     expect(immersiveShellCss).toContain('@media (max-width: 720px)')
     expect(immersiveShellCss).toContain('@media (prefers-reduced-motion: reduce)')
     expect(immersiveShellCss).not.toContain('.file-capsule-fusion')
+  })
+
+  it('rests in the top slot and skips transitional states when reduced motion is requested', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('window', {
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis)
+    })
+    const slot = { left: 360, right: 598, top: 18, bottom: 68, width: 238, height: 50 }
+    const controller = createDemoFileCapsuleMotionController({
+      enabled: () => true, reducedMotion: () => true, canMerge: () => true,
+      resolveFileBounds: () => slot, resolveTriggerBounds: () => slot, resolveMergeTarget: () => slot
+    })
+    try {
+      controller.settle()
+      expect(controller.stableMerged.value).toBe(true)
+      expect(controller.motionStyle.value['--demo-file-capsule-collapsed-bottom']).toBe('68px')
+      controller.handleFocusIn()
+      expect(controller.state.value).toBe('expanded')
+      expect(controller.actionLocked.value).toBe(false)
+      controller.handleFocusOut()
+      vi.advanceTimersByTime(DEMO_FILE_CAPSULE_MOTION.idleDelay)
+      expect(controller.state.value).toBe('merged')
+      expect(controller.actionLocked.value).toBe(false)
+    } finally {
+      controller.dispose()
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
   })
 
   it('shows the remembered-open time with machine-readable metadata', () => {

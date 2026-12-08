@@ -22,10 +22,35 @@ export const useViewerViewState = ({
   output,
   emitViewStateChange
 }: UseViewerViewStateOptions) => {
-  const controller = createFileViewerViewStateController({
+  const createActions = () => createFileViewerViewStateControllerActionHandlers(createFileViewerViewStateController({
     root: () => output.value,
     onChange: emitViewStateChange
-  })
+  }))
+  let actions = createActions()
+  let stopped = false
+  let disposed = false
 
-  return createFileViewerViewStateControllerActionHandlers(controller)
+  return {
+    refreshViewStateProvider: () => actions.refreshViewStateProvider(),
+    startViewStateObserver() {
+      if (disposed) return null
+      // Each render surface owns the subscription and its in-flight requests.
+      if (stopped) {
+        actions = createActions()
+        stopped = false
+      }
+      return actions.startViewStateObserver()
+    },
+    stopViewStateObserver() {
+      stopped = true
+      return actions.stopViewStateObserver()
+    },
+    destroyViewStateController() {
+      disposed = true
+      actions.stopViewStateObserver()
+    },
+    clearViewStateProvider: () => actions.clearViewStateProvider(),
+    getViewState: () => actions.getViewState(),
+    applyViewState: (...args: Parameters<typeof actions.applyViewState>) => actions.applyViewState(...args)
+  }
 }

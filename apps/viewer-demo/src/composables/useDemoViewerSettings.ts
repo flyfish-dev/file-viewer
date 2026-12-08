@@ -33,9 +33,11 @@ export type DemoFormatSettingsSection =
   | 'model'
   | 'drawing'
 
+type DemoActiveFormatSettingsSection = Exclude<DemoFormatSettingsSection, 'current'>
+
 export const resolveDemoFormatSettingsSection = (
   target: string
-): Exclude<DemoFormatSettingsSection, 'current'> => {
+): DemoActiveFormatSettingsSection => {
   // Icon families cover most formats; explicit extensions disambiguate geo
   // files that intentionally share a broader visual family.
   const extension = extensionOf(target)
@@ -152,6 +154,7 @@ export type DemoViewerWatermarkSettings = Pick<
 export type DemoViewerSettingsApplyContext = {
   previous: DemoViewerSettings
   next: DemoViewerSettings
+  fitSettingsChanged: boolean
   needsRendererRefresh: boolean
   hasActivePreview: boolean
   previousViewState: FileViewerViewState | null
@@ -173,6 +176,7 @@ export type UseDemoViewerSettingsOptions = {
   initialDensity: MaybeRefOrGetter<FileViewerUiDensity>
   fileViewerRef: Ref<FileViewerExpose | null>
   hasActivePreview?: MaybeRefOrGetter<boolean>
+  currentFormatSection?: MaybeRefOrGetter<DemoActiveFormatSettingsSection>
   initialSettings?: Partial<DemoViewerSettings>
   noticeDurationMs?: number
   applyTheme?: (
@@ -286,64 +290,54 @@ export const createDefaultViewerSettings = (
  * Options in this list are read while core or a renderer is mounted. The demo
  * remounts only for these settings; presentation-only settings stay live.
  */
-export const DEMO_RENDERER_REFRESH_SETTING_KEYS = [
+const GLOBAL_RENDERER_REFRESH_SETTINGS = [
   'styleIsolation',
   'searchEnabled',
   'searchCaseSensitive',
   'searchWholeWord',
-  'searchMaxMatches',
-  'archiveCache',
-  'archiveEntryDownload',
-  'archiveMaxSizeMb',
-  'archiveMaxEntryPreviewMb',
-  'textToolbar',
-  'textHtmlView',
-  'textLineNumbers',
-  'textVirtualizeAboveKb',
-  'textMarkdownVirtualizeAboveKb',
-  'textMaxRenderedLineKb',
-  'textVirtualOverscanLines',
-  'spreadsheetResizableColumns',
-  'spreadsheetResizableRows',
-  'spreadsheetTextEncoding',
-  'spreadsheetWorkerThresholdMb',
-  'pdfToolbar',
-  'pdfNavigation',
-  'pdfDefaultNavigationVisible',
-  'pdfThumbnails',
-  'pdfRotation',
-  'pdfStreaming',
-  'pdfCjkFontFallback',
-  'pdfIdentityFontRepair',
-  'docxProgressive',
-  'docxReviewMode',
-  'docxVisualPagination',
-  'docxStrictWordCompatibility',
-  'docxAwaitLayout',
-  'docxHideWebHiddenContent',
-  'docxIgnoreLastRenderedPageBreak',
-  'cadRenderer',
-  'cadFitMode',
-  'cadFitPadding',
-  'cadIncludePaperSpace',
-  'cadDwfLineWeightMode',
-  'geoBasemap',
-  'geoInferProjection',
-  'geoPreferMapEngine',
-  'geoFitPadding',
-  'modelUseWorker',
-  'modelWorkerTimeoutSeconds',
-  'modelLinearUnit',
-  'modelLinearDeflectionType',
-  'modelLinearDeflection',
-  'modelAngularDeflection',
-  'drawingPreferOfficial'
+  'searchMaxMatches'
 ] as const satisfies readonly (keyof DemoViewerSettings)[]
+
+const FORMAT_RENDERER_REFRESH_SETTINGS = {
+  none: [],
+  archive: ['archiveCache', 'archiveEntryDownload', 'archiveMaxSizeMb', 'archiveMaxEntryPreviewMb'],
+  text: [
+    'textToolbar', 'textHtmlView', 'textLineNumbers', 'textVirtualizeAboveKb',
+    'textMarkdownVirtualizeAboveKb', 'textMaxRenderedLineKb', 'textVirtualOverscanLines'
+  ],
+  sheet: ['spreadsheetResizableColumns', 'spreadsheetResizableRows', 'spreadsheetTextEncoding', 'spreadsheetWorkerThresholdMb'],
+  pdf: [
+    'pdfToolbar', 'pdfNavigation', 'pdfDefaultNavigationVisible', 'pdfThumbnails',
+    'pdfRotation', 'pdfStreaming', 'pdfCjkFontFallback', 'pdfIdentityFontRepair'
+  ],
+  word: [
+    'docxProgressive', 'docxReviewMode', 'docxVisualPagination', 'docxStrictWordCompatibility',
+    'docxAwaitLayout', 'docxHideWebHiddenContent', 'docxIgnoreLastRenderedPageBreak'
+  ],
+  cad: ['cadRenderer', 'cadFitMode', 'cadFitPadding', 'cadIncludePaperSpace', 'cadDwfLineWeightMode'],
+  geo: ['geoBasemap', 'geoInferProjection', 'geoPreferMapEngine', 'geoFitPadding'],
+  model: [
+    'modelUseWorker', 'modelWorkerTimeoutSeconds', 'modelLinearUnit',
+    'modelLinearDeflectionType', 'modelLinearDeflection', 'modelAngularDeflection'
+  ],
+  drawing: ['drawingPreferOfficial']
+} as const satisfies Record<DemoActiveFormatSettingsSection, readonly (keyof DemoViewerSettings)[]>
+
+export const DEMO_RENDERER_REFRESH_SETTING_KEYS = [
+  ...GLOBAL_RENDERER_REFRESH_SETTINGS,
+  ...Object.values(FORMAT_RENDERER_REFRESH_SETTINGS).flat()
+]
 
 export const rendererSettingsChanged = (
   current: DemoViewerSettings,
-  next: DemoViewerSettings
-) => DEMO_RENDERER_REFRESH_SETTING_KEYS.some(key => current[key] !== next[key])
+  next: DemoViewerSettings,
+  activeSection?: DemoActiveFormatSettingsSection
+) => {
+  const keys = activeSection
+    ? [...GLOBAL_RENDERER_REFRESH_SETTINGS, ...FORMAT_RENDERER_REFRESH_SETTINGS[activeSection]]
+    : DEMO_RENDERER_REFRESH_SETTING_KEYS
+  return keys.some(key => current[key] !== next[key])
+}
 
 export const createDemoModelOptions = (
   settings: DemoViewerSettings,
@@ -367,6 +361,60 @@ const pickFitSettings = (settings: DemoViewerSettings): DemoViewerFitSettings =>
   fitMinScale: settings.fitMinScale,
   fitMaxScale: settings.fitMaxScale
 })
+
+const fitConfigurationChanged = (current: DemoViewerSettings, next: DemoViewerSettings) =>
+  current.fitMode !== next.fitMode || (next.fitMode !== 'default' && (
+    current.fitResize !== next.fitResize ||
+    current.fitPadding !== next.fitPadding ||
+    current.fitMinScale !== next.fitMinScale ||
+    current.fitMaxScale !== next.fitMaxScale
+  ))
+
+const explicitFitOptions = (settings: DemoViewerSettings) => settings.fitMode === 'default'
+  ? undefined
+  : {
+      mode: settings.fitMode,
+      resize: settings.fitResize,
+      padding: settings.fitPadding,
+      minScale: settings.fitMinScale,
+      maxScale: settings.fitMaxScale
+    }
+
+function prepareViewStateRestoration(
+  context: DemoViewerSettingsApplyContext,
+  activeSection?: DemoActiveFormatSettingsSection
+): FileViewerViewState | null {
+  if (!context.previousViewState) return null
+  const state = { ...context.previousViewState }
+  const { previous, next, fitSettingsChanged } = context
+  const isGeo = state.renderer === 'geo' || activeSection === 'geo'
+  if (isGeo && (previous.geoFitPadding !== next.geoFitPadding ||
+    previous.geoInferProjection !== next.geoInferProjection ||
+    (fitSettingsChanged && next.fitMode === 'default'))) {
+    // The MapLibre snapshot includes an absolute center and zoom. Reusing it
+    // would override the new bounds, projection or native fit.
+    return null
+  }
+  const isPdf = state.renderer === 'pdf' || activeSection === 'pdf'
+  const rotationChanged = isPdf && previous.pdfRotation !== next.pdfRotation
+  const navigationChanged = isPdf && (previous.pdfNavigation !== next.pdfNavigation ||
+    previous.pdfDefaultNavigationVisible !== next.pdfDefaultNavigationVisible)
+
+  if (fitSettingsChanged) {
+    delete state.scale
+    delete state.zoom
+  }
+  if (rotationChanged) delete state.rotation
+  if (navigationChanged && state.navigation) state.navigation = { mode: state.navigation.mode }
+  if ((fitSettingsChanged || rotationChanged) && state.scroll) {
+    // A page number is a stronger anchor than an old scroll position after a
+    // geometry change. Other providers can use the same relative position.
+    state.scroll = state.page === undefined
+      ? { topRatio: state.scroll.topRatio, leftRatio: state.scroll.leftRatio }
+      : undefined
+  }
+  return state
+}
 
 const pickWatermarkSettings = (settings: DemoViewerSettings): DemoViewerWatermarkSettings => ({
   watermarkEnabled: settings.watermarkEnabled,
@@ -406,6 +454,8 @@ export function useDemoViewerSettings(options: UseDemoViewerSettingsOptions) {
   const settingsApplyError = ref<unknown>(null)
 
   let settingsNoticeTimer: ReturnType<typeof setTimeout> | undefined
+  let refreshSequence = 0
+  let pendingSettingsRefresh: { context: DemoViewerSettingsApplyContext; restoring: boolean } | null = null
 
   function syncSettingsDraft(overrides: Partial<DemoViewerSettings> = {}) {
     settingsDraft.value = {
@@ -459,28 +509,40 @@ export function useDemoViewerSettings(options: UseDemoViewerSettingsOptions) {
   }
 
   function clearPendingViewState() {
+    refreshSequence += 1
     pendingViewState.value = null
+    if (pendingSettingsRefresh) {
+      pendingSettingsRefresh = null
+      settingsApplying.value = false
+    }
   }
 
   function requestRendererRefresh(viewState: FileViewerViewState | null = null) {
     // Changing the key remounts exactly one <file-viewer>. The captured state is
     // consumed by handleViewerLoadComplete after the new provider is ready.
+    refreshSequence += 1
     pendingViewState.value = viewState
     viewerRevision.value += 1
   }
 
-  function showSettingsNotice() {
-    settingsNoticeVisible.value = true
+  function hideSettingsNotice() {
+    settingsNoticeVisible.value = false
     if (settingsNoticeTimer) {
       clearTimeout(settingsNoticeTimer)
+      settingsNoticeTimer = undefined
     }
+  }
+
+  function showSettingsNotice() {
+    hideSettingsNotice()
+    settingsNoticeVisible.value = true
     settingsNoticeTimer = setTimeout(() => {
       settingsNoticeVisible.value = false
       settingsNoticeTimer = undefined
     }, options.noticeDurationMs ?? 1800)
   }
 
-  async function applySettings(): Promise<DemoViewerSettingsApplyResult | null> {
+  async function applySettings(patch?: Partial<DemoViewerSettings>): Promise<DemoViewerSettingsApplyResult | null> {
     // Prevent double submission because applying may await fit operations,
     // renderer teardown and consumer callbacks.
     if (settingsApplying.value) {
@@ -488,25 +550,36 @@ export function useDemoViewerSettings(options: UseDemoViewerSettingsOptions) {
     }
 
     const previous = cloneSettings(appliedViewerSettings.value)
-    const next = cloneSettings(settingsDraft.value)
+    const next = patch ? { ...previous, ...patch } : cloneSettings(settingsDraft.value)
     const hasActivePreview = options.hasActivePreview === undefined
       ? Boolean(options.fileViewerRef.value)
       : Boolean(toValue(options.hasActivePreview))
-    const needsRendererRefresh = rendererSettingsChanged(previous, next)
+    const activeSection = toValue(options.currentFormatSection)
+    const fitSettingsChanged = fitConfigurationChanged(previous, next)
+    const needsRendererRefresh = rendererSettingsChanged(previous, next, activeSection) ||
+      (fitSettingsChanged && next.fitMode === 'default')
     const previousViewState = needsRendererRefresh && hasActivePreview
       ? options.fileViewerRef.value?.getViewState() || null
       : null
     const context: DemoViewerSettingsApplyContext = {
       previous,
       next,
+      fitSettingsChanged,
       needsRendererRefresh,
       hasActivePreview,
       previousViewState,
       fileViewer: options.fileViewerRef.value
     }
 
+    if (!(Object.keys(next) as Array<keyof DemoViewerSettings>).some(key => previous[key] !== next[key])) {
+      closeSettingsPanel()
+      return { ...context, rendererRefreshed: false }
+    }
+
+    const applySequence = refreshSequence
     settingsApplying.value = true
     settingsApplyError.value = null
+    hideSettingsNotice()
 
     try {
       await options.beforeApply?.(context)
@@ -516,33 +589,29 @@ export function useDemoViewerSettings(options: UseDemoViewerSettingsOptions) {
       await options.applyDensity?.(next.density, context)
       await options.applyWatermark?.(pickWatermarkSettings(next), context)
 
-      if (options.applyFit) {
+      if (fitSettingsChanged && options.applyFit) {
         await options.applyFit(pickFitSettings(next), context)
-      } else if (!needsRendererRefresh && next.fitMode !== 'default') {
-        await options.fileViewerRef.value?.fitToView({
-          mode: next.fitMode,
-          resize: next.fitResize,
-          padding: next.fitPadding,
-          minScale: next.fitMinScale,
-          maxScale: next.fitMaxScale
-        })
-      }
-
-      closeSettingsPanel()
-
-      const rendererRefreshed = needsRendererRefresh && hasActivePreview
-      if (rendererRefreshed) {
-        // Remount only when a live preview exists. Draft configuration can be
-        // changed safely before the first document is opened.
-        requestRendererRefresh(previousViewState)
+      } else if (fitSettingsChanged && !needsRendererRefresh && next.fitMode !== 'default') {
+        await nextTick()
+        if (applySequence === refreshSequence && context.fileViewer === options.fileViewerRef.value) {
+          await context.fileViewer?.fitToView(explicitFitOptions(next))
+        }
       }
 
       const result: DemoViewerSettingsApplyResult = {
         ...context,
-        rendererRefreshed
+        rendererRefreshed: needsRendererRefresh && hasActivePreview && applySequence === refreshSequence
       }
-      showSettingsNotice()
       await options.afterApply?.(result)
+      closeSettingsPanel()
+      if (result.rendererRefreshed && applySequence === refreshSequence) {
+        // A new source can supersede this transaction while an apply hook runs.
+        pendingSettingsRefresh = { context, restoring: false }
+        requestRendererRefresh(prepareViewStateRestoration(context, activeSection))
+      } else {
+        result.rendererRefreshed = false
+        showSettingsNotice()
+      }
       return result
     } catch (error) {
       // Roll back applied state, preserve the draft for correction, and expose
@@ -552,7 +621,7 @@ export function useDemoViewerSettings(options: UseDemoViewerSettingsOptions) {
       await options.onApplyError?.({ error, previous, next })
       return null
     } finally {
-      settingsApplying.value = false
+      if (!pendingSettingsRefresh) settingsApplying.value = false
     }
   }
 
@@ -560,23 +629,53 @@ export function useDemoViewerSettings(options: UseDemoViewerSettingsOptions) {
     // View restoration is one-shot. Clearing pending state before apply avoids
     // repeated restoration if a renderer emits load-complete more than once.
     const requestedState = pendingViewState.value
-    if (!requestedState) {
-      return null
-    }
+    const refresh = pendingSettingsRefresh
+    if (refresh?.restoring || (!refresh && !requestedState)) return null
+    if (refresh) refresh.restoring = true
 
+    const sequence = refreshSequence
+    pendingViewState.value = null
     await nextTick()
     const fileViewer = options.fileViewerRef.value
+    if (sequence !== refreshSequence) return null
     if (!fileViewer) {
+      if (refresh) clearPendingViewState()
       return null
     }
+    const stillCurrent = () => sequence === refreshSequence && options.fileViewerRef.value === fileViewer
 
-    pendingViewState.value = null
-    const restoredState = await fileViewer.applyViewState(requestedState, {
-      action: 'restore',
-      source: 'api'
-    })
-    await options.onViewStateRestored?.(restoredState, requestedState)
-    return restoredState
+    try {
+      const restoredState = requestedState
+        ? await fileViewer.applyViewState(requestedState, { action: 'restore', source: 'viewer' })
+        : null
+      if (!stillCurrent()) return null
+      if (refresh?.context.fitSettingsChanged && refresh.context.next.fitMode !== 'default') {
+        // Applying a position can mark fit as manually changed. Reapply the
+        // explicit configuration last so its resize policy stays active.
+        await fileViewer.fitToView(explicitFitOptions(refresh.context.next))
+      }
+      if (!stillCurrent()) return null
+      if (requestedState) await options.onViewStateRestored?.(restoredState, requestedState)
+      if (refresh && stillCurrent()) {
+        clearPendingViewState()
+        showSettingsNotice()
+      }
+      return restoredState
+    } catch (error) {
+      if (stillCurrent()) {
+        if (refresh) handleViewerLoadError(error)
+        else settingsApplyError.value = error
+      }
+      return null
+    }
+  }
+
+  function handleViewerLoadError(error: unknown) {
+    if (!pendingSettingsRefresh) return
+    clearPendingViewState()
+    // The renderer owns the failure surface. Keep the applied preferences so
+    // changing a setting or reopening this source remains an explicit action.
+    settingsApplyError.value = error
   }
 
   onBeforeUnmount(() => {
@@ -608,6 +707,7 @@ export function useDemoViewerSettings(options: UseDemoViewerSettingsOptions) {
     clearPendingViewState,
     showSettingsNotice,
     applySettings,
-    handleViewerLoadComplete
+    handleViewerLoadComplete,
+    handleViewerLoadError
   }
 }

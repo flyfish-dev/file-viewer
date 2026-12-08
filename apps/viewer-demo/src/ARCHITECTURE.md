@@ -15,7 +15,8 @@ must not become the owner of every feature.
 | Search/zoom/print | `composables/useDemoViewerOperations.ts` | Adapter around the public File Viewer API, including stale async-result protection. |
 | Settings lifecycle | `composables/useDemoViewerSettings.ts` | Draft/apply state, renderer remount decisions and view-state restoration. |
 | Floating panels | `composables/useDemoFloatingPanels.ts` | Anchoring and responsive placement. |
-| Commercial Office demo | `composables/useOfficeDemoHandoff.ts` | Opens the current file in the independent demo using an origin- and window-bound handoff. The destination receives the active locale, appearance and a browser File. |
+| Commercial Office demo | `composables/useOfficeDemoHandoff.ts` | Opens the independent demo with the current locale and appearance. A one-time, origin- and window-bound handshake passes the active File directly between tabs. File names, source URLs and bytes stay out of the destination URL. |
+| GitHub star count | `composables/useDemoGithubStars.ts`, `cloudflare/_worker.js` | Reads same-origin metadata. The Pages function refreshes the counter with a five-minute cache. Static builds serve the bundled snapshot. |
 | Recent files | `composables/useDemoRecentFiles.ts` | Serializable history; live local `File` objects remain in memory. |
 | Integration snippet and clipboard | `composables/useDemoIntegrationSnippet.ts` | Input-sensitive snippet text, clipboard timeout/fallback and copy-feedback cleanup. |
 | File capsule motion | `composables/useDemoFileCapsuleMotion.ts` | Animation state machine; DOM geometry is supplied by the page. |
