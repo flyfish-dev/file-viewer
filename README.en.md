@@ -165,7 +165,7 @@ Maintenance is supported through [GitHub Sponsors](https://github.com/sponsors/w
 ### Thanks to Our Sponsors
 
 <p align="center">
-  <img src="docs/public/_media/sponsors/sponsors.svg" width="320" alt="Project sponsors @p4535992 and monkeys.im">
+  <img src="docs/public/_media/sponsors/sponsors.svg?v=0f5d5653294e" width="320" alt="Project sponsors @p4535992 and monkeys.im">
   <br>
   <sub><a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">monkeys.im</a></sub>
 </p>

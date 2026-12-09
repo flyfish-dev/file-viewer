@@ -791,7 +791,7 @@ File Viewer 自有源码保持 Apache-2.0 开源，部分运行时依赖采用�
 感谢你对 File Viewer 兼容性修复、文档完善和持续发布工作的支持。
 
 <p align="center">
-  <img src="docs/public/_media/sponsors/sponsors.svg" width="320" alt="项目赞助者 @p4535992 和 monkeys.im" />
+  <img src="docs/public/_media/sponsors/sponsors.svg?v=0f5d5653294e" width="320" alt="项目赞助者 @p4535992 和 monkeys.im" />
   <br />
   <sub><a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">monkeys.im</a></sub>
 </p>
