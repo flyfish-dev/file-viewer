@@ -14,6 +14,7 @@
   <a href="https://demo.file-viewer.app/">Live demo</a> ·
   <a href="https://doc.file-viewer.app/">Documentation</a> ·
   <a href="https://flutter.file-viewer.app/en/">Flutter SDK (preview)</a> ·
+  <a href="https://chromewebstore.google.com/detail/bdijnbembndjaoeejnfjiklfganmahne">Chrome extension</a> ·
   <a href="https://doc.file-viewer.app/guide/formats">Format matrix</a> ·
   <a href="https://github.com/flyfish-dev/file-viewer/releases">Releases</a>
 </p>
@@ -64,6 +65,10 @@ Open the [live demo](https://demo.file-viewer.app/) to try a sample, open a loca
 **Unsupported** — Internet Explorer 11 and EdgeHTML 12–18.
 
 [Browser compatibility guide](https://doc.file-viewer.app/guide/demo?no_lang_redirect=1#browser-compatibility)
+
+## Browser extension
+
+[File Viewer — Local Office, PDF & CAD](https://chromewebstore.google.com/detail/bdijnbembndjaoeejnfjiklfganmahne) is the Chrome Web Store extension, currently v1.2.0 and bundling File Viewer 3.4.0. Click the extension icon, then select or drag in files from your computer to preview Office, PDF, CAD, archives, design files and more in a Chrome tab. Files are processed on your device, preview works offline, documents are not uploaded, and your originals are not changed. The extension includes a free 7-day trial; after the trial, access is a one-time lifetime license, with no subscription.
 
 ## Quick start
 

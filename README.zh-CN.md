@@ -17,6 +17,7 @@
 <p align="center">
   <a href="https://demo.file-viewer.app">在线 Demo</a> ·
   <a href="https://flutter.file-viewer.app">Flutter SDK（开发预览）</a> ·
+  <a href="https://chromewebstore.google.com/detail/bdijnbembndjaoeejnfjiklfganmahne">Chrome 扩展</a> ·
   <a href="https://doc.file-viewer.app">文档</a> ·
   <a href="https://github.com/flyfish-dev/file-viewer/wiki">GitHub Wiki</a> ·
   <a href="https://github.com/sponsors/wybaby168">GitHub Sponsors</a> ·
@@ -77,7 +78,7 @@
 
 修复内容与版本信息见[更新日志](CHANGELOG.md)。
 
-当前稳定版为 [v3.3.7](https://github.com/flyfish-dev/file-viewer/releases/tag/v3.3.7)。本页说明当前源码的能力；主分支与在线 Demo 可能包含稳定版之后的修复，使用 npm 或 Release 归档时请按对应版本验证。
+当前稳定版为 [v3.4.0](https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0)。本页说明当前源码的能力；主分支与在线 Demo 可能包含稳定版之后的修复，使用 npm 或 Release 归档时请按对应版本验证。
 
 - 二进制检查器 `@file-viewer/renderer-binary` 提供十六进制、ASCII、字段树和字节范围联动，可检查 BIN、HEX、ELF、PE、Java Class 与 Mach-O 文件，只读分析，不执行文件。
 - IFC 可通过 `@file-viewer/renderer-3d/ifc` 显式启用，提供本地几何预览、构件选择与属性查看；需要另行安装依赖并自托管 Worker/WASM，见 [IFC 接入说明](packages/renderers/3d/IFC.md)。
@@ -140,6 +141,10 @@
 [File Viewer Flutter](https://flutter.file-viewer.app) 已在 [pub.dev](https://pub.dev/packages/file_viewer_flutter) 发布 `0.1.0-dev.2` 开发预览版，提供随包分发的离线资源、应用级预热与会话复用。主文档提供 [Flutter 快速开始](docs/zh/guide/quickstart-flutter.md)，完整接入说明见 [Flutter 开发者站](https://flutter.file-viewer.app/zh/docs/quickstart/)。
 
 目标平台包括 Android、iOS、Web、Windows、macOS 和 Linux，实测范围与待完成验收见 [平台配置](https://flutter.file-viewer.app/zh/docs/platforms/)。会话保留在应用进程中，操作系统仍可能挂起或终止进程，不承诺永久后台运行。SDK 源码与可运行示例见 [Flutter 独立仓库](https://github.com/flyfish-dev/file-viewer-flutter)。
+
+## 浏览器扩展
+
+[File Viewer — Local Office, PDF & CAD](https://chromewebstore.google.com/detail/bdijnbembndjaoeejnfjiklfganmahne) 是 Chrome 应用商店上的浏览器扩展，当前版本 v1.2.0，内置 File Viewer 3.4.0。点击扩展图标后选择或拖入本机文件，即可在 Chrome 标签页里预览 Office、PDF、CAD、压缩包、设计文件等；文件在本机处理，离线也能预览，不会上传文档，也不会改动原文件。扩展提供 7 天免费试用，试用后为一次性终身授权，没有订阅。
 
 ## 快速开始
 
@@ -440,7 +445,7 @@ Preset 选择:
 
 ## 当前 npm 生态
 
-v3.3.7 对应 89 个 npm 发布目标：88 个包为 `3.3.7`，`msdoc-viewer` 独立版本为 `0.2.19`；按用途分为 81 个标准包和 8 个历史兼容包。`@file-viewer/docx`、`@file-viewer/ppt` 等独立引擎依赖有各自版本，不计入这 89 个目标。实际安装版本以 npm dist-tag 和项目锁文件为准。新项目优先使用 `@file-viewer/*`；历史兼容包继续维护。
+v3.4.0 对应 89 个 npm 发布目标：88 个包为 `3.4.0`，`msdoc-viewer` 独立版本为 `0.2.20`；按用途分为 81 个标准包和 8 个历史兼容包。`@file-viewer/docx`、`@file-viewer/ppt` 等独立引擎依赖有各自版本，不计入这 89 个目标。实际安装版本以 npm dist-tag 和项目锁文件为准。新项目优先使用 `@file-viewer/*`；历史兼容包继续维护。
 
 Adobe 创意文件能力是显式专业包：安装 [`@file-viewer/renderer-design`](https://www.npmjs.com/package/@file-viewer/renderer-design) 后按需启用 PSD/PSB/PDD/PSDT、AI/AIT、EPS/PS、InDesign exchange 与嵌入预览、XD、现代 FLA/XFL、色板和 Photoshop 资源预设；它不会静默进入冻结的 `preset-all` / Full 兼容基线。
 
@@ -494,13 +499,13 @@ pnpm add @file-viewer/pptx
 
 内网或离线部署可以从 [GitHub Releases](https://github.com/flyfish-dev/file-viewer/releases) 下载同一版本的 npm tarball，放入项目自己的 `vendor/` 目录，或导入企业 npm 镜像。仓库不再保存 `artifacts/` 构建产物。
 
-例如，下载 v3.3.7 的 core 与 Web 组件包：
+例如，下载 v3.4.0 的 core 与 Web 组件包：
 
 ```bash
-gh release download v3.3.7 --repo flyfish-dev/file-viewer \
-  --pattern 'file-viewer-core-3.3.7.tgz' \
-  --pattern 'file-viewer-web-3.3.7.tgz' --dir ./vendor
-npm install ./vendor/file-viewer-core-3.3.7.tgz ./vendor/file-viewer-web-3.3.7.tgz
+gh release download v3.4.0 --repo flyfish-dev/file-viewer \
+  --pattern 'file-viewer-core-3.4.0.tgz' \
+  --pattern 'file-viewer-web-3.4.0.tgz' --dir ./vendor
+npm install ./vendor/file-viewer-core-3.4.0.tgz ./vendor/file-viewer-web-3.4.0.tgz
 ```
 
 这只安装示例中的两个包，不包含全部格式或所有传递依赖。完全断网前，还需准备所选组件、preset、renderer、框架及第三方依赖的完整缓存或内网镜像；运行时则部署匹配版本的 Worker、WASM、字体和 vendor 目录。
