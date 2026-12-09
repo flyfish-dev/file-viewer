@@ -5,7 +5,7 @@ File Viewer remains Apache-2.0 open source. Sponsorship helps fund compatibility
 ## Sponsors
 
 <object data="/_media/sponsors/sponsors.svg" type="image/svg+xml" width="320" height="128" class="block max-w-full" title="File Viewer sponsors">
-  <a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">Tianling Tech</a>
+  <a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">monkeys.im</a>
 </object>
 
 ## Ways to support

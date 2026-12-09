@@ -5,7 +5,7 @@ File Viewer 会持续保持 Apache-2.0 开源。赞助主要用于真实文件�
 ## 赞助者
 
 <object data="/_media/sponsors/sponsors.svg" type="image/svg+xml" width="320" height="128" class="block max-w-full" title="File Viewer 赞助者">
-  <a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">Tianling Tech</a>
+  <a href="https://github.com/p4535992">@p4535992</a> · <a href="https://monkeys.im">monkeys.im</a>
 </object>
 
 ## GitHub Sponsors
