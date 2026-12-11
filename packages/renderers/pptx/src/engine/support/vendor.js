@@ -1103,7 +1103,8 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     textTransformRotation: textTransformRotation,
     bodyRotation: bodyRotation,
     direction: bodyPrAttrs["vert"],
-    upright: getTransformBool(bodyPrAttrs["upright"])
+    upright: getTransformBool(bodyPrAttrs["upright"]),
+    flipV: isFlipV
   });
   const textXfrm = effectiveTextTransform(txtXframeNode, slideXfrmNode);
   const textMetrics = getTextBodyMetrics(node["p:txBody"], slideLayoutSpNode?.["p:txBody"], slideMasterSpNode?.["p:txBody"]);
