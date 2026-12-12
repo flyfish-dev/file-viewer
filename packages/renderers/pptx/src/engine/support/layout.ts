@@ -74,6 +74,9 @@ export interface DrawingMlTextRotationOptions {
   bodyRotation?: number
   direction?: DrawingMlTextDirection
   upright?: boolean
+  /** The shape's `a:xfrm/@flipV`; PowerPoint keeps the text readable by
+   * rotating it 180 degrees inside a vertically flipped shape. */
+  flipV?: boolean
 }
 
 export const normalizeDrawingMlRotation = (value: number) => {
@@ -103,7 +106,8 @@ const directionRotation = (direction: DrawingMlTextDirection | undefined) => {
  * Compose the text frame, body and writing-direction rotations. `txXfrm`
  * replaces the shape transform for SmartArt text; it never implies 90 degrees
  * by itself. `upright` removes the inherited shape rotation while preserving
- * explicit text/body direction.
+ * explicit text/body direction. A vertically flipped shape is mirrored by the
+ * parent transform, so its text needs an extra 180 degrees to stay readable.
  */
 export const resolveDrawingMlTextRotation = ({
   shapeRotation = 0,
@@ -111,7 +115,10 @@ export const resolveDrawingMlTextRotation = ({
   bodyRotation = 0,
   direction = 'horz',
   upright = false,
+  flipV = false,
 }: DrawingMlTextRotationOptions) => {
   const frameRotation = textTransformRotation ?? (upright ? 0 : shapeRotation)
-  return normalizeDrawingMlRotation(frameRotation + bodyRotation + directionRotation(direction))
+  return normalizeDrawingMlRotation(
+    frameRotation + bodyRotation + directionRotation(direction) + (flipV ? 180 : 0),
+  )
 }
