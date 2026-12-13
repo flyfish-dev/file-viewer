@@ -31,6 +31,7 @@ export async function createResourcePathFixture(options = {}) {
     resource = 'DocumentRes.xml',
     baseLoc = 'Res',
     media = 'pixel.png',
+    imageFormat = 'PNG',
     prefix = 'ofd',
     lowercaseEntries = false
   } = options
@@ -84,7 +85,7 @@ export async function createResourcePathFixture(options = {}) {
     file(
       resourcePath,
       xml(
-        `<ofd:Res xmlns:ofd="http://www.ofdspec.org/2016" BaseLoc="${baseLoc}"><ofd:MultiMedias><ofd:MultiMedia ID="20" Type="Image" Format="PNG"><ofd:MediaFile>${media}</ofd:MediaFile></ofd:MultiMedia></ofd:MultiMedias></ofd:Res>`
+        `<ofd:Res xmlns:ofd="http://www.ofdspec.org/2016" BaseLoc="${baseLoc}"><ofd:MultiMedias><ofd:MultiMedia ID="20" Type="Image" Format="${imageFormat}"><ofd:MediaFile>${media}</ofd:MediaFile></ofd:MultiMedia></ofd:MultiMedias></ofd:Res>`
       )
     )
   if (!options.missingImage) file(mediaPath, options.imageBytes || pixelPng)

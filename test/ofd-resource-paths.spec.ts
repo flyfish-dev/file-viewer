@@ -82,6 +82,27 @@ describe('constructed OFD resource path and missing-resource regressions', () =>
     )
   })
 
+  it.each([
+    ['page.dat', 'JBIG2'],
+    ['page.Jbig2', ''],
+    ['page.jb2', ''],
+    ['page.dat', 'GBIG2'],
+  ])('loads a JBIG2 page by file name or declared format (%s, %s)', async (media, imageFormat) => {
+    // A sequential file with one 3 x 2 page and a black default pixel.
+    const imageBytes = Uint8Array.of(
+      0x97, 0x4a, 0x42, 0x32, 13, 10, 26, 10, 1, 0, 0, 0, 1,
+      0, 0, 0, 1, 48, 0, 1, 0, 0, 0, 19,
+      0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0,
+      0, 0, 0, 2, 49, 0, 1, 0, 0, 0, 0,
+      0, 0, 0, 3, 51, 0, 0, 0, 0, 0, 0
+    )
+    const [doc] = await parse(await createResourcePathFixture({ media, imageFormat, imageBytes }))
+    const resource = doc.multiMediaResObj['20']
+    expect(resource.width).toBe(3)
+    expect(resource.height).toBe(2)
+    expect(Array.from(resource.img)).toEqual([0, 0, 0, 0, 0, 0])
+  })
+
   it('settles a corrupt JBIG2 decode instead of leaving the document pending', async () => {
     await expect(
       parse(

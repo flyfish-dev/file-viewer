@@ -44,6 +44,8 @@ const createTarget = () => {
   )
   Object.assign(window, {
     ResizeObserver: FakeResizeObserver,
+    // Linkedom has inline styles but no computed layout.
+    getComputedStyle: () => null,
     requestAnimationFrame: (callback: FrameRequestCallback) => {
       callback(0)
       return 1
@@ -92,6 +94,48 @@ describe('@file-viewer/renderer-ofd lifecycle and page surfaces', () => {
     rendered.unmount()
   })
 
+  it('exports the scan pixels with their geometry, leaving the visible canvas untouched', async () => {
+    const target = createTarget()
+    const registerExportAdapter = vi.fn()
+    const ready = renderOfd(new ArrayBuffer(16), target, { registerExportAdapter })
+    await vi.waitFor(() => expect(ofdState.success).toBeTypeOf('function'))
+    ofdState.success!([{}])
+    const rendered = await ready
+    const canvas = target.ownerDocument.createElement('canvas')
+    canvas.style.transform = 'matrix(0,2,-1,0,3,4)'
+    canvas.style.width = '1.5px'
+    const toDataURL = vi.fn(() => 'data:image/png;base64,c2Nhbg==')
+    Object.defineProperty(canvas, 'toDataURL', { value: toDataURL })
+    target.querySelector('.ofd-page')!.appendChild(canvas)
+    const html = registerExportAdapter.mock.calls[0][0].toHtml()
+    expect(html).toContain('data:image/png;base64,c2Nhbg==')
+    expect(html).toContain('matrix(0,2,-1,0,3,4)')
+    expect(html).toContain('1.5px')
+    expect(html).not.toContain('<canvas')
+    expect(html).toContain('data-viewer-print-page-index="0"')
+    expect(toDataURL).toHaveBeenCalledExactlyOnceWith('image/png')
+    expect(canvas.isConnected).toBe(true)
+    rendered.unmount()
+  })
+
+  it('disposes only owned nodes and unregisters adapters once', async () => {
+    const target = createTarget()
+    const registerExportAdapter = vi.fn()
+    const registerThumbnailAdapter = vi.fn()
+    const ready = renderOfd(new ArrayBuffer(16), target, { registerExportAdapter, registerThumbnailAdapter })
+    await vi.waitFor(() => expect(ofdState.success).toBeTypeOf('function'))
+    ofdState.success!([{}])
+    const rendered = await ready
+    const sibling = target.appendChild(target.ownerDocument.createElement('aside'))
+    rendered.unmount()
+    rendered.unmount()
+    expect([...target.childNodes]).toEqual([sibling])
+    for (const register of [registerExportAdapter, registerThumbnailAdapter]) {
+      expect(register).toHaveBeenCalledTimes(2)
+      expect(register).toHaveBeenLastCalledWith(null)
+    }
+  })
+
   it('preserves designer canvases and stable page frames across a resize render', async () => {
     const target = createTarget()
     const renderPromise = renderOfd(new ArrayBuffer(16), target, {})
@@ -116,6 +160,22 @@ describe('@file-viewer/renderer-ofd lifecycle and page surfaces', () => {
     rendered.unmount()
   })
 
+  it('ignores a cancelled parse and preserves later content in the same host', async () => {
+    const target = createTarget()
+    const controller = new AbortController()
+    const registerExportAdapter = vi.fn()
+    const ready = renderOfd(new ArrayBuffer(16), target, { signal: controller.signal, registerExportAdapter })
+    await vi.waitFor(() => expect(ofdState.success).toBeTypeOf('function'))
+    controller.abort()
+    const next = target.ownerDocument.createElement('article')
+    target.replaceChildren(next)
+    ofdState.success!([{}])
+    await expect(ready).rejects.toBe(controller.signal.reason)
+    expect(ofdState.renderCount).toBe(0)
+    expect(registerExportAdapter).not.toHaveBeenCalled()
+    expect([...target.childNodes]).toEqual([next])
+  })
+
   it('rejects initial parse failures instead of emitting a completed renderer', async () => {
     const target = createTarget()
     const registerExportAdapter = vi.fn()
@@ -127,6 +187,8 @@ describe('@file-viewer/renderer-ofd lifecycle and page surfaces', () => {
 
     await expect(renderPromise).rejects.toBe(failure)
     expect(registerExportAdapter).not.toHaveBeenCalled()
+    expect(target.querySelector('.ofd-state.error')?.textContent).toBeTruthy()
+    expect(target.querySelector('.ofd-toolbar, .ofd-stage')).toBeNull()
     consoleError.mockRestore()
   })
 })

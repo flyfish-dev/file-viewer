@@ -34,9 +34,74 @@ for (const [index, type] of oids.entries()) {
     assert.equal(value.verifyRet, null)
     assert.equal(value.verificationStatus, 'not-verified')
     assert.equal(value.SES_Signature.displayOnly, true)
+    assert.equal(value.SES_Signature.contentType, index ? '1.2.156.10197.6.1.4.2.2' : '1.2.840.113549.1.7.2')
     assert.equal(value.ofdArray, undefined)
   })
 }
+test('SignedValue reads only the entry bytes, including a non-zero view offset', async () => {
+  const data = contentInfo(oids[0], signedData())
+  const bytes = new Uint8Array(data.byteLength + 7)
+  bytes.set(data, 3)
+  const calls = []
+  const entry = {
+    async: async type => {
+      calls.push(type)
+      return type === 'uint8array' ? bytes.subarray(3, 3 + data.byteLength) : data.toString('base64')
+    }
+  }
+  const value = await parseSesSignature({}, 'sign.dat', () => entry)
+  assert.equal(value.type, 'signed-data')
+  assert.deepEqual(calls, ['uint8array'])
+  assert.equal(value.verifyRet, null)
+})
+
+for (const [type, count, width, height, digest] of [
+  ['png', 2, '40', '40', 'f7923fa914f8c9ae3d78569c5e18d8ef8e5d4a1ad2a893bf692798c84967728d'],
+  ['ofd', 1, '30', '20', '0eb2c82610df00475234728eccde2845aa8ad5f1263d3e267f0d5cdc569972a6']
+]) {
+  test(`SES v4 ${type} retains the embedded picture and reads the signed structure version`, async () => {
+    const zip = await JSZip.loadAsync(await readFile(new URL(`../test/fixtures/seal-${type}.ofd`, import.meta.url)))
+    const entries = zip.file(/\/SignedValue\.dat$/i)
+    assert.equal(entries.length, count)
+    for (const entry of entries) {
+      const { value, warnings } = await parse(await entry.async('uint8array'))
+      assert.deepEqual(warnings, [])
+      assert.equal(value.type, type)
+      assert.equal(value.SES_Signature.realVersion, 4)
+      assert.equal(value.SES_Signature.pictureWidth, width)
+      assert.equal(value.SES_Signature.pictureHeight, height)
+      assert.equal(value.SES_Signature.displayOnly, true)
+      assert.equal(value.SES_Signature.verificationStatus, 'not-verified')
+      assert.equal(value.verifyRet, null)
+      assert.equal(createHash('sha256').update(value.ofdArray).digest('hex'), digest)
+      assert.equal(value.ofdArray.buffer.byteLength, value.ofdArray.length)
+    }
+  })
+}
+test('SES v1 reads only the picture octets and compact metadata', async () => {
+  const picture = seq(tlv(22, 'PNG'), tlv(4, [137, 80, 78, 71]), integer(8), integer(6))
+  const info = seq(seq(tlv(22, 'ES'), integer(1)), tlv(22, 'id'), seq(integer(1), tlv(12, 'sample')), picture)
+  const { value, warnings } = await parse(seq(seq(integer(1), seq(info))))
+  assert.deepEqual(warnings, [])
+  assert.equal(value.type, 'png')
+  assert.deepEqual(value.SES_Signature, {
+    realVersion: 1, displayOnly: true, verificationStatus: 'not-verified',
+    pictureType: 'png', pictureWidth: '8', pictureHeight: '6', sealName: 'sample'
+  })
+  assert.deepEqual([...value.ofdArray], [137, 80, 78, 71])
+  assert.equal(value.verifyRet, null)
+})
+test('wrong tags in a picture-shaped sequence cannot supply image bytes', async () => {
+  const info = seq(seq(), tlv(22, 'id'), seq(), seq(tlv(22, 'png'), tlv(12, 'unexpected')))
+  const result = await parse(seq(seq(integer(4), seq(info))))
+  assert.deepEqual(result.value, {})
+})
+test('the packed notice retains the original ASN.1 grant verbatim', async () => {
+  const notice = await readFile(new URL('../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8')
+  const grant = notice.match(/```text\n([\s\S]+?)```/)?.[1]
+  assert.ok(grant)
+  assert.equal(createHash('sha256').update(grant).digest('hex'), 'f4d552669aba9c9959a6fbfdbc66eb20f857e6efd4a42b19cb82131ea5899eb3')
+})
 test('matching OID with a malformed SignedData envelope is not silently accepted', async () => {
   for (const value of [seq(), seq(integer(3)), seq(integer(3), set(), seq(), set())]) {
     const result = await parse(contentInfo(oids[0], value))

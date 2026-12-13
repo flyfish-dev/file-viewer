@@ -38,7 +38,7 @@ const options = {
 
 - Preview `.ofd` documents in the browser.
 - Preview electronic seal appearance (SES seal images and nested OFD seals) using `StampAnnot` boundaries; preview does not perform cryptographic verification.
-- Lazy-load the OFD parser and renderer at the format boundary.
+- Load the seal reader and JBIG2 decoder on demand. Scanned images keep their rotation and skew in previews, printouts and HTML exports.
 - Ship the vendor files inside the npm package for offline and intranet deployments.
 - Support unified zoom, print, HTML export, and lifecycle context integration.
 

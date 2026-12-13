@@ -15,3 +15,18 @@ After SHA256: b5a05049fb3a7f9764bc3cfb7bd1dcd753b42b4e5075bd82ed0485952aa862d6
 Only console.log(res) is removed from doParseOFD's failure handler. options.fail receives the exact original rejection once, in the same order. No error is converted to text, swallowed, or replaced. Browser consoles can invoke Error.toString and a user-defined message getter; diagnostic logging must not consume a getter before the owner captures the detail.
 
 Verification: replay the unified patch against the exact base, run test/ofd-error-detail.spec.ts and normal OFD verification scripts, build normally, pack normally, then compare this source byte-for-byte with the tgz and installed package. The patch is already applied here; do not apply it twice.
+
+## 0002: Load binary resources on demand
+
+The maintained parser imports the JBIG2 decoder and SES reader only for
+matching entries. JBIG2, JB2 and the older GBIG2 spelling are recognized in
+the format field or the file extension. The SES reader consumes the original
+bytes, reads the version from the signed structure and copies only the seal
+picture. Signature verification remains outside preview. Resource lookup
+builds the case-insensitive fallback index on the first exact miss. Scanned
+pages use the same rotation and skew as other images without resizing their
+decoded bitmaps.
+
+Run test/ofd-resource-paths.spec.ts, test/ofd-image-geometry.spec.ts and
+scripts/verify-signature-containers.mjs
+to check resource resolution, picture bytes and display-only metadata.
