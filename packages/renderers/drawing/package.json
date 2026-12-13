@@ -76,7 +76,7 @@
     "@file-viewer/capability-mermaid": "workspace:3.4.0",
     "@file-viewer/core": "workspace:3.4.0",
     "@panzoom/panzoom": "^4.6.2",
-    "dompurify": "3.5.0",
+    "dompurify": "3.5.1",
     "plantuml-encoder": "^1.4.0",
     "roughjs": "^4.6.6"
   },

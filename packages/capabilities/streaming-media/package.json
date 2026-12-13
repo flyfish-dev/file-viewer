@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@file-viewer/renderer-media": "workspace:3.4.0",
-    "hls.js": "^1.7.4"
+    "hls.js": "^1.7.5"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

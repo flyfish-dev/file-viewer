@@ -98,9 +98,9 @@
   "devDependencies": {
     "@types/three": "^0.187.0",
     "typescript": "^6.0.3",
-    "@thatopen/components": "3.6.0",
-    "@thatopen/fragments": "3.6.1",
-    "web-ifc": "0.0.79",
+    "@thatopen/components": "3.6.1",
+    "@thatopen/fragments": "3.6.2",
+    "web-ifc": "0.0.81",
     "esbuild": "^0.28.2",
     "@giro3d/giro3d": "2.0.7",
     "jszip": "3.10.2"
@@ -111,9 +111,9 @@
     "file-viewer-geo3d-assets": "./bin/copy-geo3d-assets.mjs"
   },
   "peerDependencies": {
-    "@thatopen/components": "3.6.0",
-    "@thatopen/fragments": "3.6.1",
-    "web-ifc": "0.0.79",
+    "@thatopen/components": "3.6.1",
+    "@thatopen/fragments": "3.6.2",
+    "web-ifc": "0.0.81",
     "esbuild": "^0.28.2",
     "@giro3d/giro3d": "2.0.7",
     "jszip": "3.10.2"
