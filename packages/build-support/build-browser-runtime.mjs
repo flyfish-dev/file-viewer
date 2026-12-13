@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readReviewedSourceLicense, resolveBundleLicense, writeBundleNotices } from './bundle-notices.mjs'
@@ -10,16 +10,29 @@ import { browserLibraryDefines } from './browser-runtime-options.mjs'
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
 /** Build the reviewed SDK bytes into an ordinary browser package, including lazy chunks and workers. */
-export async function buildBrowserRuntime({
+export async function buildBrowserRuntime(options) {
+  // Vite empties its output directory. Never borrow a shared location or
+  // create private release directories in an ordinary consumer checkout.
+  const packageDir = resolve(options.packageDir)
+  const buildDir = join(packageDir, '.build')
+  await mkdir(buildDir, { recursive: true })
+  assert.ok((await lstat(buildDir)).isDirectory(), 'Expected a local runtime build directory')
+  const temporary = await mkdtemp(join(buildDir, 'runtime-'))
+  try {
+    await emitBrowserRuntime(temporary, { ...options, packageDir })
+  } finally {
+    await rm(temporary, { recursive: true, force: true })
+  }
+}
+
+async function emitBrowserRuntime(temporary, {
   packageDir, entries, requiredVersions, readmeLicensePackages = [], reviewedSourceLicenses = [],
   wasmHashes = [], pluginsFor = () => []
 }) {
-  packageDir = resolve(packageDir)
   const root = resolve(import.meta.dirname, '../..')
   const manifest = JSON.parse(await readFile(join(packageDir, 'package.json'), 'utf8'))
   const require = createRequire(join(packageDir, 'package.json'))
   const { build } = await import(pathToFileURL(require.resolve('vite')).href)
-  const temporary = join(root, '.release/runtime-build', manifest.name.replaceAll('/', '__'))
   const inputs = new Set()
   const inventory = () => ({
     name: 'file-viewer-runtime-inventory',
@@ -32,7 +45,6 @@ export async function buildBrowserRuntime({
       }
     }
   })
-  await rm(temporary, { recursive: true, force: true })
   await build({
     root: packageDir, configFile: false, base: './', publicDir: false,
     define: browserLibraryDefines(),
@@ -133,7 +145,6 @@ export async function buildBrowserRuntime({
   // Input paths belong to private build evidence. Publish the dependency and
   // output identities without disclosing the maintenance checkout or store.
   const privateReceiptBytes = Buffer.from(`${JSON.stringify(receipt, null, 2)}\n`)
-  await mkdir(join(packageDir, '.build'), { recursive: true })
   await writeFile(join(packageDir, '.build/bundled-runtime.json'), privateReceiptBytes)
   const { sourceFiles: privateSourceFiles, ...publicReceipt } = receipt
   publicReceipt.inputFileHashes = Object.values(privateSourceFiles).sort()
@@ -156,6 +167,5 @@ export async function buildBrowserRuntime({
   // Old hashed chunks must not survive a rebuild and reintroduce previous SDK bytes.
   await removePreviousRuntime(destination)
   await cp(temporary, destination, { recursive: true })
-  await rm(temporary, { recursive: true, force: true })
   console.log(`[bundled-runtime] ${manifest.name}: ${packages.size} reviewed dependency inputs, ${Object.keys(files).length} outputs, ${wasmHashes.length} verified codecs`)
 }
