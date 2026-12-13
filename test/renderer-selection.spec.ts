@@ -6,7 +6,11 @@ import {
   createRendererRegistry,
   createViewer,
   installFileViewerRendererPlugins,
+  listFileViewerZipEntries,
+  normalizeSource,
   parseFileViewerOptions,
+  selectFileViewerRenderer,
+  selectFileViewerRendererAsync,
   type FileViewerInstance,
   type FileViewerOptions,
   type FileViewerRendererSelection,
@@ -48,6 +52,131 @@ const mount = (registry: RendererRegistry, options: FileViewerOptions = {}) => {
 }
 
 describe('per-document installed renderer selection (#545)', () => {
+  it('probes the contents of a ZIP before choosing a specialist, with ordinary fallback (#571)', async () => {
+    const regular = { ...definition('archive'), extensions: ['zip'] }
+    const board = { ...definition('pcb', true), extensions: ['zip'] }
+    const selected = vi.fn()
+    const { viewer, host } = mount(createRendererRegistry([regular, board]), {
+      async selectRenderer({ source, signal, availableRendererIds }) {
+        expect(availableRendererIds).toEqual(['archive', 'pcb'])
+        const names = await listFileViewerZipEntries(source, { signal })
+        return names?.some((name) => /\.gtl$/i.test(name)) ? 'pcb' : undefined
+      },
+      onRendererSelected: selected
+    })
+    for (const entry of ['Board/Top.GTL', 'other.txt']) {
+      const buffer = await new JSZip()
+        .file(entry, 'contents')
+        .generateAsync({ type: 'arraybuffer' })
+      await viewer.load({ filename: 'same.zip', buffer })
+      expect(host.textContent).toBe(entry.endsWith('GTL') ? 'pcb' : 'archive')
+    }
+    expect(regular.load).toHaveBeenCalledOnce()
+    expect(board.load).toHaveBeenCalledOnce()
+    expect(selected.mock.calls.map(([item]) => item.rendererId)).toEqual(['pcb', 'archive'])
+    expect(selected.mock.calls[1][0].requestedRendererId).toBeUndefined()
+  })
+
+  it('falls back to the archive handler for an ordinary File without requiring a caller buffer', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })))
+    const { viewer, host } = mount(createRendererRegistry([]), {
+      rendererMode: 'replace',
+      renderers: [archiveRenderer],
+      async selectRenderer({ source, signal }) {
+        const entries = await listFileViewerZipEntries(source, { signal })
+        expect(entries).toEqual(['readme.txt'])
+        return undefined
+      }
+    })
+    const zip = new JSZip().file('readme.txt', 'notes')
+    const file = new File([await zip.generateAsync({ type: 'arraybuffer' })], 'input.zip')
+    await viewer.load({ file })
+    expect(viewer.getRenderer()?.id).toBe('archive')
+    await vi.waitFor(() => expect(host.querySelector('.archive-entry')?.textContent).toContain('readme.txt'))
+  })
+
+  it('aborts a pending selector on replacement and suppresses stale results and diagnostics', async () => {
+    const regular = definition('regular'),
+      alternative = definition('alternative', true)
+    const pending = Promise.withResolvers<string>()
+    const started = Promise.withResolvers<void>()
+    const selected = vi.fn(),
+      diagnostic = vi.fn()
+    const selector = vi.fn(({ signal }: { signal?: AbortSignal }) => {
+      started.resolve()
+      return pending.promise
+    })
+    const { viewer, host } = mount(createRendererRegistry([regular, alternative]), {
+      selectRenderer: selector,
+      onRendererSelected: selected,
+      onDiagnostic: diagnostic
+    })
+    const obsolete = viewer.load(source).catch((error) => error)
+    await started.promise
+    expect(selector.mock.calls[0][0].signal?.aborted).toBe(false)
+    await viewer.load(source, { rendererId: 'regular' })
+    expect(selector.mock.calls[0][0].signal?.aborted).toBe(true)
+    expect(selector).toHaveBeenCalledOnce()
+    expect(await obsolete).toBeNull()
+    pending.resolve('absent')
+    await Promise.resolve()
+    expect(diagnostic).not.toHaveBeenCalled()
+    expect(selected).toHaveBeenCalledOnce()
+    expect(regular.load).toHaveBeenCalledOnce()
+    expect(alternative.load).not.toHaveBeenCalled()
+    expect(host.textContent).toBe('regular')
+  })
+
+  it('keeps the synchronous helper explicit and forwards async failures without using fallback', async () => {
+    const regular = definition('regular')
+    const registry = createRendererRegistry([regular])
+    const input = { registry, source: normalizeSource(source) }
+    expect(selectFileViewerRenderer(input).renderer?.id).toBe('regular')
+    const options = { selectRenderer: async () => 'missing' }
+    expect(() => selectFileViewerRenderer({ ...input, options })).toThrow(
+      /selectFileViewerRendererAsync/
+    )
+    await expect(selectFileViewerRendererAsync({ ...input, options })).rejects.toMatchObject({
+      code: 'renderer-selection-unavailable',
+      rendererId: 'missing'
+    })
+    const error = new Error('Unable to inspect entries')
+    const { viewer } = mount(registry, {
+      selectRenderer: async () => {
+        throw error
+      }
+    })
+    await expect(viewer.load(source)).rejects.toBe(error)
+    expect(regular.load).not.toHaveBeenCalled()
+  })
+
+  it('awaits a content selector in the Vue bridge and retains the parent identity', async () => {
+    const regular = definition('regular'),
+      alternative = definition('alternative', true)
+    const host = document.createElement('div')
+    const parent = {
+      source: normalizeSource({ ...source, filename: 'archive.zip' }),
+      rendererId: 'archive',
+      availableRendererIds: ['archive']
+    }
+    const session = await createVueRenderSession(source.buffer, 'txt', host, {
+      filename: source.filename,
+      rendererSelection: parent,
+      options: {
+        rendererMode: 'replace',
+        autoRenderers: false,
+        renderers: [{ id: 'fixture', definitions: [regular, alternative] }],
+        async selectRenderer({ parent }) {
+          await Promise.resolve()
+          return parent?.rendererId === 'archive' ? 'alternative' : undefined
+        }
+      }
+    })
+    expect(host.textContent).toBe('alternative')
+    expect(regular.load).not.toHaveBeenCalled()
+    await session.destroy?.()
+  })
+
   it('keeps alternative registrations out of default extension and filename routing', async () => {
     const regular = definition('regular')
     const alternative = { ...definition('alternative', true), filenamePatterns: ['sample.txt'] }
@@ -216,6 +345,96 @@ describe('per-document installed renderer selection (#545)', () => {
     expect(alternative).toHaveBeenCalledOnce()
     expect(regular).not.toHaveBeenCalled()
   })
+
+  it.each(['board.GTL', 'pcb.r2#rev2.GTL', 'part.r2?d3%23.GTL', 'nonstandard.yly'])(
+    'delegates literal ZIP entry %s to an installed specialist without handing it the archive',
+    async filename => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })))
+      const specialist = definition('specialist')
+      const render = vi.fn(async ({ source, surface, renderContext }: RendererLoadContext) => {
+        surface.container.textContent = source.filename
+        expect(source.file).toBeUndefined()
+        expect(renderContext?.sourceFile).toBeUndefined()
+        expect(source.url).toBeFalsy()
+        expect(new TextDecoder().decode(source.buffer)).toBe('layer')
+        return {}
+      })
+      const { viewer, host } = mount(createRendererRegistry([]), {
+        rendererMode: 'replace',
+        renderers: [archiveRenderer, {
+          id: 'layers',
+          definitions: [{ ...specialist, extensions: ['gtl', 'yly'], load: render }]
+        }]
+      })
+      const zip = new JSZip().file('board/' + filename, 'layer')
+      await viewer.load({ buffer: await zip.generateAsync({ type: 'arraybuffer' }), filename: 'pcb.zip' })
+      await vi.waitFor(() => expect(host.querySelector('.archive-entry')).not.toBeNull())
+      ;(host.querySelector('.archive-entry') as HTMLButtonElement).click()
+      await vi.waitFor(() => expect(host.querySelector('.archive-nested-content')?.textContent).toBe(filename))
+      expect(viewer.getRenderer()?.id).toBe('archive')
+      expect(render).toHaveBeenCalledOnce()
+    }
+  )
+
+  it.each(['replace', 'destroy'])(
+    'cancels a ZIP entry probe on %s without reporting stale selections (#571)',
+    async (action) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('', { status: 404 }))
+      )
+      const regular = definition('regular')
+      const selected: string[] = []
+      const diagnostics = vi.fn()
+      let entrySignal: AbortSignal | undefined
+      let finish!: (value: string) => void
+      const probe = new Promise<string>((resolve) => {
+        finish = resolve
+      })
+      const { viewer, host } = mount(createRendererRegistry([]), {
+        rendererMode: 'replace',
+        renderers: [archiveRenderer, { id: 'texts', definitions: [regular] }],
+        selectRenderer({ source, signal }) {
+          if (source.filename !== 'first.txt') return
+          entrySignal = signal
+          return probe
+        },
+        onRendererSelected: ({ source }) => selected.push(source.filename),
+        onDiagnostic: diagnostics
+      })
+      const buffer = await new JSZip()
+        .file('first.txt', 'first')
+        .file('second.txt', 'second')
+        .generateAsync({ type: 'arraybuffer' })
+      await viewer.load({ buffer, filename: 'container.zip' })
+      const open = (name: string) =>
+        Array.from(host.querySelectorAll<HTMLButtonElement>('.archive-entry'))
+          .find((node) => node.textContent?.includes(name))!
+          .click()
+      await vi.waitFor(() => expect(host.querySelectorAll('.archive-entry')).toHaveLength(2))
+      open('first.txt')
+      await vi.waitFor(() => expect(entrySignal?.aborted).toBe(false))
+      if (action === 'replace') {
+        open('second.txt')
+        await vi.waitFor(() =>
+          expect(host.querySelector('.archive-nested-content')?.textContent).toBe('regular')
+        )
+      } else {
+        await viewer.destroy()
+      }
+      const wasAborted = entrySignal?.aborted
+      finish('missing')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(wasAborted).toBe(true)
+      expect(selected).toEqual(
+        action === 'replace' ? ['container.zip', 'second.txt'] : ['container.zip']
+      )
+      expect(regular.load).toHaveBeenCalledTimes(action === 'replace' ? 1 : 0)
+      expect(diagnostics).not.toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'renderer-selection-unavailable' })
+      )
+    }
+  )
 
   it('keeps ZIP routing while selecting and reporting an extracted document separately', async () => {
     vi.stubGlobal(

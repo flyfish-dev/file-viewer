@@ -183,6 +183,79 @@ npx --no-install file-viewer-copy-assets ./public/file-viewer
 
 Use `preset:'auto'` or `autoPresets:true` when `scan:true` is also enabled, so installed presets stay auto-activated while source hints add extra formats.
 
+## PDF and DOCX in a uni-app Android app
+
+Open an HTTPS preview page in the app’s [`<web-view>`](https://uniapp.dcloud.net.cn/component/web-view.html). Mount the Vue component in this H5 page. The app logic layer lacks the DOM it needs, and `uni.openDocument` gives the host no access to the external reader’s scroll events.
+
+```vue
+<template>
+  <!-- #ifdef APP-PLUS -->
+  <web-view src="https://example.org/preview/" />
+  <!-- #endif -->
+</template>
+```
+
+Replace the URL with your preview page. If both targets share a project, guard the component, CSS and `virtual:file-viewer-renderers` imports with `#ifdef H5` too. Enabling the plugin only on H5 leaves the virtual module unresolved in App builds. Version 3.1.2 lacks `render-status`. Upgrade the packages together before using the example below.
+
+For just these two formats, install `@file-viewer/vue3`, `@file-viewer/renderer-pdf` and `@file-viewer/renderer-word` in the H5 project. Register `fileViewerRenderers({ formats: ['pdf', 'docx'], copyAssets: true })` in Vite, deploy the Worker and WASM assets with the page, and serve files from the same origin or enable CORS.
+
+This example uses the [render status](/guide/render-status) API in 3.4.0 or later. Mount this component with `:key="resourceId"` so each resource has its own state. It listens to the viewer’s scroll container and emits `reached-end` once after the reader scrolls to the bottom.
+
+```vue
+<script setup>
+import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { FileViewer } from '@file-viewer/vue3'
+import '@file-viewer/vue3/dist/file-viewer3.css'
+
+const props = defineProps(['url', 'filename'])
+const emit = defineEmits(['reached-end'])
+const viewer = ref()
+let owner, el, timer, armed = false, sent = false
+
+function arm() { armed = true }
+function atEnd() {
+  return el?.isConnected && el.scrollTop > 0 &&
+    el.scrollHeight - el.clientHeight - el.scrollTop <= 2
+}
+function check() {
+  clearTimeout(timer)
+  if (!armed || sent || !atEnd()) return
+  timer = setTimeout(() => {
+    if (sent || !atEnd()) return
+    sent = true
+    emit('reached-end')
+  }, 180)
+}
+function detach() {
+  clearTimeout(timer)
+  el?.removeEventListener('scroll', check)
+  el = owner = undefined
+  armed = false
+}
+async function status(s) {
+  if (s.scope !== 'document') return
+  detach()
+  if (s.state !== 'ready' || sent) return
+  owner = s.loadId
+  await nextTick()
+  if (owner !== s.loadId) return
+  el = viewer.value?.getScrollContainer()
+  el?.addEventListener('scroll', check, { passive: true })
+}
+onBeforeUnmount(detach)
+</script>
+
+<template>
+  <main style="height:100vh;overflow:hidden"
+    @touchstart.passive="arm" @wheel.passive="arm" @keydown="arm">
+    <FileViewer ref="viewer" :url="props.url" :filename="props.filename"
+      @render-status="status" />
+  </main>
+</template>
+```
+
+Reaching the bottom only records a scroll position. Offer a confirmation button for short documents. For immediate progress updates, submit the resource ID from H5 to your backend and deduplicate by user and resource. If you use DCloud’s locally hosted SDK, wait for `UniAppJSBridgeReady` before calling `uni.postMessage({ data: { type: 'reached-end', resourceId } })`. The [`@message`](https://uniapp.dcloud.net.cn/component/web-view.html) event in a regular app page can be delayed until navigation or teardown. Read the batch from `event.detail.data`.
+
 ## Compatibility Names
 
 Historical packages remain synchronized:

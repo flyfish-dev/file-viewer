@@ -499,8 +499,9 @@ function cellStyle(cell: TableCellBlock): CssStyleObject {
 function tableStyle(block: TableBlock): CssStyleObject {
   const style: CssStyleObject = {};
   const widthPx = twipsToPx(block.gridWidthTwips || block.state?.tableWidth?.wWidth);
-  if (widthPx) style.width = `${widthPx}px`;
-  else style.width = '100%';
+  // WebKit can ignore max-width on a fixed-layout table with an explicit
+  // pixel width. Resolve the cap in width before it distributes columns.
+  style.width = widthPx ? `min(100%, ${widthPx}px)` : '100%';
   const marginLeft = twipsToPx(block.state?.leftIndent);
   // Table justification wins over the indentation used by left-aligned tables.
   if (block.state?.alignment === 1) {
@@ -543,7 +544,10 @@ function renderTableColumns(block: TableBlock): string {
   }
   const sorted = [...boundaries].sort((a, b) => a - b);
   if (sorted.length < 2) return '';
-  return `<colgroup>${sorted.slice(1).map((right, i) => `<col style="width:${twipsToPx(right - sorted[i]!)}px">`).join('')}</colgroup>`;
+  // The table has the authored width, capped by its container. Express its
+  // grid as ratios so a landscape section can fit a narrower preview page.
+  const extent = sorted[sorted.length - 1]! - sorted[0]!;
+  return `<colgroup>${sorted.slice(1).map((right, i) => `<col style="width:${(right - sorted[i]!) * 100 / extent}%">`).join('')}</colgroup>`;
 }
 
 function renderCellBody(cell: TableCellBlock, context: RenderContext): string {

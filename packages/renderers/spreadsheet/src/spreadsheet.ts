@@ -982,6 +982,7 @@ const renderFileViewerSpreadsheet = async (
   let searchRequestSequence = 0;
   let latestSearchRequest = 0;
   let pendingSearchJump: SpreadsheetSearchTarget | null = null;
+  let afterScrollPaint: (() => void) | undefined;
   let pendingViewRestore: {
     state: FileViewerViewState;
     sheetId: number;
@@ -1035,6 +1036,7 @@ const renderFileViewerSpreadsheet = async (
     jump: range => jumpToSpreadsheetCell({ sheetId: range.sheetId, row: range.startRow, col: range.startCol }),
     clearJump: () => {
       pendingSearchJump = null;
+      afterScrollPaint = undefined;
       const restore = pendingViewRestore;
       pendingViewRestore = null;
       restore?.resolve();
@@ -1725,7 +1727,21 @@ const renderFileViewerSpreadsheet = async (
     });
     enableEVirtTableShadowEventTargeting(table.ctx);
     frozenRows = installFrozenRows(table, () => virtualState.freeze?.rows ?? 0);
-    table.on('overlayerChange', () => commentsView.restoreCellFocus());
+    table.on('overlayerChange', () => {
+      // A layout refresh can replace the queued draw. Wait for the table to
+      // commit the clamped coordinates before returning the viewport state.
+      if (afterScrollPaint) {
+        const complete = afterScrollPaint;
+        afterScrollPaint = undefined;
+        requestAnimationFrame(complete);
+      }
+      commentsView.restoreCellFocus();
+    });
+    table.on('drawView', () => {
+      // Selection paints skip overlays. A pending programmatic scroll still
+      // needs one full frame for the range highlight and its completion.
+      if (afterScrollPaint) table?.draw();
+    });
     table.on('onScrollX', scheduleViewportLoad);
     table.on('onScrollY', scheduleViewportLoad);
     table.on('resize', scheduleViewportLoad);
@@ -2325,11 +2341,15 @@ const renderFileViewerSpreadsheet = async (
   function restoreSpreadsheetView(state: FileViewerViewState, isCurrent: () => boolean) {
     if (!isCurrent()) return;
     const scale = Number(state.scale ?? state.zoom?.scale);
-    if (Number.isFinite(scale) && scale > 0) setZoom(scale);
+    const explicitScale = Number.isFinite(scale) && scale > 0;
+    if (explicitScale) {
+      hasAppliedDefaultInitialFit = true;
+      setZoom(scale);
+    }
     // Coordinate navigation supplies its own final scroll after the target loads.
     if (state.spreadsheet?.range || !sheets.length) return;
     const nextSheet = state.spreadsheet?.sheetId ?? getActiveSheetId();
-    if (nextSheet === getActiveSheetId() && !state.scroll) return;
+    if (nextSheet === getActiveSheetId() && !state.scroll && (!explicitScale || hasInitialWindow)) return;
     return new Promise<void>(resolve => {
       pendingViewRestore = { state, sheetId: nextSheet, isCurrent, resolve };
       if (nextSheet !== getActiveSheetId()) {
@@ -2341,6 +2361,15 @@ const renderFileViewerSpreadsheet = async (
       }
       flushPendingViewRestore();
     });
+  }
+
+  function scrollTable(left: number, top: number, complete?: () => void) {
+    if (!table) return;
+    afterScrollPaint = complete;
+    table.scrollTo(left, top);
+    table.draw();
+    syncImageViewport();
+    scheduleViewportLoad();
   }
 
   function flushPendingViewRestore() {
@@ -2356,11 +2385,7 @@ const renderFileViewerSpreadsheet = async (
         Number.isFinite(value) ? Number(value) : Number.isFinite(ratio) ? Number(ratio) * maximum : 0;
       const left = coordinate(scroll?.left, scroll?.leftRatio, Math.max(0, current.width - current.clientWidth));
       const top = coordinate(scroll?.top, scroll?.topRatio, Math.max(0, current.height - current.clientHeight));
-      table.scrollTo(Math.max(0, left), Math.max(0, top));
-      table.draw();
-      syncImageViewport();
-      scheduleViewportLoad();
-      requestAnimationFrame(() => {
+      scrollTable(Math.max(0, left), Math.max(0, top), () => {
         if (pendingViewRestore !== restore || !restore.isCurrent()) return;
         pendingViewRestore = null;
         restore.resolve();
@@ -2399,11 +2424,7 @@ const renderFileViewerSpreadsheet = async (
       const targetLeft = columnLeft === undefined || pending.col < (virtualState.visibleFrozenColumns ?? 0)
         ? table.ctx.scrollX || 0
         : Math.max(0, columnLeft - Math.max(table.ctx.fixedLeftWidth ?? 0, tableHost.clientWidth / 2));
-      table.scrollTo(targetLeft, targetTop);
-      table.draw();
-      syncImageViewport();
-      scheduleViewportLoad();
-      if (finishRange) requestAnimationFrame(finishRange);
+      scrollTable(targetLeft, targetTop, finishRange ?? undefined);
     });
   }
 

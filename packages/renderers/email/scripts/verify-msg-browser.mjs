@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { build } from 'esbuild';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,13 +20,21 @@ for (const file of (await readdir(dist)).filter(file => file.endsWith('.js'))) {
   const source = (await readFile(join(dist, file), 'utf8')).replace(/(['"])\.\/([^'"]+\.js)\1/g, (_all, _quote, path) => JSON.stringify('fv/' + path));
   imports['fv/' + file] = dataModule(source);
 }
-const labels = { 'email.meta.from': 'From', 'email.meta.to': 'To', 'email.meta.cc': 'Cc', 'email.meta.date': 'Date', 'email.tabs.text': 'Text', 'email.tabs.headers': 'Headers', 'email.attachments.download': 'Download', 'email.attachments.title': 'Attachments', 'email.attachments.empty': 'No attachments', 'email.loading.parsing': 'Reading email', 'email.error.title': 'Email preview notice', 'email.attachments.opening': 'Opening attachment', 'email.attachments.nestedUnavailable': 'No renderer installed' };
-imports['@file-viewer/core'] = dataModule(`const labels=${JSON.stringify(labels)};
-export const createFileViewerTranslator=()=>key=>labels[key]||key;
-export const resolveFileViewerColorScheme=(theme,dark)=>theme==='dark'||theme==='system'&&dark?'dark':'light';
-export const disposeFileViewerRendered=async instance=>{await instance?.unmount?.()};
-export const resolveFileViewerLocale=input=>input?.i18n?.locale||input?.locale||'en-US';`);
-imports['@kenjiuno/msgreader'] = dataModule(`export default class Reader {
+const { outputFiles } = await build({
+  stdin: {
+    resolveDir: packageRoot,
+    contents: `export { createFileViewerI18nBindings, createFileViewerTranslator, disposeFileViewerRendered,
+      resolveFileViewerColorScheme, resolveFileViewerLocale } from '@file-viewer/core';`,
+  },
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  minify: true,
+  write: false,
+});
+imports['@file-viewer/core'] = dataModule(outputFiles[0].contents);
+imports['fv/msgReader.js'] = dataModule(`export const resolveEncoding = label => label;
+export default class Reader {
   constructor(){this.data=globalThis.__fields;}
   getFileData(){return this.data;}
   getAttachment(a){return {fileName:a.fileName||a.name,content:new Uint8Array(a.bytes||[])};}
@@ -66,7 +75,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1180, height: 760 }, deviceScaleFactor: 1 });
   page.on('request', request => { if (/^https?:/.test(request.url())) external.push(request.url()); });
   page.on('pageerror', error => errors.push(String(error)));
-  await page.setContent(document); await page.waitForFunction(() => window.ready);
+  await page.setContent(document);
+  await page.waitForFunction(() => window.ready).catch(error => {
+    throw new Error('MSG browser fixture did not load: ' + errors.join(' | '), { cause: error });
+  });
   const mount = async (value = fields, options = {}) => page.evaluate(({ value, options }) => window.mount(value, options), { value, options });
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   await mount();
@@ -84,14 +96,14 @@ try {
   check('scripts removed', await frame.locator('script').count() === 0 && !await page.evaluate(() => window.injected === true));
   check('body fills height', (await page.locator('.email-message-content').boundingBox()).height >= (await page.locator('.email-body').boundingBox()).height - 2);
   await page.screenshot({ path: join(output, 'msg-after-desktop.png') });
-  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await page.getByRole('button', { name: 'Body', exact: true }).click();
   check('plain-text tab', await page.locator('.email-text').innerText() === fields.body);
   await page.getByRole('button', { name: 'Headers', exact: true }).click();
   check('raw headers', (await page.locator('.email-text').innerText()).replace(/\r\n/g, '\n') === fields.headers.replace(/\r\n/g, '\n'));
   await page.getByRole('button', { name: 'HTML', exact: true }).click();
   await page.locator('.attachment-item').nth(1).click(); await page.waitForFunction(() => window.nestedCalls.length === 1);
   check('attachment preview bytes', await page.locator('.attachment-target').innerText() === 'Attachment bytes\n');
-  const downloading = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download', exact: true }).click(); const download = await downloading;
+  const downloading = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download attachment', exact: true }).click(); const download = await downloading;
   check('download basename', download.suggestedFilename() === 'report.txt');
   check('download bytes', await readFile(await download.path(), 'utf8') === 'Attachment bytes\n');
   await page.getByRole('button', { name: 'Close attachment preview' }).click();
@@ -130,7 +142,7 @@ try {
   await mount({ ...fields, html: undefined, body: '', attachments: [], compressedRtf: [...rtfEnvelope(String.raw`{\rtf1\ansi Rich \b body\b0}`, true)] });
   check('RTF delegated to host capability', await page.locator('.email-rtf').innerText() === 'RTF capability host fixture');
   check('RTF external resources blocked', await page.evaluate(() => window.nestedCalls.at(-1).options.docx.externalResourcePolicy) === 'block');
-  await page.getByRole('button', { name: 'Text', exact: true }).click(); await page.waitForFunction(() => window.disposedChildren.includes('outlook-preview.msg.rtf'));
+  await page.getByRole('button', { name: 'Body', exact: true }).click(); await page.waitForFunction(() => window.disposedChildren.includes('outlook-preview.msg.rtf'));
   check('RTF disposed on body switch', await page.evaluate(() => window.disposedChildren.includes('outlook-preview.msg.rtf')));
   await page.evaluate(() => window.current.unmount());
   check('no unhandled browser errors', errors.length === 0);

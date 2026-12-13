@@ -13,7 +13,7 @@
  * @property {boolean} [keepComments]
  * @property {boolean} [keepWhitespace]
  * @property {boolean} [simplify]
- * @property {(a: tNode, b: tNode) => boolean} [filter]
+ * @property {boolean} [diagram]
  */
 
 /**
@@ -241,44 +241,8 @@ export function parse(S, options) {
     return S.slice(startpos, pos)
   }
 
-  /**
-   *
-   */
-  function findElements() {
-    var r = new RegExp('\\s' + options.attrName + '\\s*=[\'"]' + options.attrValue + '[\'"]').exec(S)
-    if (r) {
-      return r.index
-    } else {
-      return -1
-    }
-  }
-
-  var out = null
-  if (options.attrValue !== undefined) {
-    options.attrName = options.attrName || 'id'
-    var out = []
-
-    while ((pos = findElements()) !== -1) {
-      pos = S.lastIndexOf('<', pos)
-      if (pos !== -1) {
-        out.push(parseNode())
-      }
-      S = S.substr(pos)
-      pos = 0
-    }
-  } else if (options.parseNode) {
-    out = parseNode()
-  } else {
-    out = parseChildren('')
-  }
-
-  if (options.filter) {
-    out = filter(out, options.filter)
-  }
-
-  if (options.simplify) {
-    return simplify(Array.isArray(out) ? out : [out])
-  }
+  const out = parseChildren('')
+  if (options.simplify) return simplify(out, options.diagram)
 
   if (options.setPos) {
     out.pos = pos
@@ -287,17 +251,8 @@ export function parse(S, options) {
   return out
 }
 
-let order = 1;
-
-/**
- * transform the DomObject to an object that is like the object of PHP`s simple_xmp_load_*() methods.
- * this format helps you to write that is more likely to keep your program working, even if there a small changes in the XML schema.
- * be aware, that it is not possible to reproduce the original xml from a simplified version, because the order of elements is not saved.
- * therefore your program will be more flexible and easier to read.
- *
- * @param {tNode[]} children the childrenList
- */
-export function simplify(children) {
+// Keep the XML order within this part for mixed runs and drawing layers.
+export function simplify(children, diagram = false, order = { next: 1 }) {
   const out = {}
   if (!children || !children.length) {
     return {}
@@ -311,20 +266,24 @@ export function simplify(children) {
     if (typeof child !== 'object') {
       return
     }
-    if (!out[child.tagName])
-      out[child.tagName] = []
-    const kids = simplify(child.children)
-    out[child.tagName].push(kids)
+    // Adapt diagram element names only. Text runs and attribute values are literal.
+    const tag = diagram && child.tagName.startsWith('dsp:') ? 'p:' + child.tagName.slice(4) : child.tagName
+    if (!Object.prototype.hasOwnProperty.call(out, tag)) {
+      if (tag === '__proto__') return
+      out[tag] = []
+    }
+    const kids = simplify(child.children, diagram, order)
+    out[tag].push(kids)
     if (typeof kids !== 'string') {
       if (Object.keys(child.attributes).length) {
         kids.attrs = child.attributes
       }
       if (!kids.attrs) kids.attrs = {}
-      kids.attrs.order = order++
+      kids.attrs.order = order.next++
     }
   })
 
-  for (var i in out) {
+  for (const i of Object.keys(out)) {
     if (out[i].length == 1) {
       out[i] = out[i][0]
     }

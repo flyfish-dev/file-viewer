@@ -9,8 +9,9 @@ import {
   type FileViewerRenderedInstance,
   type FileViewerZoomState
 } from '@file-viewer/core'
-import { getFileViewerDiffToHtml } from './optionalCapabilities.js'
+import { loadPatchRenderer } from './textTools.js'
 import { sanitizeFileViewerRichHtml } from './sanitizeHtml.js'
+import { countSourceLines } from './sourceLines.js'
 
 const patchStyle = `
 .patch-viewer{min-height:100%;--patch-bg:#f6f8fa;--patch-surface:#fff;--patch-border:rgba(31,35,40,.12);--patch-text:#24292f;--patch-muted:#57606a;--patch-add:#dafbe1;--patch-del:#ffebe9;--patch-info:#ddf4ff;--patch-font-size:13px;background:var(--patch-bg);color:var(--patch-text);box-sizing:border-box}
@@ -72,14 +73,6 @@ const clampZoom = (value: number) => {
   return Math.min(2.4, Math.max(0.6, Number(value.toFixed(2))))
 }
 
-const countFiles = (text: string) => {
-  const matches = text.match(/^diff --git\s+/gm)
-  if (matches?.length) {
-    return matches.length
-  }
-  return text.match(/^---\s+/gm)?.length || 1
-}
-
 export default async function renderPatch(
   buffer: ArrayBuffer,
   target: HTMLDivElement,
@@ -92,11 +85,13 @@ export default async function renderPatch(
     context?.options?.text?.encoding,
     context?.options?.text?.fallbackEncoding
   ).text
+  const diffToHtml = await loadPatchRenderer().catch(() => null)
+  if (context?.signal?.aborted) {
+    throw context.signal.reason || new DOMException('Patch rendering aborted.', 'AbortError')
+  }
   const t = createFileViewerTranslator(context?.i18n || context?.options)
   const bindings = createFileViewerI18nBindings(context?.i18n)
   const summary = createElement(documentRef, 'strong')
-  const fileCount = countFiles(text)
-  bindings.text(summary, () => t('text.patch.summary', { count: fileCount }))
   let zoom = 1
   const zoomEmitter = createZoomChangeEmitter()
 
@@ -109,22 +104,32 @@ export default async function renderPatch(
   )
   const body = createElement(documentRef, 'div', 'patch-body')
 
-  try {
-    const diffToHtml = getFileViewerDiffToHtml()
-    if (!diffToHtml) {
-      throw new Error('Patch side-by-side rendering is opt-in. Run `npx file-viewer-cli add text-tools --write`, then `npx file-viewer-cli install --yes`.')
+  if (diffToHtml) {
+    try {
+      const rendered = diffToHtml(text, {
+        drawFileList: true,
+        matching: 'lines',
+        outputFormat: 'side-by-side',
+        renderNothingWhenEmpty: false
+      })
+      body.append(sanitizeFileViewerRichHtml(documentRef, rendered, { allowSvg: true }))
+    } catch {
+      // Malformed patches still have a readable, literal source view.
+      body.replaceChildren()
     }
-    const rendered = diffToHtml(text, {
-      drawFileList: true,
-      matching: 'lines',
-      outputFormat: 'side-by-side',
-      renderNothingWhenEmpty: false
-    })
-    body.replaceChildren(sanitizeFileViewerRichHtml(documentRef, rendered, { allowSvg: true }))
-  } catch {
-    const fallback = createElement(documentRef, 'pre', 'patch-fallback')
-    fallback.textContent = text
-    body.replaceChildren(fallback)
+  }
+
+  // Count actual comparisons. Merge and binary entries need not have --- headers.
+  const fileCount = body.getElementsByClassName('d2h-file-wrapper').length
+  if (fileCount) {
+    bindings.text(summary, () => t('text.patch.summary', { count: fileCount }))
+  } else {
+    // Preserve custom renderers, but replace an empty diff2html shell with the source.
+    if (!body.hasChildNodes() || body.querySelector('.d2h-wrapper')) {
+      body.replaceChildren(createElement(documentRef, 'pre', 'patch-fallback', text))
+    }
+    const count = countSourceLines(text)
+    bindings.text(summary, () => t('text.code.lineCount', { count }))
   }
 
   root.append(toolbar, body)

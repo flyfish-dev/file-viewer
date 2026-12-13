@@ -6,11 +6,11 @@ The DICOM renderer is not part of any standard/full package or preset. The bundl
 
 ## Required attribution
 
-- `caniuse-lite@1.0.30001819`, `caniuse-lite@1.0.30001828` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
+- `caniuse-lite@1.0.30001828` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
 `pako@1.0.11`, `pako@2.1.0`, `pako@2.2.0` contain zlib-derived code by Jean-loup Gailly and Mark Adler under `(MIT AND Zlib)`; their installed source retains the zlib notices and license terms.
 - `spark-md5@3.0.2` is available under `(WTFPL OR MIT)` as declared by the package. Its installed package retains the upstream license file.
 - `argparse@2.0.1` is licensed under Python-2.0 and retains the complete Python Software Foundation license in its installed `LICENSE` file.
-`dompurify@3.5.0` is dual-licensed as `(MPL-2.0 OR Apache-2.0)`. File Viewer elects Apache-2.0, and the installed `LICENSE` file retains the complete Apache-2.0 text.
+`dompurify@3.5.1` is dual-licensed as `(MPL-2.0 OR Apache-2.0)`. File Viewer elects Apache-2.0, and the installed `LICENSE` file retains the complete Apache-2.0 text.
 
 ### Native libraries statically linked into codec WebAssembly
 
@@ -53,7 +53,7 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 
 - `baseline-browser-mapping@2.11.33` — https://github.com/web-platform-dx/baseline-browser-mapping
 - `comlink@4.4.2` — https://github.com/GoogleChromeLabs/comlink
-- `dompurify@3.5.0` — https://github.com/cure53/DOMPurify
+- `dompurify@3.5.1` — https://github.com/cure53/DOMPurify
 - `human-signals@2.1.0` — https://github.com/ehmicky/human-signals
 - `typescript@6.0.3` — https://github.com/microsoft/TypeScript
 
@@ -62,12 +62,11 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `@cornerstonejs/codec-libjxl@1.1.1` — https://github.com/cornerstonejs/codecs
 - `@kitware/vtk.js@36.4.1` — https://github.com/Kitware/vtk-js
 - `shelljs@0.10.0` — https://github.com/shelljs/shelljs
-- `source-map-js@1.2.2` — https://github.com/7rulnik/source-map-js
+- `source-map-js@1.3.0` — https://github.com/7rulnik/source-map-js
 - `wslink@2.5.0` — https://github.com/kitware/wslink
 
 ### CC-BY-4.0
 
-- `caniuse-lite@1.0.30001819` — https://github.com/browserslist/caniuse-lite
 - `caniuse-lite@1.0.30001828` — https://github.com/browserslist/caniuse-lite
 
 ### ISC
@@ -153,7 +152,7 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `onetime@5.1.2` — https://github.com/sindresorhus/onetime
 - `path-key@3.1.1` — https://github.com/sindresorhus/path-key
 - `picomatch@2.3.2` — https://github.com/micromatch/picomatch
-- `postcss@8.5.33` — https://github.com/postcss/postcss
+- `postcss@8.5.34` — https://github.com/postcss/postcss
 - `postcss-value-parser@4.2.0` — https://github.com/TrySound/postcss-value-parser
 - `queue-microtask@1.2.3` — https://github.com/feross/queue-microtask
 - `reusify@1.1.0` — https://github.com/mcollina/reusify

@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -111,6 +113,49 @@ rendererAssetManifests = withRetainedAssetNoticeManifests(rendererAssetManifests
 await stageInstalledPptRuntime(resolve(targetDir, 'vendor/ppt'))
 await stagePreparedDesignRuntime(targetDir)
 await sanitizeOfflineViewerAssetTree(targetDir)
+
+// The CLI does not export its viewer tree. Keep current and explicitly
+// required paths intact. Retired routes share the unversioned runtime, but
+// retain all notices, licenses and source offers in each physical directory.
+async function stageCompatibilityRoots() {
+  const contract = JSON.parse(await readFile(resolve(workspaceRoot, 'ecosystem/copy-assets-backward-compat.json'), 'utf8'))
+  const cad = rendererAssetManifests.find(group => group.rendererId === 'cad')
+  const ppt = rendererAssetManifests.find(group => group.rendererId === 'office-presentation-binary')
+  const addDirectory = async (group, id, defaultPath, extra) => {
+    assert.ok(group && (await stat(resolve(targetDir, defaultPath))).isDirectory(), 'Missing compatibility directory: ' + defaultPath)
+    const asset = {
+      id, rendererId: group.rendererId, kind: 'directory', target: 'public', required: true,
+      defaultPath, description: 'Compatibility directory for existing offline installations.', ...extra
+    }
+    group.assets.push(asset)
+    validationAssets.push({
+      id, rendererId: group.rendererId, kind: asset.kind, target: asset.target, required: true,
+      relativePath: defaultPath, exists: true, description: asset.description
+    })
+    relativePaths.add(defaultPath)
+  }
+  if (!relativePaths.has('vendor/ppt/')) await addDirectory(ppt, 'ppt-compat-directory', 'vendor/ppt/')
+  const exclude = []
+  const cadDir = resolve(targetDir, 'wasm/cad')
+  for (const path of contract.legacyFullAssetRoots) {
+    const version = /^wasm\/cad\/(\d+\.\d+\.\d+)\/$/.exec(path)?.[1]
+    if (!version || relativePaths.has(path)) continue
+    const compatibilityFiles = {}
+    for (const name of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
+      const alias = version + '/' + name
+      const bytes = await readFile(resolve(cadDir, name))
+      assert.ok(bytes.length && bytes.equals(await readFile(resolve(cadDir, alias))), 'CAD compatibility bytes differ: ' + alias)
+      compatibilityFiles[name] = createHash('sha256').update(bytes).digest('hex')
+      exclude.push('/' + alias)
+    }
+    await addDirectory(cad, 'cad-compat-' + version.replaceAll('.', '-') + '-directory', path, { compatibilityFiles })
+  }
+  // Only npm payloads are compacted. Local staging, static CDN exports and
+  // version-specific browser asset packs keep their ordinary physical files.
+  if (exclude.length) await writeFile(resolve(cadDir, '.npmignore'), exclude.join('\n') + '\n')
+}
+await stageCompatibilityRoots()
+
 const missingRequired = validationAssets.filter((asset) => asset.required && !asset.exists)
 const missingOptional = validationAssets.filter((asset) => !asset.required && !asset.exists)
 const generatedAt = new Date().toISOString()

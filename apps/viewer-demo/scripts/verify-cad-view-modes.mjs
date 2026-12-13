@@ -115,6 +115,37 @@ async function snapshot(name) {
   return { ...await pixels(await readFile(capture)), visual, layout }
 }
 
+async function verifyLayerPalette(theme, colorScheme) {
+  await page.emulateMedia({ colorScheme })
+  await page.goto(`${origin}/?url=/example/drawing.dxf&locale=en-US&theme=${theme}`)
+  // A toggle rebuilds the list. Resolve the new button on every read.
+  const layer = page.locator('.cad-layers button').filter({ hasText: /^A\.Wall_Internal$/ })
+  await layer.waitFor({ state: 'visible' })
+  const read = () => layer.evaluate(button => {
+    const dot = getComputedStyle(button.querySelector('.cad-layer-color'))
+    return {
+      pressed: button.getAttribute('aria-pressed'),
+      text: getComputedStyle(button.lastElementChild).color,
+      swatch: dot.backgroundColor,
+      opacity: Number(dot.opacity),
+      halo: dot.boxShadow
+    }
+  })
+  const visible = await read()
+  const dark = theme === 'dark' || (theme === 'system' && colorScheme === 'dark')
+  assert.equal(visible.pressed, 'true')
+  assert.equal(visible.text, dark ? 'rgb(229, 237, 246)' : 'rgb(37, 52, 76)')
+  assert.equal(visible.opacity, 1)
+  await layer.click()
+  const muted = 'rgb(148, 163, 184)'
+  assert.deepEqual(await read(), {
+    pressed: 'false', text: muted, swatch: muted, opacity: 0.45, halo: 'none'
+  }, `Hidden CAD layer in ${theme}/${colorScheme}`)
+  await layer.click()
+  assert.deepEqual(await read(), visible, 'Showing a CAD layer must restore its original color and halo')
+  report.push({ name: 'layer-visibility', theme, colorScheme, passed: true })
+}
+
 async function openFile(name, bytes) {
   await page.goto(`${origin}/?locale=en-US`)
   await page.locator('.viewer-file-identity').hover()
@@ -124,6 +155,10 @@ async function openFile(name, bytes) {
 }
 
 try {
+  for (const [theme, scheme] of [['light', 'dark'], ['dark', 'light'], ['system', 'dark'], ['system', 'light']]) {
+    await verifyLayerPalette(theme, scheme)
+  }
+  await page.emulateMedia({ colorScheme: null })
   const lines = [0, 'SECTION', 2, 'ENTITIES']
   for (const [color, y] of [[1, 0], [3, 40], [5, 80]]) {
     lines.push(0, 'LINE', 8, '0', 62, color, 10, 0, 20, y, 30, 0, 11, 100, 21, y + 15, 31, 0)

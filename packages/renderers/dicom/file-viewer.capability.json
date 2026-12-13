@@ -170,11 +170,6 @@
       {
         "packageName": "caniuse-lite",
         "spdx": "CC-BY-4.0",
-        "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001819; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-      },
-      {
-        "packageName": "caniuse-lite",
-        "spdx": "CC-BY-4.0",
         "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001828; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
@@ -255,7 +250,7 @@
       {
         "packageName": "dompurify",
         "spdx": "Apache-2.0",
-        "notice": "Reviewed runtime/SDK source dompurify@3.5.0; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source dompurify@3.5.1; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "electron-to-chromium",
@@ -465,7 +460,7 @@
       {
         "packageName": "postcss",
         "spdx": "MIT",
-        "notice": "Reviewed runtime/SDK source postcss@8.5.33; repository https://github.com/postcss/postcss; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source postcss@8.5.34; repository https://github.com/postcss/postcss; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "postcss-value-parser",
@@ -515,7 +510,7 @@
       {
         "packageName": "source-map-js",
         "spdx": "BSD-3-Clause",
-        "notice": "Reviewed runtime/SDK source source-map-js@1.2.2; repository https://github.com/7rulnik/source-map-js; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source source-map-js@1.3.0; repository https://github.com/7rulnik/source-map-js; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "spark-md5",

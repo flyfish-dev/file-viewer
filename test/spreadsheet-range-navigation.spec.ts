@@ -67,6 +67,37 @@ describe('coordinate navigation lifecycle', () => {
     expect((await result).spreadsheet?.status).toBe(status)
     expect(jump).not.toHaveBeenCalled()
   })
+  it('keeps the newest navigation started from a cancellation listener', async () => {
+    const { nav, jump } = fixture()
+    const go = (row: number) => nav.provider.applyState!({
+      spreadsheet: { range: { ...range, startRow: row, endRow: row } }
+    })
+    let nested: ReturnType<typeof go> | undefined
+    nav.provider.subscribe!(change => {
+      if (change.state.spreadsheet?.status === 'cancelled') nested = go(3)
+    })
+    const first = go(1)
+    const replaced = go(2)
+    await Promise.resolve()
+    expect(jump).toHaveBeenCalledTimes(1)
+    expect(jump).toHaveBeenCalledWith(expect.objectContaining({ startRow: 3 }))
+    nav.prepare(34, 16)!()
+    expect((await first).spreadsheet?.status).toBe('cancelled')
+    expect((await replaced).spreadsheet?.status).toBe('cancelled')
+    expect((await nested)?.spreadsheet?.status).toBe('applied')
+  })
+  it('does not leave a pending request if a cancellation listener destroys the viewer', async () => {
+    const { nav, jump } = fixture()
+    nav.provider.subscribe!(change => {
+      if (change.state.spreadsheet?.status === 'cancelled') nav.cancel('disposed')
+    })
+    const first = nav.provider.applyState!({ spreadsheet: { range } })
+    const replaced = nav.provider.applyState!({ scale: 1 })
+    expect(nav.provider.getState().spreadsheet?.status).toBe('disposed')
+    expect((await first).spreadsheet?.status).toBe('cancelled')
+    expect((await replaced).spreadsheet?.status).toBe('disposed')
+    expect(jump).not.toHaveBeenCalled()
+  })
   it('consumes parser rejection and preserves terminal disposal', async () => {
     let reject!: (reason: Error)=>void
     const {nav,jump}=fixture(new Promise<void>((_,r)=>{reject=r}))

@@ -25,7 +25,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node ../../build-support/ensure-node-bin.mjs packages/tools/asset-installer/dist/cli.js",
-    "type-check": "tsc -p tsconfig.json --noEmit",
+    "type-check": "node ../../build-support/check-bundled-types.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {

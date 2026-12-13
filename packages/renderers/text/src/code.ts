@@ -16,6 +16,7 @@ import {
   resolveLanguage
 } from './syntaxHighlight.js'
 import { codeStyle } from './codeStyle.js'
+import { countSourceLines } from './sourceLines.js'
 import renderLargeText, { shouldVirtualizeTextBuffer } from './largeText.js'
 import {
   formatFileViewerTextForDisplay,
@@ -48,10 +49,6 @@ const createStyle = (documentRef: Document) => {
 
 const clampZoom = (value: number) => {
   return Math.min(2.6, Math.max(0.6, Number(value.toFixed(2))))
-}
-
-const lineCountOf = (value: string) => {
-  return value.split(/\r\n|\r|\n/).length
 }
 
 const createLineNumberText = (lineCount: number) => {
@@ -303,7 +300,7 @@ export default async function renderText(
     const generation = renderGeneration + 1
     renderGeneration = generation
     const text = currentText()
-    const lineCount = lineCountOf(text)
+    const lineCount = countSourceLines(text)
     syncRepresentationControls(lineCount)
 
     if (language === 'plaintext') {

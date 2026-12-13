@@ -12,6 +12,11 @@ const extensionsFor = (rendererId: string) => Object.freeze(
 );
 
 export const ARCHIVE_EXTENSIONS = extensionsFor('archive');
+/** Layer files which can share a coordinate system with sibling files in an archive. */
+export const PCB_LAYER_EXTENSIONS: readonly string[] = Object.freeze([
+  'gbr', 'ger', 'gerber', 'gtl', 'gbl', 'gts', 'gbs', 'gto', 'gbo', 'gtp', 'gbp', 'gm1', 'gml', 'gko', 'gta', 'gba', 'gdl', 'gdd',
+  'drl', 'xln', 'exc', 'ncd', 'xnc', 'excellon',
+]);
 export const MODEL_EXTENSIONS = extensionsFor('model');
 export const TEXT_EXTENSIONS = extensionsFor('code');
 export const IMAGE_EXTENSIONS = extensionsFor('image');

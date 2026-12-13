@@ -172,9 +172,10 @@ export function createMsgFixture(options = {}) {
       { name: 'Nested message', inner: true },
     ];
     if (!inner && options.largeAttachment) attachments.push({ name: 'large.bin', mime: 'application/octet-stream', content: new Uint8Array(options.largeAttachment) });
-    const entries = [[0x001a001f, 'IPM.Note'], [0x0c1a001f, 'Sender'], [0x0c1f001f, '/O=TEST/OU=EXCHANGE/CN=SENDER'], [0x5d01001f, 'sender@example.test'], [0x3ffd0003, ansi ? 936 : 65001], [0x3fde0003, options.internetCodepage || 65001], [0x00390040, BigInt(Date.UTC(2026, 8, 18) + 11644473600000) * 10000n]];
+    const entries = [[0x001a001f, 'IPM.Note'], [0x0c1a001f, 'Sender'], [0x0c1f001f, '/O=TEST/OU=EXCHANGE/CN=SENDER'], [0x5d01001f, 'sender@example.test'], [0x3ffd0003, ansi ? options.ansiCodepage || 936 : 65001], [0x3fde0003, options.internetCodepage || 65001], [0x00390040, BigInt(Date.UTC(2026, 8, 18) + 11644473600000) * 10000n]];
     if (ansi) {
-      entries.push([0x0037001e, Uint8Array.of(0xd6, 0xd0, 0xce, 0xc4, 0)], [0x1000001e, Uint8Array.of(0xd6, 0xd0, 0xce, 0xc4, 0)]);
+      const bytes = options.ansiBytes || Uint8Array.of(0xd6, 0xd0, 0xce, 0xc4, 0);
+      entries.push([0x0037001e, bytes], [0x1000001e, bytes]);
     } else { entries.push([0x0037001f, subject]); if (body) entries.push([0x1000001f, body]); }
     if (!inner && options.html !== false) {
       const html = options.html || '<html><body><h1>MSG preview — 中文 日本語</h1><p>HTML body, not comma-separated bytes.</p><table border="1"><tr><td>HTML table</td><td>Preserved</td></tr></table><img src="cid:logo@example.test" alt="Embedded image"></body></html>';

@@ -98,9 +98,15 @@ await build({
   root: work,
   base: './',
   logLevel: 'warn',
+  // The evidence directory may belong to a different checkout. Mount the host
+  // and the component against the same Vue instance from the selected consumer.
+  resolve: { alias: [{ find: /^vue$/, replacement: demoRequire.resolve('vue/dist/vue.runtime.esm-bundler.js') }] },
   plugins: [runtimeGraphPlugin('host-integration')],
   build: { outDir: site, emptyOutDir: true, target: 'es2022' }
 })
+const graph = JSON.parse(await readFile(join(browserOutput, 'host-integration-module-graph.json'), 'utf8'))
+const runtimes = graph.modules.filter(id => id.replaceAll('\\', '/').includes('/@vue/runtime-core/dist/runtime-core.'))
+assert.equal(runtimes.length, 1, 'Host and component must share one Vue runtime')
 await copyGeo3dAssets(join(site, 'vendor/geo3d'))
 const las = await readFile(rendererFile('test/fixtures/geo3d/samples-mit/terrain.las'))
 const probes = new Map()

@@ -3,10 +3,8 @@ import {
   getLayerImageData,
   initializeCanvas,
   readPsd,
-  type Layer as AgLayer,
-  type PixelData,
-  type Psd as AgPsd,
-} from 'ag-psd'
+} from '@file-viewer/renderer-data/dist/vendor/psd.js'
+import type { Layer as AgLayer, PixelData, Psd as AgPsd } from 'ag-psd'
 import WebtoonPsd, {
   type Layer as WebtoonLayer,
   type Node as WebtoonNode,

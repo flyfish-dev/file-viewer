@@ -39,7 +39,7 @@ For fixes and package versions, see the [changelog](CHANGELOG.md).
 
 ## Why File Viewer
 
-- **275 registered extensions** (225 stable, 50 experimental) across 47 preview pipelines: Word, Excel, PowerPoint, PDF, OFD, DWG/DXF, STEP/IFC, archives, email, images, media, code, DICOM and more.
+- **306 registered extensions** (256 stable, 50 experimental) across 47 preview pipelines: Word, Excel, PowerPoint, PDF, OFD, DWG/DXF, STEP/IFC, archives, email, images, media, code, DICOM and more.
 - **No conversion server.** Files are parsed and rendered in the browser; Workers, WASM and fonts can be self-hosted for offline networks.
 - **Loads only what a file needs.** Heavy engines (PDF, CAD, Office, 3D) are lazy-loaded per format.
 - **One API, every framework.** Web Component, Vue 3, Vue 2.7/2.6, React 16.8–19, Svelte and jQuery share options, events and controller methods.
@@ -122,7 +122,7 @@ Android, iOS, Web, Windows, macOS and Linux are the delivery targets. Follow the
 
 ## Formats and limits
 
-The [format matrix](https://doc.file-viewer.app/guide/formats) lists extensions, renderer packages, support levels and evidence. It covers common documents and media as well as specialist formats such as engineering drawings, 3D models and design files. An extension in the matrix does not mean every file of that type has identical fidelity.
+The [format matrix](https://doc.file-viewer.app/guide/formats) lists extensions, renderer packages, support levels and evidence. It covers common documents and media as well as specialist formats such as engineering drawings, 3D models and design files. The engineering preset also previews Gerber layers, Excellon drill holes and G-code toolpaths. Use these views for inspection only. An extension in the matrix does not mean every file of that type has identical fidelity.
 
 The eight `*-full` packages preserve the published v2.4 `preset-all` compatibility baseline: 221 extensions across 32 preview pipelines. New specialist renderers, including Adobe design files, DICOM and binary inspection, are installed explicitly; they are not silently added to existing Full packages. For a smaller installation, choose a light component with `@file-viewer/preset-lite`, `@file-viewer/preset-office`, `@file-viewer/preset-engineering` or individual renderers.
 
@@ -138,7 +138,7 @@ Full packages include version-matched Workers, WASM, fonts and vendor assets, bu
 | --- | --- |
 | Vite | Install `@file-viewer/vite-plugin` and configure `fileViewerRenderers({ copyAssets: true })`. |
 | Webpack, Rspack, Rollup, Vue CLI or Umi | Run `npx --no-install file-viewer-copy-assets ./public/file-viewer` with the matching Full package installed. |
-| Web Full IIFE / CDN | Serve the complete package `dist/` directory, not only the entry JavaScript file. |
+| Web Full IIFE / CDN | Use the CDN or the complete offline release. For npm self-hosting, run the asset command above and copy the entry scripts and the entire `dist/renderers/` folder to the same directory. |
 
 For nonstandard paths and offline deployments, see the [asset and distribution guide](https://doc.file-viewer.app/guide/distribution). A missing Worker or WASM file can leave a format unavailable even when its JavaScript package is installed.
 

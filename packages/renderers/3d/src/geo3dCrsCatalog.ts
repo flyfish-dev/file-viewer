@@ -1,47 +1,49 @@
-import catalog from 'epsg-index/all.json' with { type: 'json' }
+import { authorities } from './geo3dEpsgAuthorities.js'
 import { crsAliases } from './geo3dCrsAliases.generated.js'
 
-type Entry = (typeof catalog)[string]
-const normalize = (name: string) => name.normalize('NFKC').toLowerCase().replace(/\s+/g, '').trim()
-const names = new Map<string, Set<string>>()
-const add = (name: string, code: string) => {
-  const key = normalize(name)
-  if (!names.has(key)) names.set(key, new Set())
-  names.get(key)!.add(code)
-}
-for (const entry of Object.values(catalog)) add(entry.name, entry.code)
-for (const [kind, code, name] of crsAliases) {
-  const entry = catalog[code]
-  if (entry && (kind !== 'projected_crs' || entry.kind === 'CRS-PROJCRS')) add(name, code)
-}
+const normalize = (name: string) => name.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+let cachedNames: Map<string, string[]> | undefined
 
-export function offlineEpsgDefinition(id: string): string | undefined {
-  const entry = /^EPSG:(\d+)$/.exec(id)
-  const definition = entry ? catalog[entry[1]!]?.proj4 || catalog[entry[1]!]?.wkt : undefined
-  if (definition && /\+nadgrids=(?!@?null(?:\s|$))/.test(definition))
-    throw new Error(`Geo3D CRS ${id} requires its offline datum grids; register the complete verified definition before loading.`)
-  return definition
+function citationIndex() {
+  if (cachedNames) return cachedNames
+  const index = new Map<string, string[]>()
+  const add = (name: string, code: string) => {
+    const key = normalize(name)
+    const codes = index.get(key)
+    if (codes) codes.push(code)
+    else index.set(key, [code])
+  }
+  for (const code of Object.keys(authorities)) add(authorities[code]![0], code)
+  for (const [kind, code, name] of crsAliases) {
+    const entry = authorities[code]
+    if (entry && (kind !== 'projected_crs' || entry[1] === 'CRS-PROJCRS')) add(name, code)
+  }
+  cachedNames = index
+  return index
 }
 
 /** Exact authority names/aliases only; never substring guesses or registry I/O. */
 export function resolveCitedCrs(citation: string, model?: number, units?: number): string | undefined {
   const expectedKind = model === 1 ? 'CRS-PROJCRS' : model === 2 ? 'CRS-GEOGCRS' : model === 3 ? 'CRS-GCENCRS' : undefined
   if (model !== undefined && !expectedKind) return undefined
-  const candidates = new Map<string, Entry>()
-  for (const name of [citation, ...citation.split(/[,|\0]/)]) {
+  let match: string | undefined
+  const names = /[,|\0]/.test(citation) ? [citation, ...citation.split(/[,|\0]/)] : [citation]
+  for (const name of names) {
     const authority = /^(?:EPSG\s*:\s*|urn:ogc:def:crs:EPSG::|https?:\/\/www\.opengis\.net\/def\/crs\/EPSG\/0\/)(\d+)$/i.exec(name.trim())
-    for (const code of authority ? [authority[1]!] : names.get(normalize(name)) || []) {
-      if (!catalog[code]) continue
-      const entry = catalog[code]!
-      if (!expectedKind || entry.kind === expectedKind) candidates.set(code, entry)
+    const codes = authority ? [authority[1]!] : citationIndex().get(normalize(name))
+    if (!codes) continue
+    for (const code of codes) {
+      const entry = authorities[code]
+      if (!entry || (expectedKind && entry[1] !== expectedKind)) continue
+      if (match && match !== code) throw new Error('Conflicting or ambiguous LAS CRS citation names.')
+      match = code
     }
   }
-  if (candidates.size > 1) throw new Error('Conflicting or ambiguous LAS CRS citation names.')
-  const entry = [...candidates.values()][0]
-  if (!entry) return undefined
-  if (entry.kind === 'CRS-PROJCRS' && units !== undefined) {
-    const unit = ({9001: 'metre', 9002: 'foot', 9003: 'US survey foot'} as Record<number, string>)[units]
-    if (!unit || entry.unit !== unit) throw new Error('LAS CRS citation conflicts with its declared linear units.')
+  if (!match) return undefined
+  const [, kind, unit] = authorities[match]!
+  if (kind === 'CRS-PROJCRS' && units !== undefined) {
+    const expected = ({ 9001: 'metre', 9002: 'foot', 9003: 'US survey foot' } as Record<number, string>)[units]
+    if (!expected || unit !== expected) throw new Error('LAS CRS citation conflicts with its declared linear units.')
   }
-  return `EPSG:${entry.code}`
+  return `EPSG:${match}`
 }

@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { build } from 'esbuild'
+import { FILE_VIEWER_BUILTIN_MESSAGES as originalMessages } from '../packages/core/src/i18n/builtin-messages'
+import { FILE_VIEWER_DEFAULT_PLURAL_MESSAGES as originalPlurals } from '../packages/core/src/i18n/builtin-plurals'
 import { buildLocaleExports } from '../packages/core/scripts/build-locale-exports.mjs'
 import { copyCoreSource, copyPublicSourceTree } from '../packages/build-support/core-source-export.mjs'
 
@@ -62,6 +64,27 @@ describe('published locale dictionary boundaries', () => {
     symlinkSync(provider('dompurify'), join(consumer, 'node_modules/dompurify'))
   }, 30_000)
   afterAll(() => { if (temporary) rmSync(temporary, { recursive: true, force: true }) })
+
+  it('ships each translation once and preserves every authored value across all seven locales', async () => {
+    const before = runProbe('contents', `
+      import { FILE_VIEWER_BUILTIN_MESSAGES as messages } from '@file-viewer/core';
+      import { FILE_VIEWER_PLURAL_MESSAGES as plurals } from './node_modules/@file-viewer/core/dist/i18n/locale-registry.js';
+      console.log(JSON.stringify({messages, plurals}));
+    `)
+    expect(before.messages).toEqual(originalMessages)
+    expect(before.plurals).toEqual(originalPlurals)
+    const dist = join(core, 'dist')
+    const i18n = await fs.readdir(join(dist, 'i18n'), { recursive: true })
+    expect(i18n.filter(p => /^(domains[\\/].*\.js|messages\.(de|ja|ru|zh-Hant)\.js)$/.test(p))).toEqual([])
+    expect((await fs.stat(join(dist, 'i18n/builtin-messages.d.ts'))).size).toBeLessThan(1024)
+    // Rebuilding from a prepared artifact may not change its contents.
+    await buildLocaleExports(dist)
+    expect(runProbe('rebuild', `
+      import { FILE_VIEWER_BUILTIN_MESSAGES as messages } from '@file-viewer/core';
+      import { FILE_VIEWER_PLURAL_MESSAGES as plurals } from './node_modules/@file-viewer/core/dist/i18n/locale-registry.js';
+      console.log(JSON.stringify({messages, plurals}));
+    `)).toEqual(before)
+  })
 
   it('keeps default synchronous catalogs and generates all domain messages and plural forms per locale', () => {
     expect(runProbe('default-catalogs', `

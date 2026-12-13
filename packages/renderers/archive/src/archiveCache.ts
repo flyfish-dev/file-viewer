@@ -3,23 +3,50 @@ const STORE_NAME = 'archiveEntries';
 const DB_VERSION = 1;
 const MAX_CACHE_ENTRY_BYTES = 24 * 1024 * 1024;
 const MAX_CACHE_TOTAL_BYTES = 96 * 1024 * 1024;
+const MAX_CACHE_ENTRIES = 256;
+
+// The former string keys only contained filenames, sizes and dates. They
+// cannot match this compound key, even when a new revision reuses all three.
+type ArchiveCacheKey = [size: number, sha256: ArrayBuffer, path: string];
 
 interface CachedArchiveEntry {
-  key: string;
-  filename: string;
-  size: number;
+  key: ArchiveCacheKey;
   updatedAt: number;
   buffer: ArrayBuffer;
 }
 
+const digestArchive = async (archive: Blob) => {
+  try {
+    // Hash the immutable File actually opened by the decoder. A host may
+    // refill or detach its original buffer after the directory loads.
+    if (archive.size <= MAX_CACHE_ENTRY_BYTES) {
+      return await globalThis.crypto?.subtle?.digest('SHA-256', await archive.arrayBuffer());
+    }
+  } catch {
+    // Unavailable in some embedded webviews. Extraction works without it.
+  }
+};
+
+export const createArchiveCacheKeys = (archive: Blob) => {
+  let digest: ReturnType<typeof digestArchive> | undefined;
+  return async ({ path, size }: { path: string; size: number }): Promise<ArchiveCacheKey | undefined> => {
+    if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_CACHE_ENTRY_BYTES) return;
+    const fingerprint = await (digest ??= digestArchive(archive));
+    if (fingerprint) return [size, fingerprint, path];
+  };
+};
+
 let dbPromise: Promise<IDBDatabase> | null = null;
 
-const canUseIndexedDB = () => typeof indexedDB !== 'undefined';
+export const canUseArchiveCache = () => {
+  try {
+    return !!globalThis.indexedDB && !!globalThis.crypto?.subtle;
+  } catch {
+    return false;
+  }
+};
 
 const openCacheDb = () => {
-  if (!canUseIndexedDB()) {
-    return Promise.reject(new Error('IndexedDB 不可用'));
-  }
   if (dbPromise) {
     return dbPromise;
   }
@@ -34,80 +61,57 @@ const openCacheDb = () => {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error('Archive cache blocked'));
   });
   return dbPromise;
 };
 
-const runStore = async <T>(
-  mode: IDBTransactionMode,
-  runner: (store: IDBObjectStore) => IDBRequest<T>
-) => {
-  const db = await openCacheDb();
-  return new Promise<T>((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, mode);
-    const request = runner(transaction.objectStore(STORE_NAME));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    transaction.onerror = () => reject(transaction.error);
-  });
-};
-
-export const readArchiveCache = async (key: string): Promise<CachedArchiveEntry | null> => {
+export const readArchiveCache = async (key: ArchiveCacheKey): Promise<ArrayBuffer | undefined> => {
   try {
-    const cached = await runStore<CachedArchiveEntry | undefined>('readonly', store => store.get(key));
-    return cached || null;
+    const db = await openCacheDb();
+    const cached = await new Promise<CachedArchiveEntry | undefined>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, 'readonly');
+      const request = transaction.objectStore(STORE_NAME).get(key);
+      request.onsuccess = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    if (cached?.buffer instanceof ArrayBuffer && cached.buffer.byteLength === key[0]) return cached.buffer;
   } catch {
-    return null;
+    // A cache failure must never prevent a fresh extraction.
   }
 };
 
-const pruneArchiveCache = async () => {
+export const writeArchiveCache = async (key: ArchiveCacheKey, buffer: ArrayBuffer) => {
+  if (buffer.byteLength !== key[0] || buffer.byteLength > MAX_CACHE_ENTRY_BYTES) return;
   try {
     const db = await openCacheDb();
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
-      const index = store.index('updatedAt');
-      const entries: Array<{ key: string; size: number }> = [];
-      let total = 0;
-
-      index.openCursor().onsuccess = event => {
-        const cursor = (event.target as IDBRequest<IDBCursorWithValue | null>).result;
-        if (!cursor) {
-          while (total > MAX_CACHE_TOTAL_BYTES && entries.length) {
-            const entry = entries.shift();
-            if (entry) {
-              total -= entry.size;
-              store.delete(entry.key);
-            }
+      // Read only primary keys, in one request. A value cursor used to copy
+      // up to 96 MiB per write. Bound tiny files as well as their byte total.
+      const keys = store.index('updatedAt').getAllKeys();
+      keys.onsuccess = () => {
+        let total = key[0];
+        let count = 1;
+        for (const old of keys.result.reverse()) {
+          // A rewrite replaces the existing record, even on a timestamp tie.
+          if (indexedDB.cmp(old, key) === 0) continue;
+          const size = Array.isArray(old) ? old[0] : undefined;
+          if (typeof size === 'number' && size > 0 && count < MAX_CACHE_ENTRIES &&
+              total + size <= MAX_CACHE_TOTAL_BYTES) {
+            total += size;
+            count++;
+          } else {
+            store.delete(old);
           }
-          return;
         }
-        const value = cursor.value as CachedArchiveEntry;
-        total += value.size || 0;
-        entries.push({ key: value.key, size: value.size || 0 });
-        cursor.continue();
       };
-
+      store.put({ key, updatedAt: Date.now(), buffer } satisfies CachedArchiveEntry);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
     });
   } catch {
-    // Cache pruning is a best-effort optimization and must not block preview.
-  }
-};
-
-export const writeArchiveCache = async (entry: CachedArchiveEntry) => {
-  if (entry.size > MAX_CACHE_ENTRY_BYTES) {
-    return;
-  }
-  try {
-    await runStore('readwrite', store => store.put({
-      ...entry,
-      updatedAt: Date.now(),
-    }));
-    await pruneArchiveCache();
-  } catch {
-    // Quota, private-mode, or browser policy errors simply disable cache writes.
+    // Quota, private-mode, or browser policy errors disable cache writes.
   }
 };

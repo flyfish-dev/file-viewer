@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -177,4 +178,70 @@ test('Full asset copy merges only exact declared split owners without relaxing r
     process.chdir(originalCwd)
     await rm(temporary, { recursive: true, force: true })
   }
+})
+
+test('compact CLI payload restores only verified CAD aliases without overwriting local changes', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'compact-full-'))
+  const cwd = process.cwd()
+  t.after(async () => {
+    process.chdir(cwd)
+    await rm(root, { recursive: true, force: true })
+  })
+  const write = async (path, body) => {
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, typeof body === 'string' ? body : JSON.stringify(body))
+  }
+  const version = '3.4.0'
+  const owner = '@file-viewer/vue3-full'
+  const name = 'file-viewer-copy-assets'
+  const carrier = join(root, 'node_modules', name)
+  const viewer = join(carrier, 'viewer')
+  const asset = {
+    id: 'cad-compat-directory',
+    rendererId: 'cad',
+    defaultPath: 'wasm/cad/0.8.1/',
+    target: 'public',
+    kind: 'directory',
+    required: true,
+    compatibilityFiles: {}
+  }
+  const writeManifest = () => write(join(viewer, 'flyfish-viewer-assets.json'), {
+    schemaVersion: 1,
+    rendererAssetManifests: [{ rendererId: 'cad', assets: [asset] }]
+  })
+  await write(join(root, 'package.json'), { type: 'module', dependencies: { [owner]: version } })
+  await write(join(root, 'node_modules', owner, 'package.json'), {
+    name: owner, version, dependencies: { [name]: version }
+  })
+  await write(join(carrier, 'package.json'), { name, version })
+  await write(join(viewer, 'flyfish-viewer-manifest.json'), { version })
+  await write(join(viewer, asset.defaultPath, 'NOTICE'), 'original notice')
+  for (const file of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
+    await write(join(viewer, 'wasm/cad', file), file)
+    asset.compatibilityFiles[file] = createHash('sha256').update(file).digest('hex')
+  }
+  await writeManifest()
+  const entry = join(root, 'plugin.mjs')
+  await copyFile(new URL('../dist/index.js', import.meta.url), entry)
+  process.chdir(root)
+  const { fileViewerRenderers } = await import(pathToFileURL(entry).href)
+  const plugin = fileViewerRenderers({
+    preset: false, formats: ['cad'], scan: false, autoPresets: false,
+    copyAssets: { mode: 'build', baseDir: 'viewer' }
+  })
+  plugin.configResolved({ root, publicDir: join(root, 'public'), base: '/', build: { outDir: 'dist' } })
+  const target = join(root, 'dist/viewer', asset.defaultPath)
+  await plugin.closeBundle()
+  await plugin.closeBundle()
+  assert.equal(await readFile(join(target, 'NOTICE'), 'utf8'), 'original notice')
+  for (const file of Object.keys(asset.compatibilityFiles))
+    assert.equal(await readFile(join(target, file), 'utf8'), file)
+  await write(join(target, 'dwfv-render.wasm'), 'local change')
+  await assert.rejects(plugin.closeBundle(), /Conflicting CAD/)
+  assert.equal(await readFile(join(target, 'dwfv-render.wasm'), 'utf8'), 'local change')
+  await write(join(viewer, 'wasm/cad/dwfv-render.wasm'), 'wrong source')
+  await assert.rejects(plugin.closeBundle(), /digest mismatch/)
+  asset.defaultPath = '../outside/'
+  await writeManifest()
+  await assert.rejects(plugin.closeBundle(), /Invalid CAD/)
 })

@@ -1,13 +1,7 @@
 import JSZip from 'jszip';
-import {
-  Charts,
-  MediaFiles,
-  genGlobalCSS,
-  getContentTypes,
-  getSlideSizeAndSetDefaultTextStyle,
-  processSingleSlide, readXmlFile,
-  setters
-} from './support/vendor'
+import { PresentationParts } from './support/package-parts.js';
+import { createRenderContext } from './support/render-context.js';
+import { processSingleSlide } from './support/vendor.js';
 
 const PPTX_DIAGNOSTIC_ERROR_NAME = 'PptxDiagnosticError';
 
@@ -85,10 +79,7 @@ export default function process(setOnMessage, postMessage) {
   setOnMessage(async ({ type, data, options, IE11 }) => {
     if (type === 'processPPTX') {
       try {
-        setters.settings = options;
-        setters.processFullTheme = options.themeProcess;
-        setters.IE11 = IE11
-        await processPPTX(data)
+        await processPPTX(data, options, IE11);
       } catch (e) {
         console.error('AN ERROR HAPPENED DURING processPPTX', e)
         postMessage({
@@ -128,18 +119,9 @@ export default function process(setOnMessage, postMessage) {
     }
   }
 
-  /**
-   * 处理pptx文件，唯一主入口
-   * @param data 二进制数据
-   */
-  async function processPPTX(data) {
-    MediaFiles.MsgQueue.length = 0;
-    // A reused main-thread engine must not return charts from prior documents.
-    // Replace the queue so a previous caller's result remains an immutable snapshot.
-    Charts.MsgQueue = [];
-    Charts.isDone = false;
-    const zip = await readZip(data)
-    const dateBefore = new Date();
+  async function processPPTX(data, options, ie11) {
+    const zip = await readZip(data);
+    const started = Date.now();
 
     requireZipEntry(
       zip,
@@ -158,33 +140,12 @@ export default function process(setOnMessage, postMessage) {
       '请确认文件是 PowerPoint 演示文稿，而不是其他 Office/OpenXML 文件。'
     );
 
-    // 声明一个发送函数
-    const sendIfPossible = index => {
-      if (finished[index] && current === index) {
-        postMessage(finished[current++]);
-        delete finished[index];
-        sendIfPossible(current);
-      }
+    const thumbnail = zip.file('docProps/thumbnail.jpeg');
+    if (thumbnail) {
+      postMessage({ type: 'pptx-thumb', data: await thumbnail.async('base64'), slide_num: -1 });
     }
-
-    // 提前完成的缓存
-    const finished = {};
-    // 下标记录，要求有序
-    let current = -1;
-    // 获取缩略图
-    if (zip.file('docProps/thumbnail.jpeg')) {
-      const pptxThumbImg = await zip.file('docProps/thumbnail.jpeg').async('base64')
-      postMessage({
-        type: 'pptx-thumb',
-        data: pptxThumbImg,
-        slide_num: current++
-      });
-    } else {
-      current = 0;
-    }
-    // 获取内容类型
-    const filesInfo = await getContentTypes(zip);
-    const slides = Array.isArray(filesInfo && filesInfo['slides']) ? filesInfo['slides'] : [];
+    const parts = new PresentationParts(zip);
+    const slides = await parts.slideOrder();
     if (!slides.length) {
       throw createPptxDiagnosticError(
         'PPTX_NO_SLIDES',
@@ -194,19 +155,12 @@ export default function process(setOnMessage, postMessage) {
         '请确认文件内存在 ppt/slides/slide*.xml，或重新保存演示文稿后再预览。'
       );
     }
-    // 获取总幻灯片张数，并获取默认字体风格
-    const slideSize = await getSlideSizeAndSetDefaultTextStyle(zip);
-    // 获取表格样式
-    setters.tableStyles = await readXmlFile(zip, 'ppt/tableStyles.xml');
-    console.log("slideSize: ", slideSize)
-    // 发送一个大小
-    postMessage({
-      type: 'slideSize',
-      data: slideSize,
-      slide_num: current++,
-    });
+    const deck = await createRenderContext(parts, options, ie11);
+    const charts = { MsgQueue: [], isDone: false };
+    postMessage({ type: 'slideSize', data: deck.slideSize, slide_num: 0 });
 
-    // 逐个读取slide，并发处理，注意，需要传入顺序，保证幻灯片是正确的顺序插入的
+    // Rendering is sequential. The presentation order, not the part name,
+    // determines the slide number even when physical part numbers have gaps.
     const numOfSlides = slides.length;
     let renderedSlideCount = 0;
     for (let i = 0; i < numOfSlides; i++) {
@@ -221,57 +175,39 @@ export default function process(setOnMessage, postMessage) {
           '请确认 PPTX 包内 slide 文件完整，或重新保存/重新上传该文件。'
         );
       }
-      const first = path.includes('/') ? path.lastIndexOf('/') + 1 : 0;
-      const last = path.includes('.') ? path.lastIndexOf('.') : path.length;
-      const filename = path.substring(first, last);
-      // OOXML part names are identifiers, not presentation positions. PowerPoint
-      // keeps gaps after deleted slides (for example slide1.xml, slide21.xml,
-      // slide22.xml), so the worker queue must use the resolved presentation
-      // order instead of waiting for missing physical part numbers.
       const slideNumber = i + 1;
-      // 最终渲染
-      let body;
-      let slideMedia = [];
+      const fileName = path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
+      const address = { slide_num: slideNumber, file_name: fileName };
+      postMessage({ type: 'INFO', data: 'Processing slide' + slideNumber });
+      let result;
       try {
-        MediaFiles.MsgQueue.length = 0;
-        const slideHtml = await processSingleSlide(zip, path, i, slideSize);
-        slideMedia = MediaFiles.MsgQueue.splice(0);
-        renderedSlideCount += 1;
-        body = {
-          type: 'slide',
-          data: slideHtml,
-          slide_num: slideNumber,
-          file_name: filename
-        };
+        result = await processSingleSlide(deck, path, i);
       } catch (error) {
-        MediaFiles.MsgQueue.length = 0;
-        body = {
-          type: 'slide-error',
-          data: createPptxDiagnosticError(
-          'PPTX_SLIDE_RENDER_FAILED',
-          'render-slide',
-          `PPTX 第 ${slideNumber || i + 1} 页解析失败。`,
-          error,
-          `请检查 ${path} 及其关联的图片、主题、布局或图表资源是否完整。`
-          ),
-          slide_num: slideNumber,
-          file_name: filename
-        };
-      }
-      for (const media of slideMedia) {
-        const transfer = media.buffer instanceof ArrayBuffer ? [media.buffer] : [];
         postMessage({
-          type: 'media',
-          data: media
-        }, transfer);
+          type: 'slide-error', ...address,
+          data: createPptxDiagnosticError(
+            'PPTX_SLIDE_RENDER_FAILED',
+            'render-slide',
+            `PPTX 第 ${slideNumber} 页解析失败。`,
+            error,
+            `请检查 ${path} 及其关联的图片、主题、布局或图表资源是否完整。`
+          ),
+        });
       }
-      // 根据顺序发送，前面的没发送需要先等待，一旦前面发送完毕，后面的会立即触发
-      // 当前顺位，发送，并检测后面排队的，顺便发送了
-      if (current === slideNumber) {
-        postMessage(body);
-        sendIfPossible(++current)
-      } else {
-        finished[slideNumber] = body;
+      deck.previousModels = result?.models;
+      if (result) {
+        // Commit side effects only after a whole slide succeeds. A failed
+        // slide must not consume the next slide's media or leave orphan charts.
+        for (const [key, media] of result.media) {
+          deck.mediaCache.set(key, media.id);
+          postMessage({ type: 'media', data: media }, media.buffer instanceof ArrayBuffer ? [media.buffer] : []);
+        }
+        for (const chart of result.charts) charts.MsgQueue.push(chart);
+        postMessage({
+          type: 'slide', ...address, data: result.html,
+          ...(result.playback ? { playback: result.playback } : {}),
+        });
+        renderedSlideCount++;
       }
       postMessage({
         type: 'progress-update',
@@ -292,15 +228,13 @@ export default function process(setOnMessage, postMessage) {
 
     postMessage({
       type: 'globalCSS',
-      data: genGlobalCSS()
+      data: deck.styles.css()
     });
 
     postMessage({
       type: 'ExecutionTime',
-      data: new Date() - dateBefore,
-      charts: Charts,
+      data: Date.now() - started,
+      charts,
     });
-    MediaFiles.MsgQueue.length = 0;
-    return finished;
   }
 }

@@ -38,10 +38,10 @@ import type {
   FileViewerDicomRendererOptions,
 } from './index.js';
 import { inspectDicomPart10 } from './inspect.js';
+import { finiteNumber, resolveCodecWorkerCount } from './limits.js';
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 10;
-const MAX_CODEC_WORKERS = 4;
 const CODEC_WORKER_NAME = 'dicomImageLoader';
 type DicomWindowSource = 'auto' | 'dicom' | 'user';
 let dicomLoaderInitialized = false;
@@ -75,26 +75,6 @@ const dicomStyle = `
 
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
-const finitePositiveInteger = (value: unknown, label: string) => {
-  const number = typeof value === 'number' ? value : Number.parseInt(String(value || ''), 10);
-  if (!Number.isSafeInteger(number) || number < 1) {
-    throw new Error(`DICOM ${label} must be a positive integer.`);
-  }
-  return number;
-};
-
-const finiteNumber = (value: unknown, fallback: number) => {
-  const number = typeof value === 'number' ? value : Number.parseFloat(String(value || ''));
-  return Number.isFinite(number) ? number : fallback;
-};
-
-const resolveCodecWorkerCount = (requested?: number) => {
-  const hardware = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2;
-  const defaultCount = Math.min(2, Math.max(1, Math.floor(hardware / 2)));
-  if (requested === undefined) return defaultCount;
-  return clamp(finitePositiveInteger(requested, 'codec worker count'), 1, MAX_CODEC_WORKERS);
-};
 
 const ensureDicomRuntime = (maxWebWorkers?: number) => {
   if (!isCornerstoneInitialized()) initCornerstone();

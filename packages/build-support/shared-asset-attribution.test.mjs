@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { resolveWorkspaceAsset } from './public-asset-mirror.mjs'
 import { stageSharedAssetAttribution } from './shared-asset-attribution.mjs'
+import { CAD_INTEGRATION_SOURCE, CAD_NATIVE_CORRESPONDING_SOURCES } from './cad-source-offer.mjs'
 
 test('copied PDF CMap grants bind to the actual canonical payload; altered payload fails', async t => {
   const target = await mkdtemp(join(tmpdir(), 'file-viewer-material-binding-'))
@@ -51,6 +52,19 @@ test('the established Full asset split names exact owners without claiming their
   await assert.rejects(stageSharedAssetAttribution(target, { externalAssetOwners: [{ ...design, packageName: '@file-viewer/assets-drawing' }] }), /AssertionError/)
 })
 
+test('a modified CAD grant cannot silently disappear from the attribution receipt', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'file-viewer-cad-grant-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const cad = join(root, 'wasm/cad/0.8.1')
+  await mkdir(cad, { recursive: true })
+  for (const filename of ['LICENSE', 'NOTICE']) {
+    const file = join(cad, filename)
+    await writeFile(file, 'unexpected vendor file')
+    await assert.rejects(stageSharedAssetAttribution(root), /CAD (LICENSE|NOTICE) changed/)
+    await rm(file)
+  }
+})
+
 test('separate native CAD bindings retain their GPL text and independent AGPL owner grant', async t => {
   const target = await mkdtemp(join(tmpdir(), 'file-viewer-cad-materials-'))
   t.after(() => rm(target, { recursive: true, force: true }))
@@ -66,6 +80,11 @@ test('separate native CAD bindings retain their GPL text and independent AGPL ow
   const owner = receipt.materials.find(item => item.path.endsWith('/LICENSE'))
   assert.equal(owner.declaredLicense, 'AGPL-3.0-only')
   assert.ok(owner.runtimePaths.includes('wasm/cad/dwfv-render.wasm'))
+  const origin = CAD_NATIVE_CORRESPONDING_SOURCES.find(source => source.npm?.name === '@flyfish-dev/cad-viewer')
+  for (const record of [owner, receipt.materials.find(item => item.path.endsWith('/NOTICE'))]) {
+    assert.equal(record.component, '@flyfish-dev/cad-viewer@' + CAD_INTEGRATION_SOURCE.cadVersion)
+    assert.equal(record.source, 'https://github.com/flyfish-dev/cad-viewer/tree/' + origin.url.split('/').pop())
+  }
   const aliases = ['0.8.0', '0.8.1', '0.8.3']
   for (const version of aliases) {
     const aliasDir = join(cad, version)

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
+import { JSDOM } from 'jsdom'
 import { extractChartData } from '../src/engine/support/chart-data.js'
 
 const point = (idx, value) => ({ attrs: { idx }, 'c:v': value })
@@ -29,6 +30,7 @@ assert.deepEqual(extractChartData(undefined), [])
 assert.deepEqual(extractChartData(series(literal('str', point(0, '')), literal('num', point(0, ''))))[0].values, [{ x: '0', y: null }])
 
 const temp = await mkdtemp(path.join(tmpdir(), 'file-viewer-chart-268-'))
+const dom = new JSDOM('<main><div id="chart-test"></div></main>')
 try {
   const entry = path.resolve(import.meta.dirname, '../src/chart.ts')
   const out = path.join(temp, 'chart.mjs')
@@ -37,8 +39,10 @@ try {
   const calls = []
   let destroyed = 0
   registerPptxChartLibraryLoader(async () => ({ billboard: { bar: () => "bar", default: { generate: options => { calls.push(options); return { destroy() { destroyed++ } } } } }, d3Format: { format: () => value => String(value) } }))
-  const target = { id: 'chart-test', ownerDocument: { createElement: () => ({ style: {}, remove() {} }) }, replaceChildren() {} }
-  const root = { querySelectorAll: selector => selector === '[id]' ? [target] : [] }
+  const root = dom.window.document.querySelector('main')
+  const target = root.querySelector('#chart-test')
+  const ready = []
+  target.addEventListener('pptxchartready', () => ready.push(target.firstElementChild))
   const data = extractChartData(series(literal('num', point(0, 0)), literal('num', point(0, '3'))))
   const charts = { MsgQueue: [{ type: 'createChart', data: { chartID: 'chart-test', chartType: 'barChart', barDirection: 'bar', chartData: data } }] }
   const handle = await renderPptxPostProcessing(charts, root)
@@ -46,7 +50,23 @@ try {
   assert.equal(calls[0].axis.rotated, true)
   assert.equal(calls[0].axis.x.tick.format(0), 0, 'A numeric zero category must not fall back to its index')
   assert.deepEqual(calls[0].data.columns, [['Orders', 3]])
+  assert.equal(calls[0].bindto, target.firstElementChild)
+  assert.deepEqual(ready, [], 'A static chart must not notify the animation player')
   handle.destroy()
   assert.equal(destroyed, 1)
-} finally { await rm(temp, { recursive: true, force: true }) }
+  assert.equal(target.childElementCount, 0)
+
+  target.setAttribute('data-pptx-playback-id', '7')
+  const animated = await renderPptxPostProcessing(charts, root)
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[1].data.classes, { Orders: 'fv-s0' })
+  assert.equal(ready.length, 1)
+  assert.equal(ready[0], calls[1].bindto, 'Notify only after the chart surface is attached')
+  animated.destroy()
+  assert.equal(destroyed, 2)
+  assert.equal(target.childElementCount, 0)
+} finally {
+  dom.window.close()
+  await rm(temp, { recursive: true, force: true })
+}
 console.log('[pptx] #268 literal/cache/sparse/zero/invalid chart data and horizontal rendering regression passed.')

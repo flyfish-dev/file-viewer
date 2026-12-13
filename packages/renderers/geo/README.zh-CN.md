@@ -33,7 +33,8 @@ const options = {
 - SHP / Shapefile 只在命中格式时按需加载 `shpjs`，支持常见 ZIP 或二进制 Shapefile 数据转 GeoJSON。
 - 默认使用离线 MapLibre 空底图渲染点、线、面叠加层，支持平移、缩放和适配范围；显式配置后可叠加公网、内网或离线自托管瓦片底图。
 - 支持 GeoJSON `crs` 元数据、`options.geo.projection` 显式坐标系、Web Mercator 自动推断，以及 `EPSG:4326`、`EPSG:3857`、`EPSG:4490`、`GCJ02`、`BD09` 和 proj4 字符串转换到 WGS84。
-- WebGL 或 MapLibre 初始化失败时自动回退 SVG 矢量预览，适合内网部署和附件快速审阅。
+- 只需查看点、线和面时，可设置 `options.geo.preferMapEngine: false`。SVG 预览无需加载 MapLibre 或地图 Worker。
+- 交互地图使用浏览器原生 `DecompressionStream` 解压内置 Worker。解压、WebGL 或 MapLibre 初始化失败时自动回退到 SVG。
 - 卸载时清理 DOM 资源，和 core 的生命周期、导出 HTML、缩放能力保持一致。
 
 ## 坐标系选项

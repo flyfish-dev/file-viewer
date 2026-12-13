@@ -83,7 +83,7 @@ export const DEFAULT_FILE_VIEWER_TYPST_COMPILER_WASM_PACKAGE_PATH =
 export const DEFAULT_FILE_VIEWER_TYPST_RENDERER_WASM_PACKAGE_PATH =
   '@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm';
 export const DEFAULT_FILE_VIEWER_DATA_SQL_WASM_URL = 'wasm/data/sql-wasm.wasm';
-export const DEFAULT_FILE_VIEWER_DATA_SQL_WASM_PACKAGE_PATH = 'sql.js/dist/sql-wasm.wasm';
+export const DEFAULT_FILE_VIEWER_DATA_SQL_WASM_PACKAGE_PATH = '@file-viewer/assets-data/viewer/wasm/data/sql-wasm.wasm';
 export const DEFAULT_FILE_VIEWER_ILLUSTRATOR_WORKER_PATH = 'vendor/design/illustrator-pgf.worker.js';
 export const DEFAULT_FILE_VIEWER_ILLUSTRATOR_WORKER_PACKAGE_PATH = '@file-viewer/renderer-design/worker/illustrator-pgf.worker.js';
 export const DEFAULT_FILE_VIEWER_ILLUSTRATOR_LICENSE_PATH = 'vendor/design/LICENSE.illustrator-pgf-MIT.txt';

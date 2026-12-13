@@ -20,7 +20,11 @@ npm install @file-viewer/web-full
 
 `@file-viewer/web-full` enables the complete format matrix while keeping `<flyfish-file-viewer>`, `mountViewer`, and the same controller APIs. Its CDN / IIFE entry only loads the shell and lazy full preset up front; heavy PDF, Word, Excel, CAD, Typst, archive, and similar renderer bundles are fetched later from `dist/renderers/*.iife.js` when the active file type needs them.
 
-The Full package already includes `preset-all`; do not install or pass another preset. Direct CDN use, or deploying its complete `dist/` directory intact, includes renderer chunks plus Worker/WASM/font/vendor assets and needs no copy command. If a package-aware build emits only the application entry, Vite uses `copyAssets:true`; non-Vite builds use the included same-version CLI shown below.
+Keep the entire `renderers/` folder next to the entry script and deploy both from the same version. PPTX previews skip the player. A slide show with effects loads `pptx-show.js`, and animated models or model Morph transitions load `pptx-model.js` on demand.
+
+The first `.mmd` file, `.mermaid` file or Mermaid code block in Markdown loads `renderers/mermaid.js`. Other diagrams on the same page reuse that engine.
+
+Full includes `preset-all`. For a CDN or the complete offline release, the assets are already available. To self-host from npm, run `npx --no-install file-viewer-copy-assets ./public/file-viewer` and copy the entry scripts and `dist/renderers/` into the same output folder. For a Vite build, use `copyAssets: true`.
 
 The historical package name remains synchronized for compatibility:
 

@@ -1,6 +1,6 @@
 import { build as buildBundle } from 'esbuild'
 import { captureBundleEvidence } from '../../../build-support/bundle-evidence.mjs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -41,3 +41,9 @@ await Promise.all([workerOutput, parserOutput].map(stripTrailingWhitespace))
 console.log('[renderer-hangul] Built standalone module Worker and legacy-bundler-safe parser fallback.')
 
 await evidence.finish()
+
+// Both public parser paths are self-contained. Only the type declarations
+// reference these private modules, not the emitted JavaScript.
+for (const file of ['parser.js', 'model.js']) {
+  await rm(resolve(packageDir, 'dist', file), { force: true })
+}

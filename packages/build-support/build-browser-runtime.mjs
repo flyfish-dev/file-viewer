@@ -10,7 +10,10 @@ import { browserLibraryDefines } from './browser-runtime-options.mjs'
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
 /** Build the reviewed SDK bytes into an ordinary browser package, including lazy chunks and workers. */
-export async function buildBrowserRuntime({ packageDir, entries, requiredVersions, readmeLicensePackages = [], reviewedSourceLicenses = [], wasmHashes = [] }) {
+export async function buildBrowserRuntime({
+  packageDir, entries, requiredVersions, readmeLicensePackages = [], reviewedSourceLicenses = [],
+  wasmHashes = [], pluginsFor = () => []
+}) {
   packageDir = resolve(packageDir)
   const root = resolve(import.meta.dirname, '../..')
   const manifest = JSON.parse(await readFile(join(packageDir, 'package.json'), 'utf8'))
@@ -33,9 +36,9 @@ export async function buildBrowserRuntime({ packageDir, entries, requiredVersion
   await build({
     root: packageDir, configFile: false, base: './', publicDir: false,
     define: browserLibraryDefines(),
-    logLevel: 'warn', plugins: [inventory()],
+    logLevel: 'warn', plugins: [inventory(), ...pluginsFor('main')],
     worker: {
-      format: 'es', plugins: () => [inventory()],
+      format: 'es', plugins: () => [inventory(), ...pluginsFor('worker')],
       // A consuming bundler may emit an already-built Worker URL as one opaque
       // asset. Keep its decoder imports inside that Worker so no sibling chunk
       // silently disappears during the application's second build.
@@ -96,6 +99,7 @@ export async function buildBrowserRuntime({ packageDir, entries, requiredVersion
   await writeBundleNotices({ inputs: Object.fromEntries([...inputs].map(id => [id, {}])) }, join(temporary, 'THIRD_PARTY_LICENSES.txt'), { readmeLicensePackages, reviewedSourceLicenses })
   const files = {}
   const embeddedWasm = new Set()
+  let embeddedCount = 0
   async function inspect(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const path = join(directory, entry.name)
@@ -106,12 +110,19 @@ export async function buildBrowserRuntime({ packageDir, entries, requiredVersion
       if (path.endsWith('.js')) {
         const text = bytes.toString('utf8')
         assert.doesNotMatch(text, /(?:from\s*|import\s*\()['"](?:@cornerstonejs\/|@kitware\/|mermaid(?:\/|['"]))/)
-        for (const match of text.matchAll(/data:application\/wasm;base64,([A-Za-z0-9+/=]+)/g)) embeddedWasm.add(hash(Buffer.from(match[1], 'base64')))
+        for (const match of text.matchAll(/data:application\/wasm;base64,([A-Za-z0-9+/=]+)/g)) {
+          embeddedWasm.add(hash(Buffer.from(match[1], 'base64')))
+          embeddedCount++
+        }
       }
     }
   }
   await inspect(temporary)
   for (const expected of wasmHashes) assert.ok(embeddedWasm.has(expected), `Reviewed codec WASM is missing from the built runtime: ${expected}`)
+  if (wasmHashes.length > 0) {
+    assert.equal(embeddedCount, embeddedWasm.size, 'Repeated codec WASM in the built runtime')
+    assert.equal(embeddedWasm.size, wasmHashes.length, 'Unexpected codec WASM in the built runtime')
+  }
   const receipt = {
     schemaVersion: 1, packageName: manifest.name, packageVersion: manifest.version,
     build: { vite: require('vite/package.json').version, format: 'esm', target: 'es2020', assetBase: './' },

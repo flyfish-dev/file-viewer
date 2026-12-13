@@ -16,6 +16,7 @@ export function createHtmlPreviewDocument(documentRef: Document, source: string)
   const windowRef = documentRef.defaultView
   if (!windowRef) throw new Error('HTML preview requires a browser document')
   const purifier = createDOMPurify(windowRef as unknown as WindowLike)
+  if (!purifier.isSupported) throw new Error('Unable to initialize the HTML sanitizer.')
   const sanitized = purifier.sanitize(source, {
     WHOLE_DOCUMENT: true,
     USE_PROFILES: { html: true, svg: true, svgFilters: true },

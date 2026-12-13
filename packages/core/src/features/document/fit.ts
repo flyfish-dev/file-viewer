@@ -200,6 +200,23 @@ export const resolveFileViewerFitScale = ({
   return clampScale(nextScale, minScale, maxScale);
 };
 
+/** Measure the fixed outer box, never the scrollbar-dependent content box.
+ * The stage has responsive gutters. They apply to both initial and explicit fits. */
+export function measureFileViewerImageViewport(
+  root: HTMLElement,
+  stage: HTMLElement,
+  request?: Pick<FileViewerFitRequest, 'viewportWidth' | 'viewportHeight'>,
+) {
+  const style = stage.ownerDocument.defaultView?.getComputedStyle(stage);
+  const padding = (value?: string) => Number.parseFloat(value || '0') || 0;
+  const width = request?.viewportWidth || root.offsetWidth || root.clientWidth;
+  const height = request?.viewportHeight || root.offsetHeight || root.clientHeight;
+  return {
+    viewportWidth: Math.max(1, Math.floor(width - padding(style?.paddingLeft) - padding(style?.paddingRight))),
+    viewportHeight: Math.max(1, Math.floor(height - padding(style?.paddingTop) - padding(style?.paddingBottom))),
+  };
+}
+
 export const hasFileViewerExplicitInitialViewState = (
   state?: FileViewerViewState | null
 ) => {

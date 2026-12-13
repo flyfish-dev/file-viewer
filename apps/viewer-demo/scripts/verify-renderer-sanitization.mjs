@@ -129,7 +129,7 @@ const mapControlGlyphs = ['zoom-in', 'zoom-out'].map(name => {
 geoInstance.unmount()
 geoHost.remove()
 for (let round = 0; round < 2; round += 1) {
-  configureMapLibreWorker(maplibre)
+  await configureMapLibreWorker(maplibre)
   const host = document.createElement('div')
   host.style.cssText = 'width:400px;height:300px'
   document.body.append(host)

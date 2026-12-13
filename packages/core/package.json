@@ -147,10 +147,10 @@
   ],
   "scripts": {
     "build": "node scripts/clean-dist.mjs && tsc -b tsconfig.json --force && node scripts/fix-core-esm-extensions.mjs && node scripts/build-locale-exports.mjs",
-    "type-check": "tsc -b tsconfig.json"
+    "type-check": "node ../build-support/check-bundled-types.mjs"
   },
   "dependencies": {
-    "dompurify": "3.5.0"
+    "dompurify": "3.5.1"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

@@ -13,12 +13,24 @@ test('scale clamp retains fractions and bounds the final scale only', () => {
   assert.equal(clampWordScale(12.5 * 0.24, 0.24, 3), 3)
 })
 function withTarget(fn) {
-  const dom = new JSDOM('<div></div>')
+  const dom = new JSDOM('<div></div>', { pretendToBeVisual: true })
   const target = dom.window.document.querySelector('div')
   let width = 300, height = 600
   Object.defineProperties(target, { clientWidth: { get: () => width }, clientHeight: { get: () => height } })
   try { fn(target, (w, h) => { width = w; height = h }) } finally { dom.window.close() }
 }
+test('DOC breaks split paragraphs without cutting a table or nesting a page in a cell', () => withTarget(target => {
+  const marker = '<span class="msdoc-page-break"></span>'
+  const html = '<p class="msdoc-paragraph">alpha' + marker + 'beta</p>' +
+    '<table><tbody><tr><td><p style="break-before:page">cell' + marker + 'body</p></td></tr></tbody></table>' +
+    '<p class="msdoc-paragraph" style="break-before:page">tail</p>'
+  const instance = mountWordDocument({ html, css: '' }, target)
+  try {
+    assert.equal(target.querySelector('td .msdoc-page'), null)
+    assert.deepEqual([...target.querySelectorAll('.msdoc-stage > .msdoc-page')].map(e => e.textContent),
+      ['alpha', 'betacellbody', 'tail'])
+  } finally { instance.unmount() }
+}))
 test('explicit fractional dimensions are preserved', () => withTarget(target => {
   assert.deepEqual(readWordFitViewport(target, { viewportWidth: 250.5, viewportHeight: 500.25 }), { width: 250.5, height: 500.25 })
 }))

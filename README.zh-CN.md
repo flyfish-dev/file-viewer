@@ -68,7 +68,7 @@
 
 为了预览一份内部 DOCX 就把文件上传到第三方，既慢也不合适。File Viewer 把预览留在浏览器内，让企业后台、OA、知识库、工单、附件中心和工程资料库使用同一套 API，而不是继续拼接一堆互不一致的查看器。
 
-当前内置 275 个已注册扩展名（225 个稳定、50 个实验）和 47 条预览链路。Office、PDF、OFD、Typst、CAD、STEP、XMind、压缩包、邮件、绘图、音视频、代码、Adobe 设计文件、字体、结构化数据、DICOM、数字签名容器和显式二进制检查器共享文件源、生命周期、搜索、缩放、打印、导出和下载契约；重型 Worker、WASM、字体与 vendor 资产保持按需加载，并可完全托管在自己的网络中。
+当前内置 306 个已注册扩展名（256 个稳定、50 个实验）和 47 条预览链路。Office、PDF、OFD、Typst、CAD、STEP、XMind、压缩包、邮件、绘图、音视频、代码、Adobe 设计文件、字体、结构化数据、DICOM、数字签名容器和显式二进制检查器共享文件源、生命周期、搜索、缩放、打印、导出和下载契约；重型 Worker、WASM、字体与 vendor 资产保持按需加载，并可完全托管在自己的网络中。
 
 [BPMN 流程图](docs/zh/guide/bpmn.md)（`@file-viewer/renderer-drawing/bpmn`）和 [XML 校验与转换配置](docs/zh/guide/xml-profiles.md)（`@file-viewer/renderer-text/xml-profiles`）自 3.1.2 起随 npm 发布，需显式启用。Full 包的默认依赖和兼容范围不变。
 
@@ -88,7 +88,7 @@
 ## 亮点
 
 - **一个组件起步。** Vanilla JS / Web Component 优先，并提供 Vue、React、Svelte、jQuery 原生组件。
-- **矩阵可核验。** 275 个已注册扩展名（225 个稳定、50 个显式按需实验项）映射到 47 条预览链路，覆盖办公、工程、设计、数据、音视频、代码、DICOM、数字签名和二进制检查附件。
+- **矩阵可核验。** 306 个已注册扩展名（256 个稳定、50 个显式按需实验项）映射到 47 条预览链路，覆盖办公、工程、设计、数据、音视频、代码、DICOM、数字签名和二进制检查附件。
 - **部署不出网。** 浏览器内解析和渲染，支持离线网络、Docker、私有 CDN 和完整资源自托管。
 - **模块化。** 轻量组件、renderer、preset、full 包分层清晰，可以只安装需要的格式，也可以使用预置组合。
 - **按需加载。** PDF、Office、CAD、Typst、压缩包、图纸、PSD、Mermaid 等重型能力只在命中格式时加载。
@@ -180,7 +180,7 @@ CLI 默认使用 Standard 组合；`--profile full` 选择 Full 兼容包并添�
 | --- | --- |
 | Vite | 安装 `@file-viewer/vite-plugin` 并使用 `fileViewerRenderers({ copyAssets: true })`；dev 和 build 会自动发布同版本资源。 |
 | Webpack / Rspack / Rollup / Vue CLI / Umi | 运行 Full 包自带的同版本 CLI：`npx --no-install file-viewer-copy-assets ./public/file-viewer`。 |
-| `@file-viewer/web-full` IIFE 自托管 | 原样部署完整 `dist/` 目录；无需执行复制命令。只复制入口 IIFE 文件不完整。 |
+| `@file-viewer/web-full` IIFE 自托管 | CDN 和完整离线发行物已配齐资源。从 npm 自托管时，运行上面的资源复制命令，再把入口脚本和整个 `dist/renderers/` 复制到同一目录。 |
 
 默认资产 URL 是 `<部署基址>/file-viewer/`（根部署即 `/file-viewer/`）。缺少该目录时，轻量格式和少数兼容路径可能仍能工作，但不属于完整格式支持。
 
@@ -197,7 +197,11 @@ CLI 默认使用 Standard 组合；`--profile full` 选择 Full 兼容包并添�
 ></flyfish-file-viewer>
 ```
 
-先将 `@file-viewer/web-full` 的完整 `dist/` 部署到示例中的 `/file-viewer/dist/`。IIFE 首包只注册 Custom Element、controller 和 lazy full preset；PDF、Word、Excel、二进制 PPT、PPTX、CAD、Typst、压缩包、CHM 等重型 renderer 会在命中文件类型时从 `dist/renderers/*.iife.js` 异步加载。完整部署 `dist/` 即可：其中 `vendor/ppt/` 已包含经过完整性校验的 `@file-viewer/ppt@1.0.2` TypeScript 编译包与解析 Worker，无需 WASM 或内置字体，`vendor/chm/` 包含 CHM Rust/WASM Worker，并与其它版本对齐的资产一起交付。二进制 `.ppt` 和 CHM 默认无需配置运行时 URL；格式专用 URL 选项只用于非标准资产路径覆盖。
+示例将脚本和资源部署在 `/file-viewer/dist/`。从 npm 安装时，请把资源复制命令的输出目录改为 `./public/file-viewer/dist`。
+
+自托管时，请把同一版本的整个 `renderers/` 目录放在入口脚本旁。预览 PPTX 不加载放映引擎。播放带动画或转场的幻灯片时才请求 `pptx-show.js`，播放三维模型或模型平滑切换时再请求 `pptx-model.js`。
+
+二进制 `.ppt` 使用 `vendor/ppt/` 下的 `@file-viewer/ppt@1.0.2` TypeScript 编译包和解析 Worker，无需 WASM 或内置字体。CHM 使用 `vendor/chm/` 下的 Rust/WASM Worker。默认目录下无需配置运行时 URL。
 
 ### Vanilla JS
 
@@ -373,7 +377,7 @@ Vite 项目可额外安装 `@file-viewer/vite-plugin`，自动发现已安装 pr
 
 ## 支持格式
 
-[`ecosystem/format-catalog.json`](ecosystem/format-catalog.json) 是唯一格式事实源：当前源码注册 275 个不重复扩展名和 47 条预览链路，其中 225 个稳定、50 个实验。下表按文件家族列出已注册扩展名。注册并不代表所有格式都能高还原：具体支持级别、已知限制和验证样例见 [格式矩阵](https://doc.file-viewer.app/guide/formats)，上线前请用业务文件验证。
+[`ecosystem/format-catalog.json`](ecosystem/format-catalog.json) 是唯一格式事实源：当前源码注册 306 个不重复扩展名和 47 条预览链路，其中 256 个稳定、50 个实验。下表按文件家族列出已注册扩展名。注册并不代表所有格式都能高还原：具体支持级别、已知限制和验证样例见 [格式矩阵](https://doc.file-viewer.app/guide/formats)，上线前请用业务文件验证。
 
 | 类别 | 扩展名 | 当前表现 | 适合场景 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
@@ -393,6 +397,7 @@ Vite 项目可额外安装 `@file-viewer/vite-plugin`，自动发现已安装 pr
 | 压缩包 | `zip`、`zipx`、`7z`、`rar`、`tar`、`gz`、`gzip`、`tgz`、`bz2`、`bzip2`、`tbz`、`tbz2`、`xz`、`txz`、`lzma`、`zst`、`tzst`、`cab`、`ar`、`cpio`、`iso`、`xar`、`lha`、`lzh`、`jar`、`war`、`ear`、`apk`、`cbz`、`cbr` | `@file-viewer/renderer-archive` 基于 `libarchive.js` WASM Worker 读取目录，点击后按需解压内部文件并复用统一预览器；CBZ/CBR 自动提供自然页序、翻页、键盘和触摸阅读体验；支持 IndexedDB 缓存、GBK/GB18030 旧 ZIP 中文文件名、ZIP/TAR/GZIP 兼容降级和体积上限 | 归档附件、漫画书、批量交付包、压缩包内文档快速查看 |
 | CHM 帮助文档 | `chm` | `@file-viewer/renderer-chm` 在自托管 Rust/WASM Worker 中解析 ITSF/ITSP 目录与 LZX 内容，提供目录、索引、正文搜索、内部链接和按需资源；主题 HTML 在禁用脚本的 sandbox iframe 中显示，并由严格 CSP 阻断插件、表单和外网活动内容 | 离线帮助文档、旧版 SDK 与软件手册 |
 | 邮件 | `eml`、`msg`、`mbox` | `@file-viewer/renderer-email` 独立承接邮件链路；EML/MBOX 使用 `postal-mime`，MSG 使用 `@kenjiuno/msgreader`，支持头信息、HTML/文本正文、附件下载与附件预览 | 邮件归档、工单邮件、客户来信附件 |
+| 电路板与刀路 | `gbr`, `ger`, `gerber`, `gtl`, `gbl`, `gts`, `gbs`, `gto`, `gbo`, `gtp`, `gbp`, `gm1`, `gml`, `gko`, `gta`, `gba`, `gdl`, `gdd`, `drl`, `xln`, `exc`, `ncd`, `xnc`, `excellon`, `gcode`, `nc`, `ngc`, `tap`, `cnc`, `gco`, `ncl` | `@file-viewer/renderer-eda` 按需读取 Gerber、Excellon/XNC 和 G-code，支持 ZIP 同目录叠层和等轴测刀路。 | 图层、钻孔和轨迹查看，仅供预览 |
 | EDA | `olb`、`dra`、`gds`、`oas`、`oasis` | `@file-viewer/renderer-eda` 独立承接；使用 `cfb` 解析 OrCAD/Allegro 常见 CFB 容器；标准 GDSII 会读取 structure、boundary、path、text、reference，小图输出 SVG，大元素集自动切到 WebGL canvas；OAS/OASIS 可读文本版图夹具会输出 SVG 预览，真实 SEMI 二进制 OASIS 先做安全结构索引、可读字符串、实体候选和诊断，不虚标专业电气/几何校核 | 元件库、封装图纸、芯片版图附件初筛 |
 | CAD | `dwg`、`dxf`、`dwf`、`dwfx`、`xps` | 基于 `@flyfish-dev/cad-viewer` 预览图纸；DWG 通过 Worker + LibreDWG WASM 解析，DXF 使用 JS parser，DWF/DWFx/XPS 使用 native `dwf-viewer` 渲染 W2D/W3D/XPS 图形 | 工程图纸、二维 CAD 附件、AutoCAD 归档文件 |
 | 3D 模型 | `glb`、`gltf`、`obj`、`stl`、`ply`、`fbx`、`dae`、`3ds`、`3mf`、`amf`、`usd`、`usda`、`usdc`、`usdz`、`kmz`、`pcd`、`wrl`、`vrml`、`xyz`、`vtk`、`vtp`、`step`、`stp`、`iges`、`igs`、`ifc`、`3dm`、`brep` | 常见网格与场景格式使用 Three.js loaders；STEP/STP、IGES/IGS、BREP 使用随包交付的本地 OCCT Worker/WASM 完成真实三角化，并保留装配层级、实例、法线和面颜色；IFC 可显式启用 `@file-viewer/renderer-3d/ifc`，配合自托管 Worker/WASM 提供几何、构件选择与属性查看；普通 3D 入口不会自动加载 IFC 引擎，3DM 仍为结构识别 | 设计模型、点云、三维资产、工程模型 |
@@ -778,7 +783,7 @@ const options = {
 
 视图状态同步用于投屏、双端协同和恢复阅读进度。所有通过标准 renderer loader 挂载的格式都会获得通用 view-state provider，至少能记录 `renderer`、当前缩放和滚动位置；PDF、XMind、Geo、3D、CAD 等高交互路径会补充页码、导航、画布 pan、地图中心、相机视角或底层视图快照。初始化可传 `options.initialViewState`，运行中监听 `view-state-change`；Pure Web / Vue3 controller 可直接调用 `getViewState()` 和 `applyViewState(state, { source: "api", action: "restore" })`。
 
-生态当前维护 89 个 npm 发布目标（81 个标准包 + 8 个历史兼容包）；格式目录声明 47 条预览链路、275 个扩展名（已注册），其中 225 个稳定、50 个实验。格式说明见官方文档: https://doc.file-viewer.app/guide/formats
+生态当前维护 89 个 npm 发布目标（81 个标准包 + 8 个历史兼容包）；格式目录声明 47 条预览链路、306 个扩展名（已注册），其中 256 个稳定、50 个实验。格式说明见官方文档: https://doc.file-viewer.app/guide/formats
 <!-- FILE_VIEWER_PUBLIC_GENERATED:END -->
 
 ## 支持项目与商业版

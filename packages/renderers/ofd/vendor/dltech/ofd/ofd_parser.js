@@ -43,15 +43,23 @@ const appendChildValue = function (target, key, value) {
     target[key] = value;
 }
 
-const xmlElementName = function (element) {
-    return element.namespaceURI === 'http://www.ofdspec.org/2016'
-        ? `ofd:${element.localName}`
-        : element.nodeName;
+// File Viewer adaptation: recover omitted prefixes inside an OFD tree only.
+// Normalize lookup keys without rewriting the signed XML or its attributes.
+const xmlElementName = function (element, parentIsOfd = false) {
+    const {namespaceURI, localName, nodeName, prefix} = element;
+    if (namespaceURI === 'http://www.ofdspec.org/2016' ||
+        (parentIsOfd && !namespaceURI && !prefix && !nodeName.includes(':'))) {
+        return `ofd:${localName || nodeName}`;
+    }
+    // An explicit foreign namespace must win over the spelling of its prefix.
+    if (prefix === 'ofd' && namespaceURI) return `{${namespaceURI}}${localName}`;
+    return nodeName;
 }
 
-const parseXmlElement = function (element, options, order) {
+const parseXmlElement = function (element, options, order, name) {
     const attrPrefix = options.attributeNamePrefix ?? '@_';
     const result = {};
+    const isOfd = name.startsWith('ofd:');
     if (options.ignoreAttributes !== true) {
         for (const attr of Array.from(element.attributes || [])) {
             result[`${attrPrefix}${attr.name}`] = attr.value;
@@ -66,11 +74,12 @@ const parseXmlElement = function (element, options, order) {
             // 若不记录，解析结果会把同名标签分组成数组，渲染时只能按“类型”整批绘制
             // （所有图片一起、所有路径一起……），导致本该压在图片下方的装饰路径盖住图片。
             const pfIndex = order ? order.next++ : undefined;
-            const parsedChild = parseXmlElement(child, options, order);
+            const childName = xmlElementName(child, isOfd);
+            const parsedChild = parseXmlElement(child, options, order, childName);
             if (parsedChild && typeof parsedChild === 'object' && pfIndex !== undefined) {
                 parsedChild.pfIndex = pfIndex;
             }
-            appendChildValue(result, xmlElementName(child), parsedChild);
+            appendChildValue(result, childName, parsedChild);
             continue;
         }
         if (child.nodeType === 3 || child.nodeType === 4) {
@@ -81,7 +90,7 @@ const parseXmlElement = function (element, options, order) {
     // TextCode whitespace consumes explicitly positioned glyph slots. Trimming
     // it moves right-aligned dates and also shifts their DeltaX indices.
     const rawText = textParts.join('');
-    const text = xmlElementName(element) === 'ofd:TextCode' ? rawText : rawText.trim();
+    const text = name === 'ofd:TextCode' ? rawText : rawText.trim();
     if (text) {
         if (Object.keys(result).length === 0) {
             return text;
@@ -111,9 +120,8 @@ const parseXmlToJson = function (xmlData, options = {}) {
     if (!root) {
         return {};
     }
-    return {
-        [xmlElementName(root)]: parseXmlElement(root, options, { next: 0 })
-    };
+    const name = xmlElementName(root);
+    return { [name]: parseXmlElement(root, options, { next: 0 }, name) };
 }
 
 const asArray = function (value) {

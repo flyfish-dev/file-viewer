@@ -29,6 +29,9 @@ for (const worker of workers) {
     bundle: true,
     format: 'esm',
     platform: 'browser',
+    // Resolve the reviewed input directly so each offline Worker stays
+    // self-contained and its inventory records the original dependencies.
+    alias: { '@file-viewer/renderer-data/dist/vendor/psd.js': 'ag-psd' },
     target: 'es2022',
     minify: true,
     legalComments: 'eof',

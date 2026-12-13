@@ -5880,6 +5880,11 @@
   "symlinkFiles": [],
   "allowedRemovals": [
     {
+      "path": "packages/renderers/data/scripts/browser-globals.js",
+      "replacement": "packages/renderers/data/src/avro.ts",
+      "reason": "The typed-array Avro reader replaces the Node stream decoder and no longer injects Buffer or process globals."
+    },
+    {
       "path": "packages/renderers/design/source/postscript/stet-safe-browser.patch",
       "replacement": "packages/renderers/design/source/postscript/upstream.json",
       "reason": "Stet 0.8.7 uses unmodified upstream source; the obsolete font-substitution/profile-removal patch must not be applied."

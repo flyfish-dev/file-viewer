@@ -57,7 +57,7 @@
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.json",
+    "build": "tsc -b tsconfig.json && node scripts/build-msg-reader.mjs",
     "type-check": "tsc -b tsconfig.json",
     "verify:email": "pnpm --filter @file-viewer/core build && pnpm build && node scripts/verify-github-232.mjs && node --test test/msg.test.mjs test/postal-mime-limits.test.mjs",
     "verify:github-232": "pnpm verify:email",
@@ -66,11 +66,12 @@
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",
-    "@kenjiuno/msgreader": "^1.29.0",
-    "buffer": "^6.0.3",
     "postal-mime": "4.2.1"
   },
   "devDependencies": {
+    "@kenjiuno/msgreader": "1.29.0",
+    "esbuild": "0.28.2",
+    "iconv-lite": "0.6.3",
     "typescript": "^6.0.3"
   },
   "fileViewer": {

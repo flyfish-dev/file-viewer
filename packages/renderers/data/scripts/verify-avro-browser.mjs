@@ -8,7 +8,7 @@ import { launchBrowserForTest } from '../../../build-support/browser-test-launch
 
 const require = createRequire(new URL('../package.json', import.meta.url));
 const avsc = require('avsc');
-const bundlePath = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../dist/vendor/avsc.cjs', import.meta.url));
+const bundlePath = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../dist/avro.js', import.meta.url));
 const bundle = await readFile(bundlePath, 'utf8');
 const schema = { type: 'record', name: 'BrowserFixture', fields: [
   { name: 'id', type: 'long' }, { name: 'label', type: 'string' },
@@ -36,25 +36,32 @@ async function encode(codec, records) {
 const browser = await launchBrowserForTest(chromium, 'chromium', { headless: true });
 const page = await browser.newPage();
 const errors = [], requests = [], cases = [];
+assert.doesNotMatch(bundle, /\b(?:new\s+Function|eval)\s*\(/, 'The reader must not compile schema strings as JavaScript');
 page.on('pageerror', error => errors.push(error.message));
 page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
 try {
-  await page.setContent('<!doctype html><meta charset="utf-8"><title>Avro browser regression</title>');
+  await page.setContent(`<!doctype html><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src blob:">
+    <title>Avro browser regression</title>`);
   assert.deepEqual(await page.evaluate(() => [typeof Buffer, typeof process, typeof require]), ['undefined', 'undefined', 'undefined']);
-  await page.addScriptTag({ content: `(()=>{const module={exports:{}};const exports=module.exports;\n${bundle}\nwindow.fixtureAvro=module.exports;})();` });
+  await page.evaluate(async source => {
+    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    try { window.fixtureAvro = await import(url); }
+    finally { URL.revokeObjectURL(url); }
+  }, bundle);
   async function decode(base64) {
     return page.evaluate(async base64 => {
       const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
-      return new Promise((resolve, reject) => {
-        const rows = [];
-        let metadata = false;
-        const decoder = window.fixtureAvro.createBlobDecoder(new Blob([bytes]));
-        const timer = setTimeout(() => { decoder.destroy(); reject(new Error('Avro decoder failed to terminate')); }, 8000);
-        decoder.on('metadata', () => { metadata = true; });
-        decoder.on('data', value => rows.push({ ...value, payload: [...value.payload] }));
-        decoder.on('end', () => { clearTimeout(timer); resolve({ rows, metadata }); });
-        decoder.on('error', error => { clearTimeout(timer); decoder.destroy(); resolve({ error: error.message }); });
-      });
+      const blob = new Blob([bytes]);
+      try {
+        const start = performance.now();
+        const decoded = window.fixtureAvro.readAvroPreview(new Uint8Array(await blob.arrayBuffer()), 37);
+        if (performance.now() - start > 8000) throw new Error('Avro decoder failed to terminate');
+        const rows = decoded.rows.map(value => ({ ...value, payload: [...value.payload] }));
+        return { rows, metadata: !!decoded.schema };
+      } catch (error) {
+        return { error: error.message };
+      }
     }, base64);
   }
   for (const codec of ['null', 'deflate']) {
@@ -63,6 +70,7 @@ try {
     assert.equal(result.metadata, true);
     assert.deepEqual(result.rows, expected, `${codec} rows changed through the browser Blob decoder`);
     const empty = await decode(await encode(codec, []));
+    assert.equal(empty.error, undefined);
     assert.deepEqual(empty.rows, []);
     cases.push({ codec, records: result.rows.length, unicode: true, binary: true, empty: true });
   }

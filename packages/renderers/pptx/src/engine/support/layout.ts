@@ -74,6 +74,8 @@ export interface DrawingMlTextRotationOptions {
   bodyRotation?: number
   direction?: DrawingMlTextDirection
   upright?: boolean
+  /** Vertical reflection of the inherited shape coordinate system. */
+  flipV?: boolean
 }
 
 export const normalizeDrawingMlRotation = (value: number) => {
@@ -103,7 +105,8 @@ const directionRotation = (direction: DrawingMlTextDirection | undefined) => {
  * Compose the text frame, body and writing-direction rotations. `txXfrm`
  * replaces the shape transform for SmartArt text; it never implies 90 degrees
  * by itself. `upright` removes the inherited shape rotation while preserving
- * explicit text/body direction.
+ * explicit text/body direction. The half turn belongs to the shape's frame,
+ * not to independently positioned or upright text.
  */
 export const resolveDrawingMlTextRotation = ({
   shapeRotation = 0,
@@ -111,7 +114,8 @@ export const resolveDrawingMlTextRotation = ({
   bodyRotation = 0,
   direction = 'horz',
   upright = false,
+  flipV = false,
 }: DrawingMlTextRotationOptions) => {
-  const frameRotation = textTransformRotation ?? (upright ? 0 : shapeRotation)
-  return normalizeDrawingMlRotation(frameRotation + bodyRotation + directionRotation(direction))
+  const inherited = upright ? 0 : shapeRotation + (flipV ? 180 : 0)
+  return normalizeDrawingMlRotation((textTransformRotation ?? inherited) + bodyRotation + directionRotation(direction))
 }

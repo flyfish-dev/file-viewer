@@ -29,7 +29,7 @@ console.log(viewer.getRenderer()?.id) // inspection-text
 await viewer.load(source) // 恢复默认路由
 ```
 
-React、Vue 等组件可以在常规 `options` 中提供同步回调：
+React、Vue 等组件可以在 `options` 中设置 `selectRenderer`。回调可以直接返回渲染器 ID，也可以异步返回。
 
 ```ts
 import type { FileViewerOptions } from '@file-viewer/core'
@@ -58,6 +58,26 @@ const options: FileViewerOptions = {
 | `requestedRendererId`  | 选择通知中宿主明确指定的 ID；默认路由时没有此字段。 |
 
 `onRendererSelected` 在选择成功后、引擎加载前调用。它报告路由结果，不代表文档已经渲染完成。`viewer.getRenderer()` 查询当前根文档的选择；`viewer.getRenderer('txt')` 查询默认扩展名路由。
+
+## 按 ZIP 里的文件选择渲染器
+
+假设你有自己的电路板预览插件。先注册压缩包渲染器，再给插件的 `pcb-stack` 定义加上 `extensions: ['zip']` 和 `selectionOnly: true`。这样，只有包含 Gerber 图层的顶层 ZIP 才会交给插件，普通 ZIP 仍然显示文件列表。
+
+```ts
+import { listFileViewerZipEntries, type FileViewerOptions } from '@file-viewer/core'
+
+const options: FileViewerOptions = {
+  async selectRenderer({ source, signal, parent, availableRendererIds }) {
+    if (parent || source.extension !== 'zip' || !availableRendererIds.includes('pcb-stack')) return
+    const names = await listFileViewerZipEntries(source, { signal })
+    return names?.some(name => /\.(gtl|gbl|gbr)$/i.test(name)) ? 'pcb-stack' : undefined
+  }
+}
+```
+
+`listFileViewerZipEntries` 只读本地文件、Blob 或 ArrayBuffer 的目录，按 UTF-8 解码文件名，不解压文件。只有 URL、条目加密、目录结构不支持或目录超过 8 MiB 时，返回 `undefined`。可以用 `maxPackageMetadataBytes` 调整上限。文件名只能用于初筛，插件仍需检查实际内容。
+
+切换文件或销毁预览时，查看器通过 `signal` 通知回调取消。回调抛错会让加载失败，想保留默认预览时请返回 `undefined`。如果直接调用选择函数，异步回调用 `selectFileViewerRendererAsync`，同步回调仍可用 `selectFileViewerRenderer`。
 
 ## 压缩包内的文档
 

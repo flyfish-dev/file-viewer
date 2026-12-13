@@ -5,6 +5,8 @@ import { access, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } fr
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { verifyGeo3dHost } from './geo3d-hosts.mjs'
+import { epsgOrigin, readEpsgLicense } from './geo3d-epsg.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -74,12 +76,14 @@ async function collectFiles(root, prefix = '') {
 }
 export async function copyGeo3dAssets(destination) {
   const giro = await packageDir('@giro3d/giro3d')
-  if (giro.metadata.version !== '2.0.7') throw new Error(`Geo3D assets require tested @giro3d/giro3d@2.0.7, found ${giro.metadata.version}`)
+  const workerDir = fileURLToPath(new URL('../dist/geo3d-workers/', import.meta.url))
+  const workerManifest = JSON.parse(await readFile(join(workerDir, 'manifest.json'), 'utf8'))
+  await verifyGeo3dHost(giro.path, giro.metadata.version, workerManifest.engine)
   const giroRequire = createRequire(join(giro.path, 'package.json'))
-  const [lazPerf, three, epsg] = await Promise.all([
+  const [lazPerf, three, epsgLicense] = await Promise.all([
     packageDir('laz-perf', giroRequire),
     packageDir('three', giroRequire),
-    packageDir('epsg-index'),
+    readEpsgLicense(),
   ])
   const lazWasm = await findNamedFile(lazPerf.path, 'laz-perf.wasm')
   if (!lazWasm) throw new Error('Cannot locate laz-perf.wasm in the installed laz-perf package')
@@ -93,11 +97,8 @@ export async function copyGeo3dAssets(destination) {
     await copyFile(lazWasm, join(stage, 'laz-perf', 'laz-perf.wasm'))
     await copyDirectory(draco, join(stage, 'three', 'draco'))
     await copyDirectory(basis, join(stage, 'three', 'basis'))
-    const workerDir = fileURLToPath(new URL('../dist/geo3d-workers/', import.meta.url))
-    const workerManifest = JSON.parse(await readFile(join(workerDir, 'manifest.json'), 'utf8'))
     const workerBytes = await readFile(join(workerDir, 'las-worker.js'))
-    if (workerManifest.engine !== giro.metadata.version ||
-        createHash('sha256').update(workerBytes).digest('hex') !== workerManifest.workerSha256) {
+    if (createHash('sha256').update(workerBytes).digest('hex') !== workerManifest.workerSha256) {
       throw new Error('Geo3D point Worker assets do not match the built package.')
     }
     for (const name of ['geotiff-worker.js', 'texture-worker.js']) {
@@ -107,7 +108,8 @@ export async function copyGeo3dAssets(destination) {
       }
     }
     await copyDirectory(workerDir, join(stage, 'workers'))
-    await copyLicenses([giro, lazPerf, three, epsg], join(stage, 'licenses'))
+    await copyLicenses([giro, lazPerf, three], join(stage, 'licenses'))
+    await writeFile(join(stage, 'licenses/epsg-index-license.md'), epsgLicense)
     await copyFile(new URL('../licenses/PROJ-COPYING.txt', import.meta.url), join(stage, 'licenses/PROJ-COPYING.txt'))
     const notice = [
       'Optional Geo3D runtime assets for File Viewer.',
@@ -115,7 +117,7 @@ export async function copyGeo3dAssets(destination) {
       `@giro3d/giro3d@${giro.metadata.version}: ${giro.metadata.license || 'See package license'}`,
       `laz-perf@${lazPerf.metadata.version}: ${lazPerf.metadata.license || 'See package license'}`,
       `three@${three.metadata.version}: ${three.metadata.license || 'See package license'}`,
-      `epsg-index@${epsg.metadata.version}: ISC. Offline coordinate-system authority definitions.`,
+      `epsg-index@${epsgOrigin.version}: ISC. Offline coordinate-system authority definitions.`,
       'PROJ 9.9.0 CRS aliases: MIT-style license, upstream commit 1df2be61c0e4732aa1326126113776b291ae7657.',
       'laz-perf.wasm is served locally for COPC and LAZ decoding.',
       'workers/las-worker.js, geotiff-worker.js and texture-worker.js are source-owned.',
@@ -127,7 +129,7 @@ export async function copyGeo3dAssets(destination) {
     const files = await collectFiles(stage)
     await writeFile(join(stage, 'manifest.json'), JSON.stringify({
       schema: 1,
-      packages: [giro, lazPerf, three, epsg].map(pkg => ({ name: pkg.metadata.name, version: pkg.metadata.version, license: pkg.metadata.license })),
+      packages: [giro, lazPerf, three].map(({ metadata: { name, version, license } }) => ({ name, version, license })).concat(epsgOrigin),
       files,
     }, null, 2) + '\n')
     await copyDirectory(stage, destination)

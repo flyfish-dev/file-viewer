@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const testRequire = createRequire(new URL('./package.json', import.meta.url));
 const ebookRequire = createRequire(new URL('./packages/renderers/ebook/package.json', import.meta.url));
+const typstRequire = createRequire(new URL('./packages/renderers/typst/package.json', import.meta.url));
 const vue3Require = createRequire(new URL('./packages/components/vue3/package.json', import.meta.url));
 const vuePlugin = vue3Require('@vitejs/plugin-vue') as () => import('vite').Plugin;
 
@@ -12,6 +13,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./apps/viewer-demo/src', import.meta.url)),
+      '@myriaddreamin/typst.ts/compiler': typstRequire.resolve('@myriaddreamin/typst.ts/compiler'),
+      '@myriaddreamin/typst-ts-renderer': typstRequire.resolve('@myriaddreamin/typst-ts-renderer'),
       '@file-viewer/core/assets': fileURLToPath(new URL('./packages/core/src/assets.ts', import.meta.url)),
       '@file-viewer/core/browser': fileURLToPath(new URL('./packages/core/src/browser.ts', import.meta.url)),
       '@file-viewer/core/headless': fileURLToPath(new URL('./packages/core/src/headless.ts', import.meta.url)),

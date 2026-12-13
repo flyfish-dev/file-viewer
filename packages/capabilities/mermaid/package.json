@@ -37,15 +37,15 @@
   "scripts": {
     "build": "tsc -b tsconfig.json && node scripts/build-runtime.mjs",
     "type-check": "tsc -b tsconfig.json",
-    "verify:packed-browser": "pnpm --filter @file-viewer/core --filter @file-viewer/renderer-text --filter @file-viewer/renderer-drawing build && pnpm build && node scripts/verify-packed-browser.mjs"
+    "verify:packed-browser": "pnpm --filter @file-viewer/renderer-drawing... build && node scripts/verify-packed-browser.mjs"
   },
   "dependencies": {
     "@file-viewer/renderer-text": "workspace:3.4.0"
   },
   "devDependencies": {
-    "mermaid": "12.3.0",
+    "mermaid": "12.4.1",
     "typescript": "^6.0.3",
-    "vite": "8.4.0"
+    "vite": "8.4.1"
   },
   "fileViewer": {
     "capabilityManifest": "./file-viewer.capability.json"

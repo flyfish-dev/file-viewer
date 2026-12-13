@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "purpose": "shared-runtime-material-attribution",
   "scope": "Material identity and actual copied payloads; not a source-availability or release approval.",
-  "registrySha256": "76926b7b6b80b4f672d87487a7333a27235f8afd614d8b6bb852c7d2c92d959a",
+  "registrySha256": "820314f162c9c0b4c3b29418d2d197c2a4a752a89aad731048e7e915bb188499",
   "releaseApproval": false,
   "materials": [
     {
@@ -3338,8 +3338,8 @@
     },
     {
       "path": "vendor/xlsx/licenses/THIRD_PARTY_LICENSES.txt",
-      "sha256": "1057055b5a6e2ddf29549a57eeb1e8c9de8c74de43701439694fa0ca8c248f47",
-      "bytes": 76319,
+      "sha256": "8977265b334cfc5e17458a7ee28567ea3215b5992983cbb2cbd1fd4d340a3da0",
+      "bytes": 48055,
       "kind": "generated-original-bundle-grants",
       "component": "Physical Worker dependency inputs",
       "declaredLicense": null,
@@ -20092,9 +20092,9 @@
     },
     {
       "path": "vendor/iwork/iwork.worker.js",
-      "bytes": 4121526,
-      "sha256": "17b3bca9c0dd6dcb516f1aa065185daaec2da325935ced0d4cb2ecb77c8e1829",
-      "sourceSha256": "17b3bca9c0dd6dcb516f1aa065185daaec2da325935ced0d4cb2ecb77c8e1829",
+      "bytes": 4138291,
+      "sha256": "a02c57481fee2c18885c41b9808ca71bbd461fa91879bf471580f30441a71772",
+      "sourceSha256": "a02c57481fee2c18885c41b9808ca71bbd461fa91879bf471580f30441a71772",
       "sourceTransform": "none"
     },
     {
@@ -22731,9 +22731,9 @@
     },
     {
       "path": "vendor/xlsx/sheet.worker.js",
-      "bytes": 794250,
-      "sha256": "1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310",
-      "sourceSha256": "1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310",
+      "bytes": 732776,
+      "sha256": "2f8c06545f3ec83f0f34d7f65b5069a324f2a215ab84dcfa1d1009186df5451c",
+      "sourceSha256": "2f8c06545f3ec83f0f34d7f65b5069a324f2a215ab84dcfa1d1009186df5451c",
       "sourceTransform": "none"
     },
     {

@@ -1,6 +1,7 @@
 export { PptxViewer } from './viewer';
 export { PptxPresentation } from './presentation';
 export type { PptxPresentationLabels, PptxPresentationState } from './presentation';
+export type { PptxPlaybackOptions } from './playback-types';
 export { createPptxWorker, resolvePptxPackageWorkerUrl } from './worker';
 export { registerPptxChartLibraryLoader, registerPptxChartRenderer } from './chart';
 export type { PptxChartLibraries, PptxChartLibraryLoader } from './chart';

@@ -249,6 +249,22 @@ test('MSG: unknown attachment sizes are not falsely reported as zero', async t =
   assert.equal(parsed.attachments[0].size, -1); await parsed.attachments[0].load(); assert.equal(parsed.attachments[0].size, 3);
 });
 
+test('split ESM reader: DOS code pages, mixed encodings and embedded messages work without a Node global', {
+  skip: unitOnly && 'installed parser integration'
+}, async t => {
+  const read = async (options) => {
+    const [urls, cids] = resources(t);
+    const message = await parseMsg(createMsgFixture({ ...options, ansi: true, html: false }), 'mail.msg', urls, cids);
+    const nested = await parseMsg(await message.attachments[2].load(), 'nested.msg', urls, new Map());
+    assert.equal(nested.subject, 'Nested message');
+    return [message.subject, message.text];
+  };
+  const cp437 = { ansiCodepage: 437, ansiBytes: Uint8Array.of(67, 97, 102, 130, 0) };
+  assert.deepEqual(await Promise.all([read(cp437), read({}), read(cp437)]), [
+    ['Café','Café'], ['中文','中文'], ['Café','Café']
+  ]);
+});
+
 for (const [name, options] of [
   ['Unicode binary HTML', {}], ['Unicode string HTML', { unicodeHtml: true }],
   ['ANSI Chinese', { ansi: true, html: false }], ['CFB v4', { version: 4 }],

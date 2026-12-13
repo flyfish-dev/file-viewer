@@ -1,7 +1,3 @@
-// This entry is bundled by scripts/build-worker.mjs. Keeping parser-only
-// dependencies behind this chunk prevents legacy bundlers from parsing modern
-// syntax in third-party Protobuf output during an ordinary office build.
-export {
-  inspectIworkContainer,
-  parseIworkDocument,
-} from './parser.js';
+// The worker is a self-contained ES2017 module. Both public parser paths use
+// the same decoder, including when a host explicitly disables Workers.
+export { inspectIworkContainer, parseIworkDocument } from './iwork.worker.js';

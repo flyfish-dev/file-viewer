@@ -61,8 +61,8 @@
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && tsc -b tsconfig.json --force && node scripts/build-worker.mjs && node scripts/copy-assets.mjs && node scripts/fix-esm-extensions.mjs",
-    "type-check": "tsc -b tsconfig.json",
+    "build": "node scripts/clean-dist.mjs && tsc -b tsconfig.json --force && node scripts/build-worker.mjs && node scripts/copy-assets.mjs && node scripts/fix-esm-extensions.mjs && node scripts/build-model.mjs",
+    "type-check": "node ../../build-support/check-bundled-types.mjs",
     "verify:github-176": "node scripts/verify-github-176.mjs",
     "verify:github-268": "node scripts/verify-github-268.mjs && node scripts/verify-chart-families.mjs",
     "verify:github-268-browser": "node scripts/verify-github-268-browser.mjs",
@@ -70,19 +70,21 @@
     "verify:chart-glyph-layout": "node scripts/verify-chart-glyph-lifecycle.mjs"
   },
   "dependencies": {
-    "dingbat-to-unicode": "^1.0.1",
-    "dompurify": "3.5.0",
-    "jszip": "3.10.2",
-    "tinycolor2": "^1.6.0",
-    "utif": "^3.1.0"
+    "@types/d3-format": "^3.0.4",
+    "dompurify": "3.5.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
     "billboard.js": "4.1.5",
     "d3-format": "^3.1.3",
+    "dingbat-to-unicode": "^1.0.1",
     "esbuild": "^0.28.2",
+    "jszip": "3.10.2",
+    "three": "0.187.0",
+    "tinycolor2": "^1.6.0",
     "typescript": "^6.0.3",
-    "@types/d3-format": "^3.0.4"
+    "utif": "^3.1.0"
   },
   "license": "Apache-2.0"
 }

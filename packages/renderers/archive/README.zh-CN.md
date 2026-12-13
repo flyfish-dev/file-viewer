@@ -40,6 +40,8 @@ const options = {
 - Worker 不可用时自动回退到 ZIP / TAR / GZIP 兼容模式，适合手机 WebView、本地临时服务器和内网静态部署排障；加密压缩包不会走 fallback，必须发布 libarchive Worker/WASM。
 - 点击内部文件后才按需解压，并通过 `renderNestedBuffer` 或 core dispatcher 复用 PDF、Office、CAD、XMind、图片、代码等现有 renderer。
 - 内置体积上限、单文件预览上限、Worker 超时、IndexedDB 缓存和可配置的内部条目下载入口，避免一次性把压缩包全部展开到内存。
+- 目录按已注册的渲染器和单文件大小上限统计可预览的文件。点开其中的文件时，沿用当前预览器的渲染设置。
+- 只有解压器确认未加密、大小不超过 24 MiB 的压缩包才会使用 IndexedDB 缓存。最多缓存 256 个文件，合计不超过 96 MiB。复用条目前会核对压缩包的 SHA-256。同名文件内容有变时会重新解压。更大的压缩包和不支持 Web Crypto 的浏览器仍可正常预览。设置 `archive.cache: false` 可关闭持久缓存。
 
 ## 离线资产
 

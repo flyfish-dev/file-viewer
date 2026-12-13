@@ -8,6 +8,8 @@ import {
   type FileViewerZoomState
 } from '@file-viewer/core'
 
+import { loadPsd } from './data-imports.js'
+
 interface PsdLayerItem {
   id: string
   name: string
@@ -148,8 +150,7 @@ export default async function renderPsdAsset(
   const documentRef = target.ownerDocument || document
   const t = createFileViewerTranslator(context?.i18n || context?.options)
   const createElement = t.element
-  const imported = await import('ag-psd/dist/bundle.js')
-  const { readPsd } = imported.default || imported
+  const { readPsd } = await loadPsd()
   const configuredLimit = context?.options?.design?.maxDecodedBytes
   const totalMemoryLimit = Number.isSafeInteger(configuredLimit) && Number(configuredLimit) > 0
     ? Number(configuredLimit)

@@ -194,9 +194,13 @@ export const resolveFileViewerPrettyPrintMaxBytes = (options?: FileViewerTextOpt
   return Math.max(0, Math.trunc(Number(configured)))
 }
 
-export const supportsFileViewerPrettyPrint = (extension: string) => {
-  return Boolean(prettierLanguages[extension.trim().toLowerCase()])
+const resolvePrettierLanguage = (extension: string) => {
+  const key = extension.trim().toLowerCase()
+  return Object.prototype.hasOwnProperty.call(prettierLanguages, key) ? prettierLanguages[key] : undefined
 }
+
+export const supportsFileViewerPrettyPrint = (extension: string) =>
+  Boolean(resolvePrettierLanguage(extension))
 
 /**
  * Formats a decoded display representation without mutating the source buffer.
@@ -218,7 +222,7 @@ export const formatFileViewerTextForDisplay = async (
     return { text: source, formatted: false, reason: 'disabled', sourceByteLength, maxBytes }
   }
 
-  const definition = prettierLanguages[extension.trim().toLowerCase()]
+  const definition = resolvePrettierLanguage(extension)
   if (!definition) {
     return { text: source, formatted: false, reason: 'unsupported', sourceByteLength, maxBytes }
   }

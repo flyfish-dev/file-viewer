@@ -13,6 +13,20 @@ import {
 const fixtureUrl = name => new URL(`./fixtures/${name}`, import.meta.url)
 const readFixture = name => readFile(fileURLToPath(fixtureUrl(name)), 'utf8')
 
+test('object properties cannot select a parser or trigger a runtime fetch', async () => {
+  let imports = 0
+  const loader = async () => { imports++; throw new Error('unexpected load') }
+  for (const key of ['constructor', '__proto__', 'toString']) {
+    assert.equal(supportsFileViewerPrettyPrint(key), false)
+    const result = await formatFileViewerTextForDisplay(
+      'verbatim', key, { prettyPrint: true }, undefined, loader
+    )
+    assert.equal(result.reason, 'unsupported')
+    assert.equal(result.text, 'verbatim')
+  }
+  assert.equal(imports, 0)
+})
+
 const withDomParser = async callback => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>')
   const previous = globalThis.DOMParser

@@ -74,6 +74,12 @@ For offline tgz installs, the top-level tgz still needs all runtime dependencies
 
 After reinstalling, run your application's build to check its dependency graph. The repository's [cold-consumer workflow](https://github.com/flyfish-dev/file-viewer/blob/main/.github/workflows/public-ci.yml) tests the fixed release archives separately.
 
+## What plays in a PowerPoint slide show?
+
+Open a PPTX file and start the slide show. Click or press the right arrow to advance one animation step. Click a shape to play its trigger. Embedded audio and video use the browser’s codecs and may need a click to start.
+
+The player supports motion paths, chart builds, transitions and Morph between matching objects, words or characters. GLB models use WebGL 2. Browsers without WebGL 2 show the saved picture. Lighting, particle effects and complex transitions can differ from PowerPoint. Test your deck on the devices you’ll use.
+
 ## Can I deploy without public CDNs?
 
 Yes. Runtime assets are designed to be self-hosted. Full packages publish Draw.io, Typst, CAD, Archive, PDF, DOCX, Spreadsheet, SQLite, and other heavy assets through the Vite plugin or their included same-version `file-viewer-copy-assets` binary; `web-full` can instead deploy its complete `dist/`.

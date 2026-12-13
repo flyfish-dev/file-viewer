@@ -12,7 +12,26 @@ import {
   write
 } from './asset-copy-fixtures.mjs'
 
-for (const profile of ['legacy', 'full', 'capability', 'cad']) {
+test('a stale SQLite pack must fail even when the host has a different sql.js', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'file-viewer-stale-sqlite-'))
+  const previous = process.cwd()
+  try {
+    const fixture = await createAssetFixture(root, 'data')
+    const manifestPath = join(fixture.sourceFile, '../../../file-viewer-asset-pack.json')
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+    await writeFile(manifestPath, JSON.stringify({ ...manifest, packageVersion: '0.0.1' }))
+    process.chdir(root)
+    const module = await import(pathToFileURL(join(root, 'plugin.mjs')).href)
+    const { target, copy } = configureCopyPlugin(module, fixture, 'build')
+    await assert.rejects(copy(), /invalid or stale asset manifest/)
+    await assert.rejects(readFile(join(target, 'wasm/data/sql-wasm.wasm')), { code: 'ENOENT' })
+  } finally {
+    process.chdir(previous)
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+for (const profile of ['legacy', 'full', 'capability', 'cad', 'data', 'data-legacy']) {
   for (const mode of ['dev', 'build']) {
     test(`${profile}/${mode}: repeated copies preserve unchanged asset bytes and filesystem metadata`, async () => {
       const root = await mkdtemp(join(tmpdir(), 'file-viewer-copy-noop-'))
@@ -38,6 +57,13 @@ for (const profile of ['legacy', 'full', 'capability', 'cad']) {
           undefined,
           'Runtime manifests must not contain a volatile copy timestamp'
         )
+        if (profile.startsWith('data')) {
+          assert.deepEqual(await readFile(join(target, 'wasm/data/sql-wasm.wasm')), await readFile(fixture.sourceFile))
+          assert.equal(
+            await readFile(join(target, 'wasm/data/licenses/LICENSE.sql-js.txt'), 'utf8'),
+            'Original SQLite license\n'
+          )
+        }
         if (profile === 'cad') {
           assert.equal(
             await readFile(join(target, 'wasm/cad/0.8.0/LICENSE'), 'utf8'),

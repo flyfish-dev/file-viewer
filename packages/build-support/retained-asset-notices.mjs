@@ -14,7 +14,7 @@ const workerNotices = [
   { runtime: 'vendor/xlsx/sheet.worker.js', source: 'packages/renderers/spreadsheet/dist/worker/sheet.worker.js', grant: 'packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt' },
   { runtime: 'vendor/pptx/pptx.worker.js', source: 'packages/renderers/pptx/dist/worker/pptx.worker.js', grant: 'packages/renderers/pptx/dist/worker.THIRD_PARTY_LICENSES.txt' }
 ]
-const builtWorkerSources = [
+export const builtWorkerSources = [
   ...workerNotices,
   { runtime: 'vendor/pdf/pdf.worker.mjs', source: 'packages/renderers/pdf/dist/vendor/pdfjs/legacy/build/pdf.worker.mjs' }
 ]

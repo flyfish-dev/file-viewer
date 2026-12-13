@@ -1,0 +1,130 @@
+import {
+  bounds,
+  extend,
+  includeArc,
+  TAU,
+  type Bounds,
+  type Point,
+  type Vertex
+} from './geometry.js'
+
+/** A zero width draws a hairline. Omitted widths represent even-odd fills. */
+export type Trace = { paths: Vertex[][]; width?: number; butt?: boolean }
+// Repeat and block sequences replay their individual polarities. An aperture
+// is a single mask, whose holes must leave existing content untouched.
+export type Stamp = {
+  image: Plot
+  x: number
+  y: number
+  angle?: number
+  sx?: number
+  sy?: number
+  sequence?: boolean
+}
+export type Mark = (Trace | Stamp) & { clear?: boolean }
+export type Plot = { marks: Mark[]; box: Bounds; weight: number; depth: number; hasClear: boolean }
+export type Layer = {
+  name: string
+  side: 'top' | 'bottom' | 'inner' | 'both'
+  kind: 'copper' | 'mask' | 'ink' | 'paste' | 'outline' | 'drill' | 'other'
+  plot: Plot
+  warnings: number
+}
+export const plot = (): Plot => ({ marks: [], box: bounds(), weight: 0, depth: 0, hasClear: false })
+export const MAX_WEIGHT = 600_000
+
+export function draw(image: Plot, mark: Mark) {
+  const box = image.box
+  if ('image' in mark) {
+    if (mark.image === image) throw new SyntaxError('Recursive image')
+    if (!mark.image.marks.length) return
+    if (mark.sequence && mark.image.hasClear) image.hasClear = true
+    const { left, right, bottom, top } = mark.image.box
+    const { sx = 1, sy = 1, angle = 0 } = mark
+    const cos = Math.cos(angle),
+      sin = Math.sin(angle)
+    for (const x of [left * sx, right * sx]) {
+      for (const y of [bottom * sy, top * sy]) {
+        extend(box, mark.x + x * cos - y * sin, mark.y + x * sin + y * cos)
+      }
+    }
+    image.weight += mark.image.weight + 1
+    image.depth = Math.max(image.depth, mark.image.depth + 1)
+  } else {
+    const pad = Math.max(0, mark.width ?? 0) / 2
+    for (const path of mark.paths) {
+      image.weight += path.length + 1
+      for (const v of path) {
+        extend(box, v.x, v.y, pad)
+        if (v.arc) includeArc(box, v.arc, pad)
+      }
+    }
+  }
+  if (image.weight > MAX_WEIGHT || image.depth > 12) throw new RangeError('Layer too complex')
+  if (mark.clear) image.hasClear = true
+  image.marks.push(mark)
+}
+
+export function disc(x: number, y: number, diameter: number): Vertex[] {
+  if (diameter < 0) throw new SyntaxError('Negative diameter')
+  const radius = diameter / 2
+  return [
+    { x: x + radius, y },
+    { x: x + radius, y, arc: { cx: x, cy: y, radius, start: 0, sweep: TAU } }
+  ]
+}
+
+export function rectangle(x: number, y: number, w: number, h: number): Point[] {
+  const a = w / 2,
+    b = h / 2
+  return [
+    { x: x - a, y: y - b },
+    { x: x + a, y: y - b },
+    { x: x + a, y: y + b },
+    { x: x - a, y: y + b }
+  ]
+}
+
+export function polygon(x: number, y: number, sides: number, diameter: number): Point[] {
+  if (!Number.isInteger(sides) || sides < 3 || sides > 128) throw new RangeError('Invalid polygon')
+  return Array.from({ length: sides }, (_, i) => ({
+    x: x + (Math.cos((i * TAU) / sides) * diameter) / 2,
+    y: y + (Math.sin((i * TAU) / sides) * diameter) / 2
+  }))
+}
+
+export function layerInfo(
+  name: string,
+  type: string,
+  role: string
+): Pick<Layer, 'name' | 'side' | 'kind'> {
+  const id = name.toLowerCase()
+  const hint = role.toLowerCase()
+  const side =
+    /\btop\b/.test(hint) || /^gt[lsopa]$/.test(type)
+      ? 'top'
+      : /\bbot(?:tom)?\b/.test(hint) || /^gb[lsopa]$/.test(type)
+        ? 'bottom'
+        : /\binr\b/.test(hint)
+          ? 'inner'
+          : /(?:^|[_.-])(?:f|top)[_.-]/.test(id)
+            ? 'top'
+            : /(?:^|[_.-])(?:b|bot|bottom)[_.-]/.test(id)
+              ? 'bottom'
+              : 'both'
+  const kind =
+    /plated|drill|rout/.test(hint) || /^(drl|xln|exc|ncd|xnc|excellon|gdd)$/.test(type)
+      ? 'drill'
+      : /profile|outline/.test(hint) || /^(gko|gm1|gml)$/.test(type) || /edge[_-]?cuts/.test(id)
+        ? 'outline'
+        : /legend|silk/.test(hint) || /^g[bt]o$/.test(type) || /silk/.test(id)
+          ? 'ink'
+          : /mask/.test(hint) || /^g[bt]s$/.test(type) || /mask/.test(id)
+            ? 'mask'
+            : /paste/.test(hint) || /^g[bt]p$/.test(type) || /paste/.test(id)
+              ? 'paste'
+              : /copper/.test(hint) || /^g[bt]l$/.test(type) || /[_.-]cu\./.test(id)
+                ? 'copper'
+                : 'other'
+  return { name, side, kind }
+}

@@ -1,6 +1,6 @@
-import type { FileViewerResolvedLocale } from '../locales'
+import { defineRows } from './rows'
 
-export const FILE_VIEWER_PRESENTATION_MESSAGE_ROWS = {
+export const FILE_VIEWER_PRESENTATION_MESSAGE_ROWS = defineRows({
   'presentation.diagnostic.reason.PPTX_FILE_EMPTY': {
     'zh-CN': '文件为空或过小，无法读取。',
     'en-US': 'The file is empty or too small to read.',
@@ -133,4 +133,4 @@ export const FILE_VIEWER_PRESENTATION_MESSAGE_ROWS = {
     'zh-TW': '請重新儲存演示文稿，或檢查包內是否存在 ppt/slides/slide*.xml。',
     'zh-HK': '請重新儲存演示文稿，或檢查包內是否存在 ppt/slides/slide*.xml。'
   }
-} satisfies Record<string, Record<FileViewerResolvedLocale, string>>
+})

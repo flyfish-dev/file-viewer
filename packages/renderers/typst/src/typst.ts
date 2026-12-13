@@ -1,5 +1,4 @@
-import { $typst, MemoryAccessModel } from '@myriaddreamin/typst.ts';
-import { TypstSnippet } from '@myriaddreamin/typst.ts/contrib/snippet';
+import { createTypstEngine, type TypstAssets, type TypstEngine, type TypstPreview } from './engine.js';
 import {
   resolveFileViewerTypstCompilerWasmUrl,
   resolveFileViewerTypstFontAssetsUrl,
@@ -31,11 +30,7 @@ declare global {
 
 type TypstRenderState = 'loading' | 'ready' | 'error';
 
-interface TypstEngineAssetCandidate {
-  compilerWasmUrl: string;
-  fontAssetsUrl: string;
-  rendererWasmUrl: string;
-  source: 'configured' | 'local';
+interface TypstEngineAssets extends TypstAssets {
   preflight: boolean;
 }
 
@@ -125,7 +120,7 @@ const typstStyle = `
 @media (prefers-color-scheme:dark){[data-viewer-theme='system'] .typst-viewer{background:var(--file-viewer-render-surface-background,#101820);color:#e6edf3}[data-viewer-theme='system'] .typst-toolbar{border-bottom-color:rgba(139,148,158,.22);background:rgba(15,23,42,.9)}[data-viewer-theme='system'] .typst-toolbar strong{color:#f8fafc}[data-viewer-theme='system'] .typst-toolbar span,[data-viewer-theme='system'] .typst-toolbar em{color:#9aa7b8}[data-viewer-theme='system'] .typst-page-shell{border-color:rgba(139,148,158,.26);box-shadow:0 24px 56px rgba(0,0,0,.38)}[data-viewer-theme='system'] .typst-loading,[data-viewer-theme='system'] .typst-error{border-color:rgba(139,148,158,.22);background:#151b23;box-shadow:0 24px 56px rgba(0,0,0,.32)}[data-viewer-theme='system'] .typst-loading strong,[data-viewer-theme='system'] .typst-error strong{color:#f8fafc}}
 `;
 
-let typstEngineConfigKey = '';
+let lastEngine: { key: string; ready: Promise<TypstEngine> } | undefined;
 const DEFAULT_TYPST_RENDER_TIMEOUT_MS = 180000;
 
 class TypstRenderTimeoutError extends Error {
@@ -155,57 +150,23 @@ const getWindowOverride = (
   return window[key];
 };
 
-const configureTypstEngine = (
-  compilerWasmUrl: string,
-  rendererWasmUrl: string,
-  fontAssetsUrl: string
-) => {
-  const normalizedFontAssetsUrl = fontAssetsUrl.endsWith('/') ? fontAssetsUrl : `${fontAssetsUrl}/`;
-  const configKey = `${compilerWasmUrl}\n${rendererWasmUrl}\n${normalizedFontAssetsUrl}`;
-
-  if (typstEngineConfigKey === configKey) {
-    return;
-  }
-
-  // typst.ts otherwise installs public registry/font fetchers. File Viewer keeps
-  // Typst deterministic for enterprise/offline deployments by pinning both.
-  $typst.use(
-    TypstSnippet.withAccessModel(new MemoryAccessModel()),
-    TypstSnippet.preloadFontAssets({
-      assets: ['text'],
-      assetUrlPrefix: {
-        text: normalizedFontAssetsUrl,
-        _: normalizedFontAssetsUrl,
-      },
-    })
+// Only the most recent asset configuration stays warm for new documents.
+const acquireEngine = (assets: TypstEngineAssets) => {
+  const { compilerWasmUrl, rendererWasmUrl, fontAssetsUrl } = assets;
+  const prefix = fontAssetsUrl.endsWith('/') ? fontAssetsUrl : `${fontAssetsUrl}/`;
+  const key = JSON.stringify([compilerWasmUrl, rendererWasmUrl, prefix]);
+  if (lastEngine?.key === key) return lastEngine;
+  const ready = checkTypstAssets(assets).then(() =>
+    createTypstEngine({ compilerWasmUrl, rendererWasmUrl, fontAssetsUrl: prefix })
   );
-  $typst.setCompilerInitOptions({
-    getModule: () => compilerWasmUrl,
-  });
-  $typst.setRendererInitOptions({
-    getModule: () => rendererWasmUrl,
-  });
-  typstEngineConfigKey = configKey;
+  lastEngine = { key, ready };
+  return lastEngine;
 };
 
-const pushUniqueTypstCandidate = (
-  candidates: TypstEngineAssetCandidate[],
-  candidate: TypstEngineAssetCandidate
-) => {
-  if (candidates.some(item =>
-    item.compilerWasmUrl === candidate.compilerWasmUrl &&
-    item.fontAssetsUrl === candidate.fontAssetsUrl &&
-    item.rendererWasmUrl === candidate.rendererWasmUrl
-  )) {
-    return;
-  }
-  candidates.push(candidate);
-};
-
-const resolveTypstEngineCandidates = (
+const resolveTypstEngineAssets = (
   context?: FileRenderContext,
   documentBaseUrl?: string
-): TypstEngineAssetCandidate[] => {
+): TypstEngineAssets => {
   const typstOptions = context?.options?.typst;
   const compilerOverride = getWindowOverride('__FLYFISH_TYPST_COMPILER_WASM_URL__');
   const fontAssetsOverride = getWindowOverride('__FLYFISH_TYPST_FONT_ASSETS_URL__');
@@ -227,17 +188,7 @@ const resolveTypstEngineCandidates = (
     fontAssetsOverride ||
     rendererOverride
   );
-  const candidates: TypstEngineAssetCandidate[] = [];
-
-  pushUniqueTypstCandidate(candidates, {
-    compilerWasmUrl,
-    fontAssetsUrl,
-    rendererWasmUrl,
-    source: hasConfiguredAsset ? 'configured' : 'local',
-    preflight: !hasConfiguredAsset,
-  });
-
-  return candidates;
+  return { compilerWasmUrl, fontAssetsUrl, rendererWasmUrl, preflight: !hasConfiguredAsset };
 };
 
 const isHttpUrl = (url: string) => /^https?:\/\//i.test(url);
@@ -258,14 +209,14 @@ const isKnownMissingWasmUrl = async (url: string) => {
   }
 };
 
-const resolveKnownMissingTypstAsset = async (candidate: TypstEngineAssetCandidate) => {
-  if (await isKnownMissingWasmUrl(candidate.compilerWasmUrl)) {
-    return `Typst compiler WASM missing: ${candidate.compilerWasmUrl}`;
-  }
-  if (await isKnownMissingWasmUrl(candidate.rendererWasmUrl)) {
-    return `Typst renderer WASM missing: ${candidate.rendererWasmUrl}`;
-  }
-  return '';
+const checkTypstAssets = async (assets: TypstEngineAssets) => {
+  if (!assets.preflight) return;
+  const [compilerMissing, rendererMissing] = await Promise.all([
+    isKnownMissingWasmUrl(assets.compilerWasmUrl),
+    isKnownMissingWasmUrl(assets.rendererWasmUrl)
+  ]);
+  if (compilerMissing) throw new Error(`Typst compiler WASM missing: ${assets.compilerWasmUrl}`);
+  if (rendererMissing) throw new Error(`Typst renderer WASM missing: ${assets.rendererWasmUrl}`);
 };
 
 const isTypstAssetLoadError = (error: unknown) => {
@@ -560,17 +511,22 @@ export default async function renderTypst(
   _type?: string,
   context?: FileRenderContext
 ): Promise<FileViewerRenderedInstance> {
+  let disposed = false;
+  const active = () => !disposed && !context?.signal?.aborted && context?.renderStatus?.isCurrent() !== false;
+  if (!active()) return { unmount() {} };
   const t = createFileViewerTranslator(context?.i18n || context?.options);
   const createElement = t.element;
   const source = await readFileViewerText(buffer);
+  if (!active()) return { unmount() {} };
   const documentRef = target.ownerDocument || document;
   const zoomEmitter = createFileViewerZoomChangeEmitter();
   let state: TypstRenderState = 'loading';
   let pages: TypstRenderedPage[] = [];
   let errorMessage = '';
   let zoom = 1;
-  let renderToken = 0;
-  let disposed = false;
+  let finish!: () => void;
+  const settled = new Promise<void>(resolve => { finish = resolve; });
+  let thumbnail: TypstPreview['thumbnail'] | undefined;
   const pageShells = new Map<number, HTMLElement>();
 
   const root = createElement(documentRef, 'div', 'typst-viewer');
@@ -585,7 +541,8 @@ export default async function renderTypst(
   titleGroup.append(title, summary);
   toolbar.append(titleGroup, status);
   root.append(toolbar, body);
-  target.replaceChildren(createStyle(documentRef), root);
+  const style = createStyle(documentRef);
+  target.replaceChildren(style, root);
 
   const getZoomState = (): FileViewerZoomState => ({
     scale: zoom,
@@ -687,114 +644,81 @@ export default async function renderTypst(
     }
   };
 
-  const renderTypstSvg = async () => {
-    const candidates = resolveTypstEngineCandidates(
-      context,
-      resolveFileViewerRuntimeAssetBaseUrl(documentRef)
-    );
-    const timeoutMs = normalizeRenderTimeoutMs(context?.options?.typst?.renderTimeoutMs);
-    let lastError: unknown;
-
-    for (const candidate of candidates) {
-      const missingAsset = candidate.preflight
-        ? await resolveKnownMissingTypstAsset(candidate)
-        : '';
-      if (missingAsset) {
-        lastError = new Error(missingAsset);
-        continue;
-      }
-
-      try {
-        configureTypstEngine(candidate.compilerWasmUrl, candidate.rendererWasmUrl, candidate.fontAssetsUrl);
-        return await withRenderTimeout($typst.svg({
-          mainContent: source,
-          data_selection: {
-            body: true,
-            defs: true,
-            css: true,
-            js: false,
-          },
-        }), timeoutMs, t('typst.error.timeout', { seconds: Math.round(timeoutMs / 1000) }));
-      } catch (error) {
-        lastError = error;
-        if (error instanceof TypstRenderTimeoutError || !isTypstAssetLoadError(error)) {
-          throw error;
-        }
-      }
-    }
-
-    throw lastError instanceof Error ? lastError : t.error('typst.error.wasmLoadFailed');
-  };
-
   const render = async () => {
-    const token = ++renderToken;
-    state = 'loading';
-    errorMessage = '';
-    pages = [];
     context?.registerExportAdapter?.(null);
     syncUi();
 
+    let entry: ReturnType<typeof acquireEngine> | undefined;
     try {
-      const svg = await renderTypstSvg();
+      entry = acquireEngine(resolveTypstEngineAssets(
+        context,
+        resolveFileViewerRuntimeAssetBaseUrl(documentRef)
+      ));
+      const timeoutMs = normalizeRenderTimeoutMs(context?.options?.typst?.renderTimeoutMs);
+      const task = entry.ready.then(async next => {
+        if (!active() || state !== 'loading') return;
+        return next.render(source);
+      });
+      const result = await withRenderTimeout(Promise.race([task, settled]), timeoutMs,
+        t('typst.error.timeout', { seconds: Math.round(timeoutMs / 1000) }));
+      if (!active() || !result) return;
 
-      if (disposed || token !== renderToken) {
-        return;
-      }
-
-      pages = parseTypstSvgPages(svg, t('typst.error.svgParseFailed'), documentRef);
+      pages = parseTypstSvgPages(result.svg, t('typst.error.svgParseFailed'), documentRef);
+      thumbnail = result.thumbnail;
       state = 'ready';
       syncUi();
       registerExportAdapter();
-      context?.onProgressiveRender?.();
+      if (active()) context?.onProgressiveRender?.();
+      if (active()) context?.renderStatus?.ready();
     } catch (error) {
-      if (disposed || token !== renderToken) {
-        return;
-      }
+      if (lastEngine === entry) lastEngine = undefined;
+      thumbnail = undefined;
+      if (!active()) return;
       errorMessage = formatTypstRuntimeError(error, t);
       state = 'error';
       syncUi();
+      context?.renderStatus?.error(error);
     }
   };
 
-  void render();
+  context?.renderStatus?.deferReady();
+  context?.signal?.addEventListener('abort', finish, { once: true });
+  void render().finally(() => {
+    context?.signal?.removeEventListener('abort', finish);
+    finish();
+  });
   context?.registerThumbnailAdapter?.({
     beforeCapture: async ({ signal }) => {
-      while (state === 'loading' && !disposed) {
-        if (signal?.aborted) {
-          throw signal.reason;
-        }
-        await new Promise(resolve => {
-          const view = documentRef.defaultView;
-          if (view) view.setTimeout(resolve, 16);
-          else setTimeout(resolve, 16);
+      if (signal?.aborted) throw signal.reason;
+      if (!signal) await settled;
+      else await new Promise<void>((resolve, reject) => {
+        const abort = () => reject(signal.reason);
+        signal.addEventListener('abort', abort, { once: true });
+        void settled.then(() => {
+          signal.removeEventListener('abort', abort);
+          resolve();
         });
-      }
+      });
       if (state === 'error') {
         throw new Error(errorMessage || t('typst.error.title'));
       }
     },
     capture: async ({ width, height, background, signal }) => {
+      if (signal?.aborted) throw signal.reason;
       const firstPage = pages[0];
-      if (!firstPage) {
+      if (!firstPage || !thumbnail || !active()) {
         return null;
       }
-      const canvasHost = documentRef.createElement('div');
+      const canvas = documentRef.createElement('canvas');
       const pixelPerPt = Math.max(0.5, Math.min(
         width / Math.max(firstPage.width, 1),
         height / Math.max(firstPage.height, 1)
       ));
-      await $typst.canvas(canvasHost, {
-        mainContent: source,
-        pixelPerPt,
-        backgroundColor: background,
-      });
+      await thumbnail(canvas, pixelPerPt, background);
       if (signal?.aborted) {
         throw signal.reason;
       }
-      const canvas = canvasHost.querySelector('canvas');
-      if (!canvas) {
-        return null;
-      }
+      if (!active()) return null;
       return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
     },
     getTarget: () => pageShells.get(1) || body.querySelector('.typst-page-shell') || body,
@@ -804,11 +728,13 @@ export default async function renderTypst(
     $el: target,
     unmount() {
       disposed = true;
-      renderToken += 1;
+      thumbnail = undefined;
+      finish();
       unregisterFileViewerZoomProvider(root);
       context?.registerExportAdapter?.(null);
       context?.registerThumbnailAdapter?.(null);
-      target.replaceChildren();
+      style.remove();
+      root.remove();
     },
   };
 }

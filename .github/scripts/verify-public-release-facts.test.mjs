@@ -52,8 +52,8 @@ async function fixture(run) {
     [`${demo}/llms.txt`]: `Build version: ${version}\n3 registered extensions (2 stable, 1 experimental) to 2 preview pipelines`,
     [`${demo}/example/data.xml`]: 'renderer="@file-viewer/ppt@1.0.2"',
     [`${demo}/example/SOURCES.md`]: '@file-viewer/ppt@1.0.2',
-    'docs/public/llms.txt': `Documentation version: ${version}\n89 File Viewer npm targets`,
-    'docs/public/llms-full.txt': `Version: ${version}\nDocumentation version: ${version}\nSource matrix npm targets: 89\nRegistered extension mappings: 3\nPreview pipelines: 2\nRelease reference for this documentation: ${releaseUrl}`,
+    'docs/public/llms.txt': `Documentation version: ${version}\n3 registered extensions (2 stable, 1 experimental) to 2 preview pipelines\n89 File Viewer npm targets`,
+    'docs/public/llms-full.txt': `Version: ${version}\nDocumentation version: ${version}\nSource matrix npm targets: 89\nRegistered extension mappings: 3 (2 stable, 1 experimental)\nPreview pipelines: 2\nRelease reference for this documentation: ${releaseUrl}`,
     'apps/docs-site/lib/shared.ts': '3 registered file extensions',
     'apps/docs-site/components/docs-layout.tsx': '3 extensions',
     'docs/guide/faq.md': '@file-viewer/docx@0.3.39 file-viewer-docx=0.3.39',
@@ -114,6 +114,19 @@ test('a publication claim cannot be appended to otherwise correct documentation 
   }))
 
 for (const [label, path, before, after] of [
+  [
+    'overview extension count',
+    'docs/public/llms.txt',
+    '3 registered extensions',
+    '4 registered extensions'
+  ],
+  ['overview renderer count', 'docs/public/llms.txt', '2 preview pipelines', '1 preview pipeline'],
+  [
+    'reference stability',
+    'docs/public/llms-full.txt',
+    '2 stable, 1 experimental',
+    '3 stable, 0 experimental'
+  ],
   [
     'documentation version',
     'docs/public/llms-full.txt',

@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { sanitizeOfflineViewerAssetTree } from '../components/web-full/scripts/offline-asset-sanitize.mjs'
-import { stageCadRuntimeFiles, stageInstalledCadRuntime } from './stage-cad-runtime.mjs'
-import { CAD_INTEGRATION_SOURCE } from './cad-source-offer.mjs'
+import { cadRuntimeSourceLines, stageCadRuntimeFiles, stageInstalledCadRuntime } from './stage-cad-runtime.mjs'
+import { CAD_INTEGRATION_SOURCE, CAD_NATIVE_CORRESPONDING_SOURCES } from './cad-source-offer.mjs'
 
 async function fixture(run) {
   const root = await mkdtemp(join(tmpdir(), 'file-viewer-cad-stage-'))
@@ -50,6 +50,22 @@ test('a symlink in a generated version is retained and rejected before mutation'
   assert.equal(await readFile(join(root, 'user-file.txt'), 'utf8'), 'user data')
 }))
 
+test('asset notices only accept the reviewed native source for each owner', () => {
+  const { cadVersion, dwfVersion } = CAD_INTEGRATION_SOURCE
+  const versions = [cadVersion, dwfVersion, '0.7.9']
+  const lines = cadRuntimeSourceLines(...versions)
+  for (const source of CAD_NATIVE_CORRESPONDING_SOURCES) {
+    const at = lines.findIndex(line => line.startsWith(source.name + ' ('))
+    assert.notEqual(at, -1, source.name)
+    assert.equal(lines[at + 1], source.url)
+    assert.equal(lines[at + 2], 'SHA-256: ' + source.sha256)
+  }
+  for (const index of versions.keys()) {
+    const other = versions.with(index, '99.99.99')
+    assert.throws(() => cadRuntimeSourceLines(...other), /reviewed native source/)
+  }
+})
+
 test('installed runtime retains every CAD path promised by the public copy-assets contract', () => fixture(async root => {
   const contract = JSON.parse(await readFile(new URL('../../ecosystem/copy-assets-backward-compat.json', import.meta.url), 'utf8'))
   const expectedVersions = [...new Set(contract.legacyFullAssetRoots
@@ -67,6 +83,11 @@ test('installed runtime retains every CAD path promised by the public copy-asset
   const notice = await readFile(join(cadRoot, 'CORRESPONDING_SOURCE_NOTICE.txt'), 'utf8')
   assert.ok(notice.includes(CAD_INTEGRATION_SOURCE.url))
   assert.ok(notice.includes(CAD_INTEGRATION_SOURCE.sha256))
+  const [native] = notice.split('The File Viewer integration source offer follows.')
+  for (const source of CAD_NATIVE_CORRESPONDING_SOURCES) {
+    assert.ok(native.includes(source.name + ' ('))
+    assert.ok(native.includes(source.url + '\nSHA-256: ' + source.sha256 + '\n'))
+  }
   for (const version of expectedVersions) {
     assert.ok(result.versions.includes(version), `Missing promised CAD path: ${version}`)
     assert.deepEqual(await readFile(join(cadRoot, version, 'dwg-worker.js')), worker)

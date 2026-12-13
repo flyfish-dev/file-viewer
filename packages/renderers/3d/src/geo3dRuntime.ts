@@ -457,6 +457,15 @@ export async function renderGeo3d(
       // fallback disposer also covers an entity whose add() never completes.
       stopPointRequests = point.stop
       owned.push(() => pointEntity.dispose())
+      // LAS and COPC create meshes after the entity is added. Apply the same
+      // material compatibility rules as tile payloads before the first draw.
+      const preparePoint = ({ obj }: { obj: object }) => {
+        if (signal.aborted || !('material' in obj)) return
+        const materials = Array.isArray(obj.material) ? obj.material : [obj.material]
+        for (const material of materials) repairGeo3dPointMaterial(material)
+      }
+      pointEntity.addEventListener('object-created', preparePoint)
+      owned.push(() => pointEntity.removeEventListener('object-created', preparePoint))
       if (pointOptions?.pointSize !== undefined) {
         if (!Number.isFinite(pointOptions.pointSize) || pointOptions.pointSize < 0)
           throw new Error('Invalid Geo3D pointSize.')

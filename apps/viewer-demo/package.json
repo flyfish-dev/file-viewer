@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare-assets": "pnpm --dir ../.. --filter @file-viewer/core --filter @file-viewer/geometry-engine --filter @file-viewer/renderer-3d -r build && node ../../packages/build-support/stage-cad-runtime.mjs public && node ./scripts/stage-specialist-demo-fixtures.mjs && node ../../packages/renderers/text/bin/copy-xml-profile-assets.mjs public/file-viewer/xml && node ../../packages/renderers/3d/bin/copy-ifc-assets.mjs public/file-viewer/vendor/ifc && node ../../packages/renderers/3d/bin/copy-geo3d-assets.mjs public/file-viewer/vendor/geo3d",
+    "prepare-assets": "pnpm --dir ../.. --filter @file-viewer/core --filter @file-viewer/geometry-engine --filter @file-viewer/renderer-3d --filter @file-viewer/renderer-typst -r build && node ../../packages/build-support/stage-cad-runtime.mjs public && node ./scripts/stage-specialist-demo-fixtures.mjs && node ../../packages/renderers/text/bin/copy-xml-profile-assets.mjs public/file-viewer/xml && node ../../packages/renderers/3d/bin/copy-ifc-assets.mjs public/file-viewer/vendor/ifc && node ../../packages/renderers/3d/bin/copy-geo3d-assets.mjs public/file-viewer/vendor/geo3d",
     "dev": "pnpm prepare-assets && vite --host 127.0.0.1",
     "build": "pnpm prepare-assets && vue-tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview --host 127.0.0.1",
@@ -24,7 +24,7 @@
     "@file-viewer/vue3": "workspace:3.4.0",
     "@thatopen/components": "3.6.0",
     "@thatopen/fragments": "3.6.1",
-    "@lucide/vue": "^1.81.0",
+    "@lucide/vue": "^1.88.0",
     "bpmn-js": "18.33.1",
     "diff": "^9.0.0",
     "qs": "^6.17.1",
@@ -36,8 +36,8 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/qs": "^6.15.1",
-    "@vitejs/plugin-vue": "^6.0.11",
-    "@vitejs/plugin-vue-jsx": "^5.1.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue-jsx": "^5.1.7",
     "@vue/tsconfig": "^0.9.1",
     "buffer": "^6.0.3",
     "events": "^3.3.0",
@@ -47,7 +47,7 @@
     "react-dom": "^19.2.7",
     "stream-browserify": "^3.0.0",
     "typescript": "^6.0.3",
-    "vite": "8.4.0",
-    "vue-tsc": "^3.3.14"
+    "vite": "8.4.1",
+    "vue-tsc": "^3.4.0"
   }
 }

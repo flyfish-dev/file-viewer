@@ -2,4 +2,4 @@
 
 [English](https://github.com/flyfish-dev/file-viewer/blob/main/packages/capabilities/pptx-charts/README.md) · [简体中文](https://github.com/flyfish-dev/file-viewer/blob/main/packages/capabilities/pptx-charts/README.zh-CN.md)
 
-显式启用 PPTX 图表渲染。导入本包会向 `@file-viewer/pptx` 注册 Billboard/D3 图表加载器；基础 PPTX 包不再强制安装图表运行时。
+导入此包后，`@file-viewer/pptx` 在遇到图表时才加载绘图代码。自托管时请一并部署构建工具生成的异步文件。无需另装 Billboard 或 D3。

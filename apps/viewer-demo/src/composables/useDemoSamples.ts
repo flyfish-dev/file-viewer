@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { safeDecodeURIComponent } from '@/composables/useDemoFileTypes'
+import { edaExtensions, safeDecodeURIComponent } from '@/composables/useDemoFileTypes'
 import {
   allDemoPresetFiles,
   sampleGroupsByLocale
@@ -16,7 +16,7 @@ const extraUploadExtensions = [
   '3dm', 'pcd', 'wrl', 'vrml', 'xyz', 'vtk', 'vtp', 'shp',
   'zip', 'zipx', '7z', 'rar', 'tar', 'gz', 'gzip', 'tgz', 'bz2', 'bzip2', 'tbz', 'tbz2',
   'xz', 'txz', 'lzma', 'zst', 'tzst', 'cab', 'ar', 'cpio', 'iso', 'xar', 'lha', 'lzh',
-  'jar', 'war', 'ear', 'apk', 'cbz', 'cbr', 'eml', 'msg', 'mbox', 'olb', 'dra', 'gds', 'oas', 'oasis', 'xmind', 'typst',
+  'jar', 'war', 'ear', 'apk', 'cbz', 'cbr', 'eml', 'msg', 'mbox', ...edaExtensions, 'xmind', 'typst',
   'mermaid', 'mmd', 'plantuml', 'puml', 'patch', 'bundle', 'bdl',
   'ttf', 'otf', 'woff', 'woff2', 'psd', 'ai', 'eps', 'parquet', 'avro', 'webarchive',
   'bin', 'hex', 'elf', 'exe', 'dll', 'class', 'macho',

@@ -61,7 +61,7 @@ import { resolveWordContainer } from './wordContainer.js';
 export const renderFileViewerWordDoc: FileRenderHandler<FileViewerRenderedInstance, HTMLDivElement> = (
   buffer,
   target,
-  _type,
+  type,
   context
 ) => {
   const container = resolveWordContainer(buffer);
@@ -75,7 +75,7 @@ export const renderFileViewerWordDoc: FileRenderHandler<FileViewerRenderedInstan
         renderWordDocx(await convertWordMlToDocx(buffer, target), target, context));
   }
   return container === 'openxml'
-    ? import('./wordDocx.js').then(({ default: renderWordDocx }) => renderWordDocx(buffer, target, context))
+    ? import('./wordDocx.js').then(({ default: renderWordDocx }) => renderWordDocx(buffer, target, context, type))
     : import('./wordDoc.js').then(({ default: renderWordDoc }) => renderWordDoc(buffer, target, context));
 };
 

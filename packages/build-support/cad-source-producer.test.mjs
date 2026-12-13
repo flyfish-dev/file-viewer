@@ -18,9 +18,10 @@ const root = resolve(import.meta.dirname, '../..')
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const priorPromise = readCadCorrespondingSource(root, CAD_INTEGRATION_SOURCE)
 const json = value => JSON.stringify(value, null, 2) + '\n'
-const sanitizerReview = JSON.parse(await readFile(new URL('./reviews/dompurify-3.5.0.json', import.meta.url), 'utf8'))
+const previousSanitizerReview = JSON.parse(await readFile(new URL('./reviews/dompurify-3.5.0.json', import.meta.url), 'utf8'))
+const sanitizerReview = JSON.parse(await readFile(new URL('./reviews/dompurify-3.5.1.json', import.meta.url), 'utf8'))
 const reviewedSanitizerLock = version => {
-  const entry = sanitizerReview.packages.find(entry => entry.version === version)
+  const entry = [...sanitizerReview.packages, ...previousSanitizerReview.packages].find(entry => entry.version === version)
   assert.ok(entry, 'Missing reviewed DOMPurify package: ' + version)
   return { version, resolved: entry.resolved, integrity: entry.integrity, license: entry.license,
     optionalDependencies: structuredClone(entry.optionalDependencies) }
@@ -85,6 +86,32 @@ test('new source membership replaces dropped files and includes newly added lang
   await assert.rejects(verifyCadPreferredSourceInputs(source, manifest), /omits or adds/)
 })
 
+test('the standalone build runs the exact Core locale generator once and retains its input digest', async t => {
+  const source = await fixture(t), prior = await priorPromise
+  const generator = 'packages/core/scripts/build-locale-exports.mjs'
+  const first = await prepareCadSourcePayload(source, '9.8.7', prior)
+  const original = await readFile(join(root, generator))
+  assert.deepEqual(first.files.get(generator), original)
+  assert.equal(first.preferred.find(input => input.path === generator).sha256, hash(original))
+  const script = first.files.get('build.mjs')
+  assert.equal(hash(script), '6eb545485cbc3c92e97e7d775cc4862fc558506941a63b04291a3efe639498b9')
+  assert.equal(script.toString().match(/await buildLocaleExports\(/g)?.length, 1)
+  assert.ok(script.toString().indexOf('program.emit()') < script.toString().indexOf('await buildLocaleExports('))
+  assert.ok(script.toString().indexOf('await buildLocaleExports(') < script.toString().indexOf('await build({'))
+  const updated = new Map(prior.files)
+  updated.set('build.mjs', script)
+  const again = await prepareCadSourcePayload(source, '9.8.7', { ...prior, files: updated })
+  assert.deepEqual(again.files.get('build.mjs'), script)
+  updated.set('build.mjs', Buffer.concat([script, Buffer.from('// unexpected drift')]))
+  await assert.rejects(prepareCadSourcePayload(source, '9.8.7', { ...prior, files: updated }), /unreviewed CAD build recipe/i)
+  await put(source, generator, 'throw new Error("changed")\n')
+  await assert.rejects(verifyCadPreferredSourceInputs(source, { preferredSourceInputs: first.preferred }), /source is stale/)
+  await rm(join(source, generator))
+  await assert.rejects(verifyCadPreferredSourceInputs(source, { preferredSourceInputs: first.preferred }), /omits or adds/)
+  const { plan } = await planCadSourceSnapshot({ sourceRoot: source, version: '9.8.7' })
+  assert.ok(plan.blockers.some(reason => reason.includes(generator)))
+})
+
 test('standalone adaptations retain grants and only update local metadata and reviewed native packages', async t => {
   const source = await fixture(t), prior = await priorPromise
   const payload = await prepareCadSourcePayload(source, '9.8.7', prior)
@@ -124,7 +151,18 @@ test('standalone adaptations retain grants and only update local metadata and re
       assert.deepEqual(lock.packages[path], expected)
     }
   }
-  assert.deepEqual(payload.files.get('build.mjs'), prior.files.get('build.mjs'))
+  const change = payload.transformations.find(entry => entry.path === 'build.mjs')
+  if (change) {
+    assert.equal(change.kind, 'core-locale-exports')
+    assert.equal(change.previous, hash(prior.files.get('build.mjs')))
+    assert.equal(change.sha256, hash(payload.files.get('build.mjs')))
+    const hook = `const { buildLocaleExports } = await import('./packages/core/scripts/build-locale-exports.mjs')
+await buildLocaleExports(join(root, 'packages/core/dist'))
+`
+    assert.equal(payload.files.get('build.mjs').toString().replace(hook, ''), prior.files.get('build.mjs').toString())
+  } else {
+    assert.deepEqual(payload.files.get('build.mjs'), prior.files.get('build.mjs'))
+  }
   const revised = await prepareCadSourcePayload(source, '9.8.7', {
     ...prior, manifest: { ...prior.manifest, sourceRevision: 'r1' }
   })
@@ -197,72 +235,101 @@ test('the reviewed DOMPurify refresh updates exactly the standalone pins and ret
   }
 })
 
-test('the reviewed DOMPurify 3.4.18 to 3.5.0 transition changes only exact pins and retains original grants', async t => {
-  const source = await fixture(t), prior = await priorPromise
-  const lockPath = 'package-lock.json', sanitizerPath = 'node_modules/dompurify'
-  const oldBytes = prior.files.get(lockPath)
-  const oldLock = JSON.parse(oldBytes)
-  assert.deepEqual(oldLock.packages[sanitizerPath], reviewedSanitizerLock('3.4.18'))
-  const result = await prepareCadSourcePayload(source, '9.8.7', prior)
-  const lock = JSON.parse(result.files.get(lockPath))
-  for (const path of ['package.json', 'packages/core/package.json'])
-    assert.equal(JSON.parse(result.files.get(path)).dependencies.dompurify, '3.5.0')
-  for (const path of ['', 'packages/core']) assert.equal(lock.packages[path].dependencies.dompurify, '3.5.0')
-  assert.deepEqual(lock.packages[sanitizerPath], reviewedSanitizerLock('3.5.0'))
-  for (const [path, entry] of Object.entries(oldLock.packages))
-    if (path.startsWith('node_modules/') && path !== sanitizerPath) assert.deepEqual(lock.packages[path], entry)
-  for (const [path, bytes] of prior.files)
-    if (/LICENSE|COPYING|NOTICE|^PRIOR_/.test(path)) assert.deepEqual(result.files.get(path), bytes)
-  assert.deepEqual(prior.files.get(lockPath), oldBytes)
-  assert.deepEqual(result.transformations.find(entry => entry.kind === 'reviewed-core-dependency'), {
-    path: lockPath, kind: 'reviewed-core-dependency', package: {
-      name: 'dompurify', version: '3.5.0', resolved: reviewedSanitizerLock('3.5.0').resolved,
-      integrity: reviewedSanitizerLock('3.5.0').integrity
+// Historical transitions must keep testing their own input pins after the retained
+// production archive moves forward. Only these test fixtures are reconstructed.
+async function sanitizerFixture(t, before, after) {
+  const source = await fixture(t)
+  const prior = await priorPromise
+  const files = new Map(prior.files)
+  for (const path of ['package.json', 'packages/core/package.json']) {
+    const pkg = JSON.parse(files.get(path))
+    pkg.dependencies.dompurify = before
+    files.set(path, Buffer.from(json(pkg)))
+  }
+  const corePath = 'packages/core/package.json'
+  const manifest = JSON.parse(await readFile(join(source, corePath)))
+  manifest.dependencies.dompurify = after
+  await put(source, corePath, json(manifest))
+  const lock = JSON.parse(files.get('package-lock.json'))
+  for (const path of ['', 'packages/core']) lock.packages[path].dependencies.dompurify = before
+  lock.packages['node_modules/dompurify'] = reviewedSanitizerLock(before)
+  files.set('package-lock.json', Buffer.from(json(lock)))
+  return { source, prior: { ...prior, files } }
+}
+
+for (const { transition: { from, to } } of [previousSanitizerReview, sanitizerReview]) {
+  test(`the reviewed DOMPurify ${from} to ${to} transition changes only exact pins and retains original grants`, async t => {
+    const { source, prior } = await sanitizerFixture(t, from, to)
+    const lockPath = 'package-lock.json', sanitizerPath = 'node_modules/dompurify'
+    const oldBytes = prior.files.get(lockPath)
+    const oldLock = JSON.parse(oldBytes)
+    assert.deepEqual(oldLock.packages[sanitizerPath], reviewedSanitizerLock(from))
+    const result = await prepareCadSourcePayload(source, '9.8.7', prior)
+    const lock = JSON.parse(result.files.get(lockPath))
+    for (const path of ['package.json', 'packages/core/package.json'])
+      assert.equal(JSON.parse(result.files.get(path)).dependencies.dompurify, to)
+    for (const path of ['', 'packages/core']) assert.equal(lock.packages[path].dependencies.dompurify, to)
+    assert.deepEqual(lock.packages[sanitizerPath], reviewedSanitizerLock(to))
+    for (const [path, entry] of Object.entries(oldLock.packages))
+      if (path.startsWith('node_modules/') && path !== sanitizerPath) assert.deepEqual(lock.packages[path], entry)
+    for (const [path, bytes] of prior.files)
+      if (/LICENSE|COPYING|NOTICE|^PRIOR_/.test(path)) assert.deepEqual(result.files.get(path), bytes)
+    assert.deepEqual(prior.files.get(lockPath), oldBytes)
+    assert.deepEqual(result.transformations.find(entry => entry.kind === 'reviewed-core-dependency'), {
+      path: lockPath, kind: 'reviewed-core-dependency', package: {
+        name: 'dompurify', version: to, resolved: reviewedSanitizerLock(to).resolved,
+        integrity: reviewedSanitizerLock(to).integrity
+      }
+    })
+
+    for (const changed of [
+      { version: '3.4.17' },
+      { resolved: `https://example.invalid/dompurify-${from}.tgz` },
+      { integrity: 'sha512-' + 'A'.repeat(86) + '==' },
+      { license: 'MIT' },
+      { optionalDependencies: { '@types/trusted-types': '^3.0.0' } },
+      { dependencies: { 'unreviewed-package': '1.0.0' } }
+    ]) {
+      const altered = structuredClone(oldLock)
+      Object.assign(altered.packages[sanitizerPath], changed)
+      const files = new Map(prior.files)
+      files.set(lockPath, Buffer.from(json(altered)))
+      await assert.rejects(prepareCadSourcePayload(source, '9.8.7', { ...prior, files }),
+        /Unreviewed standalone DOMPurify lock entry/)
+    }
+    for (const path of ['', 'packages/core']) {
+      const altered = structuredClone(oldLock)
+      altered.packages[path].dependencies.dompurify = '3.4.17'
+      const files = new Map(prior.files)
+      files.set(lockPath, Buffer.from(json(altered)))
+      await assert.rejects(prepareCadSourcePayload(source, '9.8.7', { ...prior, files }),
+        /Unreviewed standalone DOMPurify .* lock pin/)
+    }
+    const alteredRoot = JSON.parse(prior.files.get('package.json'))
+    alteredRoot.dependencies.dompurify = '3.4.17'
+    const alteredFiles = new Map(prior.files)
+    alteredFiles.set('package.json', Buffer.from(json(alteredRoot)))
+    await assert.rejects(prepareCadSourcePayload(source, '9.8.7', { ...prior, files: alteredFiles }),
+      /Unreviewed standalone DOMPurify root pin/)
+    const manifestPath = 'packages/core/package.json'
+    const manifest = JSON.parse(await readFile(join(source, manifestPath)))
+    for (const version of ['3.4.17', '3.4.19', to === '3.5.0' ? '3.5.1' : '3.5.2', '^3.5.0', '^' + to]) {
+      manifest.dependencies.dompurify = version
+      await put(source, manifestPath, json(manifest))
+      await assert.rejects(prepareCadSourcePayload(source, '9.8.7', prior), /review a new standalone lock/)
     }
   })
-
-  for (const changed of [
-    { version: '3.4.17' },
-    { resolved: 'https://example.invalid/dompurify-3.4.18.tgz' },
-    { integrity: 'sha512-' + 'A'.repeat(86) + '==' },
-    { license: 'MIT' },
-    { optionalDependencies: { '@types/trusted-types': '^3.0.0' } },
-    { dependencies: { 'unreviewed-package': '1.0.0' } }
-  ]) {
-    const altered = structuredClone(oldLock)
-    Object.assign(altered.packages[sanitizerPath], changed)
-    const files = new Map(prior.files)
-    files.set(lockPath, Buffer.from(json(altered)))
-    await assert.rejects(prepareCadSourcePayload(source, '9.8.7', { ...prior, files }),
-      /Unreviewed standalone DOMPurify lock entry/)
-  }
-  for (const path of ['', 'packages/core']) {
-    const altered = structuredClone(oldLock)
-    altered.packages[path].dependencies.dompurify = '3.4.17'
-    const files = new Map(prior.files)
-    files.set(lockPath, Buffer.from(json(altered)))
-    await assert.rejects(prepareCadSourcePayload(source, '9.8.7', { ...prior, files }),
-      /Unreviewed standalone DOMPurify .* lock pin/)
-  }
-  const alteredRoot = JSON.parse(prior.files.get('package.json'))
-  alteredRoot.dependencies.dompurify = '3.4.17'
-  const alteredFiles = new Map(prior.files)
-  alteredFiles.set('package.json', Buffer.from(json(alteredRoot)))
-  await assert.rejects(prepareCadSourcePayload(source, '9.8.7', { ...prior, files: alteredFiles }),
-    /Unreviewed standalone DOMPurify root pin/)
-  const manifestPath = 'packages/core/package.json'
-  const manifest = JSON.parse(await readFile(join(source, manifestPath)))
-  for (const version of ['3.4.17', '3.4.19', '3.5.1', '^3.5.0']) {
-    manifest.dependencies.dompurify = version
-    await put(source, manifestPath, json(manifest))
-    await assert.rejects(prepareCadSourcePayload(source, '9.8.7', prior), /review a new standalone lock/)
-  }
-})
+}
 
 test('published DOMPurify review retains byte-exact Apache and MPL grants and installed dependency metadata', async () => {
-  assert.deepEqual(sanitizerReview.transition, { from: '3.4.18', to: '3.5.0' })
-  const before = sanitizerReview.packages.find(entry => entry.version === '3.4.18')
-  const after = sanitizerReview.packages.find(entry => entry.version === '3.5.0')
+  assert.deepEqual(previousSanitizerReview.transition, { from: '3.4.18', to: '3.5.0' })
+  assert.deepEqual(sanitizerReview.transition, { from: '3.5.0', to: '3.5.1' })
+  const [before, after] = sanitizerReview.packages
+  assert.equal(before.version, sanitizerReview.transition.from)
+  assert.equal(after.version, sanitizerReview.transition.to)
+  assert.deepEqual(previousSanitizerReview.packages.at(-1), before)
+  assert.deepEqual(previousSanitizerReview.packages[0].grants, before.grants)
+  assert.deepEqual(sanitizerReview.spreadsheetWorkerNotice.previous, previousSanitizerReview.spreadsheetWorkerNotice.current)
   assert.deepEqual(after.grants, before.grants)
   assert.deepEqual(after.grants.map(entry => entry.path), ['LICENSE', 'LICENSE-MPL'])
   const installedRoot = join(root, 'packages/core/node_modules/dompurify')
@@ -354,9 +421,19 @@ test('explicit same-release revisions use new destinations and retain every sour
       else manifest[group] = Object.fromEntries(Object.entries(archived[group]).map(([name, value]) =>
         [name, name === '@file-viewer/core' ? manifest[group][name] : value]))
     }
+    // The standalone archive omits scripts. The preceding Core release used
+    // build mode for type checking, before the separate no-emit cache.
+    const input = prior.manifest.preferredSourceInputs.find(entry => entry.path === path)
+    const digest = () => cadPreferredSourceDigest(path, Buffer.from(json(manifest)))
+    if (manifest.name === '@file-viewer/core' && digest() !== input.sha256) {
+      manifest.scripts['type-check'] = 'tsc -b tsconfig.json'
+    }
+    assert.equal(digest(), input.sha256, `Cannot reproduce the archived manifest for ${path}`)
     await put(source, path, json(manifest))
   }
   const unchanged = await planCadSourceSnapshot({ sourceRoot: source, version, sourceRevision: revision })
+  assert.deepEqual(unchanged.plan.preferredSourceInputs.map(input => input.sha256),
+    prior.manifest.preferredSourceInputs.map(input => input.sha256))
   assert.ok(unchanged.plan.blockers.some(message => message.includes('requires changed preferred-source inputs')))
   const older = await planCadSourceSnapshot({ sourceRoot: source, version: '0.0.1', sourceRevision: revision })
   assert.ok(older.plan.blockers.some(message => message.includes('new version')))

@@ -213,9 +213,8 @@ export const RU_RU_MESSAGES: Record<FileViewerMessageKey, string> = {
     'Ввод пароля отменён. Предпросмотр зашифрованного архива недоступен.',
   'archive.error.encryptedRequiresWorker':
     'Для расшифровки этого архива требуются ресурсы libarchive Worker/WASM.',
-  'archive.empty.title': 'Выберите файл слева для предпросмотра',
-  'archive.empty.message':
-    'Сначала читается каталог архива. Содержимое извлекается по запросу и при допустимом размере кэшируется в IndexedDB.',
+  'archive.empty.title': 'Выберите файл для предпросмотра',
+  'archive.empty.message': 'При открытии извлекается только выбранный файл.',
   'archive.loading.initializingCandidate': 'Инициализация {label}…',
   'archive.loading.initializingCandidateHint':
     'Если Worker/WASM недоступны на сервере, будет автоматически использован резервный режим.',

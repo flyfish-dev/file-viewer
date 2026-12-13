@@ -77,7 +77,7 @@ export async function createResourcePathFixture(options = {}) {
     file(
       posix.join(docDirectory, 'Pages/Page_0/Content.xml'),
       xml(
-        '<ofd:Page xmlns:ofd="http://www.ofdspec.org/2016"><ofd:Content><ofd:Layer ID="2"><ofd:TextObject ID="3" Boundary="10 10 80 20" Font="7" Size="4"><ofd:TextCode X="0" Y="8">Invoice resource reference</ofd:TextCode></ofd:TextObject><ofd:ImageObject ID="4" ResourceID="20" Boundary="10 40 20 20"/></ofd:Layer></ofd:Content></ofd:Page>'
+        options.pageXml || '<ofd:Page xmlns:ofd="http://www.ofdspec.org/2016"><ofd:Content><ofd:Layer ID="2"><ofd:TextObject ID="3" Boundary="10 10 80 20" Font="7" Size="4"><ofd:TextCode X="0" Y="8">Invoice resource reference</ofd:TextCode></ofd:TextObject><ofd:ImageObject ID="4" ResourceID="20" Boundary="10 40 20 20"/></ofd:Layer></ofd:Content></ofd:Page>'
       )
     )
   if (!options.missingResource)

@@ -65,7 +65,7 @@ await renderAsync(fileOrArrayBuffer, container, null, {
 })
 ```
 
-这是引擎自己的最小用法，来自 [@file-viewer/docx 的 README](https://github.com/flyfish-dev/docxjs)。它是独立的 DOCX 引擎，不是多格式组件；需要搜索、缩放、打印、多格式时用上面的组件。
+更多配置见 [@file-viewer/docx 的 README](https://www.npmjs.com/package/@file-viewer/docx)。如果还需要搜索、缩放、打印或预览其他格式，可以用上面的多格式组件。
 
 ## 内网 / 离线
 

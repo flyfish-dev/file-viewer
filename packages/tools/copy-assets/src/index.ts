@@ -69,6 +69,7 @@ interface BundledAssetManifest {
       target: string
       required: boolean
       defaultPath?: string
+      compatibilityFiles?: Record<string, string>
       description: string
     }>
   }>
@@ -304,6 +305,18 @@ const copySelectedAssetsTransactionally = async (
     { path: string; sourcePath: string; size: number; sha256: string; copyGroups: Set<string> }
   >()
 
+  // A manifest may name both a directory and individual files within it.
+  // Cache only fingerprints for this transaction, never the large payloads.
+  const measured = new Map<string, { size: number; sha256: string }>()
+  const measure = async (source: string) => {
+    const previous = measured.get(source)
+    if (previous) return previous
+    const content = await readFile(source)
+    const result = { size: content.byteLength, sha256: sha256(content) }
+    measured.set(source, result)
+    return result
+  }
+
   for (const renderer of selectedManifest.rendererAssetManifests) {
     const rendererSource = resolve(rendererSources[renderer.rendererId] || sourceDir)
     for (const asset of renderer.assets) {
@@ -314,6 +327,13 @@ const copySelectedAssetsTransactionally = async (
         if (asset.required) throw new Error(`Missing bundled viewer asset: ${sourcePath}`)
         continue
       }
+      const copies = asset.compatibilityFiles
+      if (copies) {
+        if (renderer.rendererId !== 'cad' || asset.rendererId !== 'cad' || asset.kind !== 'directory' ||
+            !/^wasm\/cad\/\d+\.\d+\.\d+\/$/.test(defaultPath) || Object.keys(copies).length !== 4)
+          throw new Error(`Invalid CAD compatibility directory: ${defaultPath}`)
+        await assertNoSymlinkPath(rendererSource, defaultPath)
+      }
       const info = await stat(sourcePath)
       const paths = info.isDirectory()
         ? (await listFilePaths(sourcePath)).map((path) =>
@@ -322,20 +342,39 @@ const copySelectedAssetsTransactionally = async (
         : [normalizeRelativePath(defaultPath)]
       for (const path of paths) {
         const contentPath = containedPath(rendererSource, path)
-        const content = await readFile(contentPath)
-        const hash = sha256(content)
+        const { size, sha256: hash } = await measure(contentPath)
         const previousFile = selectedFiles.get(path)
         if (previousFile && previousFile.sha256 !== hash)
           throw new Error(`Conflicting bundled viewer asset: ${path}`)
         const current = selectedFiles.get(path) || {
           path,
           sourcePath: contentPath,
-          size: content.byteLength,
+          size,
           sha256: hash,
           copyGroups: new Set<string>()
         }
         current.copyGroups.add(renderer.rendererId)
         selectedFiles.set(path, current)
+      }
+      // Only the bundled CLI can declare the four flat CAD compatibility
+      // files. A custom source must provide its own complete payload.
+      if (copies) {
+        for (const name of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
+          const path = defaultPath + name
+          const original = rendererSource === bundledViewerDir ? 'wasm/cad/' + name : path
+          await assertNoSymlinkPath(rendererSource, original)
+          await assertNoSymlinkPath(rendererSource, path)
+          const source = containedPath(rendererSource, original)
+          const file = await measure(source)
+          if (copies[name] !== file.sha256 || !file.size)
+            throw new Error(`CAD compatibility digest mismatch: ${path}`)
+          const prior = selectedFiles.get(path)
+          if (prior && prior.sha256 !== file.sha256)
+            throw new Error(`Conflicting bundled viewer asset: ${path}`)
+          if (!prior) selectedFiles.set(path, {
+            path, sourcePath: source, ...file, copyGroups: new Set(['cad'])
+          })
+        }
       }
     }
   }

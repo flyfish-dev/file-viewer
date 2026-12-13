@@ -30,7 +30,7 @@ const options = {
 
 ## 离线资产
 
-SQLite 预览依赖 `sql.js` WASM。默认路径仍由 `@file-viewer/core/assets` 统一解析为 `wasm/data/sql-wasm.wasm`，也可以通过 `options.data.sqlWasmUrl` 指定自托管地址。
+打开 SQLite 文件时才加载 `sql.js` 的浏览器运行时。随包安装的 `@file-viewer/assets-data` 包含 WASM 和许可证。使用 Vite 插件复制资源时选择 `sqlite`，手动部署时将该包的 `viewer/wasm/data/` 复制到站点的 `wasm/data/`，保留 `licenses/` 目录。默认地址为 `wasm/data/sql-wasm.wasm`，可用 `options.data.sqlWasmUrl` 指定自托管地址。
 
 ## 迁移说明
 
@@ -42,6 +42,6 @@ SQLite 预览依赖 `sql.js` WASM。默认路径仍由 `@file-viewer/core/assets
 - 旧 PSD 路径默认限制解码缓冲区为 128 MiB，可通过正整数 `options.design.maxDecodedBytes` 调整，并跳过未使用的缩略图和关联文件数据。
 - SQLite 使用 `sql.js` 读取表结构和首个表的示例数据。
 - Parquet 使用 `hyparquet` 读取列式元数据和示例行。
-- Avro 使用 `avsc` 读取对象容器 schema 与示例数据。
+- Avro 对象容器支持未压缩和 DEFLATE 两种编码。预览展示文件中的 schema 和前 30 条记录，解压后的数据上限为 32 MiB，无需开启 `unsafe-eval`。
 - WASM 使用浏览器 `WebAssembly.Module` 安全读取 import/export 摘要。
 - AI/EPS/WebArchive 等格式以摘要和可读文本片段安全展示，不执行脚本。

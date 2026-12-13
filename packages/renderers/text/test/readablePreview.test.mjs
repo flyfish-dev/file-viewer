@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { JSDOM } from 'jsdom'
-import { renderFileViewerCode } from '../dist/index.js'
+import { html as renderDiff } from 'diff2html'
+import { getFileViewerDiffToHtml, registerFileViewerDiffToHtml, renderFileViewerCode } from '../dist/index.js'
 
 const readFixture = name => readFile(
   fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)),
@@ -49,6 +50,65 @@ const settle = async () => {
   await new Promise(resolve => setTimeout(resolve, 0))
   await Promise.resolve()
 }
+
+test('merge and binary changes share the visible file count, plain patch preview keeps source lines', async () => {
+  const previous = getFileViewerDiffToHtml()
+  const harness = createHarness()
+  const { target } = harness
+  const changes = [
+    'diff --cc merge.txt', 'index 12345ab,67890cd..f47abc1', '--- a/merge.txt', '+++ b/merge.txt',
+    '@@@ -1,1 -1,1 +1,1 @@@', '- old', ' -other', '++<b>combined</b>',
+    'diff --combined binary.bin', 'index 0123456,54321ab..34567cd', 'Binary files differ'
+  ]
+  const render = text => renderFileViewerCode(toBuffer(text), target, 'patch', { options: { locale: 'en' } })
+  try {
+    registerFileViewerDiffToHtml(renderDiff)
+    const compared = await render(changes.join('\n'))
+    assert.deepEqual([...target.querySelectorAll('.d2h-file-wrapper .d2h-file-name')].map(node => node.textContent), [
+      'merge.txt', 'binary.bin'
+    ])
+    assert.match(target.querySelector('.patch-toolbar strong').textContent, /Files: 2\b/)
+    assert.equal(target.querySelector('.d2h-code-line-ctn b'), null)
+    assert.ok(target.textContent.includes('<b>combined</b>'))
+    compared.unmount()
+    registerFileViewerDiffToHtml(null)
+    const source = changes.join('\r\n')
+    const original = await render(source)
+    assert.equal(target.querySelector('.patch-fallback').textContent, source)
+    assert.equal(target.querySelector('.patch-toolbar strong').textContent, 'Lines: ' + changes.length)
+    original.unmount()
+    assert.equal(target.childNodes.length, 0)
+  } finally {
+    registerFileViewerDiffToHtml(previous)
+    harness.restore()
+  }
+})
+
+test('unknown and failed patch imports keep the source visible without replacing custom comparisons', async () => {
+  const previous = getFileViewerDiffToHtml()
+  const harness = createHarness()
+  const { target } = harness
+  const text = 'review note\rsecond\nthird\r\n<strong>fourth</strong>\n'
+  const render = () => renderFileViewerCode(toBuffer(text), target, 'patch', { options: { locale: 'en' } })
+  try {
+    for (const renderer of [renderDiff, () => { throw new Error('unrecognized') }]) {
+      registerFileViewerDiffToHtml(renderer)
+      const original = await render()
+      assert.equal(target.querySelector('.patch-fallback').textContent, text)
+      assert.equal(target.querySelector('.patch-fallback strong'), null)
+      assert.equal(target.querySelector('.patch-toolbar strong').textContent, 'Lines: 5')
+      original.unmount()
+    }
+    registerFileViewerDiffToHtml(() => '<p>Custom comparison</p>')
+    const custom = await render()
+    assert.equal(target.querySelector('.patch-body p').textContent, 'Custom comparison')
+    assert.equal(target.querySelector('.patch-fallback'), null)
+    custom.unmount()
+  } finally {
+    registerFileViewerDiffToHtml(previous)
+    harness.restore()
+  }
+})
 
 test('regular wrapping keeps one gutter entry per logical source line', async () => {
   const source = await readFixture('issue-235-long-line.txt')

@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -9,6 +10,48 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import { createOfflineAssetSanitizerPlugin } from '../../packages/components/web-full/scripts/offline-asset-sanitize.mjs'
 
 const require = createRequire(import.meta.url)
+
+// The model and point-cloud loaders need different Three.js releases. Share
+// only identical shader strings, leaving constructors and GPU state separate.
+const sharedThreeShaders = (): Plugin => {
+  const prefix = 'virtual:file-viewer-shader/'
+  const modules = new Map<string, string>()
+  return {
+    name: 'file-viewer-shared-shaders',
+    apply: 'build',
+    buildStart() {
+      modules.clear()
+    },
+    resolveId(id) {
+      if (modules.has(id)) return '\0' + id
+    },
+    load(id) {
+      if (!id.startsWith('\0' + prefix)) return
+      const literal = modules.get(id.slice(1))
+      if (literal) return 'export default ' + literal
+    },
+    transform: {
+      filter: { id: /\/three\/build\/three\.module\.js$/ },
+      handler(code) {
+        let cursor = 0
+        let output = ''
+        for (const node of this.parse(code).body) {
+          if (node.type !== 'VariableDeclaration' || node.declarations.length !== 1) continue
+          const { id, init } = node.declarations[0]
+          if (id.type !== 'Identifier' || init?.type !== 'Literal' || typeof init.value !== 'string') continue
+          if (init.value.length < 64 || !init.value.includes('\n')) continue
+          const literal = code.slice(init.start, init.end)
+          const hash = createHash('sha256').update(literal).digest('hex')
+          const key = prefix + hash + '/three.module.js'
+          modules.set(key, literal)
+          output += code.slice(cursor, node.start) + `import ${id.name} from "${key}";`
+          cursor = node.end
+        }
+        return cursor ? { code: output + code.slice(cursor), map: null } : null
+      }
+    }
+  }
+}
 
 const demoBuildInfoPlugin = (): Plugin => ({
   name: 'file-viewer-demo-build-info',
@@ -40,6 +83,8 @@ const exactPackageAlias = (packageName: string, replacement: string): Alias => (
   replacement
 })
 
+// Keep Typst on the built package from prepare-assets. Source imports would
+// bypass the scoped WASM callbacks needed for strict CSP.
 const demoWorkspaceSourceAliases = [
   ['@file-viewer/preset-all', '../../packages/presets/all/src/index.ts'],
   ['@file-viewer/renderer-3d', '../../packages/renderers/3d/src/index.ts'],
@@ -67,7 +112,6 @@ const demoWorkspaceSourceAliases = [
   ['@file-viewer/renderer-spreadsheet', '../../packages/renderers/spreadsheet/src/index.ts'],
   ['@file-viewer/renderer-text', '../../packages/renderers/text/src/index.ts'],
   ['@file-viewer/renderer-text/xml-profiles', '../../packages/renderers/text/src/xml-profiles.ts'],
-  ['@file-viewer/renderer-typst', '../../packages/renderers/typst/src/index.ts'],
   ['@file-viewer/renderer-word', '../../packages/renderers/word/src/index.ts']
 ] as const
 
@@ -158,6 +202,7 @@ export default defineConfig(ctx => {
     plugins: [
       viewerQueryFallbackPlugin(),
       demoBuildInfoPlugin(),
+      sharedThreeShaders(),
       pptBundledRuntimeAssetUrlPlugin(),
       vue(),
       vueJsx(),

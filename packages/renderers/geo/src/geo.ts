@@ -1116,8 +1116,7 @@ const mountMapLibre = async (
   basemap: ResolvedGeoBasemapConfig,
   t: FileViewerTranslator
 ) => {
-  const maplibre = await import('maplibre-gl');
-  configureMapLibreWorker(maplibre);
+  const maplibre = await configureMapLibreWorker(import('maplibre-gl'));
   let activeBasemap = basemap;
   const addNavigation = (map: MapLibreMap) => {
     map.addControl(new maplibre.NavigationControl({ showCompass: false, visualizePitch: false }), 'top-right');

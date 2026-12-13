@@ -35,7 +35,8 @@ const options = {
 
 - DOCX / DOCM / DOTX / DOTM 使用自研 `@file-viewer/docx`，默认 Worker 解析、连续流式阅读、目录字段缓存、异步分批渲染，并跟随 viewer 主题启用暗黑文档面。
 - DOC / DOT 使用 `@file-viewer/doc`，并套用 Word 风格纸张阅读面、缩放、打印和 HTML 导出适配。
-- 安装 RTF capability 后才使用 `rtf.js`；未安装时会显示精确 CLI 启用命令。ODT / ODP 读取 OpenDocument 包内 `content.xml` 做安全结构预览。
+- 安装 RTF capability 后才使用 `rtf.js`；未安装时会显示精确 CLI 启用命令。 ODT 可预览正文和结构。ODP 还会显示文本框、母版背景、常见形状和内嵌图片，不播放动画。
+- 设置 `options.onDocumentProperties(properties, source)` 可读取 DOCX、DOCM、DOTX 和 DOTM 的标题、作者、日期及保存时的页数与字数。字段缺失时会省略，压缩包中的文件也可用。
 - 继续复用 core 的统一搜索、缩放、打印、导出、生命周期和操作能力。
 
 DOCX 的解析、分页、制表位、绘图锚点、VML 文本坐标、合并单元格边框、背景图和修订样式均由 `docxjs` 引擎负责。本包负责容器适配、交互与输出接入，不再对生成的文档节点做补救改写。

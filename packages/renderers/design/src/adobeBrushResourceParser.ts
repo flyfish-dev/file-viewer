@@ -1,9 +1,5 @@
-import {
-  readAbr,
-  readCsh,
-  type BezierPath,
-  type BrushShape,
-} from 'ag-psd'
+import { readAbr, readCsh } from '@file-viewer/renderer-data/dist/vendor/psd.js'
+import type { BezierPath, BrushShape } from 'ag-psd'
 import { inspectAdobeBrushLibrary, inspectAdobeCustomShapeLibrary } from './adobeBrushPreflight.js'
 import type { PhotoshopParseLimits } from './limits.js'
 import type {

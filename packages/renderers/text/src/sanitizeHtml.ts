@@ -36,7 +36,8 @@ export const sanitizeFileViewerRichHtml = (
     ADD_ATTR: ['target'],
     FORBID_TAGS: ['base', 'embed', 'form', 'iframe', 'object', 'script', 'style', 'template'],
     FORBID_ATTR: ['action', 'formaction', 'srcdoc', 'style'],
-  }) as unknown as DocumentFragment;
+  });
+  if (!fragment) return fallback();
   fragment.querySelectorAll<HTMLElement>('*').forEach(element => {
     for (const attribute of Array.from(element.attributes)) {
       if (/^on/i.test(attribute.name)) element.removeAttribute(attribute.name);

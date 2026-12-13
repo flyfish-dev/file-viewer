@@ -8,10 +8,15 @@ const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const evidence = captureBundleEvidence(buildBundle, packageDir, 'worker')
 const build = options => evidence.build(options)
 const outfile = resolve(packageDir, 'dist/worker/sheet.worker.js')
+const coreRoot = dirname(fileURLToPath(import.meta.resolve('@file-viewer/core/package.json')))
+const decoder = resolve(coreRoot, 'dist/source/textEncoding.js')
 
 await build({
   bundle: true,
-  // The worker shares Core's text decoder and has no viewer UI to translate.
+  // The standalone Worker uses only the three decoder functions re-exported by
+  // Core's headless entry. Its format registry and asset catalog run at import
+  // time, so tree shaking the barrel alone would still ship both registries.
+  alias: { '@file-viewer/core/headless': decoder },
   conditions: ['file-viewer-custom-locales', 'module'],
   entryPoints: [resolve(packageDir, 'src/spreadsheet/worker/sheetjs/sheet.worker.ts')],
   format: 'esm',

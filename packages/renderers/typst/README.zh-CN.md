@@ -38,7 +38,9 @@ const options = {
 
 ## 离线资产
 
-默认会从 viewer assets 下读取：
+本包内置浏览器端引擎。自托管时可用同版本的 `@file-viewer/assets-typst` 部署 WASM 和字体，无需另外安装编译器。如果同时打开多个文档，每份预览和缩略图都沿用各自的资源地址。
+
+默认资源路径如下。
 
 - `wasm/typst/typst_ts_web_compiler_bg.wasm`
 - `wasm/typst/typst_ts_renderer_bg.wasm`

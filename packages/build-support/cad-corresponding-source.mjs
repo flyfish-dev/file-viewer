@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import JSZip from 'jszip'
 import { cadPreferredSourceDigest, cadPreferredSourceHashMode, listCadPreferredSourcePaths } from './cad-preferred-source.mjs'
 
 export const CAD_SOURCE_ARCHIVE_NAME = 'CORRESPONDING_SOURCE.zip'
@@ -16,6 +15,9 @@ export async function readCadCorrespondingSource(root, proof) {
   const bytes = await readFile(path)
   assert.equal(sha256(bytes), proof.sha256, 'CAD corresponding source archive changed')
   assert.equal(bytes.length, proof.bytes, 'CAD corresponding source archive size changed')
+  // Shared notice staging also runs in the small standalone Web build.
+  // Load the archive reader only when a CAD archive actually needs verifying.
+  const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(bytes, { checkCRC32: true })
   const prefix = `file-viewer-cad-corresponding-source-${proof.releaseVersion}/`
   const files = new Map()

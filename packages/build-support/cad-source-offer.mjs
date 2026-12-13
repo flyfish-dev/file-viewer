@@ -31,6 +31,16 @@ export const CAD_NATIVE_CORRESPONDING_SOURCES = Object.freeze([
     sha256: 'af350d628535a2842262af5b49d50568b6dae62854667e13bb9f161b26c00431' })
 ])
 
+export function reviewedCadNativeSource(owner) {
+  const matches = CAD_NATIVE_CORRESPONDING_SOURCES.filter(source => source.name === owner)
+  assert.equal(matches.length, 1, `Expected one reviewed native source for ${owner}`)
+  const [{ url, sha256, npm }] = matches
+  if (npm) assert.equal(`${npm.name} ${npm.version}`, owner)
+  assert.match(url, /^https:\/\/codeload\.github\.com\/[\w.-]+\/[\w.-]+\/tar\.gz\/[a-f0-9]{40}$/)
+  assert.match(sha256, /^[a-f0-9]{64}$/)
+  return matches[0]
+}
+
 export const CAD_INTEGRATION_SOURCE = Object.freeze({
   releaseVersion: '3.4.0',
   sourceRevision: 'filename-url-compat',

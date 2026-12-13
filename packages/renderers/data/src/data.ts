@@ -3,6 +3,7 @@ import {
   resolveFileViewerRuntimeAssetBaseUrl,
 } from '@file-viewer/core/assets';
 import { createFileViewerTranslator } from '@file-viewer/core';
+import { loadAvro, loadParquet, loadSqlite } from './data-imports.js';
 import type {
   FileRenderContext,
   FileViewerRenderedInstance,
@@ -83,25 +84,50 @@ const createElement = <K extends keyof HTMLElementTagNameMap>(
   return element;
 };
 
+const clipText = (text: string, limit: number) => text.length <= limit
+  ? text
+  : text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, '') + '…';
 
-
-const makeRows = (rows: Array<Record<string, unknown>>) => {
-  return rows.slice(0, 30).map(row => {
-    const next: Record<string, unknown> = {};
-    Object.entries(row).slice(0, 24).forEach(([key, value]) => {
-      if (typeof value === 'bigint') {
-        next[key] = value.toString();
-      } else if (value instanceof Uint8Array) {
-        next[key] = `[bytes:${value.byteLength}]`;
-      } else if (value && typeof value === 'object') {
-        next[key] = JSON.stringify(value).slice(0, 180);
-      } else {
-        next[key] = value;
+// Stop at the display budget, before expanding long arrays or repeated schema values.
+const formatCell = (value: unknown) => {
+  if (value instanceof Uint8Array) return '[bytes:' + value.byteLength + ']';
+  if (value == null || typeof value !== 'object') return clipText(String(value ?? ''), 4096);
+  const limit = 180;
+  let text = '';
+  function visit(item: unknown): void {
+    if (item instanceof Uint8Array) item = '[bytes:' + item.byteLength + ']';
+    if (typeof item === 'bigint') item = item.toString();
+    if (!item || typeof item !== 'object' || item instanceof Date) {
+      text += JSON.stringify(typeof item === 'string' ? clipText(item, limit) : item) ?? 'null';
+      return;
+    }
+    if (Array.isArray(item)) {
+      text += '[';
+      for (let i = 0; i < item.length && text.length < limit; i++) {
+        if (i) text += ',';
+        visit(item[i]);
       }
-    });
-    return next;
-  });
+      text += ']';
+      return;
+    }
+    text += '{';
+    let first = true;
+    for (const key in item) {
+      if (text.length >= limit) break;
+      if (!Object.prototype.hasOwnProperty.call(item, key)) continue;
+      if (!first) text += ',';
+      first = false;
+      text += JSON.stringify(clipText(key, limit)) + ':';
+      if (text.length < limit) visit((item as Record<string, unknown>)[key]);
+    }
+    text += '}';
+  }
+  visit(value);
+  return clipText(text, limit);
 };
+
+const previewRowLimit = 30;
+const previewColumnLimit = 24;
 
 const extractReadableText = (buffer: ArrayBuffer, max = 8000) => {
   const bytes = new Uint8Array(buffer);
@@ -156,7 +182,7 @@ const renderSqlite = async (
   context: FileRenderContext | undefined,
   t: DataTranslator
 ): Promise<DataPreview> => {
-  const { default: initSqlJs } = await import('sql.js');
+  const initSqlJs = await loadSqlite();
   const sqlWasmUrl = resolveFileViewerDataSqlWasmUrl(context?.options?.data, [
     getWindowSqlWasmOverride(documentRef),
   ], resolveFileViewerRuntimeAssetBaseUrl(documentRef));
@@ -167,7 +193,7 @@ const renderSqlite = async (
     const tables = tableResult[0]?.values || [];
     const firstTable = String(tables[0]?.[0] || '');
     const rows = firstTable
-      ? db.exec(`select * from "${firstTable.replace(/"/g, '""')}" limit 30`)[0]
+      ? db.exec(`select * from "${firstTable.replace(/"/g, '""')}" limit ${previewRowLimit}`)[0]
       : null;
     return {
       title: () => t('data.title.sqlite'),
@@ -177,10 +203,10 @@ const renderSqlite = async (
         { label: () => t('data.label.rendering'), value: 'sql.js WASM' },
       ],
       rows: rows
-        ? makeRows((rows.values as unknown[][]).map((values: unknown[]) => Object.fromEntries(
-          rows.columns.map((column: string, index: number) => [column, values[index]])
-        )))
-        : makeRows((tables as unknown[][]).map((value: unknown[]) => ({ name: value[0], type: value[1] }))),
+        ? (rows.values as unknown[][]).map(values => Object.fromEntries(
+          rows.columns.slice(0, previewColumnLimit).map((column: string, index: number) => [column, values[index]])
+        ))
+        : (tables as unknown[][]).slice(0, previewRowLimit).map(value => ({ name: value[0], type: value[1] })),
     };
   } finally {
     db.close();
@@ -188,13 +214,13 @@ const renderSqlite = async (
 };
 
 const renderParquet = async (buffer: ArrayBuffer, t: DataTranslator): Promise<DataPreview> => {
-  const { parquetMetadataAsync, parquetReadObjects } = await import('hyparquet');
+  const { parquetMetadataAsync, parquetReadObjects } = await loadParquet();
   const file = {
     byteLength: buffer.byteLength,
     slice: (start: number, end?: number) => buffer.slice(start, end),
   };
   const metadata = await parquetMetadataAsync(file);
-  const rows = await parquetReadObjects({ file, rowFormat: 'object', rowEnd: 30 });
+  const rows = await parquetReadObjects({ file, rowFormat: 'object', rowEnd: previewRowLimit });
   return {
     title: () => t('data.title.parquet'),
     summary: [
@@ -202,36 +228,21 @@ const renderParquet = async (buffer: ArrayBuffer, t: DataTranslator): Promise<Da
       { label: () => t('data.label.columns'), value: String(metadata.schema?.filter(item => item.name).length || 0) },
       { label: () => t('data.label.rendering'), value: 'hyparquet' },
     ],
-    rows: makeRows(rows),
+    rows,
   };
 };
 
 const renderAvro = async (buffer: ArrayBuffer, t: DataTranslator): Promise<DataPreview> => {
-  const imported = await import('../dist/vendor/avsc.cjs');
-  const avro = imported.default || imported;
-  const decoder = (avro as any).createBlobDecoder(new Blob([buffer]));
-  const rows: Array<Record<string, unknown>> = [];
-  let schema = '';
-  await new Promise<void>((resolve, reject) => {
-    decoder.on('metadata', (type: any) => {
-      schema = type?.toString?.() || '';
-    });
-    decoder.on('data', (value: Record<string, unknown>) => {
-      if (rows.length < 30) {
-        rows.push(value);
-      }
-    });
-    decoder.on('end', resolve);
-    decoder.on('error', reject);
-  });
+  const { readAvroPreview } = await loadAvro();
+  const { rows, schema } = readAvroPreview(new Uint8Array(buffer), previewRowLimit);
   return {
     title: () => t('data.title.avro'),
     summary: [
       { label: () => t('data.label.sampleRows'), value: String(rows.length) },
       { label: 'Schema', value: () => schema ? t('data.value.schemaRead') : t('data.value.schemaUnread') },
-      { label: () => t('data.label.rendering'), value: 'avsc' },
+      { label: () => t('data.label.rendering'), value: 'Avro OCF' },
     ],
-    rows: makeRows(rows),
+    rows,
     text: schema.slice(0, 6000),
   };
 };
@@ -247,10 +258,10 @@ const renderWasm = async (buffer: ArrayBuffer, t: DataTranslator): Promise<DataP
       { label: () => t('data.label.exports'), value: String(exports.length) },
       { label: () => t('data.label.rendering'), value: 'WebAssembly.Module' },
     ],
-    rows: makeRows([
-      ...imports.map(item => ({ kind: 'import', module: item.module, name: item.name, type: item.kind })),
-      ...exports.map(item => ({ kind: 'export', module: '-', name: item.name, type: item.kind })),
-    ]),
+    rows: [
+      ...imports.slice(0, previewRowLimit).map(item => ({ kind: 'import', module: item.module, name: item.name, type: item.kind })),
+      ...exports.slice(0, Math.max(0, previewRowLimit - imports.length)).map(item => ({ kind: 'export', module: '-', name: item.name, type: item.kind })),
+    ],
   };
 };
 
@@ -340,21 +351,31 @@ const appendRows = (
     return;
   }
 
-  const keys = Object.keys(rows[0]);
+  // Avro maps and unions need not have the same fields in every record.
+  const sample = rows.slice(0, previewRowLimit);
+  const keys = new Set<string>();
+  for (const row of sample) {
+    for (const key of Object.keys(row)) {
+      keys.add(key);
+      if (keys.size === previewColumnLimit) break;
+    }
+    if (keys.size === previewColumnLimit) break;
+  }
   const wrap = createElement(documentRef, 'div', 'data-table-wrap');
   const table = createElement(documentRef, 'table', 'data-table');
   const thead = createElement(documentRef, 'thead');
   const headRow = createElement(documentRef, 'tr');
   keys.forEach(key => {
-    headRow.appendChild(createElement(documentRef, 'th', undefined, key));
+    headRow.appendChild(createElement(documentRef, 'th', undefined, clipText(key, 180)));
   });
   thead.appendChild(headRow);
 
   const tbody = createElement(documentRef, 'tbody');
-  rows.forEach(row => {
+  sample.forEach(row => {
     const tr = createElement(documentRef, 'tr');
     keys.forEach(key => {
-      tr.appendChild(createElement(documentRef, 'td', undefined, String(row[key] ?? '')));
+      const text = Object.prototype.hasOwnProperty.call(row, key) ? formatCell(row[key]) : '';
+      tr.appendChild(createElement(documentRef, 'td', undefined, text));
     });
     tbody.appendChild(tr);
   });

@@ -18,7 +18,7 @@ import {
   normalizeFileViewerUiDensity,
   normalizeSource,
   resolveFileViewerRendererPresetInputs,
-  selectFileViewerRenderer,
+  selectFileViewerRendererAsync,
   type FileRenderContext,
   type FileRenderHandler,
   type FileViewerArchivePasswordRequestReason,
@@ -31,13 +31,13 @@ import {
 } from '@file-viewer/core';
 import {
   buildArchiveNestedRenderContext,
-  createArchiveCacheKey,
   flattenArchiveObject,
   getArchiveEntryExtension,
+  getBoardCompanions,
   isArchiveEntryDownloadAllowed,
   type ArchiveEntryView,
 } from './archiveShared.js';
-import { readArchiveCache, writeArchiveCache } from './archiveCache.js';
+import { canUseArchiveCache, createArchiveCacheKeys, readArchiveCache, writeArchiveCache } from './archiveCache.js';
 import { resolveArchiveLimits } from './archiveLimits.js';
 import {
   hasLikelyGbkZipFilenames,
@@ -95,7 +95,7 @@ const archiveStyle = `
 	.archive-list{flex:1;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:var(--archive-list-gap);padding-right:var(--archive-list-padding)}
 	.archive-entry{width:100%;min-width:0;min-height:var(--archive-entry-min-height);display:grid;grid-template-columns:var(--archive-entry-icon-column) minmax(0,1fr) minmax(40px,auto);gap:var(--archive-entry-gap);align-items:center;padding:var(--archive-entry-padding-y) var(--archive-entry-padding-x) var(--archive-entry-padding-y) calc(var(--archive-entry-padding-x) + clamp(0px,calc(var(--entry-depth,0) * var(--archive-entry-depth-step)),var(--archive-entry-depth-max)));border:1px solid rgba(23,32,51,.07);border-radius:var(--archive-entry-radius);background:rgba(255,255,255,.86);color:inherit;text-align:left;cursor:pointer;font-family:inherit;font-size:var(--archive-entry-name-size);line-height:var(--archive-entry-name-line)}
 	.archive-entry:hover,.archive-entry.active{border-color:rgba(33,129,95,.28);box-shadow:0 10px 22px rgba(23,32,51,.08)}
-	.entry-ext{min-width:0;height:var(--archive-entry-ext-height);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;border-radius:var(--archive-entry-ext-radius);background:rgba(33,129,95,.12);color:#1d7a56;font-size:var(--archive-entry-ext-size);font-weight:900;line-height:1;text-transform:uppercase}
+	.entry-ext{min-width:0;height:var(--archive-entry-ext-height);display:block;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;border-radius:var(--archive-entry-ext-radius);background:rgba(33,129,95,.12);color:#1d7a56;font-size:var(--archive-entry-ext-size);font-weight:900;line-height:var(--archive-entry-ext-height);text-transform:uppercase}
 	.entry-copy{min-width:0}
 	.entry-copy strong,.entry-copy em{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 	.entry-copy strong{font-size:var(--archive-entry-name-size);font-weight:650;line-height:var(--archive-entry-name-line)}
@@ -400,12 +400,14 @@ const renderNestedWithCurrentOptions = async (
     type,
     url: context?.url,
   });
-  const { renderer, selection } = selectFileViewerRenderer({
+  const { renderer, selection } = await selectFileViewerRendererAsync({
     registry,
     source,
+    signal: context?.signal,
     options: context?.options,
     parent: context?.rendererSelection,
   });
+  context?.signal?.throwIfAborted();
   if (!renderer?.load) {
     const bindings = createFileViewerI18nBindings(context?.i18n);
     bindings.text(target, () => t('archive.error.nestedUnsupported', { type }));
@@ -452,7 +454,7 @@ export default async function renderArchive(
   const filename = context?.filename || 'archive.bin';
   const sourceExtension = (_type || getArchiveEntryExtension(filename)).toLowerCase();
   const { maxArchiveSize, maxEntryPreviewSize } = resolveArchiveLimits(archiveOptions);
-  const cacheEnabled = archiveOptions?.cache !== false;
+  let cacheKeyFor: ReturnType<typeof createArchiveCacheKeys> | undefined;
   const workerTimeoutMs = archiveOptions?.workerTimeoutMs || DEFAULT_WORKER_TIMEOUT_MS;
   const hasLegacyGbkZipFilenames = hasLikelyGbkZipFilenames(buffer, filename);
   const objectUrls: string[] = [];
@@ -481,6 +483,19 @@ export default async function renderArchive(
   let passwordResolver: ((password: string | null) => void) | null = null;
   let sidebarCollapsed = false;
   let previewSequence = 0;
+  let entryController: AbortController | undefined;
+  const cancelEntry = () => {
+    const previous = entryController;
+    entryController = undefined;
+    previous?.abort();
+  };
+  // An archive outlives each entry. Stop pending probes and child loads as
+  // soon as the user picks another entry, even before extraction completes.
+  if (context?.signal) {
+    const { signal } = context;
+    signal.addEventListener('abort', cancelEntry, { once: true });
+    cleanups.push(() => signal.removeEventListener('abort', cancelEntry));
+  }
   let destroyPromise: Promise<void> | undefined;
   const pendingNestedCleanups = new Set<Promise<void>>();
 
@@ -660,6 +675,7 @@ export default async function renderArchive(
     entry?: ArchiveEntryView,
     previousError?: unknown
   ) => {
+    cacheKeyFor = undefined;
     const password = await requestArchivePassword(reason, entry, previousError);
     if (password === null) {
       throw new ArchivePasswordCancelledError(t('archive.error.passwordRequired'));
@@ -695,14 +711,18 @@ export default async function renderArchive(
     syncState();
   });
 
-  const getArchiveStats = () => {
-    const totalSize = entries.reduce((sum, entry) => sum + entry.size, 0);
-    const previewableCount = entries.filter(entry => entry.previewable).length;
-    return {
-      count: entries.length,
-      totalSize,
-      previewableCount,
-    };
+  let archiveStats = { count: 0, totalSize: 0, previewableCount: 0 };
+  const setEntries = (files: ArchiveEntryView[]) => {
+    entries = comicBook.sortEntries(files);
+    let totalSize = 0;
+    let previewableCount = 0;
+    for (const entry of entries) {
+      totalSize += entry.size;
+      const supported = context?.canPreviewNested?.(entry.name, entry.extension) ?? entry.previewable;
+      entry.previewable = supported && entry.size <= maxEntryPreviewSize;
+      if (entry.previewable) previewableCount++;
+    }
+    archiveStats = { count: entries.length, totalSize, previewableCount };
   };
 
   const getFilteredEntries = () => {
@@ -736,13 +756,16 @@ export default async function renderArchive(
       // A newer preview no longer owns this failure UI. Terminal teardown awaits known cleanups.
       if (sequence !== previewSequence && !destroyPromise) console.error(error);
       throw error;
+    } finally {
+      if (sequence === previewSequence) {
+        bindings.release(nestedTarget);
+        nestedTarget.replaceChildren();
+      }
     }
-    if (sequence !== previewSequence) return;
-    bindings.release(nestedTarget);
-    nestedTarget.replaceChildren();
   };
 
   const closeArchive = async () => {
+    cacheKeyFor = undefined;
     await archiveReader?.close?.();
     archiveReader = null;
   };
@@ -760,7 +783,6 @@ export default async function renderArchive(
   };
 
   const syncState = () => {
-    const archiveStats = getArchiveStats();
     const label = () => t('archive.stats.summary', { count: archiveStats.count, size: formatArchiveBytes(archiveStats.totalSize), previewable: archiveStats.previewableCount });
     bindings.text(stats, label);
     bindings.attr(stats, 'title', label);
@@ -915,7 +937,10 @@ export default async function renderArchive(
       setLoading(true, () => t('archive.loading.readingDirectory'), () => t('archive.loading.directoryReadyHint'));
       const fileTree = await readArchiveDirectoryWithPassword(archive, candidate);
 
-      entries = comicBook.sortEntries(flattenArchiveObject(fileTree));
+      if (encrypted === false && !passwordAttempt && archiveOptions?.cache !== false && canUseArchiveCache()) {
+        cacheKeyFor = createArchiveCacheKeys(archiveFile);
+      }
+      setEntries(flattenArchiveObject(fileTree));
       syncState();
       renderEntryList();
       renderEmptyState();
@@ -953,7 +978,7 @@ export default async function renderArchive(
       return false;
     }
 
-    entries = comicBook.sortEntries(fallbackEntries);
+    setEntries(fallbackEntries);
     encrypted = null;
     archiveNotice = () => showWorkerFallbackNotice ? t('archive.notice.workerFallback') : '';
     syncState();
@@ -1026,20 +1051,26 @@ export default async function renderArchive(
     entryBuffer: ArrayBuffer,
     requestId: number
   ) => {
-    await clearNestedPreview();
-    if (requestId !== previewSequence) {
-      return;
-    }
     const child = createElement(documentRef, 'div', 'archive-nested-content') as HTMLDivElement;
     nestedTarget.append(child);
     const nestedContext = buildArchiveNestedRenderContext(context, entry, archiveOptions);
+    entryController = new AbortController();
+    nestedContext.signal = entryController.signal;
+    nestedContext.relatedFiles = getBoardCompanions(
+      entries, entry, maxEntryPreviewSize, extractEntryBuffer,
+      () => requestId === previewSequence && !context?.signal?.aborted
+    );
     const childI18n = createFileViewerNestedI18n(nestedContext, context?.i18n, documentRef);
     let rendered: FileViewerRenderedInstance | undefined;
     try {
       const result = await renderNestedEntry(entryBuffer, entry.extension, child, { ...nestedContext, i18n: childI18n });
       rendered = { $el: result?.$el || child, async unmount() { childI18n.destroy(); await disposeFileViewerRendered(result); } };
-    } catch (error) { childI18n.destroy(); throw error; }
-    if (requestId !== previewSequence) {
+    } catch (error) {
+      child.remove();
+      childI18n.destroy();
+      throw error;
+    }
+    if (requestId !== previewSequence || nestedContext.signal.aborted) {
       try {
         await disposeNestedPreview(rendered);
       } catch (error) {
@@ -1055,12 +1086,13 @@ export default async function renderArchive(
   };
 
   const extractEntryBuffer = async (entry: ArchiveEntryView) => {
-    const cacheKey = createArchiveCacheKey(filename, buffer.byteLength, entry);
-    if (cacheEnabled) {
+    // Only persist entries that the decoder confirms are unencrypted.
+    // A password challenge can still arise while extracting an individual file.
+    const keyFor = cacheKeyFor;
+    const cacheKey = await keyFor?.(entry);
+    if (cacheKey && keyFor === cacheKeyFor) {
       const cached = await readArchiveCache(cacheKey);
-      if (cached) {
-        return cached.buffer;
-      }
+      if (cached && keyFor === cacheKeyFor) return cached;
     }
 
     let file: File;
@@ -1079,52 +1111,51 @@ export default async function renderArchive(
     }
     const entryBuffer = await file.arrayBuffer();
 
-    if (cacheEnabled) {
-      await writeArchiveCache({
-        key: cacheKey,
-        filename: entry.name,
-        size: entryBuffer.byteLength,
-        updatedAt: Date.now(),
-        buffer: entryBuffer,
-      });
+    if (cacheKey && keyFor === cacheKeyFor) {
+      await writeArchiveCache(cacheKey, entryBuffer);
     }
 
     return entryBuffer;
   };
 
   async function previewEntry(entry: ArchiveEntryView) {
+    if (destroyPromise || context?.signal?.aborted) return;
     const requestId = ++previewSequence;
+    cancelEntry();
+    if (requestId !== previewSequence) return;
     selectedEntry = entry;
     comicBook.onEntrySelected(entry);
     renderEntryList();
-    syncState();
-    const shapefileEntries = getShapefileBundleEntries(entries, entry);
-    const previewSize = shapefileEntries.length
-      ? shapefileEntries.reduce((sum, component) => sum + component.size, 0)
-      : entry.size;
-    if (previewSize > maxEntryPreviewSize) {
-      setError(() => t('archive.error.entryTooLarge', {
-        name: entry.name,
-        size: formatArchiveBytes(previewSize),
-        limit: formatArchiveBytes(maxEntryPreviewSize),
-      }));
-      return;
-    }
-
     setLoading(true, () => t('archive.loading.extracting', { name: entry.name }));
     setError('');
 
     try {
+      const shapefileEntries = getShapefileBundleEntries(entries, entry);
+      const previewSize = shapefileEntries.length
+        ? shapefileEntries.reduce((sum, component) => sum + component.size, 0)
+        : entry.size;
+      const tooLarge = previewSize > maxEntryPreviewSize;
+      if (tooLarge) {
+        setError(() => t('archive.error.entryTooLarge', {
+          name: entry.name,
+          size: formatArchiveBytes(previewSize),
+          limit: formatArchiveBytes(maxEntryPreviewSize),
+        }));
+      }
+      // The header already identifies the new selection. Retire the old
+      // document even when the new one fails its size check or extraction.
+      await clearNestedPreview();
+      if (tooLarge || requestId !== previewSequence || context?.signal?.aborted) return;
       const entryBuffer = shapefileEntries.length
         ? await createShapefileBundleArchive(shapefileEntries, extractEntryBuffer)
         : await extractEntryBuffer(entry);
-      if (requestId !== previewSequence) {
+      if (requestId !== previewSequence || context?.signal?.aborted) {
         return;
       }
       setLoading(true, () => t('archive.loading.rendering', { name: entry.name }));
       await renderEntryBuffer(entry, entryBuffer, requestId);
     } catch (nextError) {
-      if (requestId === previewSequence) {
+      if (requestId === previewSequence && !context?.signal?.aborted) {
         console.error(nextError);
         setError(nextError);
       }
@@ -1172,6 +1203,7 @@ export default async function renderArchive(
       if (destroyPromise) return destroyPromise;
       // Invalidate late children before yielding. Repeated teardown shares one operation.
       previewSequence += 1;
+      cancelEntry();
       bindings.destroy();
       t.release(root);
       // Wait for instances already claimed for cleanup, not delegates that have yet to return.

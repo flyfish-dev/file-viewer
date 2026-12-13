@@ -332,7 +332,7 @@
   "legacyFull": {
     "release": "2.4.0",
     "policy": "legacy-compatible-frozen",
-    "baselineSha256": "bd5675017fd2fbe18672bbcc4f78ffcd8e0814a1d4774c437ab1b4ffdcc86725",
+    "baselineSha256": "d62600e8ee3975ae0206c46709880a5268a0625bf9adce6ca4de6f96caca435b",
     "excludedFutureCapabilities": [
       "dicom",
       "signature"
@@ -954,11 +954,6 @@
           {
             "packageName": "caniuse-lite",
             "spdx": "CC-BY-4.0",
-            "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001819; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
-          },
-          {
-            "packageName": "caniuse-lite",
-            "spdx": "CC-BY-4.0",
             "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001828; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
@@ -1039,7 +1034,7 @@
           {
             "packageName": "dompurify",
             "spdx": "Apache-2.0",
-            "notice": "Reviewed runtime/SDK source dompurify@3.5.0; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+            "notice": "Reviewed runtime/SDK source dompurify@3.5.1; repository https://github.com/cure53/DOMPurify; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
             "packageName": "electron-to-chromium",
@@ -1249,7 +1244,7 @@
           {
             "packageName": "postcss",
             "spdx": "MIT",
-            "notice": "Reviewed runtime/SDK source postcss@8.5.33; repository https://github.com/postcss/postcss; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+            "notice": "Reviewed runtime/SDK source postcss@8.5.34; repository https://github.com/postcss/postcss; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
             "packageName": "postcss-value-parser",
@@ -1299,7 +1294,7 @@
           {
             "packageName": "source-map-js",
             "spdx": "BSD-3-Clause",
-            "notice": "Reviewed runtime/SDK source source-map-js@1.2.2; repository https://github.com/7rulnik/source-map-js; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+            "notice": "Reviewed runtime/SDK source source-map-js@1.3.0; repository https://github.com/7rulnik/source-map-js; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
             "packageName": "spark-md5",
@@ -1449,7 +1444,38 @@
         "dra",
         "gds",
         "oas",
-        "oasis"
+        "oasis",
+        "gbr",
+        "ger",
+        "gerber",
+        "gtl",
+        "gbl",
+        "gts",
+        "gbs",
+        "gto",
+        "gbo",
+        "gtp",
+        "gbp",
+        "gm1",
+        "gml",
+        "gko",
+        "gta",
+        "gba",
+        "gdl",
+        "gdd",
+        "drl",
+        "xln",
+        "exc",
+        "ncd",
+        "xnc",
+        "excellon",
+        "gcode",
+        "nc",
+        "ngc",
+        "tap",
+        "cnc",
+        "gco",
+        "ncl"
       ],
       "assets": {
         "rendererIds": []

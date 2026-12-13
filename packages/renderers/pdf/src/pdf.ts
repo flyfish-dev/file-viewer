@@ -2159,7 +2159,20 @@ export default async function renderPdf(
           emitViewStateChange('zoom-change', 'viewer');
         }
       });
-      eventBus.on('pagerendered', ({ pageNumber }: { pageNumber: number }) => {
+      let reportedPaint = false;
+      eventBus.on('pagerendered', ({ pageNumber, cssTransform, isDetailView, error }: {
+        pageNumber: number; cssTransform?: boolean; isDetailView?: boolean; error?: unknown;
+      }) => {
+        if (destroyed || requestVersion !== loadVersion || context?.signal?.aborted) return;
+        // pagesinit creates empty page containers. Wait for a real PDF.js paint,
+        // including when restored navigation opens a page other than page one.
+        if (!reportedPaint && !cssTransform && !isDetailView) {
+          reportedPaint = true;
+          if (error) context?.renderStatus?.error(error);
+          else context?.renderStatus?.ready();
+          // A status callback may synchronously replace the document.
+          if (destroyed || requestVersion !== loadVersion || context?.signal?.aborted) return;
+        }
         const page = pdfViewer.getPageView(pageNumber - 1)?.div;
         if (page) bindPageRegions(page);
         scheduleLegacyPageDimensionPatch();
@@ -2411,6 +2424,7 @@ export default async function renderPdf(
       loadStatus = 'error';
       errorMessage = () => normalizeFileViewerErrorMessage(error, context?.options) || t('pdf.error.loadFailed');
       syncUi();
+      if (!context?.signal?.aborted) context?.renderStatus?.error(error);
     }
   };
 
@@ -2490,6 +2504,7 @@ export default async function renderPdf(
   // so Shadow DOM and multi-instance layouts both resolve the dummy-page height.
   root.style.setProperty('--viewer-container-height', `${container.clientHeight}px`);
   syncUi();
+  context?.renderStatus?.deferReady();
   void loadFile();
 
   return {

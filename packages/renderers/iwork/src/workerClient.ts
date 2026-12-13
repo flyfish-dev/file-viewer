@@ -25,9 +25,12 @@ export const parseIworkWithWorker = async (
   options?: FileViewerIworkOptions,
   signal?: AbortSignal
 ) => {
+  const aborted = () => new DOMException('iWork parsing was aborted.', 'AbortError');
+  if (signal?.aborted) throw aborted();
   const limits = Object.fromEntries(Object.entries(parseLimits(options)).filter(([, value]) => value != null));
   if (options?.useWorker === false || typeof Worker === 'undefined') {
     const { parseIworkDocument } = await import('./iwork.parser.js');
+    if (signal?.aborted) throw aborted();
     return parseIworkDocument(buffer, type, limits);
   }
   const workerUrl = resolveFileViewerIworkWorkerUrl(options, typeof document === 'undefined' ? undefined : document.baseURI);
@@ -44,10 +47,10 @@ export const parseIworkWithWorker = async (
       worker.terminate();
       callback();
     };
-    const onAbort = () => finish(() => reject(new DOMException('iWork parsing was aborted.', 'AbortError')));
+    const onAbort = () => finish(() => reject(aborted()));
     const timer = setTimeout(() => finish(() => reject(new Error(`iWork parsing exceeded ${timeoutMs}ms.`))), timeoutMs);
     worker.addEventListener('message', (event: MessageEvent<WorkerResponse>) => {
-      if (event.data.id !== id) return;
+      if (event.data?.id !== id) return;
       if (event.data.ok && event.data.document) {
         finish(() => resolve(event.data.document as IworkDocument));
         return;
@@ -60,9 +63,15 @@ export const parseIworkWithWorker = async (
       });
     });
     worker.addEventListener('error', event => finish(() => reject(new Error(event.message || 'iWork Worker failed to load.'))));
+    worker.addEventListener('messageerror', () => finish(() => reject(new Error('Cannot read iWork Worker reply.'))));
     signal?.addEventListener('abort', onAbort, { once: true });
     if (signal?.aborted) { onAbort(); return; }
-    const transferable = buffer.slice(0);
-    worker.postMessage({ id, buffer: transferable, type, limits }, [transferable]);
+    try {
+      // Preserve the input for retries and exports. Transfer only this copy.
+      const transferable = buffer.slice(0);
+      worker.postMessage({ id, buffer: transferable, type, limits }, [transferable]);
+    } catch (error) {
+      finish(() => reject(error));
+    }
   });
 };

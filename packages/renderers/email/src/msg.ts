@@ -5,7 +5,7 @@ import { createEmailImageResource, normalizeEmailResourceId } from './emailHtml.
 import { decompressMsgRtf, extractMsgRtf } from './msgRtf.js';
 import { decodeEmailHtmlBytes, msgCodepageLabel } from './msgEncoding.js';
 
-/** Structural view of @kenjiuno/msgreader 1.28's documented API. Keep it local:
+/** Structural view of @kenjiuno/msgreader's documented API. Keep it local:
  * consumers continue to use the shared File Viewer contract, not MAPI types.
  */
 export interface MsgFields {
@@ -254,7 +254,11 @@ export async function parseMsg(
 ): Promise<ParsedEmailView> {
   signal?.throwIfAborted();
   const { messageCodepage } = inspectMsgContainer(buffer);
-  const module: unknown = await import('@kenjiuno/msgreader');
+  const module = await import('./msgReader.js');
+  const label = msgCodepageLabel(messageCodepage);
+  const ansiEncoding = messageCodepage && await module.resolveEncoding(
+    label, `cp${messageCodepage}`
+  );
   signal?.throwIfAborted();
   // CJS interop varies between native ESM, Vite and Webpack.
   const exported = (module as { default?: unknown }).default;
@@ -262,10 +266,8 @@ export async function parseMsg(
   if (typeof constructor !== 'function') throw new Error('Outlook MSG parser failed to load.');
   const localBuffer = buffer instanceof ArrayBuffer ? buffer : new Uint8Array(buffer).slice().buffer;
   const reader = new (constructor as MsgReaderConstructor)(localBuffer);
-  const label = msgCodepageLabel(messageCodepage);
   reader.parserConfig = {
-    // iconv-lite's names differ from WHATWG for Korean/Chinese codepages.
-    ...(messageCodepage ? { ansiEncoding: ({ 949: 'cp949', 936: 'cp936', 932: 'cp932', 950: 'cp950' } as Record<number, string>)[messageCodepage] || label || `cp${messageCodepage}` } : {}),
+    ...(ansiEncoding ? { ansiEncoding } : {}),
     propertyObserver: (fields, tag, raw) => captureMsgProperty(fields, tag, raw, messageCodepage),
   };
   const initialUrls = objectUrls.length;

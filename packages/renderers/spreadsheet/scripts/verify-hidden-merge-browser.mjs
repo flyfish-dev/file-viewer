@@ -147,7 +147,10 @@ try {
           Math.abs(el.parentElement.getBoundingClientRect().width - expected) <= 1
       ), { label, expected })
     }
-    await page.evaluate(() => window.provider.applyState({ scale: 1 }))
+    const initial = await page.evaluate(() => window.provider.applyState({ scale: 1 }))
+    assert.equal(initial.spreadsheet.status, 'idle')
+    assert.equal(initial.scale, 1)
+    assert.ok(initial.scroll.width > initial.scroll.clientWidth, 'first scale restore waits for actual sheet bounds')
     await checkOverlay(names[0], 0, 1, [1, 3])
     assert.equal((await readCell(0, 5)).value, names[5])
     assert.equal((await readCell(0, 3)).span, 0)
@@ -166,6 +169,34 @@ try {
     assert.equal(state.spreadsheet.status, 'applied')
     assert.ok(state.scroll.left > 1000, 'scrolled near the final header')
     await checkOverlay(names[3], 6, 27, [27, 29])
+
+    // A layout refresh can replace the table's queued draw without changing
+    // the navigation request. Its result must report the committed scroll.
+    const returned = await page.evaluate(async () => {
+      const navigation = window.move(0, 1)
+      queueMicrotask(() => requestAnimationFrame(() => window.getMergeTable().draw()))
+      const result = await navigation
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return { status: result.spreadsheet.status, left: result.scroll.left, actual: window.provider.getState().scroll.left }
+    })
+    assert.equal(returned.status, 'applied')
+    assert.equal(returned.actual, 0, 'scrolled back to the first visible header')
+    assert.equal(returned.left, returned.actual, 'range result includes the committed scroll after a replacement draw')
+    await checkOverlay(names[0], 0, 1, [1, 3])
+    // A selection-only redraw normally skips the overlay entirely, even
+    // when a range request for the current column is waiting to settle.
+    const repeated = await page.evaluate(async () => {
+      const result = window.move(0, 1)
+      let status = 'stalled'
+      result.then(state => { status = state.spreadsheet.status })
+      await Promise.resolve()
+      for (let frame = 0; frame < 8 && status === 'stalled'; frame++) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        window.getMergeTable().ctx.emit('drawView')
+      }
+      return status
+    })
+    assert.equal(repeated, 'applied', 'a selection redraw cannot orphan navigation')
     await page.getByRole('button', { name: 'Scroll', exact: true }).click()
     await page.evaluate(() => window.move(1, 16))
     await paint()

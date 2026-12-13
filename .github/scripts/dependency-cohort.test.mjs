@@ -179,7 +179,7 @@ test('Demo query parsing uses the reviewed qs security patch without losing nest
   assert.equal({}.fileViewerPolluted, undefined)
 })
 test('DOMPurify manifests, override and installed runtimes use the reviewed security release', () => {
-  const patchedVersion = '3.5.0'
+  const patchedVersion = '3.5.1'
   const override = read('pnpm-workspace.yaml').match(/^  dompurify: (\S+)$/m)?.[1]
   assert.equal(override, patchedVersion, 'Workspace override must not restore vulnerable DOMPurify')
   for (const path of [
@@ -197,21 +197,26 @@ test('docs-site Next uses the reviewed sharp security runtime', () => {
   const docs = JSON.parse(read('apps/docs-site/package.json'))
   assert.equal(
     docs.dependencies.next,
-    '16.4.6',
+    '16.5.0',
     'Docs must declare the reviewed Next security release'
   )
   const docsRequire = createRequire(new URL('../../apps/docs-site/package.json', import.meta.url))
   assert.equal(
+    docs.dependencies['fumadocs-ui'],
+    'npm:@fumadocs/base-ui@' + docs.dependencies['fumadocs-core'],
+    'The docs UI has an exact peer on fumadocs-core'
+  )
+  assert.equal(
     docsRequire('next/package.json').version,
-    '16.4.6',
+    '16.5.0',
     'Installed Next must match the security declaration'
   )
-  const patchedVersion = '0.35.5'
+  const patchedVersion = '0.35.6'
   const require = createRequire(new URL('../../apps/docs-site/package.json', import.meta.url))
   // Resolve through Next: a root dependency must not conceal its image-processing runtime.
   const nextRequire = createRequire(require.resolve('next/package.json'))
   assert.equal(nextRequire('sharp').versions.sharp, patchedVersion, 'Unsafe Next sharp runtime')
-  const override = read('pnpm-workspace.yaml').match(/^  'sharp@<0\.35\.5': (\S+)$/m)?.[1]
+  const override = read('pnpm-workspace.yaml').match(/^  'sharp@<0\.35\.6': (\S+)$/m)?.[1]
   assert.equal(override, patchedVersion, 'Workspace override must retain the reviewed sharp fix')
 })
 test('Dependabot groups version and security Angular updates in the nested fixture', () => {
@@ -251,6 +256,11 @@ test('IFC importer and copied WASM use the same verified physical web-ifc packag
 })
 
 test('React legacy wrappers keep React 17 declarations when modern type packages update', () => {
+  const rootUpdates = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
+  assert.match(
+    rootUpdates,
+    /dependency-name: '@types\/react'\s+update-types:\s+- version-update:semver-major/
+  )
   for (const id of ['react-legacy', 'react-legacy-full']) {
     const path = `packages/components/${id}/package.json`
     const manifest = JSON.parse(read(path))

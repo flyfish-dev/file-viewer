@@ -1,7 +1,9 @@
+import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { buildBrowserRuntime } from '../../../build-support/build-browser-runtime.mjs'
+import { codecPlugins } from './codec-worker.mjs'
 import {
   verifyCodecArtifact,
   verifyCodecLockIntegrity,
@@ -18,6 +20,7 @@ const provenance = JSON.parse(
 )
 const lockfile = await readFile(join(root, 'pnpm-lock.yaml'), 'utf8')
 const wasmHashes = []
+let decoder
 for (const artifact of provenance.sdkArtifacts) {
   const dependencyRequire = artifact.name === '@cornerstonejs/utils' ? coreRequire : require
   let directory = dirname(dependencyRequire.resolve(artifact.name))
@@ -31,7 +34,13 @@ for (const artifact of provenance.sdkArtifacts) {
   }
   verifyCodecArtifact(directory, artifact)
   verifyCodecLockIntegrity(lockfile, artifact)
+  if (artifact.name === '@cornerstonejs/dicom-image-loader') {
+    const entry = 'dist/esm/decodeImageFrameWorker.js'
+    assert.ok(artifact.files.some(file => file.path === entry), 'Missing reviewed DICOM worker')
+    decoder = join(directory, entry)
+  }
 }
+assert.ok(decoder, 'DICOM decoder must come from the verified SDK')
 for (const artifact of provenance.wrapperArtifacts) {
   let directory = dirname(loaderRequire.resolve(artifact.name))
   while (
@@ -49,7 +58,10 @@ for (const artifact of provenance.wrapperArtifacts) {
 }
 await buildBrowserRuntime({
   packageDir,
-  entries: ['index', 'inspect', 'dicom', 'decode-worker'],
+  entries: ['index', 'inspect', 'dicom'],
+  pluginsFor: codecPlugins({
+    packageDir, decoder, wadouri: require.resolve('@cornerstonejs/dicom-image-loader/wadouri'), wasmHashes
+  }),
   requiredVersions: { fflate: '0.7.5' },
   readmeLicensePackages: ['seedrandom'],
   reviewedSourceLicenses: verifyDicomSourceLicenses(packageDir, provenance),

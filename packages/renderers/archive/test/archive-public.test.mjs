@@ -31,7 +31,7 @@ async function waitFor(predicate) {
     await new Promise(resolve => setTimeout(resolve, 5));
   }
 }
-async function render(t, buffer, filename, limits = {}) {
+async function render(t, buffer, filename, limits = {}, canPreviewNested) {
   const dom = new JSDOM('<div id="viewer"></div>', { url: 'https://archive.invalid/' });
   const target = dom.window.document.getElementById('viewer');
   const nested = mock.fn(async (data, type, child) => {
@@ -44,6 +44,7 @@ async function render(t, buffer, filename, limits = {}) {
   const instance = await renderFileViewerArchive(buffer, target, undefined, {
     filename,
     options: { locale: 'en', archive: { cache: false, workerUrl: 'https://archive.invalid/worker.js', ...limits } },
+    canPreviewNested,
     renderNestedBuffer: nested,
   });
   t.after(async () => { await instance.unmount(); assert.equal(fetchSpy.mock.callCount(), 0); });
@@ -54,6 +55,26 @@ async function render(t, buffer, filename, limits = {}) {
     error: () => target.querySelector('.archive-error:not(.archive-hidden)')?.textContent || '',
   };
 }
+
+test('the archive summary counts only registered default routes and does not open a child', async t => {
+  const route = mock.fn(() => false);
+  const result = await render(t, gzip, 'tiny.txt.gz', {}, route);
+  assert.equal(result.entries().length, 1);
+  assert.equal(route.mock.callCount(), 1);
+  assert.deepEqual(route.mock.calls[0].arguments, ['tiny.txt', 'txt']);
+  assert.match(result.target.textContent, /Direct previews: 0/);
+  assert.equal(result.nested.mock.callCount(), 0);
+});
+
+test('a custom extension counts even when absent from the built-in catalog', async t => {
+  const result = await render(t, gzip, 'drawing.customlayer.gz', {},
+    (name, ext) => name === 'drawing.customlayer' && ext === 'customlayer');
+  assert.equal(result.entries().length, 1);
+  assert.match(result.target.textContent, /Direct previews: 1/);
+  result.entries()[0].click();
+  await waitFor(() => result.nested.mock.callCount() === 1);
+  assert.equal(result.nested.mock.calls[0].arguments[1], 'customlayer');
+});
 
 test('public entry forwards configured single-file GZIP entry budget', async t => {
   const result = await render(t, gzip, 'tiny.txt.gz', { maxArchiveSize: 100, maxEntryPreviewSize: 17 });
@@ -110,6 +131,44 @@ for (const filename of ['tiny.tgz', 'tiny.tar.gz']) {
     assert.equal(new TextDecoder().decode(result.nested.mock.calls[0].arguments[0]), 'hello!');
   });
 }
+test('a failed nested preview removes any partial content and can be retried', async t => {
+  const result = await render(t, gzip, 'tiny.txt.gz');
+  result.nested.mock.mockImplementationOnce(async (_data, _type, child) => {
+    child.textContent = 'partial';
+    throw new Error('Could not render this entry');
+  });
+  result.entries()[0].click();
+  await waitFor(() => result.error());
+  assert.equal(result.target.querySelector('.archive-nested-content'), null);
+  result.entries()[0].click();
+  await waitFor(() => result.target.querySelector('.archive-nested-content')?.textContent === 'tiny archive bytes');
+  assert.equal(result.error(), '');
+});
+
+for (const phase of ['extracting', 'displayed']) {
+  test(`over-budget selection clears the previous ${phase} entry and restores navigation`, async t => {
+    const pair = new Uint8Array(2048);
+    pair.set(tar);
+    pair.set(tar, 1024);
+    pair.set(new TextEncoder().encode('wide.txt'), 1024);
+    pair.set(new TextEncoder().encode('00000000007\0'), 1024 + 124);
+    const result = await render(t, pair.buffer, 'pair.tar', { maxEntryPreviewSize: 6 });
+    const select = name => [...result.entries()].find(button => button.title === name).click();
+    const busy = () => !!result.target.querySelector('.archive-state:not(.archive-hidden)');
+    const shown = () => result.target.querySelector('.archive-nested-content')?.textContent;
+    select('tiny.txt');
+    if (phase === 'displayed') await waitFor(() => shown() === 'hello!' && !busy());
+    else assert.equal(busy(), true);
+    select('wide.txt');
+    await waitFor(() => result.error() && !busy());
+    assert.equal(shown(), undefined);
+    assert.equal(result.nested.mock.callCount(), phase === 'displayed' ? 1 : 0);
+    select('tiny.txt');
+    await waitFor(() => shown() === 'hello!' && !busy());
+    assert.equal(result.error(), '');
+  });
+}
+
 for (const limits of [{ maxArchiveSize: NaN }, { maxEntryPreviewSize: Infinity }, { maxArchiveSize: -1 }]) {
   test(`public entry rejects invalid options ${Object.keys(limits)[0]}=${Object.values(limits)[0]}`, async t => {
     const dom = new JSDOM('<div></div>');

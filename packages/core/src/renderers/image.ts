@@ -4,6 +4,7 @@ import {
 } from '../features/document/dom';
 import { installFileViewerImageHandTool } from '../features/document/imageHandTool';
 import {
+  measureFileViewerImageViewport,
   resolveFileViewerFitScale,
 } from '../features/document/fit';
 import { createFileViewerTranslator } from '../i18n/runtime';
@@ -88,9 +89,6 @@ const resolveImageUrl = async (buffer: ArrayBuffer, type?: string) => {
   return readBlobDataUrl(new Blob([buffer], { type: getImageBlobType(normalizedType) }));
 };
 
-const roundImageScale = (value: number) => {
-  return Number(value.toFixed(3));
-};
 
 const createLightbox = (
   documentRef: Document,
@@ -217,7 +215,8 @@ export default async function renderImage(
   const getMinScale = () => Math.min(0.1, fitScale || 0.1);
   const clampScale = (value: number) => {
     const minScale = getMinScale();
-    return Math.min(5, Math.max(minScale, roundImageScale(value)));
+    // Round only the final CSS pixels. Quantizing the ratio can add a scrollbar.
+    return Math.min(5, Math.max(minScale, value));
   };
   const computeFitScale = () => {
     const naturalWidth = image.naturalWidth || 0;
@@ -226,8 +225,8 @@ export default async function renderImage(
       return 1;
     }
 
-    const availableWidth = Math.max((root.clientWidth || 0) - 48, 1);
-    const availableHeight = Math.max((root.clientHeight || viewportHeight || 0) - 48, 1);
+    const { viewportWidth: availableWidth, viewportHeight: availableHeight } =
+      measureFileViewerImageViewport(root, stage);
     return Math.min(1, availableWidth / naturalWidth, availableHeight / naturalHeight);
   };
   const applyImageZoom = () => {
@@ -277,7 +276,7 @@ export default async function renderImage(
 
   const setZoom = (scale: number) => {
     const nextScale = clampScale(scale);
-    userZoom = nextScale / Math.max(fitScale, 0.001);
+    userZoom = nextScale / fitScale;
     applyImageZoom();
     zoomEmitter.emit();
     return getZoomState();
@@ -300,8 +299,7 @@ export default async function renderImage(
     const mode = request.mode === 'auto' ? 'scale-down' : request.mode;
     const scale = resolveFileViewerFitScale({
       mode,
-      viewportWidth: Math.max(1, request.viewportWidth || root.clientWidth || 0),
-      viewportHeight: Math.max(1, request.viewportHeight || root.clientHeight || viewportHeight || 0),
+      ...measureFileViewerImageViewport(root, stage, request),
       contentWidth: naturalWidth,
       contentHeight: naturalHeight,
       currentScale,

@@ -58,17 +58,18 @@
   "scripts": {
     "build": "node scripts/build-worker.mjs && tsc -b tsconfig.json",
     "type-check": "tsc -b tsconfig.json",
-    "verify:worker-source": "node scripts/build-worker.mjs --check"
+    "verify:worker-source": "node scripts/build-worker.mjs --check && node --test scripts/maplibre-worker.test.mjs"
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",
     "@tmcw/togeojson": "^7.1.4",
-    "maplibre-gl": "6.19.0",
+    "maplibre-gl": "6.21.0",
     "proj4": "^2.23.0",
     "shpjs": "^6.2.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
+    "pako": "2.2.0",
     "typescript": "^6.0.3"
   },
   "license": "Apache-2.0"

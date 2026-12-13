@@ -2,10 +2,7 @@ import {
   resolveFileViewerHangulWorkerUrl,
   type FileViewerHangulOptions,
 } from '@file-viewer/core';
-import {
-  type HangulDocument,
-  type HangulParseLimits,
-} from './model.js';
+import type { HangulDocument, HangulParseLimits } from './model.js';
 
 interface HangulWorkerResponse {
   id: number;

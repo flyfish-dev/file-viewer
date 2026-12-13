@@ -38,7 +38,9 @@ const options = {
 
 ## Offline Assets
 
-The default asset paths are:
+The browser engine ships with this package. For self-hosting, use the matching version of `@file-viewer/assets-typst` to deploy the WASM files and fonts. Each preview and its thumbnails keep their own asset URLs, even when other documents are open.
+
+Default asset paths
 
 - `wasm/typst/typst_ts_web_compiler_bg.wasm`
 - `wasm/typst/typst_ts_renderer_bg.wasm`

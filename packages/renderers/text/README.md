@@ -36,7 +36,7 @@ const options = {
 
 ## Capabilities
 
-- Code and text preview uses `highlight.js` core with per-language dynamic imports instead of registering every language up front.
+- Plain text skips the highlighter. Code previews load the bundled `highlight.js` core and the requested grammar group on demand. No separate `highlight.js` installation is needed.
 - Code/text and Markdown expose their existing zoom providers through the shared capabilities. Viewer toolbar actions follow the active provider's minimum, maximum, and reset state without renderer overrides.
 - Code, text, and virtualized Markdown source views show their file type, indexing status, and line-count metadata bar by default. Set `options.text.toolbar: false` to hide this renderer-local bar without hiding the viewer-level download, search, or zoom toolbar.
 - Regular code and text previews can show a line-number gutter with `options.text.lineNumbers: true`. The gutter is excluded from copied source, search matches, and assistive reading. Virtual large-text views keep their existing gutter unless it is explicitly set to `false`.

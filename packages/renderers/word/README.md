@@ -35,7 +35,8 @@ Use `@file-viewer/preset-all` when you want the same complete matrix as the offi
 
 - DOCX / DOCM / DOTX / DOTM use the self-maintained `@file-viewer/docx` engine with Worker parsing, continuous reading layout, cached TOC fields, async batched rendering, and a dark document surface that follows the viewer theme.
 - DOC / DOT use `@file-viewer/doc` with a Word-like paper surface, zoom, print, and HTML export adapters.
-- With the RTF capability installed, RTF uses `rtf.js`; without it the viewer shows the exact CLI enablement command. ODT / ODP read `content.xml` from OpenDocument packages for safe structure previews.
+- With the RTF capability installed, RTF uses `rtf.js`; without it the viewer shows the exact CLI enablement command. ODT provides a structural text preview. ODP also renders text frames, master page backgrounds, common shapes and embedded images. Animation is not played.
+- Use `options.onDocumentProperties(properties, source)` to read the title, author, timestamps and saved page and word counts for DOCX, DOCM, DOTX and DOTM, including files opened inside archives. Missing fields are omitted.
 - The renderer reuses core search, zoom, print, export, lifecycle, and operation APIs.
 
 The `docxjs` engine owns DOCX parsing, pagination, tab stops, drawing anchors,

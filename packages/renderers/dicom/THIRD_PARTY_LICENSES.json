@@ -4,7 +4,7 @@
     "packageName": "@file-viewer/renderer-dicom",
     "packageVersion": "3.4.0",
     "packageManager": "pnpm",
-    "command": "pnpm --filter @file-viewer/renderer-dicom list --depth Infinity --json; direct runtime and three bundled Cornerstone SDK roots only"
+    "command": "pnpm --filter @file-viewer/renderer-dicom list --depth Infinity --json; direct runtime and bundled Cornerstone, dicom-parser, events and pako roots only"
   },
   "policy": {
     "allowedSpdxExpressions": [
@@ -780,20 +780,6 @@
     },
     {
       "name": "caniuse-lite",
-      "version": "1.0.30001819",
-      "license": "CC-BY-4.0",
-      "direct": false,
-      "optional": false,
-      "firstParty": false,
-      "author": "Ben Briggs <beneb.info@gmail.com> http://beneb.info",
-      "repository": "https://github.com/browserslist/caniuse-lite",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "noticeFiles": []
-    },
-    {
-      "name": "caniuse-lite",
       "version": "1.0.30001828",
       "license": "CC-BY-4.0",
       "direct": false,
@@ -1018,7 +1004,7 @@
     },
     {
       "name": "dompurify",
-      "version": "3.5.0",
+      "version": "3.5.1",
       "license": "Apache-2.0",
       "declaredLicense": "(MPL-2.0 OR Apache-2.0)",
       "direct": false,
@@ -1608,7 +1594,7 @@
     },
     {
       "name": "postcss",
-      "version": "8.5.33",
+      "version": "8.5.34",
       "license": "MIT",
       "direct": false,
       "optional": false,
@@ -1746,7 +1732,7 @@
     },
     {
       "name": "source-map-js",
-      "version": "1.2.2",
+      "version": "1.3.0",
       "license": "BSD-3-Clause",
       "direct": false,
       "optional": false,

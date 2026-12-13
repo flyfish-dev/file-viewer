@@ -23,7 +23,7 @@ await mkdir(output, { recursive: true })
 // Worker, styles or interaction handlers. Both points must remain unique.
 const observationPoints = [
   [
-    '    configureMapLibreWorker(maplibre);',
+    "    const maplibre = await configureMapLibreWorker(import('maplibre-gl'));",
     '    globalThis.__geoEngineVersion = maplibre.getVersion();'
   ],
   [
@@ -68,6 +68,10 @@ assert.ok(
     /maplibre-gl\/dist\/maplibre-gl\.(?:m?js)$/.test(path)
   )
 )
+const interactiveChunks = Object.entries(bundle.metafile.outputs)
+  .filter(([, meta]) => /(?:maplibre-gl\/dist\/maplibre-gl\.m?js|maplibre-worker-source\.js)$/.test(meta.entryPoint || ''))
+  .map(([path]) => path.split('/').pop())
+assert.equal(interactiveChunks.length, 2, 'MapLibre and its worker payload must both be lazy')
 await writeFile(resolve(output, 'metafile.json'), JSON.stringify(bundle.metafile, null, 2) + '\n')
 
 const fixtures = [
@@ -180,6 +184,11 @@ try {
     })
     try {
       const page = await browser.newPage({ viewport: { width: 1120, height: 760 } })
+      const fetched = new Set()
+      page.on('request', request => {
+        const name = new URL(request.url()).pathname.split('/').pop()
+        if (interactiveChunks.includes(name)) fetched.add(name)
+      })
       const errors = [],
         externalRequests = [],
         warnings = []
@@ -198,10 +207,24 @@ try {
       })
       await page.addInitScript(() => {
         const Original = window.Worker
+        const create = URL.createObjectURL.bind(URL)
+        const scripts = new Map()
+        URL.createObjectURL = blob => {
+          const url = create(blob)
+          if (blob.type === 'text/javascript') scripts.set(url, blob)
+          return url
+        }
+        window.probeMapWorker = async () => {
+          const blob = scripts.get(window.geoWorkerURL)
+          const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+          const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+          return { sha256, type: blob.type, bytes: blob.size, urls: scripts.size }
+        }
         window.geoWorkerCounts = { created: 0, active: 0, received: 0 }
         window.Worker = class extends Original {
           constructor(...args) {
             super(...args)
+            window.geoWorkerURL = String(args[0])
             geoWorkerCounts.created++
             geoWorkerCounts.active++
             this.addEventListener('message', () => geoWorkerCounts.received++)
@@ -221,6 +244,17 @@ try {
       })
       await page.goto(origin)
       await page.waitForFunction(() => !!globalThis.geoBrowserApi, null, { polling: 50 })
+      const svg = await page.evaluate(async fixture => {
+        const view = await geoBrowserApi.render(
+          new TextEncoder().encode(fixture.text).buffer, document.querySelector('#host'),
+          fixture.type, { options: { geo: { preferMapEngine: false } } }
+        )
+        const visible = !!document.querySelector('.geo-map-svg svg')
+        view.unmount()
+        return { visible, created: geoWorkerCounts.created }
+      }, fixtures[0])
+      assert.deepEqual(svg, { visible: true, created: 0 })
+      assert.equal(fetched.size, 0, 'SVG-only preview must not request the map engine or Worker')
       let retainedPoolCreatedCount
       for (const fixture of fixtures) {
         await page.evaluate(async (fixture) => {
@@ -383,7 +417,14 @@ try {
         assert.deepEqual(errors, [])
         assert.deepEqual(externalRequests, [])
         assert.ok(!warnings.some((message) => /fallback|failed|timeout/i.test(message)))
+        assert.deepEqual(fetched, new Set(interactiveChunks))
+        const worker = await page.evaluate(() => probeMapWorker())
+        assert.deepEqual(worker, {
+          sha256: '1947797bfe7cb067e1ff63343d56dd83adfb21b410138873ae21cd11fa53f5a4',
+          type: 'text/javascript', bytes: 530275, urls: 1
+        })
         report.cases.push({
+          worker,
           engine,
           browserVersion: browser.version(),
           fixture: fixture.name,

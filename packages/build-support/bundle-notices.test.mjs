@@ -13,6 +13,25 @@ import {
   verifyFullWorkspaceNotices
 } from './full-workspace-notices.mjs'
 
+test('bundled Photoshop readers keep the original MIT text and inherited Apache grant', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'psd-notices-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const dependency = join(root, 'node_modules/ag-psd')
+  await mkdir(dependency, { recursive: true })
+  const original = await readFile(new URL('../renderers/design/LICENSES/ag-psd-MIT.txt', import.meta.url))
+  const apache = await readFile(new URL('../renderers/design/LICENSES/Stet-Apache-2.0.txt', import.meta.url))
+  const output = join(root, 'NOTICE.txt')
+  const write = () => writeBundleNotices({ inputs: { [join(dependency, 'dist.js')]: {} } }, output)
+  await writeFile(join(dependency, 'package.json'), JSON.stringify({ name: 'ag-psd', version: '34.2.4', license: 'MIT' }))
+  await writeFile(join(dependency, 'LICENSE'), original)
+  await write()
+  const notice = await readFile(output)
+  assert.ok(notice.includes(original))
+  assert.ok(notice.includes(apache))
+  await writeFile(join(dependency, 'LICENSE'), original.subarray(0, -1))
+  await assert.rejects(write(), /ag-psd license drift/)
+})
+
 test('ELK corresponding source keeps legacy outputs and binds the current release to its own original materials', async () => {
   for (const [name, version, expected] of [
     ['elkjs', '0.9.3', '331c182bcc6181c249ce0656310f06a3442b6e11f436bfb23a0f4ffbb0f1b3a1'],
@@ -244,6 +263,21 @@ test('prebundled producer does not attach unrelated grants for an unused or ordi
   for (const inputs of [{}, { [f.plain]: {} }]) {
     await writeBundleNotices({ inputs }, f.output, f.options)
     assert.ok(!(await readFile(f.output)).includes(f.notice))
+  }
+})
+
+test('a consumed workspace prebundle cannot silently lose its notice configuration', async t => {
+  const f = await prebundledProducerFixture(t)
+  const ordinary = { inputs: { [f.plain]: {} } }
+  await writeBundleNotices(ordinary, f.output)
+  const before = await readFile(f.output)
+  const consumed = { inputs: { ...f.inputs, ...ordinary.inputs } }
+  for (const options of [{}, { includePrebundledRuntimeNotices: [
+    { ...f.configuration, runtimePaths: ['dist/old.js'] }
+  ] }]) {
+    await assert.rejects(() => writeBundleNotices(consumed, f.output, options),
+      /Unconfigured prebundled runtime/)
+    assert.deepEqual(await readFile(f.output), before)
   }
 })
 

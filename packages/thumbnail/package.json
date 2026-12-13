@@ -51,7 +51,7 @@
   "devDependencies": {
     "@xmldom/xmldom": "0.9.12",
     "epubjs": "0.3.93",
-    "esbuild": "^0.28.1",
+    "esbuild": "0.28.2",
     "happy-dom": "^21.0.4",
     "typescript": "^6.0.3",
     "vitest": "5.1.2"

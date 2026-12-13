@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { createRequire } from 'node:module'
+import { resolveWorkspaceAsset } from './public-asset-mirror.mjs'
 import { resolveRetainedAssetNoticeSource, stageBuiltRetainedWorkers, stageRetainedAssetNotices, withRetainedAssetNoticeManifests, withRetainedAssetNoticeValidation } from './retained-asset-notices.mjs'
 
 test('retained host legal sources require an exact declared runtime and notice pair', () => {
@@ -54,10 +55,11 @@ test('CHM declares four real legal files and rejects missing or forged runtime d
 
 async function seedMaterialSources(sourceRoot) {
   const registry = JSON.parse(await readFile(new URL('./licenses/asset-family-materials.json', import.meta.url)))
+  const workspace = resolve(import.meta.dirname, '../..')
   for (const entry of registry.materials) {
     const target = join(sourceRoot, entry.sourcePath)
     await mkdir(dirname(target), { recursive: true })
-    await writeFile(target, await readFile(new URL('../../' + entry.sourcePath, import.meta.url)))
+    await writeFile(target, await readFile(resolveWorkspaceAsset(workspace, entry.sourcePath)))
   }
 }
 

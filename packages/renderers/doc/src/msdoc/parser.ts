@@ -670,6 +670,15 @@ export function normalizeRowEndOnlyTables(paragraphs: ParagraphModel[]): void {
 
     if (remainingCells > 0) continue;
 
+    // An explicit cell PAPX bounds the row. A preceding table may have the
+    // same outer grid while the body between the two belongs to neither.
+    if (rowParagraphs.some(p => p.paraState.inTable || p.paraState.itap)) {
+      for (const paragraph of rowParagraphs) {
+        if (!getTableDepth(paragraph.paraState)) inheritRowEndTableState(paragraph, rowEnd);
+      }
+      continue;
+    }
+
     // Some Word/WPS producers store all table properties only on the row-end
     // PAPX. Paragraph marks inside a cell then look like ordinary paragraphs.
     // When the immediately preceding row has the same outer grid and table
@@ -693,9 +702,8 @@ export function normalizeRowEndOnlyTables(paragraphs: ParagraphModel[]): void {
       && previousRowEnd.sourceRange?.flowId === rowEnd.sourceRange?.flowId
       && tableGridSignature(previousRowEnd) === tableGridSignature(rowEnd)
     ) {
-      for (let leading = previousRowEndIndex + 1; leading < index; leading += 1) {
-        const paragraph = paragraphs[leading]!;
-        if (!rowParagraphs.includes(paragraph)) rowParagraphs.push(paragraph);
+      for (let leading = previousRowEndIndex + 1; leading <= cursor; leading += 1) {
+        rowParagraphs.push(paragraphs[leading]!);
       }
     }
 

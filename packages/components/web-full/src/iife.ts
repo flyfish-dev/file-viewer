@@ -1,4 +1,4 @@
-import { pdfRendererDefinition } from '@file-viewer/renderer-pdf'
+import { pdfRendererDefinition } from '@file-viewer/renderer-pdf/definition'
 import { normalizeFileViewerAssetBaseUrl as normalizeAssetBaseUrl } from '@file-viewer/core/assets'
 import {
   DEFAULT_FILE_VIEWER_CAD_RUNTIME_VERSION,
@@ -299,35 +299,36 @@ async function loadFullRendererLine(line: LazyRendererLine) {
       return
     }
 
-    const previous = document.querySelector<HTMLScriptElement>(
-      `script[data-file-viewer-full-renderer="${line.key}"]`
+    // Only join an in-flight request for this URL. A failed script or a
+    // completed script from an older bundle cannot emit a second load event.
+    const pending = document.querySelectorAll<HTMLScriptElement>(
+      `script[data-file-viewer-full-renderer="${line.key}"][data-file-viewer-loading]`
     )
-
-    const onReady = () => {
+    const previous = Array.from(pending).find(node => node.src === scriptUrl)
+    const script = previous || document.createElement('script')
+    const finish = (event: Event) => {
+      script.removeEventListener('load', finish)
+      script.removeEventListener('error', finish)
+      delete script.dataset.fileViewerLoading
       const plugin = getRendererBucket()[line.key]
-      if (plugin) {
+      if (event.type === 'load' && plugin) {
         resolve(plugin)
-      } else {
-        reject(new Error(`${line.label} script loaded but did not register a renderer plugin.`))
+        return
       }
+      script.remove()
+      reject(new Error(event.type === 'error'
+        ? `Failed to load ${line.label} from ${scriptUrl}.`
+        : `${line.label} script loaded but did not register a renderer plugin.`))
     }
-
-    if (previous) {
-      previous.addEventListener('load', onReady, { once: true })
-      previous.addEventListener('error', () => reject(new Error(`Failed to load ${line.label} from ${scriptUrl}.`)), { once: true })
-      if (getRendererBucket()[line.key]) {
-        onReady()
-      }
-      return
+    script.addEventListener('load', finish)
+    script.addEventListener('error', finish)
+    if (!previous) {
+      script.async = true
+      script.src = scriptUrl
+      script.dataset.fileViewerFullRenderer = line.key
+      script.dataset.fileViewerLoading = ''
+      document.head.appendChild(script)
     }
-
-    const script = document.createElement('script')
-    script.async = true
-    script.src = scriptUrl
-    script.dataset.fileViewerFullRenderer = line.key
-    script.onload = onReady
-    script.onerror = () => reject(new Error(`Failed to load ${line.label} from ${scriptUrl}.`))
-    document.head.appendChild(script)
   })
 
   rendererScriptPromises.set(line.key, promise)

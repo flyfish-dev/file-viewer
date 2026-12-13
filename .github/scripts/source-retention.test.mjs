@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { verifySourceRetention } from '../../packages/build-support/source-retention.mjs'
+import {
+  parseReviewedSourceRetention,
+  verifySourceRetention
+} from '../../packages/build-support/source-retention.mjs'
+
+test('source and public workspaces require the same reviewed removal list', async () => {
+  const bytes = await readFile(new URL('../../ecosystem/source-retention.json', import.meta.url))
+  const policy = parseReviewedSourceRetention(bytes)
+  const path = policy.files[0]
+  policy.allowedRemovals.push({ path, replacement: policy.files[1], reason: 'unreviewed' })
+  assert.throws(
+    () => parseReviewedSourceRetention(JSON.stringify(policy, null, 2) + '\n'),
+    /Source retention policy changed/
+  )
+})
 
 const fixture = async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'file-viewer-source-retention-'))

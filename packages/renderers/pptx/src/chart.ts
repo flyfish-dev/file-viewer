@@ -36,15 +36,29 @@ const asChartQueue = (charts: any): ChartMessage[] => {
   return Array.isArray(charts?.MsgQueue) ? charts.MsgQueue : [];
 };
 
-export const findPptxChartTarget = (root: ParentNode, chartID: string) => {
-  const rootElement = root as ParentNode & { id?: string };
-  if (rootElement.id === chartID) {
-    return rootElement as unknown as HTMLElement;
-  }
-
-  return Array.from(root.querySelectorAll<HTMLElement>('[id]'))
-    .find(element => element.id === chartID) || null;
+// A windowed slide sees the whole deck's queue. Traverse only its own subtree
+// once, keeping the first match even for duplicate or selector-unsafe IDs.
+const indexChartTargets = (root: ParentNode) => {
+  const targets = new Map<string, HTMLElement>();
+  if ('id' in root && typeof root.id === 'string') targets.set(root.id, root as HTMLElement);
+  root.querySelectorAll<HTMLElement>('[id]').forEach(element => {
+    if (!targets.has(element.id)) targets.set(element.id, element);
+  });
+  return targets;
 };
+
+export const findPptxChartTarget = (root: ParentNode, chartID: string) =>
+  indexChartTargets(root).get(chartID) ?? null;
+
+function notifyChartReady(target: HTMLElement) {
+  if (!target.hasAttribute('data-pptx-playback-id')) return;
+  const doc = target.ownerDocument;
+  const view = doc.defaultView;
+  // Detached HTML documents have no window. Use their own DOM realm even then.
+  const event = view ? new view.Event('pptxchartready') : doc.createEvent('Event');
+  if (!view) event.initEvent('pptxchartready', false, false);
+  target.dispatchEvent(event);
+}
 
 const formatEastAsianNumber = (index: number): string => {
   const digits = '零一二三四五六七八九';
@@ -290,22 +304,21 @@ const fitOverflowingTextBlocks = (root: ParentNode) => {
     .forEach(block => fitOverflowingTextBlock(block, false));
 };
 
-const renderChart = async (message: ChartMessage, root: ParentNode) => {
+const renderChart = async (
+  message: ChartMessage, root: ParentNode, chartTarget: HTMLElement, load: PptxChartLibraryLoader | null,
+) => {
   const payload = message.data;
   if (!payload?.chartID || !payload.chartType || !payload.chartData) {
     return;
   }
 
-  const chartTarget = findPptxChartTarget(root, payload.chartID);
-  if (!chartTarget) {
-    return;
-  }
-
   if (chartRenderer && payload.chartModel) {
-    return await chartRenderer(payload.chartModel, chartTarget);
+    const handle = await chartRenderer(payload.chartModel, chartTarget);
+    if (root.contains(chartTarget)) notifyChartReady(chartTarget);
+    return handle;
   }
 
-  if (!chartLibraryLoader) {
+  if (!load) {
     chartTarget.dataset.fileViewerMissingCapability = 'pptx-charts';
     chartTarget.setAttribute(
       'title',
@@ -316,7 +329,9 @@ const renderChart = async (message: ChartMessage, root: ParentNode) => {
     );
     return;
   }
-  const { billboard, d3Format } = await chartLibraryLoader();
+  const { billboard, d3Format } = await load();
+  // A slide may have been recycled while the optional capability loaded.
+  if (!root.contains(chartTarget)) return;
   const bb = billboard.default || billboard;
   const { area, bar, line, pie, donut, scatter } = billboard;
   // Billboard 4 exposes grid focus as a separately registered ESM module.
@@ -513,6 +528,17 @@ const renderChart = async (message: ChartMessage, root: ParentNode) => {
       });
       if (Object.keys(colors).length) chart.data.colors = colors;
     }
+    // Label text is not a series identity. Assign bounded numeric classes
+    // after the real chart columns (including missing slices) are known.
+    const hasTimeline = chartTarget.hasAttribute('data-pptx-playback-id');
+    if (hasTimeline) {
+      const sectors = ['doughnutChart', 'pieChart', 'pie3DChart'].includes(payload.chartType);
+      const columns = chart.data.columns.filter(([id]: [string]) => id !== chart.data.x);
+      chart.data.classes = Object.fromEntries(columns.map(([id]: [string], index: number) => {
+        const slice = payload.chartType === 'doughnutChart' && /^point-\d+$/.test(id) ? Number(id.slice(6)) : index;
+        return [id, sectors ? 'fv-c' + slice : 'fv-s' + index];
+      }));
+    }
     // Billboard resets the bind target's position to relative. Keep DrawingML
     // placement on the outer frame; only let the library own its inner surface.
     const surface = chartTarget.ownerDocument.createElement('div');
@@ -541,18 +567,21 @@ const renderChart = async (message: ChartMessage, root: ParentNode) => {
       chart.size = plotSize && plotSize.width > 0 && plotSize.height > 0 ? plotSize : { width: logicalSize[0], height: logicalSize[1] };
       chart.resize = { auto: false };
     }
+    let instance: BillboardChart | undefined;
+    const destroy = () => {
+      try {
+        legend?.destroy();
+      } finally {
+        try { instance?.destroy?.(); } finally { surface.remove(); fontStyle?.remove(); }
+      }
+    };
     try {
-      const instance = bb.generate(chart) as BillboardChart;
+      instance = bb.generate(chart) as BillboardChart;
       legend?.bind(instance);
-      return {
-        destroy() {
-          try { legend?.destroy(); instance.destroy?.(); } finally { surface.remove(); fontStyle?.remove(); }
-        },
-      };
+      notifyChartReady(chartTarget);
+      return { destroy };
     } catch (error) {
-      surface.remove();
-      fontStyle?.remove();
-      legend?.destroy();
+      destroy();
       throw error;
     }
   }
@@ -569,9 +598,17 @@ export const renderPptxPostProcessing = async (
   const chartInstances: BillboardChart[] = [];
 
   if (queue.length) {
-    const results = await Promise.allSettled(
-      queue.map(message => renderChart(message, root)),
-    );
+    const targets = indexChartTargets(root);
+    const loader = chartLibraryLoader;
+    let libraries: Promise<PptxChartLibraries> | undefined;
+    const load = loader && (() => libraries ??= loader());
+    const pending = [];
+    for (const message of queue) {
+      const id = message?.data?.chartID;
+      const target = id && targets.get(id);
+      if (target) pending.push(renderChart(message, root, target, load));
+    }
+    const results = await Promise.allSettled(pending);
     for (const result of results) {
       if (result.status === 'fulfilled') {
         if (result.value) {

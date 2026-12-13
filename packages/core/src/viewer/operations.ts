@@ -3,6 +3,7 @@ import {
   triggerFileViewerUrlDownload,
   waitForFileViewerPrintWindowReady,
 } from '../output/export';
+import { openFileViewerPrintMaskDesignerAsync } from '../features/printMaskLoader';
 import { DEFAULT_FILE_VIEWER_SOURCE_FILENAME } from '../source';
 import type { FileViewerErrorMessageFormatter } from './state';
 import {
@@ -699,7 +700,6 @@ export const createFileViewerOperationActionHandlers = ({
         if (!source) {
           throw new Error(translateFileViewerMessage(resolveI18n(), 'error.noExportContent'));
         }
-        const { openFileViewerPrintMaskDesignerAsync } = await import('../features/printMaskLoader');
         const adapter = getAdapter?.() ?? null;
         const result = await openFileViewerPrintMaskDesignerAsync({
           root: source,

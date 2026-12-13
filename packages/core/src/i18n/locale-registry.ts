@@ -32,7 +32,23 @@ export const defineFileViewerLocaleDictionary = (
   messages: FileViewerLocaleDictionary,
   plurals?: FileViewerLocalePluralForms,
 ): FileViewerLocaleDictionary => {
-  const dictionary = copyDictionary(messages)
+  return attachPlurals(copyDictionary(messages), plurals)
+}
+
+/** Build-time catalogs share one key vector. They are already checked by the
+ * producer, so construct a single frozen dictionary without copying each row. */
+export function decodeLocaleCatalog(
+  keys: readonly FileViewerMessageKey[],
+  values: readonly string[],
+  plurals?: FileViewerLocalePluralForms,
+) {
+  if (keys.length !== values.length) throw new RangeError('Incomplete locale dictionary')
+  const messages: Partial<Record<FileViewerMessageKey, string>> = {}
+  for (let i = 0; i < keys.length; i++) messages[keys[i]] = values[i]
+  return attachPlurals(Object.freeze(messages), plurals)
+}
+
+function attachPlurals(dictionary: FileViewerLocaleDictionary, plurals?: FileViewerLocalePluralForms) {
   if (plurals) {
     const copy: Record<string, Readonly<Partial<Record<FileViewerPluralCategory, string>> & { other: string }>> = {}
     for (const [key, forms] of Object.entries(plurals)) {

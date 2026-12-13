@@ -19,14 +19,22 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hosts, producerVersion, verifyGeo3dHost } from '../bin/geo3d-hosts.mjs'
+import { browserOutput as output } from './geo3d-browser-package.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)),
   root = resolve(here, '../../../..')
-const output = join(root, 'output/geo3d-browser'),
-  proof = join(root, 'output/geo3d-focused/installed-consumer')
+const hostVersion = new URL(import.meta.url).searchParams.get('host') ?? producerVersion
+assert.ok(Object.hasOwn(hosts, hostVersion), 'Unreviewed Giro3D test host')
+const modern = hostVersion === '3.0.0'
+const proof = join(
+  process.env.GEO3D_TEST_OUTPUT ? output : join(root, 'output/geo3d-focused'),
+  modern ? 'installed-consumer-v3' : 'installed-consumer'
+)
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const inside = (path, directory) => path === directory || path.startsWith(directory + sep)
 const report = {
+  hostVersion,
   status: 'running',
   checks: [],
   packages: [],
@@ -173,6 +181,9 @@ try {
     consumer,
     env
   )
+  const initialLock = JSON.parse(await readFile(join(consumer, 'package-lock.json'), 'utf8'))
+  assert.ok(!Object.keys(initialLock.packages).some(path => path.endsWith('node_modules/epsg-index')),
+    'The full EPSG source registry must stay in the development toolchain')
   const absent = [
     '@giro3d/giro3d',
     'jszip',
@@ -199,7 +210,7 @@ console.log('Both public entries imported with all optional specialist peers abs
   )
   await run('lazy-public-entries', process.execPath, [lazyProbe], consumer, env)
   passed('public entries are lazy without optional peers', { absent })
-  const threeTypesVersion = rendererRequire('@types/three/package.json').version
+  const threeTypesVersion = modern ? '0.185.0' : rendererRequire('@types/three/package.json').version
   await run(
     'install-explicit-geo3d-peers',
     'npm',
@@ -207,7 +218,8 @@ console.log('Both public entries imported with all optional specialist peers abs
       'install',
       '--save-exact',
       ...npmFlags,
-      '@giro3d/giro3d@2.0.7',
+      '@giro3d/giro3d@' + hostVersion,
+      ...(modern ? ['--strict-peer-deps', 'three@0.180.0', '@types/node@26.5.1', '@types/jquery@4.0.1', '@types/react@19.2.17'] : []),
       'jszip@3.10.2',
       `@types/three@${threeTypesVersion}`
     ],
@@ -254,7 +266,13 @@ console.log('Both public entries imported with all optional specialist peers abs
     manifest.raster.factorySha256
   )
   const giroRoot = dirname(dirname(consumerRequire.resolve('@giro3d/giro3d/core/Instance.js')))
-  assert.equal(JSON.parse(await readFile(join(giroRoot, 'package.json'), 'utf8')).version, '2.0.7')
+  assert.equal(JSON.parse(await readFile(join(giroRoot, 'package.json'), 'utf8')).version, hostVersion)
+  assert.equal(manifest.engine, producerVersion)
+  await verifyGeo3dHost(giroRoot, hostVersion, manifest.engine)
+  // The producer itself must still match every source used to build the factories.
+  const sourceRoot = modern
+    ? dirname(dirname(rendererRequire.resolve('@giro3d/giro3d/core/Instance.js')))
+    : giroRoot
   const engineFiles = {
     LASSource: 'sources/LASSource.js',
     COPCSource: 'sources/COPCSource.js',
@@ -264,12 +282,13 @@ console.log('Both public entries imported with all optional specialist peers abs
   }
   for (const [name, path] of Object.entries(engineFiles))
     assert.equal(
-      sha256(await readFile(join(giroRoot, path))),
+      sha256(await readFile(join(sourceRoot, path))),
       manifest.sourceHashes[name],
       `Installed engine drift: ${name}`
     )
   passed('physical installed factories and reviewed engine hashes', {
-    engine: '2.0.7',
+    engine: hostVersion,
+    source: manifest.engine,
     sourceAndBuildScriptsAbsent: true,
     adapterSha256: manifest.adapterSha256,
     rasterSha256: manifest.raster.factorySha256
@@ -281,18 +300,18 @@ console.log('Both public entries imported with all optional specialist peers abs
   for (const mode of ['NodeNext', 'Bundler']) {
     const ts = typescript
     const options = {
-      target: ts.ScriptTarget.ES2022,
+      target: modern ? ts.ScriptTarget.ESNext : ts.ScriptTarget.ES2022,
       module: mode === 'NodeNext' ? ts.ModuleKind.NodeNext : ts.ModuleKind.ESNext,
       moduleResolution:
         mode === 'NodeNext' ? ts.ModuleResolutionKind.NodeNext : ts.ModuleResolutionKind.Bundler,
       strict: true,
       noEmit: true,
-      skipLibCheck: true,
-      types: [],
+      skipLibCheck: !modern,
+      types: modern ? ['node', 'jquery'] : [],
       // A checkout-owned compiler must not resolve triple-slash type
       // references from its own process working directory.
       typeRoots: [join(consumer, 'node_modules/@types')],
-      lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts']
+      lib: [modern ? 'lib.esnext.d.ts' : 'lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts']
     }
     const host = ts.createCompilerHost(options)
     host.getCurrentDirectory = () => consumer
@@ -326,7 +345,7 @@ console.log('Both public entries imported with all optional specialist peers abs
   }
   passed('installed public TypeScript API', {
     diagnostics,
-    thirdPartyDeclarationInternalsSkipped: true
+    thirdPartyDeclarationInternalsSkipped: !modern
   })
   await copyFile(fixture, join(proof, 'consumer/geo3d-consumer.mts'))
 
@@ -341,6 +360,10 @@ console.log('Both public entries imported with all optional specialist peers abs
     env
   )
   assert.equal(await readFile(join(assets, 'host-owned.txt'), 'utf8'), 'keep host data')
+  const grant = await readFile(rendererRequire.resolve('epsg-index/license.md'))
+  for (const dir of [installed, assets]) {
+    assert.deepEqual(await readFile(join(dir, 'licenses/epsg-index-license.md')), grant)
+  }
   for (const path of [
     'workers/las-worker.js',
     'workers/geotiff-worker.js',
@@ -414,14 +437,15 @@ console.log('Both public entries imported with all optional specialist peers abs
         await cp(join(childOutput, 'las-crs'), join(proof, 'las-crs'), { recursive: true })
       for (const filename of await readdir(childOutput)) {
         if (filename.endsWith('.png'))
-          await copyFile(join(childOutput, filename), join(output, `installed-${filename}`))
+          await copyFile(join(childOutput, filename), join(output, modern ? `installed-v3-${filename}` : `installed-${filename}`))
         else if (filename.endsWith('-module-graph.json'))
           await copyFile(join(childOutput, filename), join(proof, filename))
       }
     }
     await writeFile(join(proof, 'report.json'), JSON.stringify(report, null, 2) + '\n')
     const existing = JSON.parse(await readFile(join(output, 'report.json'), 'utf8'))
-    existing.installedConsumer = report
+    if (modern) existing.installedConsumerV3 = report
+    else existing.installedConsumer = report
     if (report.status !== 'passed') existing.status = 'failed'
     await writeFile(join(output, 'report.json'), JSON.stringify(existing, null, 2) + '\n')
     console.log(

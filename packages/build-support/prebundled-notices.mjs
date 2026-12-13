@@ -100,6 +100,20 @@ export async function writePrebundledNoticeReceipt({ packageRoot, runtimePaths: 
   return receipt
 }
 
+// Discovery may reject a missing descriptor, never authorize a new producer.
+// A plain JS entry from the same owner does not carry the prebundle's grants.
+export async function assertNoUnclaimedRuntime(packageRoot, inputs) {
+  const root = await realpath(resolve(packageRoot))
+  const bytes = await regularBytes(root, 'dist/prebundled-notices.json').catch(error => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  if (!bytes) return
+  const { runtimeFiles, packageName } = JSON.parse(bytes)
+  for (const path of inputs) {
+    assert.ok(!Object.hasOwn(runtimeFiles, path), `Unconfigured prebundled runtime: ${packageName}/${path}`)
+  }
+}
+
 export async function readPrebundledNoticeReceipt({ packageRoot, metadata, configuration, inputs }) {
   const root = await realpath(resolve(packageRoot))
   const paths = runtimePaths(configuration.runtimePaths)

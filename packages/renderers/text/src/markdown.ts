@@ -198,8 +198,8 @@ export const sanitizeMermaidSvg = (documentRef: Document, svg: string, mathLabel
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', ...(mathLabels ? [] : ['foreignObject'])],
     FORBID_ATTR: ['srcdoc']
   })
-  const root = fragment.querySelector('svg')
-  if (!root) {
+  const root = fragment?.querySelector('svg')
+  if (!fragment || !root) {
     throw new Error('Unable to parse the Mermaid SVG.')
   }
   sanitizeFileViewerSvgResources(fragment)

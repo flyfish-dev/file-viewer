@@ -37,6 +37,34 @@ describe('R1e raw-source coverage survives zero vendor objects',()=>{
     expect(readImageSourceProvenance(alias,[],false).summary.status).toBe('partial')
     expect(discoverSpreadsheetSource({'!drawel':{Target:'missing.xml'}} as any).sourceDiscovery.imageSource).toMatchObject({status:'partial',countsComplete:false})
   })
+  it('counts all 8192 references but cannot certify one of many sibling blips', () => {
+    const extras = '<a:blip r:embed="other"/>'.repeat(8191)
+    const raw = source.raw.replace('</xdr:blipFill>', extras + '</xdr:blipFill>')
+    const image = source.images[0] as any
+    const { anchors, summary } = readImageSourceProvenance(raw, [image])
+    expect(anchors.get(image)).toMatchObject({ status: 'unknown', reason: 'unknown-reference-source' })
+    expect(summary).toMatchObject({ status: 'partial', observedReferences: 8192, countsComplete: false })
+    expect(summary.reasons).toContain('unknown-image-reference')
+    expect(summary.reasons).not.toContain('source-reference-budget')
+    bounded(summary)
+  })
+  it.each([
+    ['<xdr:pic>', '<foreign:pic xmlns:foreign="urn:other"/><xdr:pic>'],
+    ['</xdr:blipFill>', '</xdr:blipFill><xdr:blipFill/>'],
+    ['</xdr:blipFill>', '<foreign:blip xmlns:foreign="urn:other"/></xdr:blipFill>']
+  ])('rejects same-name siblings along the path at %s (%#)', (marker, replacement) => {
+    const image = source.images[0] as any
+    const anchors = readImageSourceAnchors(source.raw.replace(marker, replacement), [image])
+    expect(anchors.get(image)).toMatchObject({ status: 'unknown', reason: 'unknown-reference-source' })
+  })
+  it('keeps the unique certified path separate from an unrelated nested blip', () => {
+    const image = source.images[0] as any
+    const raw = source.raw.replace('<xdr:pic>', '<xdr:sp><a:blip r:embed="other"/></xdr:sp><xdr:pic>')
+    const { anchors, summary } = readImageSourceProvenance(raw, [image])
+    expect(anchors.get(image)?.status).toBe('valid')
+    expect(summary).toMatchObject({ status: 'partial', observedReferences: 2, representedReferences: 1 })
+    expect(summary.reasons).toContain('unknown-image-reference')
+  })
   it('keeps verified empty and chart-only source complete',async()=>{
     for(const raw of [root(),await (await JSZip.loadAsync(await fixture('xml-chart-prefix-alias'))).file('xl/drawings/drawing1.xml')!.async('string')]){
       const summary=readImageSourceProvenance(raw,[]).summary

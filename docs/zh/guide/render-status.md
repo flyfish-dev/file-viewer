@@ -4,6 +4,8 @@
 
 `ready` 表示已有可用内容。其余页面和后台任务可能仍在处理，预览的还原度也需要另行确认。
 
+PDF 在页面首次绘制完成时报告 `ready`。工具栏挂载、Worker 启动和缩放引起的 CSS 更新都不会提前触发这个状态。打开失败时会报告 `error`。
+
 ## 监听当前文档
 
 框架组件和原生查看器都可以通过 `options.onRenderStatus` 接收状态。
@@ -31,6 +33,23 @@ const options: FileViewerOptions = {
 `createViewer` 和 `mountViewer` 也会通过 `onEvent` 发出 `{ type: 'render-status', payload: status }`。Vue 3 组件及其 Shadow DOM 包装器可用 `@render-status` 接收同一份数据。选择一个入口即可，同时订阅会收到两次通知。
 
 `createViewer(...).getRenderStatus()` 返回当前根文档的状态。根文档关闭或退出当前加载后返回 `null`。`mountViewer(...).getState().renderStatus` 提供同样的快照，控制器也会同步现有的 `loading`、`ready` 和 `error` 字段。嵌入文档有自己的通知，根文档状态不会随子文档更新。
+
+## 读取 Word 文档属性
+
+预览 DOCX、DOCM、DOTX 或 DOTM 时，设置 `options.onDocumentProperties` 就能拿到文档属性，不用再解压一次。文件、地址、二进制数据和压缩包内的文档都支持。每次回调都会收到一个新对象，字段值均为字符串。缺少的字段会省略，两份属性文件都无法读取时会收到空对象。
+
+```ts
+import type { FileViewerOptions } from '@file-viewer/core'
+
+const options: FileViewerOptions = {
+  onDocumentProperties(properties, source) {
+    const { title, creator, Pages, Words } = properties
+    console.log(source.parentFilename, source.filename, title, creator, Pages, Words)
+  }
+}
+```
+
+文档属性包括 `title`、`subject`、`creator`、`lastModifiedBy`、`created` 和 `modified`。应用属性包括 `Application`、`Company`、`Pages` 和 `Words`。页数和字数来自上次保存时的统计，可能与当前排版有差异。
 
 ## 状态字段
 
