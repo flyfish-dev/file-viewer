@@ -421,6 +421,31 @@ describe('PPTX transform tracks', () => {
     }
   })
 
+  it('keeps long, shallow motion paths playable on large slides without expanding straight segments', () => {
+    const wide = { ...box, width: 3840, height: 2160 }
+    const wave = 'c .1 .002 .2 .002 .3 0 c -.1 -.002 -.2 -.002 -.3 0 '
+    const path = motionFrames('M 0 0 ' + wave.repeat(18) + 'E', wide, true)
+    expect(path.at(-1)).toMatchObject({ offset: 1, translate: '0.000px 0.000px' })
+    expect(path.some(frame => parseFloat(String(frame.translate).split(' ')[1]) > 3)).toBe(true)
+    expect(path.length).toBeLessThanOrEqual(768)
+    expect(motionFrames('M 0 0 C .25 0 .5 0 .75 0 Q .875 0 1 0 E', wide, true)).toHaveLength(3)
+    const turn = motionFrames('M 0 0 C .2 0 .2 0 0 0 E', wide, true)
+    expect(Math.max(...turn.map(frame => parseFloat(String(frame.translate))))).toBeCloseTo(576, 0)
+    expect(motionFrames('M 0 0 C 0 .1 .1 .1 .1 E', wide, true)).toEqual([])
+  })
+
+  it('reads opacity from OOXML theme and RGB endpoints for shape and text animation', () => {
+    const paint = (alpha: string) => '<p:animClr clrSpc="hsl">' + behavior('fillcolor') +
+      '<p:from><a:schemeClr val="accent1"><a:alpha val="25000"/></a:schemeClr></p:from>' +
+      '<p:to><a:srgbClr val="00ff00"><a:alpha val="' + alpha + '"/></a:srgbClr></p:to></p:animClr>'
+    const action = (value: string) =>
+      getSlidePlayback(model(timing(group(paint(value)))), {}, () => 'FF0000').steps[0].actions[0]
+    expect(action('0')).toMatchObject({ from: 'rgba(255,0,0,0.25)', to: 'rgba(0,255,0,0)' })
+    expect(action('75%').to).toBe('rgba(0,255,0,0.75)')
+    expect(action('100000').to).toBe('#00ff00')
+    expect(action('1);color:red').to).toBe('#00ff00')
+  })
+
   it('paces motion in slide fractions even when horizontal and vertical pixel distances differ', () => {
     for (const [width, height] of [[1280, 720], [720, 1280], [960, 960]]) {
       const slide = { ...box, width, height }

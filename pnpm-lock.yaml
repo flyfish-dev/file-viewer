@@ -2112,8 +2112,8 @@ importers:
         specifier: workspace:3.4.0
         version: link:../doc
       '@file-viewer/docx':
-        specifier: 0.3.44
-        version: 0.3.44
+        specifier: 0.3.45
+        version: 0.3.45
       jszip:
         specifier: 3.10.2
         version: 3.10.2
@@ -2777,8 +2777,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@file-viewer/docx@0.3.44':
-    resolution: {integrity: sha512-1wO6YfpqONsLwosN2nwMBxM5A5C6zT0P4KZ0XKQTl2EGwDMuzj+04y6TxQzyFnVcoNPMBimz0bMVVly7LYJc5g==}
+  '@file-viewer/docx@0.3.45':
+    resolution: {integrity: sha512-C+AZvs1bWn9hmj+txAe3jov3yuU+nPx4MHdDxYSW5bmoUZ9XW7jTurP/Q7qhlAC3uXbSI4MMtj2PwLBZ5ymgVA==}
 
   '@file-viewer/ppt@1.0.2':
     resolution: {integrity: sha512-dyq341piRU3vjeImNwkyb+OWAn26SyUqhFNiOxyrsYfDMTGEZgVdk/AmCxlmbCXeIMGRM2zHdzUUWRBRxfSQdg==}
@@ -7611,7 +7611,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@file-viewer/docx@0.3.44':
+  '@file-viewer/docx@0.3.45':
     dependencies:
       '@xmldom/xmldom': 0.9.12
       jszip: 3.10.2

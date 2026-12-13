@@ -47,7 +47,7 @@ async function compileGroup([entry, members]) {
     absWorkingDir: dist, entryPoints: [inputs[0]], bundle: true, write: false, metafile: true,
     platform: 'neutral', format: 'esm', target: 'es2019', charset: 'utf8', legalComments: 'inline',
     supported: { 'dynamic-import': true, 'import-meta': true },
-    treeShaking: false, minifyWhitespace: true, minifyIdentifiers: true,
+    treeShaking: false, minify: true,
     // Bundling alone can rename a class referenced from its own static factory.
     keepNames: publicModules.has(entry),
     plugins: [{

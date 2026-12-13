@@ -164,6 +164,9 @@ export function particleFields(
   const maskHeight = bars ? (tr.orientation === 'vertical' ? 1 : 48) : 42
   const seeds = randomField(honeycomb || glitter ? 0 : scatter ? maskWidth * maskHeight : size * 3)
 
+  // Queue the few shards nearest the eye. In scanline order the next
+  // row overpaints their projected faces. Reuse one buffer for both planes.
+  const foreground: number[] = []
   for (const [index, image] of images.entries()) {
     const incoming = index === 1
     // Viewed from the opposite direction the two planes swap depth as
@@ -353,6 +356,7 @@ export function particleFields(
         const sh = vertical ? flat * dy : h
         ctx.drawImage(source, x, y, sw, sh, x, y, sw, sh)
       }
+      foreground.length = 0
       const maxY = vertical ? last : rows,
         maxX = vertical ? cols : last
       for (let j = vertical ? first : 0; j < maxY; j++) {
@@ -441,8 +445,15 @@ export function particleFields(
           const height = (dy + 0.65) * span * (vertical ? foreshortening : 1)
           if (width < 0.2 || height < 0.2 || x1 > w || y1 > h || x1 < -width || y1 < -height)
             continue
-          ctx.drawImage(source, x, y, dx, dy, x1, y1, width, height)
+          if (span > 2.5) foreground.push(x, y, x1, y1, width, height)
+          else ctx.drawImage(source, x, y, dx, dy, x1, y1, width, height)
         }
+      }
+      for (let i = 0; i < foreground.length; i += 6) {
+        ctx.drawImage(
+          source, foreground[i], foreground[i + 1], dx, dy,
+          foreground[i + 2], foreground[i + 3], foreground[i + 4], foreground[i + 5]
+        )
       }
     })
   }

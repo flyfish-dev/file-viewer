@@ -2476,7 +2476,7 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
       }
       window.cancelAnimationFrame = vi.fn()
       const clock = { currentTime: 0 }
-      let count = 0, nearest = 0, signature = 0
+      let count = 0, nearest = 0, signature = 0, lastSize = 0
       Object.defineProperty(window.HTMLCanvasElement.prototype, 'getContext', {
         value: () => ({
           clearRect() {},
@@ -2484,7 +2484,8 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
                     x: number, y: number, w: number, h: number) {
             if (x == null) return
             count++
-            nearest = Math.max(nearest, w / sw, h / sh)
+            lastSize = Math.max(w / sw, h / sh)
+            nearest = Math.max(nearest, lastSize)
             signature += x * w + y * h
           }
         })
@@ -2493,10 +2494,10 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
         { effect: 'vortex', direction, duration: 1000 }, 1920, 1080,
         clock as Animation, () => {}, () => true)
       const sample = (t: number) => {
-        count = nearest = signature = 0
+        count = nearest = signature = lastSize = 0
         clock.currentTime = t
         frame(t)
-        return { count, nearest, signature }
+        return { count, nearest, signature, lastSize }
       }
       try {
         const canvases = [...root.querySelectorAll('canvas')]
@@ -2518,6 +2519,13 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
         const b = sample(760)
         expect(b.count).toBeLessThanOrEqual(2400)
         expect(b.signature).not.toBe(a.signature)
+        // The plane nearest the lens swaps with the direction of travel.
+        // Flat tiles in later scanlines must not obscure the enlarged ones.
+        if (direction === 'left' || direction === 'right') {
+          const front = direction === 'right' ? a : b
+          expect(front.nearest).toBeGreaterThan(3)
+          expect(front.lastSize).toBeGreaterThan(2)
+        }
         expect(sample(240)).toEqual(a)
         expect(sample(240).count).toBe(0)
         expect(sample(30)).toEqual(early)
@@ -2570,6 +2578,19 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
       '#ff0000'
     )
     expect(ccw.at(-1)?.fill).toBe('hsl(-240 100% 50%)')
+  })
+  it('preserves translucent paint on relative changes and interpolates explicit opacity along the hue arc', () => {
+    const base = { id: '2', at: 0, duration: 500, kind: 'color', property: 'fill' } as const
+    const change = colorFrames({ ...base, by: { rgb: [0, 0, 1] } }, 'rgba(255, 0, 0, 0.25)')
+    expect(change.map((frame) => frame.fill)).toEqual(['rgba(255,0,0,0.25)', 'rgba(255,0,255,0.25)'])
+    const spin = colorFrames({ ...base, by: { hsl: [120, 0, 0] } }, 'rgb(255 0 0 / 0)')
+    expect(spin.at(-1)?.fill).toBe('hsl(120 100% 50% / 0)')
+    const arc = colorFrames(
+      { ...base, space: 'hsl', to: 'rgba(0,255,0,0.75)' },
+      'rgba(255, 0, 0, 0.25)'
+    )
+    expect(arc[4].fill).toBe('hsl(60 100% 50% / 0.5)')
+    expect(arc.at(-1)?.fill).toBe('hsl(120 100% 50% / 0.75)')
   })
   it('animates a newly enabled SVG line from the transparent target colour', () => {
     const frames = colorFrames(

@@ -84,7 +84,7 @@
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",
     "@file-viewer/doc": "workspace:3.4.0",
-    "@file-viewer/docx": "0.3.44",
+    "@file-viewer/docx": "0.3.45",
     "jszip": "3.10.2"
   },
   "devDependencies": {

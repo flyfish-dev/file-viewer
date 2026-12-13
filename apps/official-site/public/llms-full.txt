@@ -22,7 +22,7 @@ These facts describe this source build. Check npm and GitHub Releases for publis
 - Core promise: preview common and complex files in the browser, with modular packages and local Worker/WASM assets.
 - Source matrix scope: 89 File Viewer npm targets, 306 registered extensions, and 47 preview pipelines; 256 extensions are stable and 50 are experimental. The experimental set contains 23 DICOM/signature mappings, 19 explicit opt-in Adobe design mappings, 7 explicit binary-inspector mappings, and BPMN.
 - Build version: 3.4.0
-- Release reference for this build: v3.4.0, https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0. 88 mainline File Viewer packages use 3.4.0; the historical `msdoc-viewer` compatibility package uses 0.2.20. Word uses `@file-viewer/docx` 0.3.44; Spreadsheet and iWork use the security-hardened `styled-exceljs` 0.21.6 release.
+- Release reference for this build: v3.4.0, https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.0. 88 mainline File Viewer packages use 3.4.0; the historical `msdoc-viewer` compatibility package uses 0.2.20. Word uses `@file-viewer/docx` 0.3.45; Spreadsheet and iWork use the security-hardened `styled-exceljs` 0.21.6 release.
 
 ## Format Coverage
 

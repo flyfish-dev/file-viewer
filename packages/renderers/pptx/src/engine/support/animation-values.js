@@ -91,7 +91,12 @@ function color(value, lookup) {
   const scheme = value?.['a:schemeClr']?.attrs?.val;
   const rgb = source ?? (scheme && /^(?:accent[1-6]|dk[12]|lt[12]|tx[12]|bg[12]|hlink|folHlink)$/.test(scheme)
     ? lookup?.(scheme) : undefined);
-  if (typeof rgb === 'string' && /^[a-f0-9]{6}$/i.test(rgb)) return '#' + rgb;
+  if (typeof rgb !== 'string' || !/^[a-f0-9]{6}$/i.test(rgb)) return;
+  const node = source == null ? value['a:schemeClr'] : value['a:srgbClr'];
+  const alpha = percentage(node?.['a:alpha']?.attrs?.val);
+  if (!(alpha >= 0 && alpha < 1)) return '#' + rgb;
+  const channels = [0, 2, 4].map(i => parseInt(rgb.slice(i, i + 2), 16));
+  return 'rgba(' + channels.join(',') + ',' + alpha + ')';
 }
 
 function formulaValue(raw) {
@@ -110,10 +115,13 @@ function frameValue(raw) {
   if (expression && !/[a-z]+\s*\(|\$|,/i.test(expression)) return expression;
 }
 
-function offsetOf(frame) {
-  const time = frame.attrs?.tm;
+function percentage(time) {
   if (typeof time !== 'string' || !/^(?:\d+\.?\d*|\.\d+)%?$/.test(time)) return NaN;
   return time.endsWith('%') ? Number(time.slice(0, -1)) / 100 : Number(time) / 100000;
+}
+
+function offsetOf(frame) {
+  return percentage(frame.attrs?.tm);
 }
 
 function discreteTrack(node, property, lookup) {

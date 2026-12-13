@@ -166,8 +166,14 @@ export function motionFrames(path: string, box: SlideBox, layoutRelative: boolea
     else if (op === 'V') add([current[0], coordinate(1)]);
     else if (op === 'C' || op === 'Q') {
       const start = current, a = pair(), b = pair(), c = op === 'C' ? pair() : b;
-      const length = (p: Point, q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-      const segments = Math.max(4, Math.min(48, Math.ceil((length(start, a) + length(a, b) + length(b, c)) / 16)));
+      // Linear interpolation error is bounded by max |B''| / (8 n²).
+      // Spend the frame budget on curvature, not the length of a straight
+      // line. Keep the midpoint for curves that double back on themselves.
+      const bend = (p: Point, q: Point, r: Point) =>
+        Math.hypot(p[0] - 2 * q[0] + r[0], p[1] - 2 * q[1] + r[1]);
+      const curvature = op === 'Q' ? bend(start, a, b) / 3 : Math.max(bend(start, a, b), bend(a, b, c));
+      if (!Number.isFinite(curvature)) return [];
+      const segments = curvature < 1e-8 ? 1 : Math.min(48, 2 * Math.ceil(Math.sqrt(curvature) / 2));
       for (let j = 1; j <= segments; j++) {
         const t = j / segments, s = 1 - t;
         const sample = (axis: number) => op === 'Q'

@@ -817,7 +817,17 @@ export class PptxViewer {
     // In presentation mode the invisible slots all measure at the origin.
     // Measuring that scroll window would continually remount the first batch.
     const active = this.presenting ? this.slideIndex(this.presentationSlideNumber) : -1;
-    if (this.preparing && (active < 0 || this.slideRecords[active + 1] !== this.preparing.record)) {
+    // Keep a single detached preparation. On a backstep the next slide is
+    // already mounted (it's the outgoing one). Spend the same budget on
+    // the previous neighbour instead of parsing it on the last video frame.
+    let neighbor: WindowedSlideRecord | undefined;
+    if (active >= 0) {
+      const next = this.slideRecords[active + 1];
+      const previous = this.slideRecords[active - 1];
+      if (next && !this.mountedSlides.has(next)) neighbor = next;
+      else if (previous && !this.mountedSlides.has(previous)) neighbor = previous;
+    }
+    if (this.preparing && this.preparing.record !== neighbor) {
       this.cancelPreparedSlide();
     }
     const indexes = active < 0
@@ -834,9 +844,8 @@ export class PptxViewer {
       const record = this.slideRecords[index];
       if (!record) continue;
       keep.add(record);
-      const next = active >= 0 && index === active + 1;
-      if (transitioning && index !== active && !(fading && next && hasInlinePicturePayload(record.html))) continue;
-      if (next) this.prepareNeighbor(record, fading);
+      if (transitioning && index !== active && !(fading && record === neighbor && hasInlinePicturePayload(record.html))) continue;
+      if (record === neighbor) this.prepareNeighbor(record, fading);
       else this.renderSlideRecord(record);
     }
 
