@@ -23,6 +23,7 @@
     "src/sanitize.ts",
     "src/styles.ts",
     "src/chart.ts",
+    "src/chart-runtime.ts",
     "src/chart-types.ts",
     "src/chart-config.ts",
     "src/chart-text.ts",
