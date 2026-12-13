@@ -46,7 +46,7 @@ Compressed RTF is decompressed locally. HTML-encapsulated RTF can supply an HTML
 
 ## Outlook MSG coverage
 
-- Unicode and ANSI properties; Outlook codepages, Unicode `bodyHtml` and binary `html`, BOM and HTML charset handling.
+- Unicode and ANSI properties, Unicode `bodyHtml` and binary `html`. A BOM takes priority over HTML charset hints. RTF groups can switch code pages. The reader only loads single-byte tables for encodings the browser cannot decode directly, such as CP437.
 - Subject, From, on-behalf-of Sender, separate To/Cc/Bcc, submission/delivery time, original transport headers and a clearly labeled metadata fallback for drafts.
 - HTML, plain text and RTF body switching; tables, authored styles and local CID/Content-Location raster images.
 - MIME-aware attachment names, lazy binary extraction, downloads and nested MSG preview. Unknown sizes are shown as unknown until extraction, not as zero bytes.

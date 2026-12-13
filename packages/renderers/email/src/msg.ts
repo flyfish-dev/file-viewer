@@ -5,6 +5,10 @@ import { createEmailImageResource, normalizeEmailResourceId } from './emailHtml.
 import { decompressMsgRtf, extractMsgRtf } from './msgRtf.js';
 import { decodeEmailHtmlBytes, msgCodepageLabel } from './msgEncoding.js';
 
+// Keep the reader and the single-byte tables as separate browser entries.
+// Native code pages never need to fetch the tables.
+const loadCodepages = () => import('./msgLegacy.js');
+
 /** Structural view of @kenjiuno/msgreader's documented API. Keep it local:
  * consumers continue to use the shared File Viewer contract, not MAPI types.
  */
@@ -140,13 +144,14 @@ export async function normalizeMsg(
   if (!cc.length && fields.displayCc) cc.push({ name: string(fields.displayCc, 32768) });
   if (!bcc.length && fields.displayBcc) bcc.push({ name: string(fields.displayBcc, 32768) });
   let html = string(fields.bodyHtml);
-  if (!html && fields.html) html = decodeEmailHtmlBytes(fields.html, fields.internetCodepage, fields.messageCodepage);
+  if (!html && fields.html) html = await decodeEmailHtmlBytes(fields.html, fields.internetCodepage, fields.messageCodepage, loadCodepages);
+  signal?.throwIfAborted();
   let text = string(fields.body);
   let rtf: ArrayBuffer | undefined;
   if (fields.compressedRtf?.length) {
     try {
       const uncompressed = decompressMsgRtf(fields.compressedRtf);
-      const extracted = extractMsgRtf(uncompressed, fields.messageCodepage);
+      const extracted = await extractMsgRtf(uncompressed, fields.messageCodepage, loadCodepages);
       text ||= extracted.text;
       html ||= extracted.html || '';
       rtf = copy(uncompressed);
@@ -231,14 +236,19 @@ export async function normalizeMsg(
 }
 
 /** Capture standard MAPI strings not named by the reader's default map. */
-export function captureMsgProperty(fields: MsgFields, tag: number, raw: Uint8Array | null, codepage?: number): void {
+export function captureMsgProperty(
+  fields: MsgFields, tag: number, raw: Uint8Array | null, decodeAnsi?: (bytes: Uint8Array) => string
+): void {
   const name = ({ 0x0042: 'sentRepresentingName', 0x0065: 'sentRepresentingEmail',
     0x0e04: 'displayTo', 0x0e03: 'displayCc', 0x0e02: 'displayBcc',
     0x3713: 'contentLocation' } as Record<number, string>)[tag >>> 16];
   const type = tag & 0xffff;
   if (!name || !raw || (type !== 0x001f && type !== 0x001e)) return;
   if (raw.length > 65536) throw new Error('Outlook MSG metadata exceeds the safety limit.');
-  const value = decodeEmailHtmlBytes(raw, type === 0x001f ? 1200 : codepage || 1252);
+  const value = (type === 0x001e && decodeAnsi
+    ? decodeAnsi(raw)
+    : new TextDecoder(type === 0x001f ? 'utf-16le' : 'windows-1252').decode(raw)
+  ).replace(/\0+$/, '');
   // MsgReader also observes inline property-table references, whose 8-byte
   // length/flags record is not the variable-length string stored in the CFB.
   if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) return;
@@ -257,7 +267,7 @@ export async function parseMsg(
   const module = await import('./msgReader.js');
   const label = msgCodepageLabel(messageCodepage);
   const ansiEncoding = messageCodepage && await module.resolveEncoding(
-    label, `cp${messageCodepage}`
+    label, `cp${messageCodepage}`, loadCodepages
   );
   signal?.throwIfAborted();
   // CJS interop varies between native ESM, Vite and Webpack.
@@ -266,9 +276,10 @@ export async function parseMsg(
   if (typeof constructor !== 'function') throw new Error('Outlook MSG parser failed to load.');
   const localBuffer = buffer instanceof ArrayBuffer ? buffer : new Uint8Array(buffer).slice().buffer;
   const reader = new (constructor as MsgReaderConstructor)(localBuffer);
+  const decodeAnsi = ansiEncoding ? (bytes: Uint8Array) => module.decode(bytes, ansiEncoding) : undefined;
   reader.parserConfig = {
     ...(ansiEncoding ? { ansiEncoding } : {}),
-    propertyObserver: (fields, tag, raw) => captureMsgProperty(fields, tag, raw, messageCodepage),
+    propertyObserver: (fields, tag, raw) => captureMsgProperty(fields, tag, raw, decodeAnsi),
   };
   const initialUrls = objectUrls.length;
   const initialCids = new Map(cidUrls);

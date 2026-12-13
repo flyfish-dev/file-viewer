@@ -46,7 +46,7 @@ const options = {
 
 ## MSG 能力
 
-- Unicode/ANSI 属性、Outlook 代码页、Unicode `bodyHtml` 与二进制 `html`、BOM 和 HTML charset 解码。
+- 支持 Unicode 和 ANSI 属性。二进制 HTML 正文优先识别 BOM，RTF 可在段内切换编码。浏览器无法直接解码 CP437 等旧编码时，才加载对应的单字节编码表。
 - 主题、发件人、代发 Sender、独立的 To/Cc/Bcc、提交/投递时间、原始邮件头；草稿缺少邮件头时显示明确标识的元数据摘要。
 - HTML、纯文本、RTF 正文切换，保留表格、作者样式和本地 CID/Content-Location 栅格图片。
 - MIME、附件安全文件名、惰性二进制提取、原字节下载和内嵌 MSG 预览；未知大小在提取前显示未知，不误报为零字节。

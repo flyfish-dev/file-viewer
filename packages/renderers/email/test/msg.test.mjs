@@ -68,6 +68,27 @@ test('HTML: oversized and invalid values are rejected', () => {
   assert.throws(() => decodeEmailHtmlBytes({}), /Invalid/);
 });
 
+test('native MSG bodies skip legacy data and preserve byte-order marks over conflicting headers', async () => {
+  const unexpected = () => assert.fail('unexpected legacy table load');
+  const utf8 = text.encode('\ufeff<p>中文</p>');
+  assert.equal(await decodeEmailHtmlBytes(utf8, 437, 437, unexpected), '<p>中文</p>');
+  assert.equal(await decodeEmailHtmlBytes(text.encode('native'), 65001, 437, unexpected), 'native');
+  const original = "{\\rtf1\\ansi\\ansicpg1252 A\\'80{\\ansicpg1251 \\'c0}\\'80}";
+  assert.equal((await extractMsgRtf(text.encode(original), 1252, unexpected)).text, 'A€А€');
+});
+
+test('each binary HTML body loads legacy tables at most once across code page and charset fallbacks', async () => {
+  let requests = 0;
+  const load = () => { requests++; return import(new URL('msgLegacy.js', dist)); };
+  const body = Uint8Array.from(Buffer.from('<meta charset="cp437">Caf\x82\0', 'latin1'));
+  assert.equal(await decodeEmailHtmlBytes(body, 99999, 1252, load), '<meta charset="cp437">Café');
+  assert.equal(requests, 1);
+  for (const page of [28591, 819]) assert.equal(await decodeEmailHtmlBytes(Uint8Array.of(130), page, 1252, load), '\x82');
+  assert.equal(await decodeEmailHtmlBytes(Uint8Array.of(130), undefined, 437, load), 'é');
+  assert.equal(await decodeEmailHtmlBytes(Uint8Array.of(130), 99999, 1252, load), '‚');
+  assert.equal(requests, 5);
+});
+
 test('RTF CRC uses the MS-OXRTFCP initialization and finalization', () => assert.equal(rtfCrc32(text.encode('123456789')), 0x2dfd2d88));
 for (const compressed of [false, true]) test(`RTF: ${compressed ? 'LZFu' : 'MELA'} body decodes exactly`, () => {
   const input = '{\\rtf1\\ansi Test \\b bold\\b0\\par Next line}';
@@ -247,6 +268,35 @@ test('MSG: Content-Location and unique filenames resolve local images', async t 
 test('MSG: unknown attachment sizes are not falsely reported as zero', async t => {
   const parsed = await normalizeMsg(reader(() => ({ fileName: 'data.bin', content: Uint8Array.of(1, 2, 3) })), fields({ attachments: [{ fileName: 'data.bin' }] }), 'mail.msg', ...resources(t));
   assert.equal(parsed.attachments[0].size, -1); await parsed.attachments[0].load(); assert.equal(parsed.attachments[0].size, 3);
+});
+
+test('installed reader: binary HTML and ANSI properties honor their own encodings concurrently', {
+  skip: unitOnly && 'installed parser integration'
+}, async t => {
+  const cafe = Uint8Array.of(67, 97, 102, 130, 0);
+  const html = Uint8Array.from(Buffer.from('<p>Caf\x82</p>', 'latin1'));
+  const read = options => parseMsg(createMsgFixture({ attachments: false, ...options }), 'mail.msg', ...resources(t));
+  const [dos, unicode, mixed, bom] = await Promise.all([
+    read({ ansi: true, ansiCodepage: 437, ansiBytes: cafe, representedAnsi: cafe, internetCodepage: 437, html }),
+    read({ internetCodepage: 437, html }),
+    read({ ansi: true, ansiCodepage: 437, ansiBytes: cafe, internetCodepage: 1252, html }),
+    read({ internetCodepage: 437, html: text.encode('\ufeff<p>中文</p>') })
+  ]);
+  assert.equal(dos.subject, 'Café');
+  assert.equal(dos.html, '<p>Café</p>');
+  assert.equal(dos.from[0].name, 'Café');
+  assert.equal(unicode.html, '<p>Café</p>');
+  assert.equal(mixed.html, '<p>Caf‚</p>');
+  assert.equal(mixed.subject, 'Café');
+  assert.equal(bom.html, '<p>中文</p>');
+});
+
+test('installed reader: the RTF code page can differ from the Unicode message', {
+  skip: unitOnly && 'installed parser integration'
+}, async t => {
+  const rtf = "{\\rtf1\\ansi\\ansicpg437 Caf\\'82{\\ansicpg1252 \\'82}\\'82}";
+  const parsed = await parseMsg(createMsgFixture({ attachments: false, html: false, text: '', rtf }), 'mail.msg', ...resources(t));
+  assert.equal(parsed.text, 'Café‚é');
 });
 
 test('split ESM reader: DOS code pages, mixed encodings and embedded messages work without a Node global', {

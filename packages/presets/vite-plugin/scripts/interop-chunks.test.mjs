@@ -47,6 +47,8 @@ for (const major of [7, 8]) {
       data + 'psd.js',
       root + 'hyparquet/dist/index.js',
       '/app/node_modules/@file-viewer/pptx/dist/model/playback-model-clip.js',
+      '/app/node_modules/@file-viewer/renderer-email/dist/msgReader.js',
+      '/app/node_modules/@file-viewer/renderer-email/dist/msgLegacy.js',
       '/app/node_modules/@file-viewer/renderer-email/dist/msg-codecs/msgLegacy.js'
     ]) assert.equal(chunks(module) ?? null, null, module)
   })

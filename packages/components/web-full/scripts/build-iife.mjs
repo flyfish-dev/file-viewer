@@ -376,7 +376,7 @@ await writeBundleNotices(
       { packageName: '@file-viewer/renderer-typst', runtimePaths: ['dist/engine.js'],
         noticePath: 'dist/engine.THIRD_PARTY_LICENSES.txt', receiptPath: 'dist/prebundled-notices.json' },
       { packageName: '@file-viewer/renderer-email',
-        runtimePaths: ['dist/msgReader.js', 'dist/msg-codecs/chunk.js', 'dist/msg-codecs/msgLegacy.js'],
+        runtimePaths: ['dist/msgReader.js', 'dist/msgLegacy.js'],
         noticePath: 'dist/MSG-NOTICES.txt', receiptPath: 'dist/prebundled-notices.json' },
       { packageName: '@file-viewer/renderer-epub', runtimePaths: ['dist/vendor/epubjs.js'],
         noticePath: 'dist/vendor/epubjs.NOTICE.txt', receiptPath: 'dist/prebundled-notices.json' },

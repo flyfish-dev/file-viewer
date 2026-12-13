@@ -53,6 +53,9 @@
   },
   "files": [
     "dist",
+    "!dist/avro.d.ts",
+    "!dist/data-imports.d.ts",
+    "!dist/psd.d.ts",
     "README.md",
     "README.en.md",
     "LICENSE",
