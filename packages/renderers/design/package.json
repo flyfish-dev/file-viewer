@@ -100,7 +100,10 @@
   "files": [
     "dist",
     "runtime",
-    "source/postscript",
+    "source/postscript/Cargo.lock",
+    "source/postscript/license-overrides",
+    "source/postscript/rust-licenses",
+    "source/postscript/upstream.json",
     "README.md",
     "README.en.md",
     "POSTSCRIPT-WASM.md",

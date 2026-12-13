@@ -103,7 +103,7 @@ export async function stageInstalledCadRuntime(targetRoot) {
 }
 
 /** Reuse the same verified inputs inside an owner's transactional staging directory. */
-export async function stageInstalledCadRuntimeDirectory(targetDirectory) {
+export async function stageInstalledCadRuntimeDirectory(targetDirectory, { capabilityPack = false } = {}) {
   const target = resolve(targetDirectory)
   const owner = JSON.parse(await readFile(ownerManifestPath, 'utf8'))
   const manifestPath = ownerRequire.resolve('@flyfish-dev/cad-viewer/package.json')
@@ -197,7 +197,11 @@ export async function stageInstalledCadRuntimeDirectory(targetDirectory) {
     '',
     cadIntegrationSourceNotice(owner.version),
   ].join('\n')))
-  const output = await stageCadRuntimeFiles(target, files, aliases)
+  // The modular package only promises Core's two versioned directories.
+  // The aggregate CLI also restores historical routes. Both carry the same
+  // verified files and full source offer beside the unversioned aliases.
+  const versions = capabilityPack ? [...new Set([version, compatibilityVersion])] : aliases
+  const output = await stageCadRuntimeFiles(target, files, versions)
   const receipts = [...files].map(([filename, bytes]) => ({
       filename,
       bytes: bytes.length,

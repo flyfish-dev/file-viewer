@@ -34,16 +34,22 @@ if (missing.length) throw new Error(`${packageJson.name} references missing asse
 
 await rm(targetDir, { recursive: true, force: true })
 await mkdir(targetDir, { recursive: true })
+if (config.id === 'cad') {
+  const { stageInstalledCadRuntimeDirectory } = await import('./stage-cad-runtime.mjs')
+  await stageInstalledCadRuntimeDirectory(resolve(targetDir, 'wasm/cad'), { capabilityPack: true })
+}
 for (const asset of selected.flatMap(entry => entry.assets)) {
   if (asset.target !== 'public' || !asset.defaultPath) continue
-  const sourcePath = resolve(sourceDir, asset.defaultPath)
+  const targetPath = resolve(targetDir, asset.defaultPath)
+  const sourcePath = config.id === 'cad' ? targetPath : resolve(sourceDir, asset.defaultPath)
   if (!existsSync(sourcePath)) {
     if (asset.required) throw new Error(`Missing required capability asset: ${sourcePath}`)
     continue
   }
-  const targetPath = resolve(targetDir, asset.defaultPath)
-  await mkdir(dirname(targetPath), { recursive: true })
-  await cp(sourcePath, targetPath, { recursive: true, force: true })
+  if (sourcePath !== targetPath) {
+    await mkdir(dirname(targetPath), { recursive: true })
+    await cp(sourcePath, targetPath, { recursive: true, force: true })
+  }
   const info = await stat(targetPath)
   if (!info.isFile() && !info.isDirectory()) throw new Error(`Invalid capability asset: ${targetPath}`)
 }

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -7,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { stageInstalledPptRuntime } from '../../../components/web-full/scripts/stage-ppt-runtime.mjs'
 import { stagePreparedDesignRuntime } from '../../../build-support/stage-design-runtime.mjs'
 import { stageInstalledCadRuntime } from '../../../build-support/stage-cad-runtime.mjs'
-import { publicGeneratedCadWasmAliases } from '../../../build-support/public-asset-mirror.mjs'
+import { cadCompatibilityAssets, withCurrentCadManifest } from './cad-compatibility.mjs'
 import { sanitizeOfflineViewerAssetTree } from '../../../components/web-full/scripts/offline-asset-sanitize.mjs'
 import { stageBuiltRetainedWorkers, stageRetainedAssetNotices, withRetainedAssetNoticeManifests } from '../../../build-support/retained-asset-notices.mjs'
 import { stableAssetManifest } from '../../../build-support/stable-asset-manifest.mjs'
@@ -34,26 +33,19 @@ const sourceDir = process.env.FILE_VIEWER_ASSET_SOURCE_DIR
       : demoPublicDir
 
 const manifestPath = resolve(sourceDir, manifestFilename)
-let rendererAssetManifests
-if (existsSync(manifestPath)) {
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
-  rendererAssetManifests = manifest.rendererAssetManifests
-} else {
-  const coreAssetsEntry = resolve(workspaceRoot, 'packages/core/dist/assets.js')
-  if (!existsSync(coreAssetsEntry)) {
-    throw new Error(
-      `Missing ${manifestFilename} in ${sourceDir} and ${coreAssetsEntry}. Build @file-viewer/core first.`
-    )
-  }
-  const coreAssets = await import(pathToFileURL(coreAssetsEntry).href)
-  rendererAssetManifests = coreAssets.listFileViewerRendererAssetManifests()
-}
+const coreAssetsEntry = resolve(workspaceRoot, 'packages/core/dist/assets.js')
+if (!existsSync(coreAssetsEntry)) throw new Error('Build @file-viewer/core before staging viewer assets.')
+const coreAssets = await import(pathToFileURL(coreAssetsEntry).href)
+const current = coreAssets.listFileViewerRendererAssetManifests()
+const sourceGroups = existsSync(manifestPath)
+  ? JSON.parse(await readFile(manifestPath, 'utf8')).rendererAssetManifests
+  : current
+let rendererAssetManifests = withCurrentCadManifest(sourceGroups, current)
 
 const declaredAssets = rendererAssetManifests
   .flatMap((renderer) => renderer.assets)
   .filter((asset) => asset.target === 'public' && asset.defaultPath)
 const relativePaths = new Set(declaredAssets.map((asset) => asset.defaultPath))
-const generatedCadWasmPaths = new Set(publicGeneratedCadWasmAliases.map(alias => `wasm/cad/${alias}`))
 
 await rm(targetDir, { recursive: true, force: true })
 await mkdir(targetDir, { recursive: true })
@@ -64,12 +56,9 @@ for (const asset of declaredAssets) {
   const relativePath = asset.defaultPath
   const declaredSourcePath = resolve(sourceDir, relativePath)
   const targetPath = resolve(targetDir, relativePath)
-  // A public source checkout leaves these exact duplicates to the CAD stager above.
-  const useStagedCad = asset.rendererId === 'cad' && (
-    !asset.id.startsWith('cad-compat-') ||
-    (generatedCadWasmPaths.has(relativePath) && !existsSync(declaredSourcePath))
-  )
-  const sourcePath = useStagedCad ? targetPath : declaredSourcePath
+  // Never overwrite a verified CAD runtime or its source offers with
+  // compatibility files from a previous deployment.
+  const sourcePath = asset.rendererId === 'cad' ? targetPath : declaredSourcePath
   if (!existsSync(sourcePath)) {
     validationAssets.push({
       id: asset.id,
@@ -121,35 +110,26 @@ async function stageCompatibilityRoots() {
   const contract = JSON.parse(await readFile(resolve(workspaceRoot, 'ecosystem/copy-assets-backward-compat.json'), 'utf8'))
   const cad = rendererAssetManifests.find(group => group.rendererId === 'cad')
   const ppt = rendererAssetManifests.find(group => group.rendererId === 'office-presentation-binary')
-  const addDirectory = async (group, id, defaultPath, extra) => {
-    assert.ok(group && (await stat(resolve(targetDir, defaultPath))).isDirectory(), 'Missing compatibility directory: ' + defaultPath)
+  const add = async (group, { id, defaultPath, kind, ...extra }) => {
+    const info = await stat(resolve(targetDir, defaultPath))
+    assert.ok(group && (kind === 'directory' ? info.isDirectory() : info.isFile()), 'Missing compatibility asset: ' + defaultPath)
     const asset = {
-      id, rendererId: group.rendererId, kind: 'directory', target: 'public', required: true,
-      defaultPath, description: 'Compatibility directory for existing offline installations.', ...extra
+      id, rendererId: group.rendererId, kind, target: 'public', required: true,
+      defaultPath, description: kind === 'directory' ? 'Compatibility directory for existing offline installations.' : 'CAD redistribution notice.',
+      ...extra
     }
     group.assets.push(asset)
     validationAssets.push({
       id, rendererId: group.rendererId, kind: asset.kind, target: asset.target, required: true,
       relativePath: defaultPath, exists: true, description: asset.description
     })
-    relativePaths.add(defaultPath)
   }
-  if (!relativePaths.has('vendor/ppt/')) await addDirectory(ppt, 'ppt-compat-directory', 'vendor/ppt/')
-  const exclude = []
+  if (!relativePaths.has('vendor/ppt/')) {
+    await add(ppt, { id: 'ppt-compat-directory', defaultPath: 'vendor/ppt/', kind: 'directory' })
+  }
   const cadDir = resolve(targetDir, 'wasm/cad')
-  for (const path of contract.legacyFullAssetRoots) {
-    const version = /^wasm\/cad\/(\d+\.\d+\.\d+)\/$/.exec(path)?.[1]
-    if (!version || relativePaths.has(path)) continue
-    const compatibilityFiles = {}
-    for (const name of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
-      const alias = version + '/' + name
-      const bytes = await readFile(resolve(cadDir, name))
-      assert.ok(bytes.length && bytes.equals(await readFile(resolve(cadDir, alias))), 'CAD compatibility bytes differ: ' + alias)
-      compatibilityFiles[name] = createHash('sha256').update(bytes).digest('hex')
-      exclude.push('/' + alias)
-    }
-    await addDirectory(cad, 'cad-compat-' + version.replaceAll('.', '-') + '-directory', path, { compatibilityFiles })
-  }
+  const { assets, exclude } = await cadCompatibilityAssets(cadDir, cad, contract.legacyFullAssetRoots)
+  for (const asset of assets) await add(cad, asset)
   // Only npm payloads are compacted. Local staging, static CDN exports and
   // version-specific browser asset packs keep their ordinary physical files.
   if (exclude.length) await writeFile(resolve(cadDir, '.npmignore'), exclude.join('\n') + '\n')

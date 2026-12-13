@@ -164,7 +164,13 @@ describe('CHM parser redistribution boundary', () => {
     expect(packageJson.files).toContain('THIRD_PARTY_NOTICES.md')
     expect(packageJson.files).toContain('rust/NOTICE.md')
     expect(packageJson.files).toContain('rust/THIRD_PARTY_LICENSES.md')
-    expect(packageJson.files).toContain('rust/src')
+    // The browser package carries the compiled parser and its provenance.
+    // Audit the implementation in the source checkout below, not in node_modules.
+    expect(packageJson.files).toContain('dist')
+    expect(packageJson.files).toContain('rust/LICENSE')
+    expect(packageJson.files).toContain('rust/Cargo.toml')
+    expect(packageJson.files).toContain('rust/Cargo.lock')
+    expect(packageJson.files).not.toContain('rust/src')
     expect(noticeClosure).toContain('RustChm')
     expect(noticeClosure).toContain('5418439a40812079b479acec40719cddedcb583c')
     expect(noticeClosure).toContain('FastChm')
@@ -224,6 +230,10 @@ describe('CHM parser redistribution boundary', () => {
 
     const rustSources = (await readdir(resolve(rendererRoot, 'rust/src')))
       .filter(name => name.endsWith('.rs'))
+    const crate = await readFile(resolve(rendererRoot, 'rust/src/lib.rs'), 'utf8')
+    const modules = Array.from(crate.matchAll(/^mod (\w+);/gm), match => `${match[1]}.rs`)
+    expect(modules).toEqual(expect.arrayContaining(['chm.rs', 'lzx.rs']))
+    expect(rustSources).toEqual(expect.arrayContaining(['lib.rs', ...modules]))
     const rustSourceText = (await Promise.all(rustSources.map(name =>
       readFile(resolve(rendererRoot, 'rust/src', name), 'utf8')))).join('\n')
     expect(rustSourceText).not.toMatch(/libchm|CHMLib|cabextract/i)

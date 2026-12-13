@@ -80,6 +80,10 @@ const bundledViewerDir = resolve(packageDir, 'viewer')
 const manifestFilename = 'flyfish-viewer-assets.json'
 const selectedManifestFilename = 'file-viewer-copy-assets.manifest.json'
 const receiptFilename = 'file-viewer-copy-assets.receipt.json'
+const cadBinaries = ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']
+const cadRedistributionFiles = [
+  'LICENSE', 'NOTICE', 'GPL-3.0.txt', 'CORRESPONDING_SOURCE_NOTICE.txt', 'CORRESPONDING_SOURCE.zip'
+]
 const packageJson = JSON.parse(await readFile(resolve(packageDir, 'package.json'), 'utf8')) as {
   version: string
 }
@@ -330,7 +334,7 @@ const copySelectedAssetsTransactionally = async (
       const copies = asset.compatibilityFiles
       if (copies) {
         if (renderer.rendererId !== 'cad' || asset.rendererId !== 'cad' || asset.kind !== 'directory' ||
-            !/^wasm\/cad\/\d+\.\d+\.\d+\/$/.test(defaultPath) || Object.keys(copies).length !== 4)
+            !/^wasm\/cad\/\d+\.\d+\.\d+\/$/.test(defaultPath) || Object.keys(copies).length !== cadBinaries.length)
           throw new Error(`Invalid CAD compatibility directory: ${defaultPath}`)
         await assertNoSymlinkPath(rendererSource, defaultPath)
       }
@@ -359,7 +363,7 @@ const copySelectedAssetsTransactionally = async (
       // Only the bundled CLI can declare the four flat CAD compatibility
       // files. A custom source must provide its own complete payload.
       if (copies) {
-        for (const name of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
+        for (const name of cadBinaries) {
           const path = defaultPath + name
           const original = rendererSource === bundledViewerDir ? 'wasm/cad/' + name : path
           await assertNoSymlinkPath(rendererSource, original)
@@ -376,6 +380,37 @@ const copySelectedAssetsTransactionally = async (
           })
         }
       }
+    }
+
+    // An older modular pack may supply grants only inside its current
+    // version directory. Reuse them for the flat aliases only when the
+    // runtime bytes match, and track the copies in the normal transaction.
+    const flat = 'wasm/cad/'
+    if (renderer.rendererId !== 'cad' || !selectedFiles.has(flat + 'libredwg-web.wasm')) continue
+    const primary = renderer.assets.find(asset => asset.id === 'cad-wasm-directory')?.defaultPath
+    if (!primary || !/^wasm\/cad\/\d+\.\d+\.\d+\/$/.test(primary)) {
+      throw new Error('Missing CAD runtime directory for unversioned assets')
+    }
+    for (const name of cadBinaries) {
+      const alias = selectedFiles.get(flat + name)
+      if (alias && alias.sha256 !== selectedFiles.get(primary + name)?.sha256)
+        throw new Error(`CAD runtime bytes differ: ${name}`)
+    }
+    for (const name of cadRedistributionFiles) {
+      const path = flat + name
+      const file = selectedFiles.get(primary + name)
+      await assertNoSymlinkPath(rendererSource, path)
+      await assertNoSymlinkPath(rendererSource, primary + name)
+      const local = containedPath(rendererSource, path)
+      const present = existsSync(local)
+      // Only source builds also ship the local archive.
+      if (!file && !present && name === 'CORRESPONDING_SOURCE.zip') continue
+      if (!file?.size) throw new Error(`Missing CAD redistribution material: ${name}`)
+      const previous = selectedFiles.get(path)
+      if ((previous && previous.sha256 !== file.sha256) || (present && (await measure(local)).sha256 !== file.sha256))
+        throw new Error(`CAD redistribution bytes differ: ${name}`)
+      if (previous) previous.copyGroups.add('cad')
+      else selectedFiles.set(path, { ...file, path, copyGroups: new Set(['cad']) })
     }
   }
   for (const metadataName of ['flyfish-viewer-manifest.json']) {

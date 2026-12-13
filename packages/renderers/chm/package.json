@@ -67,7 +67,6 @@
     "rust/LICENSE",
     "rust/NOTICE.md",
     "rust/THIRD_PARTY_LICENSES.md",
-    "rust/src",
     "file-viewer.capability.json",
     "README.md",
     "README.en.md",
