@@ -1970,7 +1970,7 @@ async function copyFileIfPresent(
 async function copyDirectoryIfPresent(
   from: string | null,
   to: string,
-  options: { merge?: boolean; exclude?: readonly string[] } = {}
+  options: { merge?: boolean; exclude?: readonly string[]; protectedFiles?: ReadonlySet<string> } = {}
 ): Promise<AssetCopyResult['copied']> {
   if (!from || !existsSync(from)) {
     return false
@@ -2000,8 +2000,9 @@ async function copyDirectoryIfPresent(
   for (const entry of entries) {
     if (excluded.has(entry.name) || entry.name === '.npmignore') continue
     const source = join(from, entry.name), destination = join(to, entry.name)
+    if (options.protectedFiles?.has(destination)) continue
     if (entry.isDirectory()) {
-      await copyDirectoryIfPresent(source, destination, { merge: options.merge })
+      await copyDirectoryIfPresent(source, destination, { merge: options.merge, protectedFiles: options.protectedFiles })
     } else if (entry.isFile()) {
       const destinationInfo = await assetPathInfo(destination)
       if (!options.merge && destinationInfo && (!destinationInfo.isFile() || destinationInfo.isSymbolicLink())) {
@@ -3061,49 +3062,71 @@ function assertBundledFullAssetSourceVersion(
   })
 }
 
-// Full packages may carry a compact CLI payload. Its older CAD routes
-// are aliases of the installed runtime, never arbitrary copy instructions.
-async function copyBundledCadCompatibility(
+// Validate both forms of the CLI payload before a directory merge can replace
+// an existing compatibility file. Older Vite plugins need the physical aliases.
+async function planBundledCadCompatibility(
   source: BundledFullAssetSource,
   manifest: BundledFullAssetManifest,
   targetRoot: string
 ) {
-  if (source.packageName !== 'file-viewer-copy-assets') return
+  const protectedFiles = new Set<string>()
+  const missing: Array<[string, string]> = []
+  const plan = { protectedFiles, missing }
+  if (source.packageName !== 'file-viewer-copy-assets') return plan
+
+  const checked = new Set<string>()
+  const checkDirectory = async (root: string, directory: string, required: boolean) => {
+    let current = root
+    for (const part of ['', ...directory.split('/').filter(Boolean)]) {
+      if (part) current = join(current, part)
+      if (checked.has(current)) continue
+      const info = await assetPathInfo(current)
+      if (!info && !required) return
+      if (info?.isSymbolicLink()) throw new Error(`[file-viewer:vite-plugin] CAD asset directory is a symbolic link: ${current}.`)
+      if (!info?.isDirectory()) throw new Error(`[file-viewer:vite-plugin] Missing or unsafe CAD compatibility directory: ${current}.`)
+      checked.add(current)
+    }
+  }
+  const fingerprint = async (path: string) => {
+    const info = await assetPathInfo(path)
+    if (!info) return null
+    if (info.isSymbolicLink()) throw new Error(`[file-viewer:vite-plugin] CAD asset is a symbolic link: ${path}.`)
+    if (!info.isFile() || !info.size) throw new Error(`[file-viewer:vite-plugin] Invalid CAD compatibility asset: ${path}.`)
+    return createHash('sha256').update(await readFile(path)).digest('hex')
+  }
   const verified = new Map<string, string>()
+  const entries = []
   for (const group of manifest.rendererAssetManifests || []) {
     for (const asset of group.assets) {
       const files = asset.compatibilityFiles
       if (!files) continue
       const directory = asset.defaultPath || ''
       if (group.rendererId !== 'cad' || asset.rendererId !== 'cad' || asset.kind !== 'directory' ||
-          !/^wasm\/cad\/\d+\.\d+\.\d+\/$/.test(directory) || Object.keys(files).length !== 4) {
+          asset.target !== 'public' || !/^wasm\/cad\/\d+\.\d+\.\d+\/$/.test(directory) || Object.keys(files).length !== 4) {
         throw new Error('[file-viewer:vite-plugin] Invalid CAD compatibility directory.')
       }
-      const target = join(targetRoot, directory)
-      // The preceding directory merge rejects symlinks and must have
-      // installed a real directory with the original grants and notices.
-      if (!(await assetPathInfo(target))?.isDirectory()) {
-        throw new Error('[file-viewer:vite-plugin] Missing CAD compatibility directory.')
-      }
+      await checkDirectory(source.payloadRoot, directory, true)
       for (const name of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
         const original = join(source.payloadRoot, 'wasm/cad', name)
-        let digest = verified.get(name)
-        if (!digest) {
-          digest = createHash('sha256').update(await readFile(original)).digest('hex')
-          verified.set(name, digest)
-        }
-        if (files[name] !== digest) throw new Error(`[file-viewer:vite-plugin] CAD compatibility digest mismatch: ${name}`)
-        const destination = join(target, name)
-        const existing = await assetPathInfo(destination)
-        if (existing) {
-          if (!existing.isFile() || createHash('sha256').update(await readFile(destination)).digest('hex') !== digest)
-            throw new Error(`[file-viewer:vite-plugin] Conflicting CAD compatibility asset: ${destination}`)
-        } else {
-          await copyFile(original, destination, constants.COPYFILE_EXCL)
-        }
+        const digest = verified.get(name) || await fingerprint(original)
+        const alias = await fingerprint(join(source.payloadRoot, directory, name))
+        if (!digest || files[name] !== digest || (alias !== null && alias !== digest))
+          throw new Error(`[file-viewer:vite-plugin] CAD compatibility digest mismatch: ${directory}${name}`)
+        verified.set(name, digest)
+        entries.push({ directory, name, original, digest })
       }
     }
   }
+  for (const { directory, name, original, digest } of entries) {
+    const destination = join(targetRoot, directory, name)
+    if (protectedFiles.has(destination)) continue
+    await checkDirectory(targetRoot, directory, false)
+    const existing = await fingerprint(destination)
+    if (existing === null) missing.push([original, destination])
+    else if (existing !== digest) throw new Error(`[file-viewer:vite-plugin] Conflicting CAD compatibility asset: ${destination}`)
+    protectedFiles.add(destination)
+  }
+  return plan
 }
 
 async function copyBundledFullRendererAssets(
@@ -3162,14 +3185,17 @@ async function copyBundledFullRendererAssets(
     }
   }
 
+  const compatibility = await planBundledCadCompatibility(source, manifest, targetRoot)
   await mkdir(targetRoot, { recursive: true })
   // The runtime manifest is generated below; never overwrite it with the bundled
   // source first, otherwise an unchanged copy still writes it twice.
   await copyDirectoryIfPresent(source.payloadRoot, targetRoot, {
     merge: true,
-    exclude: ['flyfish-viewer-assets.json']
+    exclude: ['flyfish-viewer-assets.json'],
+    protectedFiles: compatibility.protectedFiles
   })
-  await copyBundledCadCompatibility(source, manifest, targetRoot)
+  for (const [original, destination] of compatibility.missing)
+    await copyFile(original, destination, constants.COPYFILE_EXCL)
   const results: AssetCopyResult[] = []
   for (const asset of manifest.rendererAssetManifests.flatMap(
     (rendererManifest) => rendererManifest.assets

@@ -21,7 +21,7 @@ npx --yes file-viewer-copy-assets@3.4.0 ./public/file-viewer
 
 CLI 自带与当前版本严格匹配的资源载荷，会将 Worker、WASM、字体、PDF、CAD、Typst、Archive、Draw.io 和 Office vendor 资源复制到目标目录，并生成 `flyfish-viewer-assets.json` 完整性清单。安装或执行 `--version` 不会修改项目目录；只有执行复制命令时才会写入指定目标。运行时资源全部自托管，不依赖公共 CDN。
 
-请通过 CLI 复制资源。多个旧版 CAD 路径共用同一份运行时，复制时会校验文件内容并恢复这些路径。
+CLI 会校验 CAD 运行文件。安装包保留了旧版 Vite 插件直接读取的路径，升级后原有链接仍然可用。
 
 复制完成后，静态服务必须把目标目录映射为部署基址下的 `file-viewer/`（根部署即 `/file-viewer/`），并让清单、JavaScript、WASM、字体等 URL 以正确 MIME 返回。清单通过只能证明本地资源完整，不能替代 HTTP 部署检查。若资源不在这个约定目录，请同步调用 full 包导出的 `setDefaultFullAssetBaseUrl()`。
 

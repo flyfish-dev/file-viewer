@@ -20,7 +20,6 @@ export async function cadCompatibilityAssets(cadDir, current, legacyRoots) {
   const declared = new Set(current.assets.map(asset => asset.defaultPath))
   const roots = new Set(legacyRoots)
   const assets = []
-  const exclude = []
   const verified = new Map()
   const digest = async file => {
     const bytes = await readFile(join(cadDir, file))
@@ -42,11 +41,10 @@ export async function cadCompatibilityAssets(cadDir, current, legacyRoots) {
       assert.equal(await digest(alias), verified.get(name), 'CAD compatibility bytes differ: ' + alias)
       if (binary) {
         compatibilityFiles[name] = verified.get(name)
-        exclude.push('/' + alias)
       } else {
         assets.push({ id: id + '-' + name.toLowerCase(), defaultPath: path, kind: 'license' })
       }
     }
   }
-  return { assets, exclude }
+  return assets
 }

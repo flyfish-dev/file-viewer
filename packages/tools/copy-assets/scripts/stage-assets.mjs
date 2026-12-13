@@ -103,9 +103,8 @@ await stageInstalledPptRuntime(resolve(targetDir, 'vendor/ppt'))
 await stagePreparedDesignRuntime(targetDir)
 await sanitizeOfflineViewerAssetTree(targetDir)
 
-// The CLI does not export its viewer tree. Keep current and explicitly
-// required paths intact. Retired routes share the unversioned runtime, but
-// retain all notices, licenses and source offers in each physical directory.
+// Earlier Vite plugins copy viewer/ directly, without running the installer.
+// Keep every declared route on disk as well as verifying shared runtime hashes.
 async function stageCompatibilityRoots() {
   const contract = JSON.parse(await readFile(resolve(workspaceRoot, 'ecosystem/copy-assets-backward-compat.json'), 'utf8'))
   const cad = rendererAssetManifests.find(group => group.rendererId === 'cad')
@@ -128,11 +127,8 @@ async function stageCompatibilityRoots() {
     await add(ppt, { id: 'ppt-compat-directory', defaultPath: 'vendor/ppt/', kind: 'directory' })
   }
   const cadDir = resolve(targetDir, 'wasm/cad')
-  const { assets, exclude } = await cadCompatibilityAssets(cadDir, cad, contract.legacyFullAssetRoots)
+  const assets = await cadCompatibilityAssets(cadDir, cad, contract.legacyFullAssetRoots)
   for (const asset of assets) await add(cad, asset)
-  // Only npm payloads are compacted. Local staging, static CDN exports and
-  // version-specific browser asset packs keep their ordinary physical files.
-  if (exclude.length) await writeFile(resolve(cadDir, '.npmignore'), exclude.join('\n') + '\n')
 }
 await stageCompatibilityRoots()
 

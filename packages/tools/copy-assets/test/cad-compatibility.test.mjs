@@ -30,10 +30,10 @@ test('a stale viewer cannot select the CAD owner or drop grants from the prior p
     await writeFile(join(cadDir, name), name)
     await writeFile(join(cadDir, '1.0.0', name), name)
   }
-  const { assets, exclude } = await prepare()
+  const assets = await prepare()
   assert.deepEqual(assets.map(asset => asset.defaultPath), [prior, prior + 'LICENSE', prior + 'NOTICE'])
   assert.deepEqual(assets.map(asset => asset.kind), ['directory', 'license', 'license'])
-  assert.deepEqual(exclude, names.map(name => '/1.0.0/' + name))
+  assert.deepEqual(Object.keys(assets[0].compatibilityFiles), names)
   for (const name of names) {
     assert.equal(assets[0].compatibilityFiles[name], createHash('sha256').update(name).digest('hex'))
   }
@@ -74,7 +74,7 @@ test('an installed CAD pack can omit the source zip but cannot silently change i
   await assert.rejects(copy, /Missing CAD/)
 })
 
-test('CAD selection rehydrates retired runtime routes, keeps attribution, and owns only its copies', async t => {
+test('CAD selection preserves older static routes, keeps attribution, and owns only its copies', async t => {
   const targetDir = await mkdtemp(join(tmpdir(), 'viewer-aliases-'))
   t.after(() => rm(targetDir, { recursive: true, force: true }))
   const copy = () => copyFileViewerAssets({ targetDir, rendererIds: ['cad'] })
@@ -99,6 +99,8 @@ test('CAD selection rehydrates retired runtime routes, keeps attribution, and ow
     const expected = await readFile(join(targetDir, 'wasm/cad', name))
     for (const version of new Set(['0.8.0', '0.8.1', '0.8.3', '0.8.4', current.split('/')[2]])) {
       const path = 'wasm/cad/' + version + '/' + name
+      const bundled = await readFile(new URL('../viewer/' + path, import.meta.url))
+      assert.deepEqual(bundled, expected, `direct-copy consumer: ${path}`)
       const entry = files.find(file => file.path === path)
       assert.ok(entry, path)
       assert.deepEqual(entry.copyGroups, ['cad'])

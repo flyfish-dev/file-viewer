@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -180,7 +180,7 @@ test('Full asset copy merges only exact declared split owners without relaxing r
   }
 })
 
-test('compact CLI payload restores only verified CAD aliases without overwriting local changes', async t => {
+test('compact and physical CLI payloads validate CAD aliases before merging into existing outputs', async t => {
   const root = await mkdtemp(join(tmpdir(), 'compact-full-'))
   const cwd = process.cwd()
   t.after(async () => {
@@ -239,6 +239,38 @@ test('compact CLI payload restores only verified CAD aliases without overwriting
   await write(join(target, 'dwfv-render.wasm'), 'local change')
   await assert.rejects(plugin.closeBundle(), /Conflicting CAD/)
   assert.equal(await readFile(join(target, 'dwfv-render.wasm'), 'utf8'), 'local change')
+
+  // Older plugins copy the physical files without interpreting the descriptor.
+  // Their presence must not let the directory merge overwrite a local edit.
+  const alias = join(viewer, asset.defaultPath)
+  for (const name of Object.keys(asset.compatibilityFiles))
+    await write(join(alias, name), name)
+  await write(join(alias, 'NOTICE'), 'new notice')
+  await assert.rejects(plugin.closeBundle(), /Conflicting CAD/)
+  assert.equal(await readFile(join(target, 'dwfv-render.wasm'), 'utf8'), 'local change')
+  assert.equal(await readFile(join(target, 'NOTICE'), 'utf8'), 'original notice')
+  await rm(join(target, 'dwfv-render.wasm'))
+  const binary = join(target, 'libredwg-web.wasm')
+  const unchanged = (await stat(binary)).mtimeMs
+  await plugin.closeBundle()
+  assert.equal(await readFile(join(target, 'dwfv-render.wasm'), 'utf8'), 'dwfv-render.wasm')
+  assert.equal(await readFile(join(target, 'NOTICE'), 'utf8'), 'new notice')
+  assert.equal((await stat(binary)).mtimeMs, unchanged)
+
+  await write(join(alias, 'libredwg-web.wasm'), 'damaged alias')
+  await assert.rejects(plugin.closeBundle(), /digest mismatch/)
+  assert.equal(await readFile(binary, 'utf8'), 'libredwg-web.wasm')
+  await write(join(alias, 'libredwg-web.wasm'), 'libredwg-web.wasm')
+  if (process.platform !== 'win32') {
+    await rm(binary)
+    await symlink(join(alias, 'libredwg-web.wasm'), binary)
+    await assert.rejects(plugin.closeBundle(), /Conflicting CAD|symbolic link/)
+    await rm(binary)
+    await rm(join(alias, 'dwg-worker.js'))
+    await symlink(join(viewer, 'wasm/cad/dwg-worker.js'), join(alias, 'dwg-worker.js'))
+    await assert.rejects(plugin.closeBundle(), /symbolic link/)
+    await rm(join(alias, 'dwg-worker.js'))
+  }
   await write(join(viewer, 'wasm/cad/dwfv-render.wasm'), 'wrong source')
   await assert.rejects(plugin.closeBundle(), /digest mismatch/)
   asset.defaultPath = '../outside/'
