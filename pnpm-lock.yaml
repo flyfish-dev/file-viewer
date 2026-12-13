@@ -2037,9 +2037,6 @@ importers:
       '@file-viewer/core':
         specifier: workspace:3.4.0
         version: link:../../core
-      '@prettier/plugin-xml':
-        specifier: 3.4.2
-        version: 3.4.2(prettier@3.10.2)
       '@types/pako':
         specifier: ^2.0.4
         version: 2.0.4
@@ -2049,10 +2046,10 @@ importers:
       marked:
         specifier: ^18.4.0
         version: 18.4.1
-      prettier:
-        specifier: 3.10.2
-        version: 3.10.2
     devDependencies:
+      '@prettier/plugin-xml':
+        specifier: 3.4.2
+        version: 3.4.2(prettier@3.10.2)
       diff2html:
         specifier: ^3.8.16
         version: 3.8.16
@@ -2071,6 +2068,9 @@ importers:
       pako:
         specifier: ^2.2.0
         version: 2.2.0
+      prettier:
+        specifier: 3.10.2
+        version: 3.10.2
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

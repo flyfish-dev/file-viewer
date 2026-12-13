@@ -1,4 +1,5 @@
 import type { FileViewerTextOptions } from '@file-viewer/core'
+import { hasXmlDtdOrEntity } from './xmlSafety.js'
 
 export const DEFAULT_PRETTY_PRINT_MAX_BYTES = 512 * 1024
 
@@ -110,52 +111,36 @@ const prettierLanguages: Readonly<Record<string, PrettierLanguageDefinition>> = 
 
 const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace'
 
-const hasWhitespaceSensitiveXml = (source: string) => {
-  if (/\bxml:space\s*=\s*(["'])preserve\1/i.test(source)) {
-    return true
+// The formatter can accept mismatched tags and duplicate attributes. Reject
+// such inputs before importing it, and avoid reflowing text around markup.
+const xmlSkipReason = (source: string): 'failed' | 'whitespace-sensitive' | undefined => {
+  if (hasXmlDtdOrEntity(source)) return 'failed'
+  if (typeof globalThis.DOMParser !== 'function') return 'whitespace-sensitive'
+
+  const doc = new DOMParser().parseFromString(source, 'application/xml')
+  if (!doc.documentElement) return 'failed'
+  // A document can legitimately contain an element named "parsererror".
+  // Gecko uses its own namespace, Chromium and WebKit insert an HTML diagnostic.
+  for (const error of Array.from(doc.getElementsByTagName('parsererror'))) {
+    if (
+      error.namespaceURI === 'http://www.mozilla.org/newlayout/xml/parsererror.xml' ||
+      error.namespaceURI === 'http://www.w3.org/1999/xhtml'
+    ) return 'failed'
   }
 
-  const Parser = globalThis.DOMParser
-  if (typeof Parser !== 'function') {
-    // The text renderer itself is browser-facing, but fail closed when this
-    // helper is evaluated in a non-DOM runtime.
-    return true
-  }
-
-  try {
-    const documentRef = new Parser().parseFromString(source, 'application/xml')
-    if (documentRef.querySelector('parsererror')) {
-      return false
+  // Walk only elements, without recursion or a childNodes copy per element.
+  const walker = doc.createTreeWalker(doc, 1 /* SHOW_ELEMENT */)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const element = node as Element
+    if (element.getAttributeNS(XML_NAMESPACE, 'space')?.toLowerCase() === 'preserve') {
+      return 'whitespace-sensitive'
     }
-
-    const containsMixedContent = (element: Element): boolean => {
-      const preservesWhitespace =
-        element.getAttributeNS(XML_NAMESPACE, 'space')?.toLowerCase() === 'preserve' ||
-        element.getAttribute('xml:space')?.toLowerCase() === 'preserve'
-      if (preservesWhitespace) {
-        return true
+    if (!element.firstElementChild) continue
+    for (let child = element.firstChild; child; child = child.nextSibling) {
+      if ((child.nodeType === 3 || child.nodeType === 4) && child.nodeValue?.trim()) {
+        return 'whitespace-sensitive'
       }
-
-      let hasElementChild = false
-      let hasDirectText = false
-      for (const child of Array.from(element.childNodes)) {
-        if (child.nodeType === 1) {
-          hasElementChild = true
-          if (containsMixedContent(child as Element)) {
-            return true
-          }
-        } else if ((child.nodeType === 3 || child.nodeType === 4) && child.textContent?.trim()) {
-          hasDirectText = true
-        }
-      }
-      return hasElementChild && hasDirectText
     }
-
-    return documentRef.documentElement
-      ? containsMixedContent(documentRef.documentElement)
-      : false
-  } catch {
-    return false
   }
 }
 
@@ -226,49 +211,19 @@ export const formatFileViewerTextForDisplay = async (
   if (!definition) {
     return { text: source, formatted: false, reason: 'unsupported', sourceByteLength, maxBytes }
   }
-  if (sourceByteLength > maxBytes) {
-    return {
-      text: source,
-      formatted: false,
-      reason: 'too-large',
-      parser: definition.parser,
-      sourceByteLength,
-      maxBytes
-    }
-  }
-  if (signal?.aborted) {
-    return {
-      text: source,
-      formatted: false,
-      reason: 'aborted',
-      parser: definition.parser,
-      sourceByteLength,
-      maxBytes
-    }
-  }
-  if (definition.parser === 'xml' && hasWhitespaceSensitiveXml(source)) {
-    return {
-      text: source,
-      formatted: false,
-      reason: 'whitespace-sensitive',
-      parser: definition.parser,
-      sourceByteLength,
-      maxBytes
-    }
-  }
+  const original = (reason: Exclude<FileViewerPrettyPrintReason, 'formatted'>): FileViewerPrettyPrintResult => ({
+    text: source, formatted: false, reason, parser: definition.parser, sourceByteLength, maxBytes
+  })
+  if (sourceByteLength > maxBytes) return original('too-large')
+  if (signal?.aborted) return original('aborted')
 
   try {
-    const runtime = await runtimeLoader(definition, source)
-    if (signal?.aborted) {
-      return {
-        text: source,
-        formatted: false,
-        reason: 'aborted',
-        parser: definition.parser,
-        sourceByteLength,
-        maxBytes
-      }
+    if (definition.parser === 'xml') {
+      const reason = xmlSkipReason(source)
+      if (reason) return original(reason)
     }
+    const runtime = await runtimeLoader(definition, source)
+    if (signal?.aborted) return original('aborted')
     const formatted = await runtime.format(source, {
       parser: definition.parser,
       plugins: runtime.plugins,
@@ -278,16 +233,7 @@ export const formatFileViewerTextForDisplay = async (
       endOfLine: 'lf',
       ...definition.options
     })
-    if (signal?.aborted) {
-      return {
-        text: source,
-        formatted: false,
-        reason: 'aborted',
-        parser: definition.parser,
-        sourceByteLength,
-        maxBytes
-      }
-    }
+    if (signal?.aborted) return original('aborted')
     return {
       text: formatted.replace(/\n$/, ''),
       formatted: true,
@@ -297,13 +243,6 @@ export const formatFileViewerTextForDisplay = async (
       maxBytes
     }
   } catch {
-    return {
-      text: source,
-      formatted: false,
-      reason: 'failed',
-      parser: definition.parser,
-      sourceByteLength,
-      maxBytes
-    }
+    return original('failed')
   }
 }

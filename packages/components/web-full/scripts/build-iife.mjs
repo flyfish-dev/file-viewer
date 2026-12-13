@@ -37,7 +37,12 @@ const prettierIifeAliases = Object.fromEntries(
     'prettier/plugins/yaml',
     'prettier/plugins/graphql',
     '@prettier/plugin-xml'
-  ].map((specifier) => [specifier, prettierIifeStub])
+  ].flatMap((specifier) => {
+    // The same dynamic imports resolve to local chunks in the built ESM
+    // renderer. Keep both source and package builds on the IIFE fallback.
+    const name = specifier === '@prettier/plugin-xml' ? 'plugin' : specifier.split('/').at(-1)
+    return [[specifier, prettierIifeStub], ['./prettyPrintPlugins/' + name + '.js', prettierIifeStub]]
+  })
 )
 const outDir = join(packageDir, 'dist')
 const previousAssetManifestPath = join(outDir, webNode.VIEWER_ASSET_MANIFEST_FILENAME)
