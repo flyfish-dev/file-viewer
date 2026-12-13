@@ -98,6 +98,6 @@ bpmn.io watermark that must not be removed, hidden, cropped or overlapped. See
 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). The adapter's Apache-2.0 license
 does not replace upstream terms.
 
-The independently constructed [simple-process.bpmn](./test/fixtures/simple-process.bpmn)
+The independently constructed [simple-process.bpmn](https://github.com/flyfish-dev/file-viewer/blob/main/packages/renderers/drawing/test/fixtures/simple-process.bpmn)
 is available under CC0-1.0 for public demos. The pizza attachment from GitHub #297
 is a local regression input and is not redistributed in the package or demo.

@@ -57,17 +57,27 @@
   },
   "files": [
     "dist",
+    "!dist/bpmnRuntime.d.ts",
+    "!dist/bpmnStyles.d.ts",
+    "!dist/bpmnStyles.js",
+    "!dist/bpmnVendorStyles.d.ts",
+    "!dist/bpmnVendorStyles.js",
+    "!dist/bpmnXml.d.ts",
+    "!dist/bpmnXml.js",
+    "!dist/diagram.d.ts",
+    "!dist/drawing.d.ts",
+    "!dist/sanitize.d.ts",
+    "!dist/sanitize.js",
     "file-viewer.capability.json",
     "README.md",
     "README.en.md",
-    "test/fixtures",
     "THIRD_PARTY_NOTICES.md",
     "LICENSE",
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "node scripts/build-bpmn-styles.mjs && tsc -b tsconfig.json",
-    "type-check": "tsc -b tsconfig.json"
+    "build": "node scripts/build-bpmn-styles.mjs && tsc -b tsconfig.json --force && node ../../build-support/compact-renderer.mjs",
+    "type-check": "node ../../build-support/check-bundled-types.mjs"
   },
   "fileViewer": {
     "capabilityManifest": "./file-viewer.capability.json"

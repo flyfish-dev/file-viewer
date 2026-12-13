@@ -20,7 +20,7 @@ import {
   type EdaStreamKind,
   type EdaStreamView,
   type EdaTreeNode,
-} from './edaParser';
+} from './edaParser.js';
 
 interface TreeRow extends EdaTreeNode {
   depth: number;

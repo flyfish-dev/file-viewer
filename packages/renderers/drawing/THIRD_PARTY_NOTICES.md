@@ -40,8 +40,8 @@ OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## diagram-js styles
 
-`scripts/build-bpmn-styles.mjs` embeds the unmodified official `diagram-js.css`
-and `bpmn-js.css` distributed by the installed bpmn-js package. The latter is
+`scripts/build-bpmn-styles.mjs` compacts whitespace in `diagram-js.css` and embeds
+the original `bpmn-js.css` from the installed bpmn-js package. The latter is
 covered by the license above. The diagram-js stylesheet uses the MIT license,
 verified against [diagram-js v15.30.0 LICENSE](https://github.com/bpmn-io/diagram-js/blob/v15.30.0/LICENSE).
 Other runtime dependencies retain their own licenses in their installed packages;
