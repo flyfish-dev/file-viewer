@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { CAD_INTEGRATION_SOURCE, reviewedCadNativeSource } from './cad-source-offer.mjs'
 import { sanitizeOfflineAssetText } from '../components/web-full/scripts/offline-asset-sanitize.mjs'
 import { removeRuntimeSourceReferences } from './runtime-only-javascript.mjs'
@@ -130,11 +130,14 @@ export async function stageSharedAssetAttribution(viewerRoot, { sourceRoot = wor
   })
   const attribution = []
   const payloads = new Map()
+  const pdfGrant = 'vendor/pdf/fonts/OFL-1.1.txt'
+  let needsPdfGrant = false
   for (const file of await files(viewerRoot)) {
     const path = relative(viewerRoot, file).replaceAll('\\', '/')
     if (path === 'THIRD_PARTY_LICENSES.assets.json') continue
     if (external(path)) continue
-    if (!legalName.test(file.split('/').at(-1))) continue
+    if (path === pdfGrant || (path.startsWith('vendor/pdf/fonts/') && path.endsWith('.woff2'))) needsPdfGrant = true
+    if (!legalName.test(basename(file))) continue
     const bytes = await readFile(file)
     const cad = /^wasm\/cad\/(?:\d+\.\d+\.\d+\/)?(LICENSE|NOTICE)$/.exec(path)
     const identity = cad ? cadOwnerMaterial(cad[1], hash(bytes)) : byDigest.get(hash(bytes))
@@ -143,11 +146,11 @@ export async function stageSharedAssetAttribution(viewerRoot, { sourceRoot = wor
     const directoryFiles = await files(directory)
     const matchingRuntime = []
     for (const runtime of directoryFiles) {
-      if (legalName.test(runtime.split('/').at(-1))) continue
+      if (legalName.test(basename(runtime))) continue
       // licenses/ holds grants for its parent Worker/native runtime.
       matchingRuntime.push(runtime)
     }
-    if (directory.endsWith('/licenses')) {
+    if (basename(directory) === 'licenses') {
       for (const entry of await readdir(dirname(directory), { withFileTypes: true })) {
         if (entry.isFile() && !legalName.test(entry.name)) matchingRuntime.push(join(dirname(directory), entry.name))
       }
@@ -176,6 +179,11 @@ export async function stageSharedAssetAttribution(viewerRoot, { sourceRoot = wor
       references.push(runtimePath)
     }
     attribution.push({ path, ...identity, runtimePaths: references })
+  }
+  if (needsPdfGrant) {
+    const grant = attribution.find(item => item.path === pdfGrant)
+    assert.ok(grant?.component.startsWith('Noto Sans SC@') && grant.declaredLicense === 'OFL-1.1',
+      'Missing or changed PDF CJK font grant')
   }
   const receipt = {
     schemaVersion: 1, purpose: 'shared-runtime-material-attribution',

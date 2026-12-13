@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { resolveWorkspaceAsset } from './public-asset-mirror.mjs'
 import { stageSharedAssetAttribution } from './shared-asset-attribution.mjs'
 import { CAD_INTEGRATION_SOURCE, CAD_NATIVE_CORRESPONDING_SOURCES } from './cad-source-offer.mjs'
@@ -19,6 +20,35 @@ test('copied PDF CMap grants bind to the actual canonical payload; altered paylo
   assert.deepEqual(receipt.materials[0].runtimePaths, ['vendor/pdf/cmaps/Adobe-GB1-UCS2.bcmap'])
   await writeFile(join(cmaps, 'Adobe-GB1-UCS2.bcmap'), 'Different code must not inherit an unrelated original grant')
   await assert.rejects(stageSharedAssetAttribution(target), /differs from its canonical owner/)
+})
+
+test('PDF CJK attribution follows the installed renderer dependency, not a stale grant version', async t => {
+  const renderer = resolve(import.meta.dirname, '../renderers/pdf/package.json')
+  const name = '@fontsource-variable/noto-sans-sc'
+  const installed = createRequire(renderer).resolve(name + '/package.json')
+  const pkg = JSON.parse(await readFile(installed))
+  assert.equal(pkg.name, name)
+  assert.equal(JSON.parse(await readFile(renderer)).dependencies[name], pkg.version)
+  const source = dirname(installed)
+  const target = await mkdtemp(join(tmpdir(), 'file-viewer-pdf-font-'))
+  t.after(() => rm(target, { recursive: true, force: true }))
+  const fonts = join(target, 'vendor/pdf/fonts')
+  const license = join(fonts, 'OFL-1.1.txt')
+  await mkdir(fonts, { recursive: true })
+  await cp(join(source, 'LICENSE'), license)
+  await cp(join(source, 'files'), join(fonts, 'files'), { recursive: true })
+  const files = (await readdir(join(source, 'files'))).filter(name => name.endsWith('.woff2')).sort()
+  assert.ok(files.length > 0)
+  const receipt = await stageSharedAssetAttribution(target)
+  const [grant] = receipt.materials
+  assert.equal(grant.component, 'Noto Sans SC@' + pkg.version)
+  assert.equal(grant.source, 'https://www.npmjs.com/package/' + name + '/v/' + pkg.version)
+  assert.equal(grant.declaredLicense, pkg.license)
+  assert.deepEqual(grant.runtimePaths, files.map(file => 'vendor/pdf/fonts/files/' + file))
+  await writeFile(license, 'Changed font license')
+  await assert.rejects(stageSharedAssetAttribution(target), /PDF CJK font grant/)
+  await rm(license)
+  await assert.rejects(stageSharedAssetAttribution(target), /PDF CJK font grant/)
 })
 
 test('generated provenance remains informational and the original Atlassian restrictions remain explicit', async () => {

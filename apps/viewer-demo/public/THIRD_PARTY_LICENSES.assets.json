@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "purpose": "shared-runtime-material-attribution",
   "scope": "Material identity and actual copied payloads; not a source-availability or release approval.",
-  "registrySha256": "820314f162c9c0b4c3b29418d2d197c2a4a752a89aad731048e7e915bb188499",
+  "registrySha256": "3df82dccd945d6f4f75a865c381d57a456941b5212d3ddaba7145bd88060b2df",
   "releaseApproval": false,
   "materials": [
     {
@@ -2886,9 +2886,9 @@
       "sha256": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
       "bytes": 4314,
       "kind": "original-license-grant",
-      "component": "Noto Sans SC@5.3.0",
+      "component": "Noto Sans SC@5.3.1",
       "declaredLicense": "OFL-1.1",
-      "source": "https://www.npmjs.com/package/@fontsource-variable/noto-sans-sc/v/5.3.0",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/noto-sans-sc/v/5.3.1",
       "runtimePaths": [
         "vendor/pdf/fonts/files/noto-sans-sc-100-wght-normal.woff2",
         "vendor/pdf/fonts/files/noto-sans-sc-101-wght-normal.woff2",

@@ -307,9 +307,9 @@
       "sha256": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
       "bytes": 4314,
       "kind": "original-license-grant",
-      "component": "Noto Sans SC@5.3.0",
+      "component": "Noto Sans SC@5.3.1",
       "declaredLicense": "OFL-1.1",
-      "source": "https://www.npmjs.com/package/@fontsource-variable/noto-sans-sc/v/5.3.0",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/noto-sans-sc/v/5.3.1",
       "initialOccurrences": 4
     },
     {
