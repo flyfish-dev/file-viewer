@@ -14,7 +14,7 @@ export class PlaybackText {
   private segmenter?: InstanceType<Segmenter>;
   private words?: InstanceType<Segmenter>;
 
-  groups(roots: Element[], action: PptxPlaybackAction): Element[][] {
+  groups(roots: Element[], action: PptxPlaybackAction, wholeWords = false): Element[][] {
     const range = action.characters;
     const iterate = action.iterate;
     // Keep native shaping when the layers share one displacement or grain
@@ -28,7 +28,7 @@ export class PlaybackText {
     const groups: Element[][] = [];
     let position = 0;
     for (const paragraph of paragraphs) {
-      const units = this.units(paragraph);
+      const units = this.units(paragraph, wholeWords && !range && iterate?.type === 'wd');
       if (!units.length && paragraph.textContent) return range ? [] : [roots];
       if (iterate?.type === 'wd' && units.length && !units[0].word) this.markWords(paragraph, units);
       let previous = -1;
@@ -47,51 +47,70 @@ export class PlaybackText {
 
   // Word boundaries belong to the paragraph, not to its formatting runs.
   // Use the same UTF-16 offsets as charRg, so a bold span cannot split a word.
-  private markWords(paragraph: Element, units: Unit[]) {
-    const content = paragraph.querySelector('[data-office-paragraph]') ?? paragraph;
-    const value = content.textContent ?? '';
+  private wordEnds(value: string) {
     const Segment = (Intl as unknown as { Segmenter?: Segmenter }).Segmenter;
     if (!this.words && Segment) this.words = new Segment(undefined, { granularity: 'word' });
     const parts = this.words ? this.words.segment(value) : value.matchAll(/\S+|\s+/gu);
+    const ends: number[] = [];
+    for (const part of parts) ends.push((part.index ?? 0) + ('segment' in part ? part.segment : part[0]).length);
+    return ends;
+  }
+
+  private markWords(paragraph: Element, units: Unit[]) {
+    const content = paragraph.querySelector('[data-office-paragraph]') ?? paragraph;
     let i = 0, word = 0;
-    for (const part of parts) {
-      const end = (part.index ?? 0) + ('segment' in part ? part.segment : part[0]).length;
+    for (const end of this.wordEnds(content.textContent ?? '')) {
       word++;
       while (i < units.length && units[i].start < end) units[i++].word = word;
     }
   }
 
-  private units(paragraph: Element) {
+  private units(paragraph: Element, wholeWords: boolean) {
     const cached = this.byParagraph.get(paragraph);
     if (cached) return cached;
     const content = paragraph.querySelector('[data-office-paragraph]') ?? paragraph;
     const doc = content.ownerDocument;
     const units: Unit[] = [];
     this.byParagraph.set(paragraph, units);
-    if ((content.textContent?.length ?? 0) > this.remaining) return units;
+    const value = content.textContent ?? '';
+    if (value.length > this.remaining) return units;
     const iterator = doc.createTreeWalker(content, 4 /* SHOW_TEXT */);
     const nodes: Text[] = [];
     for (let node = iterator.nextNode(); node; node = iterator.nextNode()) nodes.push(node as Text);
     const Segment = (Intl as unknown as { Segmenter?: Segmenter }).Segmenter;
-    if (!this.segmenter && Segment) this.segmenter = new Segment(undefined, { granularity: 'grapheme' });
-    let start = 0;
+    const ends = wholeWords ? this.wordEnds(value) : undefined;
+    if (!ends && !this.segmenter && Segment) this.segmenter = new Segment(undefined, { granularity: 'grapheme' });
+    let start = 0, word = 0;
     for (const text of nodes) {
       if (!text.data) continue;
-      const segments = this.segmenter ? Array.from(this.segmenter.segment(text.data), s => s.segment) : Array.from(text.data);
       const wrapper = doc.createElement('span');
       wrapper.dataset.pptxPlaybackText = '';
-      for (const value of segments) {
+      const append = (value: string) => {
         const element = doc.createElement('span');
         element.textContent = value;
         if (!/^\s+$/.test(value)) element.style.display = 'inline-block';
         wrapper.appendChild(element);
-        units.push({ element, start, end: start + value.length, word: 0 });
+        units.push({ element, start, end: start + value.length, word: ends ? word + 1 : 0 });
         start += value.length;
+      };
+      if (ends) {
+        // Preserve shaping within a word. A formatting boundary needs its
+        // own wrapper, but both pieces still share the same animation cue.
+        const offset = start, limit = offset + text.length;
+        while (word < ends.length && ends[word] <= limit) {
+          append(text.data.slice(start - offset, ends[word] - offset));
+          word++;
+        }
+        if (start < limit) append(text.data.slice(start - offset));
+      } else if (this.segmenter) {
+        for (const part of this.segmenter.segment(text.data)) append(part.segment);
+      } else {
+        for (const part of text.data) append(part);
       }
       text.replaceWith(wrapper);
       this.restore.push(() => wrapper.replaceWith(text));
     }
-    this.remaining -= units.length;
+    this.remaining -= wholeWords ? value.length : units.length;
     return units;
   }
 

@@ -489,6 +489,35 @@ describe('compound Morph outlines', () => {
   })
 })
 
+it('matches repeated Morph words and partitions only the cuts needed by both formatted runs', () => {
+  const { window } = new JSDOM('<main><section></section><section></section></main>')
+  const [from, to] = Array.from(window.document.querySelectorAll('section'))
+  const shape = (runs: string) => '<div data-office-shape="tx"><p class="slide-prgrph">' + runs + '</p></div>'
+  from.innerHTML = shape('echo tw<b>o</b> echo')
+  to.innerHTML = shape('echo echo t<i>wo</i>')
+  const originals = Array.from(window.document.querySelectorAll('p')).flatMap(p => [...p.childNodes])
+  const targets = new Set<Element>()
+  window.Element.prototype.getBoundingClientRect = () => new window.DOMRect(10, 15, 25, 25)
+  window.Element.prototype.animate = function () {
+    targets.add(this)
+    return { cancel: vi.fn() } as unknown as Animation
+  }
+  const stop = animateSlideTransition(to, from, { effect: 'morph', duration: 800, morphBy: 'byWord' }, vi.fn())
+  try {
+    for (const side of [from, to]) {
+      const runs = Array.from(side.querySelectorAll('[data-pptx-playback-text] > span')).filter(el => el.textContent!.trim())
+      expect(runs.every(el => targets.has(el))).toBe(true)
+      expect(runs.map(el => el.textContent)).toEqual(side === from
+        ? ['echo', 't', 'w', 'o', 'echo'] : ['echo', 'echo', 't', 'w', 'o'])
+    }
+  } finally {
+    stop()
+    for (const node of originals) expect(window.document.contains(node)).toBe(true)
+    expect(window.document.querySelector('[data-pptx-playback-text]')).toBeNull()
+    window.close()
+  }
+})
+
 it('keeps moving objects on the same Morph clock as words and groups, including short transitions', () => {
   const { window } = new JSDOM('<main><section></section><section></section></main>')
   const [from, to] = Array.from(window.document.querySelectorAll('section'))

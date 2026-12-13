@@ -537,6 +537,76 @@ describe('PPTX transform tracks', () => {
 })
 
 describe('PPTX object and text effects', () => {
+  it('keeps the original shaping inside each word and restores every formatted run', () => {
+    const { window } = new JSDOM('<section><div data-pptx-playback-id="2"><p class="slide-prgrph">' +
+      '<span data-office-paragraph="0">office  tw<b>o</b> السلام عليكم</span></p></div></section>')
+    const slide = window.document.querySelector('section')!
+    const original = [...slide.querySelector('[data-office-paragraph]')!.childNodes]
+    const action = { ...base, kind: 'show', iterate: { type: 'wd', delay: 40, backwards: true } } as const
+    const player = new PptxSlidePlayer(slide, { steps: [{ duration: 400, actions: [action] }] })
+    try {
+      const spans = Array.from(slide.querySelectorAll('[data-pptx-playback-text] > span'))
+      expect(spans.map(el => el.textContent)).toEqual(['office', '  ', 'tw', 'o', ' ', 'السلام', ' ', 'عليكم'])
+      expect(slide.querySelector('b')!.textContent).toBe('o')
+    } finally {
+      player.destroy()
+      expect(slide.querySelector('[data-pptx-playback-text]')).toBeNull()
+      original.forEach(node => expect(slide.contains(node)).toBe(true))
+      window.close()
+    }
+  })
+
+  it('plans letter ranges in later triggers before grouping words on the same target', () => {
+    const { window } = new JSDOM('<section><button data-pptx-playback-id="1"></button>' +
+      '<div data-pptx-playback-id="2"><p class="slide-prgrph">XYZ</p></div>' +
+      '<div data-pptx-playback-id="3"><p class="slide-prgrph">office</p></div></section>')
+    const slide = window.document.querySelector('section')!
+    const action = { ...base, kind: 'show', iterate: { type: 'wd', delay: 40, backwards: false } } as const
+    const calls: string[] = []
+    window.Element.prototype.animate = function () {
+      calls.push(this.textContent ?? '')
+      return { cancel() {} } as Animation
+    }
+    const player = new PptxSlidePlayer(slide, {
+      initial: { duration: 400, actions: [action, { ...action, id: '3' }] },
+      triggers: [{ id: '1', steps: [{ duration: 400, actions: [{
+        ...base, kind: 'color', property: 'color', to: '#fff', characters: [1, 1]
+      }] }] }]
+    })
+    try {
+      expect(Array.from(slide.querySelectorAll('[data-pptx-playback-text] > span'), el => el.textContent))
+        .toEqual(['X', 'Y', 'Z', 'office'])
+      expect(player.trigger(slide.querySelector('button')!)).toBe(true)
+      expect(calls).toEqual(['Y'])
+    } finally {
+      player.destroy()
+      window.close()
+    }
+  })
+
+  it('keeps a bounded word sequence across links and runs without Intl.Segmenter', () => {
+    const { window } = new JSDOM('<section><div class="slide-prgrph">A  <a>Bo</a><b>o</b>k ✨</div>' +
+      '<div class="slide-prgrph">' + 'x'.repeat(763) + '</div></section>')
+    const [formatted, long] = Array.from(window.document.querySelectorAll('div'))
+    const original = formatted.innerHTML
+    const text = new PlaybackText()
+    const action = { ...base, kind: 'show', iterate: { type: 'wd', delay: 40, backwards: true } } as const
+    const descriptor = Object.getOwnPropertyDescriptor(Intl, 'Segmenter')
+    try {
+      Object.defineProperty(Intl, 'Segmenter', { configurable: true, value: undefined })
+      const words = text.groups([formatted], action, true)
+      expect(words.map(parts => parts.map(el => el.textContent))).toEqual([['✨'], ['Bo', 'o', 'k'], ['A']])
+      expect(text.groups([long], action, true)).toEqual([[long]])
+      expect(long.querySelector('[data-pptx-playback-text]')).toBeNull()
+    } finally {
+      if (descriptor) Object.defineProperty(Intl, 'Segmenter', descriptor)
+      else Reflect.deleteProperty(Intl, 'Segmenter')
+      text.destroy()
+      expect(formatted.innerHTML).toBe(original)
+      window.close()
+    }
+  })
+
   it('moves words without attaching whitespace, including words split across formatted runs', () => {
     const dom = new JSDOM('<div class="slide-prgrph"><span>One  tw</span><b>o</b> three</div>')
     const p = dom.window.document.querySelector('div')!

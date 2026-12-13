@@ -517,34 +517,55 @@ export function matchedModel(source: Element, outgoing: HTMLElement, incoming: E
 }
 
 function textPairs(container: HTMLElement, text: PlaybackText, mode: 'byWord' | 'byChar') {
-  const result = new Map<string, Element>()
+  const result = new Map<string, Element[]>()
   const occurrence = new Map<string, number>()
   for (const shape of container.querySelectorAll(
     '[data-office-shape]:not([data-pptx-playback-id]),[data-pptx-morph]:not([data-pptx-playback-id])'
   )) {
     if (shape.querySelector('[data-pptx-playback-text]')) continue
-    const groups = text.groups([shape], {
-      kind: 'show',
-      id: '',
-      at: 0,
-      duration: 0,
-      iterate: { type: mode === 'byWord' ? 'wd' : 'lt', delay: 0, backwards: false }
-    })
+    const groups = text.groups(
+      [shape],
+      {
+        kind: 'show',
+        id: '',
+        at: 0,
+        duration: 0,
+        iterate: { type: mode === 'byWord' ? 'wd' : 'lt', delay: 0, backwards: false }
+      },
+      mode === 'byWord'
+    )
     for (const group of groups) {
-      const label = group
-        .map((el) => el.textContent)
-        .join('')
-        .trim()
+      const label = group.map((el) => el.textContent).join('')
       if (!label || group[0] === shape) continue
       // !! names constrain a word/character match to the authored pair.
       // The independent SVG background keeps its own object transform.
       const id = JSON.stringify([shape.getAttribute('data-pptx-morph'), label])
       const n = occurrence.get(id) ?? 0
       occurrence.set(id, n + 1)
-      group.forEach((el, i) => result.set(id + ':' + n + ':' + i, el))
+      result.set(id + ':' + n, group)
     }
   }
   return result
+}
+
+// A word may change emphasis at different offsets on the two slides.
+// Split only the temporary spans at the union of those offsets, before
+// measuring any boxes. PlaybackText restores the original Text nodes.
+function alignWord(source: Element[], target: Element[]) {
+  for (let i = 0; i < source.length; i++) {
+    const a = source[i].textContent!.length
+    const b = target[i].textContent!.length
+    if (a === b) continue
+    const runs = a > b ? source : target
+    const head = runs[i]
+    const rest = head.cloneNode(false) as Element
+    const value = head.textContent!
+    const cut = Math.min(a, b)
+    head.textContent = value.slice(0, cut)
+    rest.textContent = value.slice(cut)
+    head.after(rest)
+    runs.splice(i + 1, 0, rest)
+  }
 }
 
 function morph(
@@ -564,6 +585,12 @@ function morph(
   const matchText = mode === 'byWord' || mode === 'byChar'
   const oldText = matchText ? textPairs(outgoing, sourceText, mode) : undefined
   const newText = matchText ? textPairs(incoming, targetText, mode) : undefined
+  if (mode === 'byWord' && oldText && newText) {
+    for (const [id, target] of newText) {
+      const source = oldText.get(id)
+      if (source && (source.length > 1 || target.length > 1)) alignWord(source, target)
+    }
+  }
   const paper = incoming.querySelector<HTMLElement>(':scope > .slide') ?? incoming
   const bounds = paper.getBoundingClientRect()
   const scale = bounds.width / paper.offsetWidth || 1
@@ -641,7 +668,7 @@ function morph(
   }
   for (const [key, target] of newText ?? []) {
     const source = oldText?.get(key)
-    if (source) pair(source, target)
+    if (source) target.forEach((el, i) => pair(source[i], el))
   }
   // Morph gives departing objects the first third of the eased motion and
   // arriving ones the last. The slide itself is already dissolving, so
@@ -662,17 +689,19 @@ function morph(
     }
     const fades: [Element, Keyframe[]][] = []
     const unmatched = (
-      objects: ReadonlyMap<string, Element | null>,
-      other: ReadonlyMap<string, Element | null>,
+      objects: ReadonlyMap<string, Element | Element[] | null>,
+      other: ReadonlyMap<string, unknown>,
       frames: Keyframe[]
     ) => {
-      for (const [id, el] of objects) {
-        if (fades.length >= 2 * (512 - pairs.length)) break
-        if (!el || other.has(id)) continue
-        const parent = groupOf(el)
-        if (parent && !matchedGroups.has(parent)) continue
-        if (matchText && el.querySelector('[data-pptx-playback-text]')) continue
-        if (!backgroundArt(el, bounds)) fades.push([el, frames])
+      for (const [id, item] of objects) {
+        if (!item || other.has(id)) continue
+        for (const el of Array.isArray(item) ? item : [item]) {
+          if (fades.length >= 2 * (512 - pairs.length)) return
+          const parent = groupOf(el)
+          if (parent && !matchedGroups.has(parent)) continue
+          if (matchText && el.querySelector('[data-pptx-playback-text]')) continue
+          if (!backgroundArt(el, bounds)) fades.push([el, frames])
+        }
       }
     }
     unmatched(sources, targets, leave)

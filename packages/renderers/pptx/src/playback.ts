@@ -199,6 +199,25 @@ export class PptxSlidePlayer {
       siblings.push(element);
       shapes.set(id, siblings);
     });
+    // Targets can reappear in a later click sequence. Plan once, only when
+    // a word cue occurs, so a later character range never targets a whole word.
+    let letters: Set<string> | undefined;
+    const needsLetters = (id: string) => {
+      if (!letters) {
+        const ids = new Set<string>();
+        const scan = (step?: PptxPlaybackStep) => {
+          for (const action of step?.actions ?? []) {
+            if (action.characters || action.iterate?.type === 'lt') ids.add(action.id);
+          }
+        };
+        scan(playback.initial);
+        scan(playback.modelClips);
+        playback.steps?.forEach(scan);
+        playback.triggers?.forEach(trigger => trigger.steps.forEach(scan));
+        letters = ids;
+      }
+      return letters.has(id);
+    };
     const bind = (step: PptxPlaybackStep): BoundStep => {
       const actions: BoundAction[] = [];
       let duration = step.duration;
@@ -225,7 +244,7 @@ export class PptxSlidePlayer {
         // A brush can carry both letter-level text and whole-shape paint
         // tracks. Iterating SVG paths as words would drop the fill entirely.
         const groups = !paintsShape(action) && (action.iterate || action.characters)
-          ? this.text.groups(elements, action) : [elements];
+          ? this.text.groups(elements, action, action.iterate?.type === 'wd' && !needsLetters(action.id)) : [elements];
         // When animBg is set the outline consumes the first interval,
         // followed by the first word or letter in the same click group.
         if (action.animateBackground && action.iterate && !paintsShape(action) &&
