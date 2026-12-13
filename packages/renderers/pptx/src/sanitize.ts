@@ -219,11 +219,55 @@ const sanitizePptxFragment = (documentRef: Document, markup: string | Element) =
 export const sanitizePptxMarkup = (documentRef: Document, markup: string | Element) =>
   sanitizePptxFragment(documentRef, markup) ?? createSafeFallbackFragment(documentRef)
 
+export const hasInlinePicturePayload = (html: string) =>
+  html.length >= 65536 && html.includes('data:image/')
+
+// A large picture or poster can take a full frame just to tokenize. Parse
+// the small outer structure first, then restore exact image values while
+// the template is still inert. Every restored node goes through DOMPurify.
+function* parseSlideTemplate(template: HTMLTemplateElement, html: string) {
+  // Do not alias an existing value, including numeric character references.
+  if (!hasInlinePicturePayload(html) || html.includes('fvImage') || html.includes('&#')) {
+    template.innerHTML = html
+    return
+  }
+  const images = new Map<string, string>()
+  const inline =
+    / (?:src|poster)=(["'])(data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\1/g
+  let shell = ''
+  let start = 0
+  for (const match of html.matchAll(inline)) {
+    const data = match[2]!
+    if (data.length < 16384) continue
+    const key = 'data:,fvImage' + images.size
+    images.set(key, data)
+    const end = match.index! + match[0].length - 1
+    shell += html.slice(start, end - data.length) + key
+    start = end
+    yield
+  }
+  template.innerHTML = shell + html.slice(start)
+  if (!images.size) return
+  for (const node of template.content.querySelectorAll('img[src],video[poster]')) {
+    const name = node.localName === 'img' ? 'src' : 'poster'
+    const key = node.getAttribute(name)!
+    const data = images.get(key)
+    if (data) {
+      node.setAttribute(name, data)
+      images.delete(key)
+      yield
+    }
+  }
+  // Literal text, comments and duplicate attributes can also match. If any
+  // substitution was not an image, parse the original markup unchanged.
+  if (images.size) template.innerHTML = html
+}
+
 /** Prepare the next windowed slide off-DOM. All markup crosses the same
  * sanitizer as a direct jump. A drawing, including its SVG defs, stays intact. */
 export function* preparePptxSlide(documentRef: Document, html: string): Generator<void, Element | null> {
   const template = documentRef.createElement('template')
-  try { template.innerHTML = html } catch { return null }
+  try { yield* parseSlideTemplate(template, html) } catch { return null }
   const original = template.content.firstElementChild
   if (!original || !['div','section'].includes(original.localName) || !original.classList.contains('slide') ||
       template.content.childNodes.length !== 1) return null

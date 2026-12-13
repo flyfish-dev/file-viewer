@@ -3,6 +3,7 @@ import type { PptxSlideTransition } from './playback-types'
 
 type Layer = (time: number) => void
 const unit = (v: number) => Math.min(1, Math.max(0, v))
+const smooth = (v: number) => v * v * (3 - 2 * v)
 
 // A fixed field makes scrubbing and replay reversible. Bars gradually
 // expose the next slide, while each dissolve cell changes in a single step.
@@ -12,7 +13,7 @@ export function scatterMask(
   bars: boolean,
   t: number
 ) {
-  const eased = t * t * (3 - 2 * t)
+  const eased = smooth(t)
   const progress = bars ? eased : 0.75 * t + 0.25 * eased
   for (let i = 0; i < data.length / 4; i++) {
     data[i * 4 + 3] = bars
@@ -125,7 +126,18 @@ export function particleFields(
 ) {
   const doc = parent.ownerDocument
   const view = doc.defaultView!
-  const scale = Math.min(1, 1360 / Math.max(width, height), Math.sqrt(850000 / (width * height)))
+  const viewport = view.innerWidth
+  const small = viewport > 0 && viewport <= 640 && view.matchMedia?.('(pointer: coarse)').matches
+  const vortex = tr.effect === 'vortex'
+  // During the vortex both sheets scatter into thousands of fragments.
+  // Cap those temporary textures at two samples per visible CSS pixel.
+  // The slide itself and the other transitions keep their normal scale.
+  const scale = Math.min(
+    1,
+    1360 / Math.max(width, height),
+    Math.sqrt(850000 / (width * height)),
+    small && vortex ? (2 * viewport) / width : 1
+  )
   const w = Math.max(1, Math.round(width * scale)),
     h = Math.max(1, Math.round(height * scale))
   const vertical = tr.direction === 'up' || tr.direction === 'down'
@@ -133,14 +145,12 @@ export function particleFields(
   const glitter = tr.effect === 'glitter'
     ? glitterField(w, h, tr.pattern === 'hexagon', vertical, invert)
     : null
-  const vortex = tr.effect === 'vortex'
   const confetti = tr.effect === 'shred'
   const bars = tr.effect === 'randomBar'
   const scatter = bars || tr.effect === 'dissolve'
   const honeycomb = tr.effect === 'honeycomb'
   const layers: Layer[] = []
   // Bound fill and draw calls independently of the slide's declared size.
-  const small = view.innerWidth <= 640 && view.matchMedia?.('(pointer: coarse)').matches
   const density = scatter ? 2560 : small ? 2300 : vortex ? 9400 : 5400
   // Torn paper has wide, shallow faces. Keep the same area budget as the
   // square particles, including on tall slides and narrow touch screens.
@@ -163,7 +173,9 @@ export function particleFields(
     const taper = vertical ? 0.15 : nearField ? 0.19 : 0.24
     const receding = incoming === invert
     const acceleration = nearField ? (incoming ? 0.18 : 0.12) : 0
-    const twist = incoming === invert ? 0.22 : -0.22
+    const twist = receding ? -0.17 : 0.22
+    const contraction = nearField ? 0.38 : 0.145
+    const expansion = nearField ? 0.048 : 0.06
     const plane = doc.createElement('div')
     plane.style.cssText = 'position:absolute;inset:0;overflow:hidden'
     const source = doc.createElement('canvas'),
@@ -213,11 +225,19 @@ export function particleFields(
       // All hexagons travel in one rigid plane. Two animated surfaces and
       // local alpha masks avoid promoting every cell to a compositor layer.
       const scene = honeycombSheet(tr, height / width, incoming)
+      // Both sheets stay parallel to the viewport. Project once per key,
+      // so compositors that flatten the camera still keep the same depth.
+      if (!incoming) plane.style.zIndex = '1'
+      const focal = 1.8
       const keys = Array.from({ length: 25 }, (_, i) => {
         const t = i / 24
-        const z = (incoming ? -4.55 * t * t : Math.min(1.45, (8.5 + 3.11 * t) * t * t)) * width
-        const turn = (incoming ? 2.7 : -3.05) * t * t
-        return { transform: 'translateZ(' + z + 'px) rotate(' + turn + 'rad)' }
+        // Ease into the final spacing before the seams disappear. The
+        // arriving plane travels farthest at the start of its approach.
+        const z = incoming
+          ? -focal * t ** 3 * (2 + 3 * unit(2 * t))
+          : Math.min(1.45, (8.5 + 3.11 * t) * t * t)
+        const turn = (incoming ? 2.4 + 2 * t * t : -3.05) * t * t
+        return { transform: 'scale(' + focal / (focal - z) + ') rotate(' + turn + 'rad)' }
       })
       animate(plane, incoming ? keys.reverse() : keys)
       let clear = true
@@ -230,18 +250,29 @@ export function particleFields(
           ctx.drawImage(source, 0, 0)
           return
         }
+        const k = scene.scale(t)
         for (const cell of scene.faces) {
           const opacity = scene.alpha(cell, t)
           if (!opacity) continue
           ctx.globalAlpha = opacity
           ctx.beginPath()
-          const k = scene.scale(cell, t)
           const [cx, cy] = cell.center
           for (const [x, y] of cell.polygon)
             ctx.lineTo((cx + (x - cx) * k) * w, (cy + (y - cy) * k) * h)
           ctx.fill()
         }
         ctx.globalAlpha = 1
+        // Fill only the gaps under the moving front. Applying an opacity
+        // ramp to the entire canvas would also dim the intact hexagons.
+        const front = t * (incoming ? 10 : 9) - (incoming ? 0.83 : 1.08)
+        if (front < 1) {
+          const shade = ctx.createLinearGradient(front * w, 0, (front + 1) * w, 0)
+          shade.addColorStop(0, 'transparent')
+          shade.addColorStop(1, 'black')
+          ctx.fillStyle = shade
+          ctx.fillRect(0, 0, w, h)
+          ctx.fillStyle = 'black'
+        }
         ctx.globalCompositeOperation = 'source-in'
         ctx.drawImage(source, 0, 0)
         ctx.globalCompositeOperation = 'source-over'
@@ -261,12 +292,18 @@ export function particleFields(
     const frames = [{ transform: 'scale(1)' }, { transform: 'scale(' + depth + ')' + tilt }]
     animate(plane, incoming ? frames.reverse() : frames)
     const stagger = nearField ? 0.165 : 0.23
-    const length = nearField ? 0.39 : 0.435
+    const length = vertical ? (receding ? 0.46 : 0.41) : nearField ? 0.39 : 0.435
     const dispersal = incoming ? 0.408 : 0.55
-    const end = confetti ? dispersal + 0.04 : stagger + length + 0.08
+    const delay = 0.065
+    const end = confetti ? dispersal + 0.04 : stagger + length + delay
+    // A horizontal sheet finishes crossing the lens at the midpoint.
+    // The vertical sweep carries on until both planes are well apart.
+    const flightDuration = nearField ? stagger : length * 0.7
+    const liftOff = nearField ? 0.5 - flightDuration : stagger + delay
     let empty = true
     layers.push((time) => {
-      const phase = incoming ? 1 - time : time
+      const progress = vertical && vortex ? time * (0.96 + 0.04 * time) : time
+      const phase = incoming ? 1 - progress : progress
       // A sheet passing close to the lens accelerates through the turn.
       const t = phase * (1 - acceleration * (1 - phase))
       if (!empty) ctx.clearRect(0, 0, w, h)
@@ -281,7 +318,7 @@ export function particleFields(
       )
       if (vortex) {
         const shade = unit((t - 0.105) / 0.48) * (nearField ? 0.71 : 0.62)
-        ctx.globalAlpha = 1 - shade * (1 - crossing * (vertical ? (receding ? 0.45 : 0) : 0.92))
+        ctx.globalAlpha = 1 - shade * (1 - crossing * (vertical ? (receding ? 0.75 : 0.15) : 0.92))
       }
       // Until the tear starts, copy the intact sheet in one draw.
       if (t <= (confetti ? 0.04 : 0)) {
@@ -293,14 +330,22 @@ export function particleFields(
         : vertical
           ? approach + 0.035 * crossing
           : approach + 0.2 * Math.max(0, 1 - Math.abs(t - 0.5) * 5)
-      const focus = nearField ? 1 + 0.06 * crossing : 1
+      const focus = 1 + (nearField || (vertical && receding) ? 0.06 : 0.015) * crossing
       const retreat = !receding ? 0 : vertical ? 0.09 : 0.35 * (1 - unit((t - 0.4) * 10))
+      // Move only the loose front sheet past the far one. Project its
+      // shared travel once per frame, independently of per-shard spin.
+      const flight = !vortex || receding ? 0 : unit((t - liftOff) / flightDuration)
+      const offset = (invert ? -0.5 : 0.5) * smooth(flight)
+      const originX = vertical ? w / 2 : (0.5 + offset) * w
+      const originY = vertical ? (0.5 + offset) * h : h / 2
       // Ahead of the wave every tile is still flat and in register.
       // Copy that strip in one operation, preserving the source pixels.
       const count = vertical ? rows : cols
       const flat = vortex ? Math.floor(count * (1 - unit(t / stagger))) : 0
-      const first = invert ? 0 : flat
-      const last = invert ? count - flat : count
+      // Skip complete rows even if the last tile got the maximum delay.
+      const gone = vortex ? Math.floor(count * unit((t - length - delay) / stagger)) : 0
+      const first = invert ? gone : flat
+      const last = count - (invert ? flat : gone)
       if (flat) {
         const x = !vertical && invert ? last * dx : 0
         const y = vertical && invert ? last * dy : 0
@@ -365,9 +410,9 @@ export function particleFields(
           }
           const axis = vertical ? y / h : x / w
           const position = invert ? axis : 1 - axis
-          const p = unit((t - stagger * position - 0.065 * a) / length)
+          const p = unit((t - stagger * position - delay * a) / length)
           if (p >= 1) continue
-          const s = p * p * (3 - 2 * p)
+          const s = smooth(p)
           // At most 0.22 radians. The omitted terms move a corner by
           // less than 0.01 px, without two trig calls per fragment.
           const angle = s * twist
@@ -380,11 +425,11 @@ export function particleFields(
           // apex at the midpoint would keep it behind the distant sheet.
           const lens = nearField ? Math.min(p / 0.35, (1 - p) / 0.65) : 1 - Math.abs(p - 0.5) * 2
           const zoom = 1 / (1 - reach * lens * (2 - lens) * a * a * a * a)
-          const radius = 1 - 0.145 * s + (nearField ? 0.045 : 0.07) * (zoom - 1)
+          const radius = 1 - contraction * s + expansion * (zoom - 1)
           const u = x - w / 2,
             v = y - h / 2
-          const x1 = w / 2 + (b - 0.5) * p * w * 0.5 + (u * cos - v * sin) * radius
-          const y1 = h / 2 + (c - 0.5) * p * h * 0.67 + (u * sin + v * cos) * radius
+          const x1 = originX + (b - 0.5) * p * w * 0.5 + (u * cos - v * sin) * radius
+          const y1 = originY + (c - 0.5) * p * h * 0.67 + (u * sin + v * cos) * radius
           const span =
             (1 - p * p) *
             zoom *

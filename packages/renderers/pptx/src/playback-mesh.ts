@@ -92,7 +92,9 @@ function tessellate(tr: PptxSlideTransition, incoming: boolean): Face[] {
   } else if (effect === 'glitter' || effect === 'honeycomb') {
     const hex = pattern === 'hexagon' || effect === 'honeycomb'
     const upright = effect === 'honeycomb'
-    const dx = upright ? 1 / 8.5 : 1 / 8,
+    // The arriving sheet fits nine columns across the page. Alternate
+    // rows sit half a cell in, with the top and bottom sealed separately.
+    const dx = upright ? 1 / (incoming ? 9 : 8.5) : 1 / 8,
       dy = upright ? dx * (9 / 8) : 1 / 5
     const outline = hex
       ? [
@@ -240,20 +242,25 @@ export function waveOrigin(variant?: string): Point {
 // columns are staggered to avoid clearing a whole ring in a single frame.
 export function honeycombSheet(tr: PptxSlideTransition, aspect: number, incoming: boolean) {
   const faces = tessellate(tr, incoming)
-  const end = faces.map(({ order, center: [x, y] }) => {
+  const end = faces.map(({ order, polygon, center: [x, y] }) => {
     const n = noise(order)
-    if (incoming) return 0.097 + 0.642 * n ** 0.98
+    if (incoming) {
+      // The clipped perimeter closes only as the rest of the page
+      // becomes continuous. Never scatter those offcuts into the scene.
+      if (polygon.length < 6) return 0.045
+      return 0.097 + 0.642 * n ** 0.98
+    }
     const ring = clamp(Math.hypot(x - 0.5, (y - 0.5) * aspect) * 12)
     const band = Math.round(x * 17 + 1) % 3
-    return 0.18 + ring * (0.015 + 0.296 * ((band + n) / 3) ** 0.74)
+    // The last visible tiles pass the near plane together. Holding their
+    // capped projection on screen makes the retreating sheet look stuck.
+    return Math.min(5 / 12, 0.18 + ring * (0.02 + 0.3 * ((band + n) / 3) ** 0.64))
   })
-  const scale = (face: Face, t: number) =>
-    1 -
-    0.103 * smooth((t - face.center[0] * (incoming ? 0.112 : 0.153)) / (incoming ? 0.066 : 0.103))
+  const scale = (t: number) => 1 - 0.103 * smooth(t / 0.0625)
   const alpha = (face: Face, t: number) => 1 - smooth((t / end[face.order] - 0.91) / 0.09)
   const vertex = (face: Face, [x, y]: Point, t: number): Vec => {
     const [cx, cy] = face.center
-    const k = scale(face, t)
+    const k = scale(t)
     return [cx + (x - cx) * k, cy + (y - cy) * k, 0]
   }
   return { faces, alpha, vertex, scale, last: Math.max(...end) }

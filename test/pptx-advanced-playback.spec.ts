@@ -1301,6 +1301,75 @@ describe('authored transition options', () => {
 })
 
 describe('incremental slideshow preparation', () => {
+  it('parses the slide skeleton without feeding embedded pixels to the HTML parser', () => {
+    const { window } = new JSDOM()
+    const doc = window.document
+    const jpeg = 'data:image/jpeg;base64,' + 'aaab'.repeat(40000)
+    const png = 'data:image/png;base64,' + 'BB+/'.repeat(12500)
+    const html =
+      `<section class="slide"><div><img src='${jpeg}' onload="bad()"></div>` +
+      `<video controls poster="${png}"></video><img src="${jpeg}">` +
+      `<a href="javascript:alert(1)">test</a></section>`
+    const expected = sanitizePptxMarkup(doc, html).firstElementChild!.outerHTML
+    const parse = vi.spyOn(window.Element.prototype, 'innerHTML', 'set')
+    try {
+      const steps = preparePptxSlide(doc, html)
+      let step = steps.next()
+      while (!step.done) step = steps.next()
+      expect(step.value?.outerHTML).toBe(expected)
+      expect(step.value?.querySelectorAll('img[src],video[poster]')).toHaveLength(3)
+      expect(step.value?.querySelector('[onload],[href]')).toBeNull()
+      const sizes = parse.mock.calls.map(([s]) => String(s).length)
+      expect(Math.max(...sizes)).toBeLessThan(1024)
+    } finally {
+      parse.mockRestore()
+      window.close()
+    }
+  })
+
+  it('lets navigation cancel picture preparation before parsing a whole image-heavy slide', () => {
+    const { window } = new JSDOM()
+    const doc = window.document
+    const picture = '<img src="data:image/png;base64,' + 'ABCD'.repeat(18000) + '">'
+    const html = '<section class="slide">' + picture.repeat(8) + '</section>'
+    const parse = vi.spyOn(window.Element.prototype, 'innerHTML', 'set')
+    try {
+      const steps = preparePptxSlide(doc, html)
+      expect(steps.next().done).toBe(false)
+      expect(steps.return(null).done).toBe(true)
+      expect(parse).not.toHaveBeenCalled()
+      expect(doc.querySelector('img')).toBeNull()
+    } finally {
+      parse.mockRestore()
+      window.close()
+    }
+  })
+
+  it('preserves literal markup and ambiguous media attributes during incremental preparation', () => {
+    const { window } = new JSDOM()
+    const doc = window.document
+    const png = 'data:image/png;base64,' + 'QUJD'.repeat(18000)
+    try {
+      for (const body of [
+        `<img src="https://example.invalid" src="${png}"><img src="${png}">`,
+        `<div title='a src="${png}"'>some text</div><img data-src="${png}">`,
+        `<span>literal src='${png}'</span><img src="data:,fvImage0">`,
+        `<div><img src="${png}!" onerror="bad()"><video poster="${png}"></video></div>`,
+        `<img src="data:image/jpeg;base64,QUJ&#68;"><img src="${png}">`,
+        `<svg><image href="${png}"/></svg><img src="${png}">`
+      ]) {
+        const html = '<section class="slide">' + body + '</section>'
+        const expected = sanitizePptxMarkup(doc, html).firstElementChild!.outerHTML
+        const steps = preparePptxSlide(doc, html)
+        let next = steps.next()
+        while (!next.done) next = steps.next()
+        expect(next.value?.outerHTML).toBe(expected)
+      }
+    } finally {
+      window.close()
+    }
+  })
+
   it('keeps large pictures out of a second HTML round trip without bypassing sanitization', () => {
     const { window } = new JSDOM()
     const doc = window.document
@@ -1877,6 +1946,71 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
     expect(count(entering, 0)).toBe(entering.faces.length)
   })
 
+  it.each([9 / 16, 3 / 4, 1.5])(
+    'assembles complete honeycomb tiles before sealing the edges at aspect %s',
+    (aspect) => {
+      const tr = { effect: 'honeycomb', duration: 1300 } as const
+      const sheet = buildSurface(tr, aspect, true)
+      const area = (points: readonly (readonly number[])[]) =>
+        Math.abs(
+          points.reduce((sum, [x, y], i) => {
+            const [a, b] = points[(i + 1) % points.length]
+            return sum + x * b - y * a
+          }, 0)
+        ) / 2
+      // The flat frame must cover the original page, including the outside
+      // corners. Those corners must not fly in as half-size shards.
+      const flat = sheet.faces.reduce((total, f) => total + area(f.polygon) * sheet.alpha(f, 0), 0)
+      expect(flat).toBeCloseTo(1, 6)
+      for (const t of [0.5, 0.36, 0.24]) {
+        const solid = sheet.faces.filter((face) => sheet.alpha(face, t) > 0.9)
+        expect(solid.length).toBeGreaterThan(10)
+        const sizes = solid.map((f) => area(f.polygon.map((p) => sheet.vertex(f, p, t))))
+        expect(Math.min(...sizes)).toBeCloseTo(Math.max(...sizes), 6)
+        expect(solid.every((f) => f.polygon.length === 6)).toBe(true)
+      }
+    }
+  )
+
+  it('preserves the honeycomb camera projection when the host flattens the slides', () => {
+    const { window } = new JSDOM('<main></main>')
+    const parent = window.document.querySelector('main')!
+    window.requestAnimationFrame = () => 1
+    window.cancelAnimationFrame = () => {}
+    Object.defineProperty(window.HTMLCanvasElement.prototype, 'getContext', {
+      value: () => ({ drawImage() {} })
+    })
+    const planes: Keyframe[][] = []
+    const stop = particleFields(
+      parent,
+      [new window.Image(), new window.Image()],
+      { effect: 'honeycomb', duration: 2000 },
+      1280,
+      720,
+      { currentTime: 0 } as Animation,
+      (_, keys) => planes.push(keys),
+      () => true
+    )
+    try {
+      const scales = planes.map((frames) =>
+        frames.map(({ transform }) => Number(/scale\(([^)]+)\)/.exec(String(transform))?.[1]))
+      )
+      expect(scales).toHaveLength(2)
+      const [leaving, arriving] = scales
+      for (const track of scales) {
+        expect(track.every((s) => s > 0 && s < 6)).toBe(true)
+        expect(track).toEqual([...track].sort((a, b) => a - b))
+      }
+      expect(leaving[0]).toBe(1)
+      expect(leaving[Math.floor(leaving.length / 3)]).toBeGreaterThan(2)
+      expect(arriving[Math.floor(arriving.length / 2)]).toBeCloseTo(1 / 1.625)
+      expect(arriving.at(-1)).toBe(1)
+    } finally {
+      stop?.()
+      window.close()
+    }
+  })
+
   it('advances a dissolve across about a fifth of the cells in the first quarter', () => {
     const field = new Uint8ClampedArray(4000)
     scatterMask(
@@ -2113,6 +2247,72 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
     window.close()
   })
 
+  it.each(['left', 'right', 'up', 'down'] as const)(
+    'carries the %s vortex planes past one another at the crossover',
+    (direction) => {
+      const { window } = new JSDOM('<main></main>')
+      const parent = window.document.querySelector('main')!
+      const vertical = direction === 'up' || direction === 'down'
+      const planes = new Map<HTMLCanvasElement, { area: number; moment: number }>()
+      window.requestAnimationFrame = vi.fn(() => 1)
+      window.cancelAnimationFrame = vi.fn()
+      Object.defineProperty(window.HTMLCanvasElement.prototype, 'getContext', {
+        value(this: HTMLCanvasElement) {
+          const record = { area: 0, moment: 0 }
+          const { width, height } = this
+          const dimension = vertical ? height : width
+          planes.set(this, record)
+          return {
+            clearRect() {},
+            drawImage(
+              _source: unknown,
+              _sx: number,
+              _sy: number,
+              _sw: number,
+              _sh: number,
+              x: number,
+              y: number,
+              w: number,
+              h: number
+            ) {
+              if (x == null) return
+              const left = Math.max(0, x)
+              const top = Math.max(0, y)
+              const right = Math.min(width, x + w)
+              const bottom = Math.min(height, y + h)
+              const area = Math.max(0, right - left) * Math.max(0, bottom - top)
+              record.area += area
+              record.moment += (area * (vertical ? top + bottom : left + right)) / (2 * dimension)
+            }
+          }
+        }
+      })
+      const stop = particleFields(
+        parent,
+        [new window.Image(), new window.Image()],
+        { effect: 'vortex', direction, duration: 1600 },
+        1280,
+        720,
+        { currentTime: 800 } as Animation,
+        () => {},
+        () => true
+      )
+      try {
+        const centers = [...parent.querySelectorAll('canvas')].map((canvas) => {
+          const { area, moment } = planes.get(canvas)!
+          expect(area).toBeGreaterThan(0)
+          return moment / area
+        })
+        expect(centers).toHaveLength(2)
+        expect(centers[0]).toBeLessThan(0.45)
+        expect(centers[1]).toBeGreaterThan(0.55)
+      } finally {
+        stop?.()
+        window.close()
+      }
+    }
+  )
+
   it.each(['up', 'down', 'left', 'right'] as const)(
     'keeps the %s vortex reversible and bounds the mobile draw budget',
     (direction) => {
@@ -2150,6 +2350,12 @@ describe('PowerPoint surfaces and authored animation tracks', () => {
         return { count, nearest, signature }
       }
       try {
+        const canvases = [...root.querySelectorAll('canvas')]
+        expect(canvases).toHaveLength(2)
+        for (const canvas of canvases) {
+          expect(canvas.width).toBe(780)
+          expect(canvas.height).toBe(439)
+        }
         // At the very start most of the texture is still a continuous
         // sheet. Repainting one draw call per dormant shard wastes a frame.
         const early = sample(30)

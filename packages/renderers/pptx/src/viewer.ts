@@ -5,7 +5,7 @@ import { PptxPresentation } from './presentation';
 import { pausePptxMedia } from './playback-media';
 import type { PptxSlidePlayback } from './playback-types';
 import type { PptxPresentationState } from './presentation';
-import { preparePptxSlide, sanitizePptxCss, sanitizePptxMarkup } from './sanitize';
+import { hasInlinePicturePayload, preparePptxSlide, sanitizePptxCss, sanitizePptxMarkup } from './sanitize';
 import { ensurePptxViewerStyles, pptxViewerCss } from './styles';
 import type { PptxDiagnosticError, PptxSlideSize, PptxViewerOptions, PptxWorkerMessage } from './types';
 import { createPptxWorker } from './worker';
@@ -177,7 +177,13 @@ export class PptxViewer {
   private slideSize: PptxSlideSize | null = null;
   private slideRecords: WindowedSlideRecord[] = [];
   private readonly mountedSlides = new Set<WindowedSlideRecord>();
-  private preparing?: { record: WindowedSlideRecord; steps: ReturnType<typeof preparePptxSlide>; cancel?: () => void };
+  private preparing?: {
+    record: WindowedSlideRecord;
+    steps: ReturnType<typeof preparePptxSlide>;
+    cancel?: () => void;
+    ready?: Element | null;
+    resume?: () => void;
+  };
   // Total slides received from the worker. The windowed path mirrors this in
   // slideRecords, but the default (non-windowed) path appends slides straight
   // into the content node without creating records, so the deck size has to be
@@ -617,18 +623,22 @@ export class PptxViewer {
     ));
   }
 
-  private renderSlideRecord(record: WindowedSlideRecord, prepared?: Element | null) {
+  private renderSlideRecord(record: WindowedSlideRecord) {
     if (this.mountedSlides.has(record) || this.disposed) {
       return;
     }
+    let prepared: Element | null | undefined;
 
     if (this.preparing?.record === record) {
       const job = this.preparing;
       job.cancel?.();
       this.preparing = undefined;
-      let next = job.steps.next();
-      while (!next.done) next = job.steps.next();
-      prepared = next.value;
+      prepared = job.ready;
+      if (prepared === undefined) {
+        let next = job.steps.next();
+        while (!next.done) next = job.steps.next();
+        prepared = next.value;
+      }
     }
     const designerCanvases = this.getDesignerCanvases(record);
     const view = record.slot.ownerDocument.defaultView;
@@ -740,8 +750,23 @@ export class PptxViewer {
     this.preparing = undefined;
   }
 
-  private prepareNeighbor(record: WindowedSlideRecord) {
-    if (this.mountedSlides.has(record) || this.preparing?.record === record) return;
+  private hasOutgoingSlide() {
+    for (const { slot } of this.mountedSlides) {
+      if (slot.classList.contains('is-transition-outgoing')) return true;
+    }
+    return false;
+  }
+
+  private prepareNeighbor(record: WindowedSlideRecord, fading: boolean) {
+    if (this.mountedSlides.has(record)) return;
+    if (this.preparing?.record === record) {
+      if (!fading && this.preparing.resume) {
+        const resume = this.preparing.resume;
+        this.preparing.resume = undefined;
+        resume();
+      }
+      return;
+    }
     // A small adjacent slide is cheap to mount immediately and is available
     // synchronously to slideshow controls and existing host integrations.
     if (record.html.length <= 16384) {
@@ -750,23 +775,28 @@ export class PptxViewer {
     }
     this.cancelPreparedSlide();
     const view = this.target.ownerDocument.defaultView || window;
-    const job = this.preparing = {
+    const job: NonNullable<typeof this.preparing> = {
       record, steps: preparePptxSlide(this.target.ownerDocument, record.html),
-      cancel: undefined as (() => void) | undefined,
     };
+    this.preparing = job;
     const run = () => {
       if (this.preparing !== job) return;
       if (!this.presenting || this.disposed || Math.abs(this.presentationSlideNumber - record.slideNumber) > 1) {
         this.cancelPreparedSlide();
         return;
       }
-      const start = view.performance.now();
-      let next = job.steps.next();
-      while (!next.done && view.performance.now() - start < 4) next = job.steps.next();
-      if (next.done) {
-        this.preparing = undefined;
-        this.renderSlideRecord(record, next.value);
-      } else schedule();
+      if (job.ready === undefined) {
+        const start = view.performance.now();
+        let next = job.steps.next();
+        while (!next.done && view.performance.now() - start < 4) next = job.steps.next();
+        if (!next.done) {
+          schedule();
+          return;
+        }
+        job.ready = next.value;
+      }
+      if (this.hasOutgoingSlide()) job.resume = schedule;
+      else this.renderSlideRecord(record);
     };
     const schedule = () => {
       const frame = view.requestAnimationFrame(() => {
@@ -795,17 +825,18 @@ export class PptxViewer {
           index => this.slideRecords[index]!.slot.getBoundingClientRect())
       : new Set([active - 1, active, active + 1]);
 
-    // Keep the first transition frames free of neighbouring HTML/image work.
-    // The transition completion callback refreshes the window.
-    const transitioning = active >= 0 && Array.from(this.mountedSlides)
-      .some(record => record.slot.classList.contains('is-transition-outgoing'));
+    // A native opacity fade leaves time to prepare a large detached slide.
+    // Do not mount it, hydrate media or run charts before the fade finishes.
+    const transitioning = active >= 0 && this.hasOutgoingSlide();
+    const fading = transitioning && this.getSlidePlayback(this.presentationSlideNumber)?.transition?.effect === 'fade';
     const keep = new Set<WindowedSlideRecord>();
     for (const index of indexes) {
       const record = this.slideRecords[index];
       if (!record) continue;
       keep.add(record);
-      if (transitioning && index !== active) continue;
-      if (active >= 0 && index === active + 1) this.prepareNeighbor(record);
+      const next = active >= 0 && index === active + 1;
+      if (transitioning && index !== active && !(fading && next && hasInlinePicturePayload(record.html))) continue;
+      if (next) this.prepareNeighbor(record, fading);
       else this.renderSlideRecord(record);
     }
 
