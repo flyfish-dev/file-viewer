@@ -369,6 +369,126 @@ it('keeps sharp bends between samples without moving the ends or adding geometry
   window.close()
 })
 
+describe('compound Morph outlines', () => {
+  // JSDOM does not implement SVG path metrics. Use axis-aligned squares with
+  // real DOM overlays and count every call to the expensive geometry API.
+  function scene(from: string[], to: string[]) {
+    const { window } = new JSDOM('<main><svg></svg><svg></svg></main>', { pretendToBeVisual: true })
+    const [a, b] = Array.from(window.document.querySelectorAll('svg'))
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+    const matrix = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }
+    const points = vi.fn()
+    function square(element: SVGElement) {
+      const path = element.getAttribute('d') ?? ''
+      const [x, y, size] = path.match(/-?\d+/g)!.map(Number)
+      return { x, y, size }
+    }
+    Object.assign(window.SVGElement.prototype, {
+      getScreenCTM: () => matrix,
+      getTotalLength(this: SVGElement) {
+        return square(this).size * 4
+      },
+      getPointAtLength(this: SVGElement, length: number) {
+        points()
+        const { x, y, size } = square(this)
+        const along = (n: number) => Math.max(0, Math.min(n, size))
+        return {
+          x: x + along(length) - along(length - 2 * size),
+          y: y + along(length - size) - along(length - 3 * size)
+        }
+      }
+    })
+    for (const svg of [a, b]) {
+      Object.defineProperty(svg, 'viewBox', {
+        value: { baseVal: { x: 0, y: 0, width: 100, height: 100 } }
+      })
+      Object.assign(svg, { getScreenCTM: () => ({ inverse: () => ({ multiply: () => matrix }) }) })
+      for (const d of svg === a ? from : to) {
+        const path = window.document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        path.setAttribute('d', d)
+        svg.append(path)
+      }
+    }
+    const animate = () => animateContours([[a, b]], { currentTime: 500 } as Animation, 1000)
+    return { a, b, animate, points, window }
+  }
+
+  const square = (x: number, y: number, s: number) => `M${x} ${y}h${s}v${s}h-${s}z`
+  const outer = square(0, 0, 100)
+  const left = outer + square(11, 41, 18) + square(74, 44, 12)
+  const right = outer + square(70, 40, 20) + square(15, 45, 10)
+  const layer = '[data-pptx-morph-path]'
+
+  it('keeps holes on their own side when contour order and size change', () => {
+    const { a, b, animate, window } = scene([left], [right])
+    const stop = animate()
+    for (const svg of [a, b]) {
+      const d = svg.querySelector(layer)!.getAttribute('d')!
+      expect(d.match(/M[^L]+/g)).toEqual(['M0 0', 'M13 43', 'M72 42'])
+    }
+    stop?.()
+    expect(window.document.querySelector(layer)).toBeNull()
+    window.close()
+  })
+
+  it('rejects incompatible subpath counts before any path sampling', () => {
+    const { animate, points, window } = scene([outer.repeat(16)], [right])
+    expect(animate()).toBeUndefined()
+    expect(points).not.toHaveBeenCalled()
+    window.close()
+  })
+
+  it('charges every contour to the sample budget before measuring it', () => {
+    const { a, animate, points, window } = scene(Array(32).fill(left), Array(32).fill(right))
+    const stop = animate()
+    expect(points.mock.calls.length).toBeLessThanOrEqual(8192)
+    expect(a.querySelectorAll(layer)).toHaveLength(21)
+    stop?.()
+    window.close()
+  })
+
+  it('keeps overlays below the foreground and seeks stroke and fill with the paused clock', () => {
+    const { a, b, window } = scene([left, outer], [right, outer])
+    const frame = vi.spyOn(window, 'requestAnimationFrame')
+    const motions: { currentTime: number; pause: () => void; cancel: () => void }[] = []
+    Object.assign(window.SVGElement.prototype, {
+      animate() {
+        const motion = { currentTime: 0, pause: vi.fn(), cancel: vi.fn() }
+        motions.push(motion)
+        return motion
+      }
+    })
+    for (const svg of [a, b]) {
+      const style = svg.querySelector('path')!.style
+      style.setProperty('fill', svg === a ? 'red' : 'blue')
+      style.setProperty('stroke-width', svg === a ? '1px' : '4px')
+    }
+    const clock = { currentTime: 100, playState: 'paused' } as Animation
+    const stop = animateContours([[a, b]], clock, 1000)
+    for (const time of [100, 900, 250]) {
+      clock.currentTime = time
+      frame.mock.calls.at(-1)![0](time)
+      expect(motions.map(m => m.currentTime)).toEqual([time, time])
+    }
+    expect(a.firstElementChild!.nextElementSibling).toBe(a.querySelector(layer))
+    expect(b.firstElementChild!.nextElementSibling).toBe(b.querySelector(layer))
+    stop?.()
+    for (const motion of motions) expect(motion.cancel).toHaveBeenCalledOnce()
+    window.close()
+  })
+
+  it('isolates a rejected SVG measurement from the other paths', () => {
+    const { a, b, animate, window } = scene([outer, left], [square(5, 5, 90), right])
+    Object.assign(b.firstElementChild!, { getTotalLength() { throw new Error('Invalid path') } })
+    const stop = animate()
+    expect(a.querySelectorAll(layer)).toHaveLength(1)
+    expect(a.querySelector('path')!.style.visibility).toBe('')
+    stop?.()
+    expect(b.querySelectorAll('path')[1].style.visibility).toBe('')
+    window.close()
+  })
+})
+
 it('keeps moving objects on the same Morph clock as words and groups, including short transitions', () => {
   const { window } = new JSDOM('<main><section></section><section></section></main>')
   const [from, to] = Array.from(window.document.querySelectorAll('section'))

@@ -1,5 +1,6 @@
 type Point = [number, number]
 type Outline = { points: Point[]; closed: boolean }
+const samplesPerContour = 64
 const svgNS = 'http://www.w3.org/2000/svg'
 const selector = 'path,rect,circle,ellipse,polygon,polyline,line'
 function area(points: Point[]) {
@@ -48,35 +49,28 @@ function viewBox(svg: SVGSVGElement) {
       }
 }
 
+// Split before taking any geometry measurements. A path with 16 rings costs
+// 16 times as much as a single line, even if it has no compatible destination.
 function contours(node: SVGGeometryElement) {
-  const source = node.getAttribute('d')
-  if (node.localName !== 'path' || !source)
-    return [{ geometry: node, closed: !['line', 'polyline'].includes(node.localName) }]
-  const groups = source.match(/[Mm][^Mm]*/g) ?? []
-  if (!groups.length || groups.length > 16) return []
-  let end: Point = [0, 0]
-  return groups.map((d, index) => {
-    const closed = /[zZ]\s*$/.test(d)
-    if (groups.length === 1) return { geometry: node, closed }
-    const path = node.ownerDocument.createElementNS(svgNS, 'path')
-    if (index && d[0] === 'm') {
-      // Lowercase moveto is relative to the preceding subpath endpoint;
-      // following coordinate pairs still describe relative lineto commands.
-      d = d.replace(
-        /^m\s*([+-]?(?:\d*\.?\d+)(?:e[+-]?\d+)?)\s*,?\s*([+-]?(?:\d*\.?\d+)(?:e[+-]?\d+)?)/i,
-        (m, x, y, offset, whole) =>
-          'M' +
-          (+x + end[0]) +
-          ' ' +
-          (+y + end[1]) +
-          (/^\s*,?\s*[+\-.\d]/.test(whole.slice(offset + m.length)) ? ' l ' : ' ')
-      )
-    }
-    path.setAttribute('d', d)
-    const point = path.getPointAtLength(path.getTotalLength())
-    end = [point.x, point.y]
-    return { geometry: path, closed }
-  })
+  if (node.localName !== 'path') return ['']
+  const parts = node.getAttribute('d')?.match(/[Mm][^Mm]*/g) ?? []
+  return parts.length <= 16 ? parts : []
+}
+
+function subpath(node: SVGGeometryElement, d: string, end: Point) {
+  const path = node.ownerDocument.createElementNS(svgNS, 'path')
+  // A relative move starts at the previous subpath endpoint. Additional
+  // coordinate pairs in the same command are still relative lines.
+  if (d[0] === 'm') {
+    d = d.replace(
+      /^m\s*([+-]?(?:\d*\.?\d+)(?:e[+-]?\d+)?)\s*,?\s*([+-]?(?:\d*\.?\d+)(?:e[+-]?\d+)?)\s*,?\s*/i,
+      (m, x, y) =>
+        'M' + (+x + end[0]) + ' ' + (+y + end[1]) +
+        (/^[+\-.\d]/.test(d.slice(m.length)) ? ' l ' : ' ')
+    )
+  }
+  path.setAttribute('d', d)
+  return path
 }
 
 // Equal arc-length samples cut across vertices. If a short chord connects
@@ -114,14 +108,18 @@ function preserveCorners(samples: Point[], stride: number, closed: boolean) {
   return result
 }
 
-function measure(svg: SVGSVGElement, node: SVGGeometryElement, count: number): Outline[] {
+function measure(svg: SVGSVGElement, node: SVGGeometryElement, parts: string[]): Outline[] {
   const box = viewBox(svg),
     rootMatrix = svg.getScreenCTM(),
     matrix = node.getScreenCTM()
   if (!box.w || !box.h || !rootMatrix || !matrix) return []
   const rel = rootMatrix.inverse().multiply(matrix)
   const outlines: Outline[] = []
-  for (const { geometry, closed } of contours(node)) {
+  const count = samplesPerContour
+  let end: Point = [0, 0]
+  for (const d of parts) {
+    const closed = d ? /[zZ]\s*$/.test(d) : !['line', 'polyline'].includes(node.localName)
+    const geometry = parts.length === 1 ? node : subpath(node, d, end)
     const length = geometry.getTotalLength()
     if (!Number.isFinite(length) || length <= 0) return []
     const stride = length / (closed ? count : count - 1)
@@ -129,6 +127,8 @@ function measure(svg: SVGSVGElement, node: SVGGeometryElement, count: number): O
       const p = geometry.getPointAtLength(i * stride)
       return [p.x, p.y]
     })
+    // Copy in path coordinates before normalization mutates the samples.
+    end = [...samples[closed ? 0 : count - 1]]
     const points = preserveCorners(samples, stride, closed)
     for (const p of points) {
       const [x, y] = p
@@ -138,7 +138,42 @@ function measure(svg: SVGSVGElement, node: SVGGeometryElement, count: number): O
     if (!points.every((p) => p.every(Number.isFinite))) return []
     outlines.push({ points, closed })
   }
-  return outlines.sort((a, b) => Math.abs(area(b.points)) - Math.abs(area(a.points)))
+  return outlines
+}
+
+// Area ordering alone swaps holes when one grows and the other shrinks.
+// Pair the closest normalized bounds first, without reusing a destination.
+// At most 16 subpaths are considered, with no matching work for simple icons.
+function matchOutlines(from: Outline[], to: Outline[]) {
+  if (from.length === 1) return from[0].closed === to[0].closed ? to : []
+  const bounds = ({ points }: Outline) => {
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+    for (const [x, y] of points) {
+      left = Math.min(left, x)
+      top = Math.min(top, y)
+      right = Math.max(right, x)
+      bottom = Math.max(bottom, y)
+    }
+    return [left, top, right, bottom]
+  }
+  const targets = to.map(bounds)
+  const options: { i: number; j: number; cost: number }[] = []
+  for (const [i, outline] of from.entries()) {
+    const box = bounds(outline)
+    for (const [j, target] of targets.entries()) {
+      if (outline.closed !== to[j].closed) continue
+      const cost = box.reduce((sum, x, k) => sum + (x - target[k]) ** 2, 0)
+      options.push({ i, j, cost })
+    }
+  }
+  const matched: Outline[] = []
+  const used = new Set<number>()
+  for (const { i, j } of options.sort((a, b) => a.cost - b.cost)) {
+    if (matched[i] || used.has(j)) continue
+    matched[i] = to[j]
+    used.add(j)
+  }
+  return used.size === from.length ? matched : []
 }
 
 function visibleGeometry(svg: SVGSVGElement) {
@@ -170,16 +205,40 @@ function overlay(node: SVGGeometryElement, svg: SVGSVGElement) {
   layer.dataset.pptxMorphPath = ''
   const previous = node.style.getPropertyValue('visibility'),
     priority = node.style.getPropertyPriority('visibility')
-  node.style.setProperty('visibility', 'hidden', 'important')
-  svg.append(layer)
+  // Samples are in the root viewBox. Place the overlay at its original
+  // paint position, undoing only the ancestors' transform for nested paths.
+  const parent = node.parentNode as SVGGraphicsElement
+  if (parent !== svg) {
+    const group = parent.getScreenCTM?.(), root = svg.getScreenCTM()
+    if (!group || !root) return
+    const { a, b, c, d, e, f } = group.inverse().multiply(root)
+    if (![a, b, c, d, e, f].every(Number.isFinite)) return
+    layer.setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${e} ${f})`)
+  }
   return {
     layer,
+    mount: () => {
+      node.after(layer)
+      node.style.setProperty('visibility', 'hidden', 'important')
+    },
     remove: () => {
       layer.remove()
       if (previous) node.style.setProperty('visibility', previous, priority)
       else node.style.removeProperty('visibility')
     },
   }
+}
+
+function paintFrames(source: SVGPathElement, target: SVGPathElement) {
+  const start: Keyframe = {}, end: Keyframe = {}
+  for (const property of ['fill', 'stroke', 'stroke-width']) {
+    const a = source.style.getPropertyValue(property), b = target.style.getPropertyValue(property)
+    if (a === b || !a || !b || a.includes('url(') || b.includes('url(')) continue
+    const key = property === 'stroke-width' ? 'strokeWidth' : property
+    start[key] = a
+    end[key] = b
+  }
+  return Object.keys(start).length ? [start, end] : null
 }
 
 /** Each contour retains its own move/close commands and winding. One clock
@@ -189,8 +248,10 @@ export function animateContours(
   clock: Animation,
   duration: number
 ) {
-  const draw: ((t: number) => void)[] = [],
+  const mount: (() => void)[] = [],
+    draw: ((t: number) => void)[] = [],
     remove: (() => void)[] = []
+  const pairCost = samplesPerContour * 2
   let budget = 8192
   const view = pairs[0]?.[0].ownerDocument.defaultView
   if (!view) return
@@ -199,13 +260,13 @@ export function animateContours(
   }
   try {
     for (const [old, current] of pairs) {
-      if (old.localName !== 'svg' || current.localName !== 'svg' || budget < 128) continue
+      if (old.localName !== 'svg' || current.localName !== 'svg' || budget < pairCost) continue
       const src = old as SVGSVGElement,
         dst = current as SVGSVGElement
       const a = visibleGeometry(src),
         b = visibleGeometry(dst)
       if (!a.length || a.length !== b.length || a.length > 32) continue
-      for (let i = 0; i < a.length && budget >= 128; i++) {
+      for (let i = 0; i < a.length && budget >= pairCost; i++) {
         if (a[i].ownerSVGElement !== src || b[i].ownerSVGElement !== dst) continue
         // Moving a repeated, unchanged drawing only needs the outer WAAPI
         // transform. Avoid 128 path samples for each identical icon.
@@ -213,66 +274,65 @@ export function animateContours(
             src.getAttribute('viewBox') === dst.getAttribute('viewBox') &&
             src.style.width === dst.style.width && src.style.height === dst.style.height &&
             a[i].isEqualNode(b[i])) continue
-        budget -= 128
-        const first = measure(src, a[i], 64),
-          last = measure(dst, b[i], 64)
-        if (
-          !first.length ||
-          first.length !== last.length ||
-          first.some((c, j) => c.closed !== last[j].closed) ||
-          (first.length - 1) * 128 > budget
-        )
+        const start = contours(a[i]), end = contours(b[i])
+        const cost = start.length * pairCost
+        if (!cost || start.length !== end.length || cost > budget) continue
+        budget -= cost
+        let first: Outline[], last: Outline[]
+        try {
+          first = measure(src, a[i], start)
+          if (!first.length) continue
+          last = measure(dst, b[i], end)
+        } catch {
+          // A degenerate path can throw in WebKit. Leave this pair untouched.
           continue
-        budget -= (first.length - 1) * 128
-        const to = first.map((c, j) => aligned(c, last[j]))
+        }
+        if (first.length !== last.length) continue
+        const matched = matchOutlines(first, last)
+        if (!matched.length) continue
+        const to = first.map((c, j) => aligned(c, matched[j]))
         if (
           first.every((c, j) =>
             c.points.every((p, k) => Math.hypot(p[0] - to[j][k][0], p[1] - to[j][k][1]) < 0.0001)
           )
         )
           continue
-        const brush = [overlay(a[i], src), overlay(b[i], dst)]
+        const outgoing = overlay(a[i], src), incoming = overlay(b[i], dst)
+        if (!outgoing || !incoming) continue
+        const brush = [outgoing, incoming]
         const boxes = [viewBox(src), viewBox(dst)]
         const [aBox, bBox] = boxes
         const sameBox =
           aBox.x === bBox.x && aBox.y === bBox.y && aBox.w === bBox.w && aBox.h === bBox.h
-        remove.push(...brush.map((v) => v.remove))
-        const paints = brush.map((v) => v.layer.style)
-        for (const property of ['fill', 'stroke', 'stroke-width']) {
-          const from = paints[0].getPropertyValue(property),
-            end = paints[1].getPropertyValue(property)
-          if (from === end || !from || !end || from.includes('url(') || end.includes('url('))
-            continue
-          for (const v of brush) {
-            const key = property === 'stroke-width' ? 'strokeWidth' : property
-            const animation = v.layer.animate([{ [key]: from }, { [key]: end }], {
-              duration,
-              fill: 'both',
-              easing: clock.effect?.getTiming().easing
-            })
-            if (clock.playState === 'paused') animation.pause()
-            if (clock.playState !== 'paused' && clock.startTime != null)
-              animation.startTime = clock.startTime
-            else animation.currentTime = clock.currentTime
-            remove.push(() => animation.cancel())
+        const paints = paintFrames(brush[0].layer, brush[1].layer)
+        mount.push(() => {
+          for (const path of brush) {
+            path.mount()
+            remove.push(path.remove)
+            if (paints) {
+              // Geometry uses the clock's eased progress. Sample a single linear
+              // paint track on that same clock, including pauses and backwards seeks.
+              const motion = path.layer.animate(paints, { duration, fill: 'both' })
+              motion.pause()
+              draw.push(t => { motion.currentTime = t * duration })
+              remove.push(() => motion.cancel())
+            }
           }
-        }
+        })
         draw.push((t) => {
           for (let side = 0; side < 2; side++) {
             const box = boxes[side]
-            const path = first
-              .map(
-                (curve, j) =>
-                  curve.points
-                    .map((p, k) => {
-                      const q = to[j][k],
-                        x = (p[0] + (q[0] - p[0]) * t) * box.w + box.x,
-                        y = (p[1] + (q[1] - p[1]) * t) * box.h + box.y
-                      return (k ? 'L' : 'M') + +x.toFixed(2) + ' ' + +y.toFixed(2)
-                    })
-                    .join('') + (curve.closed ? 'Z' : '')
-              )
-              .join('')
+            let path = ''
+            for (let j = 0; j < first.length; j++) {
+              const curve = first[j]
+              for (let k = 0; k < curve.points.length; k++) {
+                const p = curve.points[k], q = to[j][k]
+                const x = (p[0] + (q[0] - p[0]) * t) * box.w + box.x
+                const y = (p[1] + (q[1] - p[1]) * t) * box.h + box.y
+                path += (k ? 'L' : 'M') + Math.round(x * 100) / 100 + ' ' + Math.round(y * 100) / 100
+              }
+              if (curve.closed) path += 'Z'
+            }
             brush[side].layer.setAttribute('d', path)
             if (sameBox) {
               brush[1].layer.setAttribute('d', path)
@@ -283,6 +343,8 @@ export function animateContours(
       }
     }
     if (!draw.length) return
+    // Finish CTM, path and style reads before mutating either slide.
+    for (const apply of mount) apply()
     let frame = 0,
       previous = -1
     const tick = () => {
