@@ -1,7 +1,9 @@
+import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, cp, lstat, mkdir, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import {
   projectPdfJsRuntime,
   pdfJsRuntimeIsolationTransform,
@@ -60,6 +62,55 @@ const assertOutputImports = async () => {
   }
 }
 
+// Keep the full runtime and its original grants. Only these private, generated
+// declarations can be omitted; new modules are published until reviewed.
+const privateTypes = [
+  'pdf', 'pdfAnnotationStyles', 'pdfBbox', 'pdfBboxController', 'pdfConsoleLifecycle',
+  'pdfFit', 'pdfFontFallback', 'pdfHandTool', 'pdfIdentityFontName', 'pdfPageScroll',
+  'pdfStyles', 'pdfViewState', 'pdfWorkerCache', 'pdfWorkerGlobal', 'pdfWorkerProbe', 'pdfWorkerVersion',
+]
+
+async function stagePublicTypes() {
+  const dist = resolve(packageDir, 'dist')
+  assert.equal(await realpath(dist), dist, 'Expected a physical PDF build directory')
+  const manifest = JSON.parse(await readFile(resolve(packageDir, 'package.json'), 'utf8'))
+  assert.equal(manifest.types, manifest.exports['.'].types, 'Unexpected default PDF type entry')
+  assert.ok(!manifest.typesVersions, 'Review version-specific PDF type entries before pruning')
+  const roots = []
+  for (const [name, entry] of Object.entries(manifest.exports)) {
+    if (name === './package.json' && entry === name) continue
+    assert.deepEqual(Object.keys(entry).sort(), ['default', 'import', 'types'], 'Review PDF export conditions: ' + name)
+    assert.equal(entry.import, entry.default, 'Review alternate PDF runtime entry: ' + name)
+    assert.match(entry.types, /^\.\/dist\/[\w-]+\.d\.ts$/, 'Review the new PDF declaration entry: ' + name)
+    assert.equal(entry.import, entry.types.replace(/\.d\.ts$/, '.js'), 'Mismatched PDF declaration: ' + name)
+    roots.push(resolve(packageDir, entry.types))
+  }
+  // Resolve the emitted graph, including re-exports, import types and reference
+  // directives. A new public dependency must stop the build before any removal.
+  const program = ts.createProgram(roots, {
+    module: ts.ModuleKind.NodeNext, target: ts.ScriptTarget.ES2020, types: [],
+    strict: true, noUncheckedSideEffectImports: true, noEmit: true,
+  })
+  const diagnostics = ts.getPreEmitDiagnostics(program)
+  if (diagnostics.length) {
+    throw new Error(ts.formatDiagnostics(diagnostics, ts.createCompilerHost(program.getCompilerOptions())))
+  }
+  const pending = []
+  for (const name of privateTypes) {
+    const file = resolve(dist, name + '.d.ts')
+    assert.ok(!program.getSourceFile(file), 'Public PDF types require ' + file)
+    const info = await lstat(file).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+    })
+    if (!info) continue
+    assert.ok(!checkOnly, 'Unexpected internal declaration; rebuild the PDF renderer: ' + file)
+    assert.ok(info.isFile() && info.nlink === 1 && (await lstat(resolve(dist, name + '.js'))).isFile(),
+      'Expected a generated PDF declaration with its runtime sibling: ' + file)
+    pending.push(file)
+  }
+  for (const file of pending) await unlink(file)
+}
+
 const verify = async () => {
   await verifyPdfJsRuntimeProvenance(vendorRoot, { sourceRoot: pdfJsRoot, patchFile: patchSource })
   for (const path of requiredAssetFiles) {
@@ -71,6 +122,7 @@ const verify = async () => {
     throw new Error('PDF renderer must not duplicate the standard profile CJK font payload.')
   }
   await assertOutputImports()
+  await stagePublicTypes()
   console.log(`[renderer-pdf] verified PDF.js ${expectedVersion} browser runtime provenance`)
 }
 

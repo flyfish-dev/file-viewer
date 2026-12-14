@@ -99,7 +99,8 @@ const demoWorkspaceSourceAliases = [
   ['@file-viewer/renderer-drawing', '../../packages/renderers/drawing/src/index.ts'],
   ['@file-viewer/renderer-drawing/bpmn', '../../packages/renderers/drawing/src/bpmn.ts'],
   ['@file-viewer/renderer-eda', '../../packages/renderers/eda/src/index.ts'],
-  ['@file-viewer/renderer-email', '../../packages/renderers/email/src/index.ts'],
+  // Use the prebuilt browser reader so only legacy MSG code pages load the fallback tables.
+  ['@file-viewer/renderer-email', '../../packages/renderers/email/dist/index.js'],
   ['@file-viewer/renderer-epub', '../../packages/renderers/ebook/src/index.ts'],
   ['@file-viewer/renderer-geo', '../../packages/renderers/geo/src/index.ts'],
   ['@file-viewer/renderer-image', '../../packages/renderers/image/src/index.ts'],

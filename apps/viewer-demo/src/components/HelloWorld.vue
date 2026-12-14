@@ -1557,7 +1557,8 @@ function handleWindowResize() {
                   >
                     <span class='viewer-locale-option-short' aria-hidden='true'>{{ option.shortLabel }}</span>
                     <span class='viewer-locale-option-name'>{{ option.label }}</span>
-                    <Check
+                    <DemoLineIcon
+                      name='check'
                       class='viewer-locale-option-check'
                       :class='{ visible: demoLocale === option.value }'
                       :size='16'
