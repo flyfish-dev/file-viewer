@@ -146,7 +146,7 @@
     "README.zh-CN.md"
   ],
   "dependencies": {
-    "dompurify": "3.4.18"
+    "dompurify": "3.5.1"
   },
   "license": "Apache-2.0"
 }

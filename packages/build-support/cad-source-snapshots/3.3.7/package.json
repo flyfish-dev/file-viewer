@@ -15,7 +15,7 @@
     "packages/renderers/cad"
   ],
   "dependencies": {
-    "dompurify": "3.4.18",
+    "dompurify": "3.5.1",
     "@flyfish-dev/cad-viewer": "0.8.4",
     "dwf-viewer": "0.6.8",
     "dxf-parser": "1.1.2",
