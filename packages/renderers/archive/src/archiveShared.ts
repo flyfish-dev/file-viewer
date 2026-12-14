@@ -1,6 +1,8 @@
 import {
   ARCHIVE_EXTENSIONS,
   DEFAULT_SUPPORTED_EXTENSIONS,
+  getExtension,
+  PCB_LAYER_EXTENSIONS,
 } from '@file-viewer/core';
 import type {
   FileRenderContext,
@@ -29,9 +31,9 @@ export interface ArchiveEntryView {
 }
 
 export const getArchiveEntryExtension = (name: string) => {
-  const clean = name.split(/[?#]/)[0] || name;
-  const dot = clean.lastIndexOf('.');
-  return dot === -1 ? '' : clean.slice(dot + 1).toLowerCase();
+  // Entry paths are literal filenames, not URLs. A dot in a directory or
+  // a #, ? or percent escape in the basename must not change its suffix.
+  return getExtension(name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1));
 };
 
 const ARCHIVE_SYSTEM_METADATA_FILENAMES = new Set([
@@ -56,6 +58,46 @@ export const isArchiveExtension = (extension: string) => (
 export const isPreviewableArchiveEntry = (name: string) => {
   const extension = getArchiveEntryExtension(name);
   return ARCHIVE_PREVIEWABLE_EXTENSIONS.includes(extension);
+};
+
+const boardDirectory = (entry: ArchiveEntryView) => {
+  const path = entry.path.replace(/\\/g, '/');
+  if (/^(?:\/|[a-z]:)|(?:^|\/)\.{1,2}(?:\/|$)/i.test(path)) return undefined;
+  return path.slice(0, path.lastIndexOf('/') + 1);
+};
+
+/** Do not inflate a board or disclose other archive members on a single-layer click. */
+export const getBoardCompanions = (
+  entries: readonly ArchiveEntryView[],
+  selected: ArchiveEntryView,
+  limit: number,
+  read: (entry: ArchiveEntryView) => Promise<ArrayBuffer>,
+  isCurrent: () => boolean
+): FileRenderContext['relatedFiles'] => {
+  if (!PCB_LAYER_EXTENSIONS.includes(selected.extension)) return;
+  const folder = boardDirectory(selected);
+  if (folder === undefined) return;
+  const siblings = entries.filter(entry =>
+    entry.id !== selected.id && PCB_LAYER_EXTENSIONS.includes(entry.extension)
+    && boardDirectory(entry) === folder
+  );
+  if (!siblings.length || siblings.length > 63) return;
+  let available = limit - selected.size;
+  for (const entry of siblings) {
+    if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > available) return;
+    available -= entry.size;
+  }
+  return siblings.map(entry => ({
+    name: entry.name,
+    size: entry.size,
+    async arrayBuffer() {
+      if (!isCurrent()) throw new DOMException('Preview ended', 'AbortError');
+      const buffer = await read(entry);
+      if (!isCurrent()) throw new DOMException('Preview ended', 'AbortError');
+      if (buffer.byteLength > entry.size) throw new RangeError('Layer exceeds its declared size');
+      return buffer;
+    },
+  }));
 };
 
 export const formatArchiveBytes = (value: number) => {
@@ -115,17 +157,6 @@ export const flattenArchiveObject = (input: Record<string, unknown>, prefix = ''
   return entries;
 };
 
-export const createArchiveCacheKey = (archiveName: string, archiveSize: number, entry: ArchiveEntryView) => {
-  return [
-    'archive-entry',
-    archiveName || 'archive',
-    archiveSize,
-    entry.path,
-    entry.size,
-    entry.lastModified || 0,
-  ].join(':');
-};
-
 export const createArchiveEntryActionContext = (
   entry: ArchiveEntryView
 ): FileViewerArchiveEntryActionContext => ({
@@ -182,5 +213,7 @@ export const buildArchiveNestedRenderContext = (
   // would try to parse the .zip/.rar source as the nested file.
   url: undefined,
   streamUrl: undefined,
+  sourceFile: undefined,
+  relatedFiles: undefined,
   options: buildNestedOptions(context, archiveOptions),
 });

@@ -22,42 +22,26 @@ async function collectFiles(dir, files = []) {
   return files
 }
 
-async function inlineCssAssetUrls() {
-  const files = await collectFiles(distDir)
-  const cssAssets = []
-  for (const filePath of files) {
-    if (!filePath.endsWith('.css')) {
-      continue
-    }
-    const source = await readFile(filePath, 'utf8')
-    if (source.trim()) {
-      cssAssets.push({ filePath, source })
-    }
+async function installComponentCss(verifyOnly) {
+  const entry = resolve(distDir, 'index.mjs')
+  const [source, css] = await Promise.all([
+    readFile(entry, 'utf8'),
+    readFile(resolve(distDir, 'vue3.css'), 'utf8')
+  ])
+  if (!css.includes('.file-viewer[data-v-')) {
+    throw new Error('[file-viewer-vue3] Missing scoped component styles.')
   }
 
-  if (!cssAssets.length) {
-    return
-  }
-
-  cssAssets.sort((a, b) => b.source.length - a.source.length)
-  const cssDataUrl = `data:text/css;base64,${Buffer.from(cssAssets[0].source).toString('base64')}`
-  const cssHref = JSON.stringify(cssDataUrl)
-
-  for (const filePath of files) {
-    if (!/\.(mjs|js)$/.test(filePath)) {
-      continue
+  // Match only the library slot, never a consumer asset or an unrelated URL.
+  const slot = JSON.stringify('__FV_VUE3_SCOPED_CSS__')
+  const literal = JSON.stringify(css).replaceAll('<', '\\u003c')
+  if (!verifyOnly) {
+    if (source.split(slot).length !== 2) {
+      throw new Error('[file-viewer-vue3] Expected exactly one component CSS slot.')
     }
-    const source = await readFile(filePath, 'utf8')
-    let rewritten = source
-    rewritten = rewritten.replace(
-      /const\s+([A-Za-z_$][\w$]*)\s*=\s*"data:text\/css;base64,[^"]*";/,
-      (_match, varName) => `const ${varName} = ${cssHref};`
-    )
-    rewritten = rewritten.replace(/new URL\("style\.css", import\.meta\.url\)\.href/g, cssHref)
-    rewritten = rewritten.replace(/new URL\("\.\/file-viewer3\.css", import\.meta\.url\)\.href/g, cssHref)
-    if (rewritten !== source) {
-      await writeFile(filePath, rewritten, 'utf8')
-    }
+    await writeFile(entry, source.replace(slot, () => literal))
+  } else if (source.includes(slot) || source.split(literal).length !== 2) {
+    throw new Error('[file-viewer-vue3] The packaged CSS must match vue3.css exactly once.')
   }
 }
 
@@ -83,16 +67,10 @@ async function fixInlineWorkerBlobs() {
 
 async function writeCompatibilityCss() {
   await mkdir(distDir, { recursive: true })
-  await writeFile(resolve(distDir, 'file-viewer3.css'), [
-    "@import './vue3.css';",
-    '',
-    '.ff-file-viewer-vue3 {',
-    '  width: 100%;',
-    '  height: 100%;',
-    '  min-height: 0;',
-    '}',
-    ''
-  ].join('\n'))
+  const compatibility = await readFile(resolve(packageDir, 'src/package/style.css'), 'utf8')
+  const scoped = "@import './vue3.css';\n"
+  await writeFile(resolve(distDir, 'style.css'), scoped)
+  await writeFile(resolve(distDir, 'file-viewer3.css'), scoped + '\n' + compatibility)
 }
 
 async function assertFile(relativePath) {
@@ -112,6 +90,7 @@ async function assertMissing(relativePath) {
 
 async function verifyPackageOutput() {
   await assertFile('dist/index.mjs')
+  await installComponentCss(true)
   await assertFile('dist/src/package/index.d.ts')
   await assertFile('dist/style.css')
   await assertFile('dist/file-viewer3.css')
@@ -130,14 +109,14 @@ async function verifyPackageOutput() {
 }
 
 if (!args.has('--verify-only')) {
-  await inlineCssAssetUrls()
+  await installComponentCss(false)
   await fixInlineWorkerBlobs()
   await writeCompatibilityCss()
-  if (process.env.FILE_VIEWER_DISTRIBUTION_MODE === 'runtime-only') {
-    const result = await normalizeRuntimeOnlyDeclarations({ ts, directory: distDir,
-      legalDocumentPaths: [resolve(packageDir, 'LICENSE')] })
-    console.log(`[file-viewer-vue3] Normalized ${result.declarationFileCount} generated declarations for NodeNext`)
-  }
+  const result = await normalizeRuntimeOnlyDeclarations({
+    ts, directory: distDir, legalDocumentPaths: [resolve(packageDir, 'LICENSE')],
+    preserveComments: process.env.FILE_VIEWER_DISTRIBUTION_MODE !== 'runtime-only'
+  })
+  console.log(`[file-viewer-vue3] Normalized ${result.declarationFileCount} generated declarations for NodeNext`)
 }
 
 await verifyPackageOutput()

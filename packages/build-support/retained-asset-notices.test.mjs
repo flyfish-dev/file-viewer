@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { createRequire } from 'node:module'
+import { resolveWorkspaceAsset } from './public-asset-mirror.mjs'
 import { resolveRetainedAssetNoticeSource, stageBuiltRetainedWorkers, stageRetainedAssetNotices, withRetainedAssetNoticeManifests, withRetainedAssetNoticeValidation } from './retained-asset-notices.mjs'
 
 test('retained host legal sources require an exact declared runtime and notice pair', () => {
@@ -54,10 +55,11 @@ test('CHM declares four real legal files and rejects missing or forged runtime d
 
 async function seedMaterialSources(sourceRoot) {
   const registry = JSON.parse(await readFile(new URL('./licenses/asset-family-materials.json', import.meta.url)))
+  const workspace = resolve(import.meta.dirname, '../..')
   for (const entry of registry.materials) {
     const target = join(sourceRoot, entry.sourcePath)
     await mkdir(dirname(target), { recursive: true })
-    await writeFile(target, await readFile(new URL('../../' + entry.sourcePath, import.meta.url)))
+    await writeFile(target, await readFile(resolveWorkspaceAsset(workspace, entry.sourcePath)))
   }
 }
 
@@ -252,6 +254,53 @@ test('PPTX retained staging pairs the normal Worker with its complete grant and 
   await writeFile(target, worker)
   await assert.rejects(stageRetainedAssetNotices(viewer, { sourceRoot }), { code: 'ENOENT' })
   assert.deepEqual(await readFile(grantTarget), previous)
+})
+
+test('DOCX redistributions replace stale Worker and JSZip together from the locked Word dependency', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'file-viewer-docx-staging-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const sourceRoot = join(directory, 'source')
+  const viewer = join(directory, 'viewer')
+  const word = join(sourceRoot, 'packages/renderers/word')
+  const docx = join(word, 'node_modules/@file-viewer/docx')
+  const targetRoot = join(viewer, 'vendor/docx')
+  const write = async (path, bytes) => {
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, bytes)
+  }
+  const manifest = join(docx, 'package.json')
+  const writeVersion = version => write(manifest, JSON.stringify({ name: '@file-viewer/docx', version }))
+  await write(join(word, 'package.json'), JSON.stringify({ dependencies: { '@file-viewer/docx': '0.3.45' } }))
+  await writeVersion('0.3.44')
+
+  const worker = join(targetRoot, 'docx.worker.js')
+  const jszip = join(targetRoot, 'jszip.min.js')
+  const originalWorker = 'DOCX from the previous bootstrap'
+  const originalZip = 'JSZip from the previous bootstrap'
+  await write(worker, originalWorker)
+  await write(jszip, originalZip)
+  const ownerWorker = 'DOCX from the Word dependency'
+  const ownerZip = 'JSZip from that same dependency'
+  await write(join(docx, 'dist/docx-preview.worker.js'), ownerWorker)
+  await assert.rejects(stageBuiltRetainedWorkers(viewer, { sourceRoot }), /Installed DOCX version differs/)
+  await writeVersion('0.3.45')
+  await assert.rejects(stageBuiltRetainedWorkers(viewer, { sourceRoot }), { code: 'ENOENT' })
+  assert.equal(await readFile(worker, 'utf8'), originalWorker)
+  assert.equal(await readFile(jszip, 'utf8'), originalZip)
+
+  await write(join(docx, 'dist/jszip.min.js'), ownerZip)
+  await stageBuiltRetainedWorkers(viewer, { sourceRoot })
+  assert.equal(await readFile(worker, 'utf8'), ownerWorker)
+  assert.equal(await readFile(jszip, 'utf8'), ownerZip)
+
+  await seedMaterialSources(sourceRoot)
+  await stageRetainedAssetNotices(viewer, { sourceRoot })
+  await write(jszip, originalZip)
+  await assert.rejects(stageRetainedAssetNotices(viewer, { sourceRoot }), /Copied Worker differs/)
+  const unrelatedProfile = join(directory, 'without-docx')
+  await mkdir(unrelatedProfile)
+  await rm(docx, { recursive: true })
+  await stageBuiltRetainedWorkers(unrelatedProfile, { sourceRoot })
 })
 
 test('PDF bootstrap assets retain the owner-prepared compatibility Worker and reject raw or stale copies', async t => {

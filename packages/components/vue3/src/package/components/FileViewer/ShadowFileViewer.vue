@@ -16,7 +16,7 @@ import type {
   FileViewerComponentProps as FileViewerProps,
   FileViewerPublicApi as FileViewerExpose,
 } from '@file-viewer/core'
-import componentStyleHref from '../../style.css?url'
+import { installLightDomStyles, installViewerStyles } from '../../componentStyles'
 import type { FileViewerEmits, FileViewerToolbarSlotProps } from '../../common/type'
 import FileViewerContent from './FileViewer.vue'
 
@@ -38,36 +38,11 @@ const shadowEnabled = ref(
   initialStyleIsolation === 'auto' || initialStyleIsolation === 'shadow'
 )
 
-const ensureLightDomComponentStyles = (root?: Document | ShadowRoot) => {
-  if (typeof document === 'undefined') return
-  const styleRoot = root || document
-  if (styleRoot.querySelector('link[data-file-viewer-style="true"]')) return
-
-  const documentRoot = styleRoot.nodeType === 9 ? styleRoot as Document : styleRoot.ownerDocument
-  if (!documentRoot) return
-  const styleTarget = styleRoot.nodeType === 9 ? documentRoot.head : styleRoot
-
-  const link = documentRoot.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = componentStyleHref
-  link.dataset.fileViewerStyle = 'true'
-  styleTarget.appendChild(link)
-  if (styleRoot.nodeType !== 9) {
-    appendBundledComponentStyles(styleRoot as ShadowRoot)
-  }
-}
-
+const scopeId = (FileViewerContent as unknown as { __scopeId?: string }).__scopeId
 const vLightDomStyle = {
   mounted(element: HTMLElement) {
-    const root = element.getRootNode()
-    if (root instanceof Document || root instanceof ShadowRoot) {
-      ensureLightDomComponentStyles(root)
-    }
-  },
-}
-
-if (!shadowEnabled.value) {
-  ensureLightDomComponentStyles()
+    installLightDomStyles(element, scopeId)
+  }
 }
 
 const publicApi: FileViewerExpose = {
@@ -148,42 +123,6 @@ const createShadowResetStyle = (documentRef: Document) => {
   return style
 }
 
-const appendComponentStyleLink = (root: ShadowRoot) => {
-  const link = root.ownerDocument.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = componentStyleHref
-  link.dataset.fileViewerVue3ShadowStyle = 'component'
-  root.appendChild(link)
-}
-
-function appendBundledComponentStyles(root: ShadowRoot) {
-  const scopeId = (FileViewerContent as unknown as { __scopeId?: string }).__scopeId
-  if (!scopeId) return
-
-  const marker = `[${scopeId}]`
-  const scopeToken = scopeId.replace(/^data-v-/, '')
-  const rules = new Set<string>()
-  Array.from(root.ownerDocument.styleSheets).forEach(sheet => {
-    try {
-      Array.from(sheet.cssRules).forEach(rule => {
-        const cssText = rule.cssText
-        if (cssText.includes(marker) || cssText.includes(scopeToken)) {
-          rules.add(cssText)
-        }
-      })
-    } catch {
-      // Cross-origin host stylesheets are intentionally ignored. Component
-      // styles emitted by the consumer's bundler are always same-origin.
-    }
-  })
-  if (!rules.size) return
-
-  const style = root.ownerDocument.createElement('style')
-  style.dataset.fileViewerVue3ShadowStyle = 'bundled-component'
-  style.textContent = Array.from(rules).join('\n')
-  root.appendChild(style)
-}
-
 const mountShadowShell = () => {
   const host = shadowHost.value
   if (!host || typeof host.attachShadow !== 'function') {
@@ -194,8 +133,7 @@ const mountShadowShell = () => {
   const root = host.shadowRoot || host.attachShadow({ mode: 'open' })
   root.replaceChildren()
   root.appendChild(createShadowResetStyle(host.ownerDocument))
-  appendComponentStyleLink(root)
-  appendBundledComponentStyles(root)
+  installViewerStyles(root, 'shell', scopeId)
 
   const mount = host.ownerDocument.createElement('div')
   mount.className = 'file-viewer-vue3-shadow-mount'

@@ -1,14 +1,31 @@
-/** Bounded structural validation before handing an untrusted CFB to MsgReader.
- * MS-CFB: header, FAT/DIFAT, directory and MiniFAT. This is not a second MSG parser.
+/** MS-CFB. Validate the whole allocation graph once, before decoding MAPI.
+ * A stream can read only its own checked chain, including on later downloads.
  */
 export const MAX_MSG_BYTES = 128 * 1024 * 1024;
+export const MAX_ATTACHMENTS = 1024;
+export const MAX_RECIPIENTS = 4096;
 const END = 0xfffffffe;
 const FREE = 0xffffffff;
 const MAX_DIRECTORY_ENTRIES = 32768;
 const MAX_STORAGE_DEPTH = 24;
 const MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
-export function inspectMsgContainer(buffer: ArrayBuffer): { messageCodepage?: number } {
+export interface MsgStorage {
+  name: string;
+  children: (MsgStorage | MsgStream)[];
+  metadata: Uint8Array;
+}
+export interface MsgStream {
+  name: string;
+  size: number;
+  read(): Uint8Array;
+}
+
+export function inspectMsgContainer(buffer: ArrayBuffer) {
+  return openMsgContainer(buffer).info;
+}
+
+export function openMsgContainer(buffer: ArrayBuffer) {
   const fail = (reason: string): never => { throw new Error(`Invalid Outlook MSG: ${reason}`); };
   if (buffer.byteLength < 512 || buffer.byteLength > MAX_MSG_BYTES) fail('source size limit');
   const bytes = new Uint8Array(buffer);
@@ -103,7 +120,14 @@ export function inspectMsgContainer(buffer: ArrayBuffer): { messageCodepage?: nu
   if (miniStream.length * sectorSize < root.size) fail('truncated mini stream');
   const miniClaimed = new Set<number>();
   const visited = new Set<number>([0]);
-  const stack = [{ id: root.child, depth: 1, parent: 0 }];
+  const storage = (id: number): MsgStorage => ({
+    name: entries[id].name, children: [], metadata: dirBytes.subarray(id * 128 + 80, id * 128 + 116),
+  });
+  const message = storage(0);
+  // Check counts even in unopened embedded messages. These subtrees are
+  // exported on demand, so their property values need not be decoded here.
+  const counts = new Map<MsgStorage, { attachments: number; recipients: number }>();
+  const stack = [{ id: root.child, depth: 1, parent: message }];
   let properties: Uint8Array | undefined;
   while (stack.length) {
     const next = stack.pop()!;
@@ -114,7 +138,15 @@ export function inspectMsgContainer(buffer: ArrayBuffer): { messageCodepage?: nu
     if (item.type !== 1 && item.type !== 2) fail('invalid child entry');
     stack.push({ ...next, id: item.left }, { ...next, id: item.right });
     if (item.type === 1) {
-      stack.push({ id: item.child, depth: next.depth + 1, parent: item.id });
+      const totals = counts.get(next.parent) || { attachments: 0, recipients: 0 };
+      if (item.name.startsWith('__attach_version1.0')) totals.attachments++;
+      if (item.name.startsWith('__recip_version1.0')) totals.recipients++;
+      if (totals.attachments > MAX_ATTACHMENTS || totals.recipients > MAX_RECIPIENTS)
+        fail('recipient/attachment limit exceeded');
+      counts.set(next.parent, totals);
+      const child = storage(item.id);
+      next.parent.children.push(child);
+      stack.push({ id: item.child, depth: next.depth + 1, parent: child });
       continue;
     }
     const small = item.size < 4096;
@@ -122,22 +154,33 @@ export function inspectMsgContainer(buffer: ArrayBuffer): { messageCodepage?: nu
     const width = small ? 64 : sectorSize;
     if (sectors.length * width < item.size) fail('truncated property or attachment stream');
     if (small && sectors.some((sector, index) => sector * 64 + Math.min(64, Math.max(0, item.size - index * 64)) > root.size)) fail('property exceeds mini stream');
-    if (next.parent === 0 && item.name === '__properties_version1.0') {
-      if (item.size < 32 || item.size > 2 * 1024 * 1024 || (item.size - 32) % 16) fail('invalid message property stream');
-      properties = new Uint8Array(item.size);
-      sectors.forEach((sector, index) => {
+    const read = () => {
+      const data = new Uint8Array(item.size);
+      for (let index = 0; index * width < item.size; index++) {
+        const sector = sectors[index];
         const offset = small
           ? sectorOffset(miniStream[Math.floor(sector * 64 / sectorSize)]) + (sector * 64 % sectorSize)
           : sectorOffset(sector);
         const length = Math.min(width, item.size - index * width);
-        if (length > 0) properties!.set(bytes.subarray(offset, offset + length), index * width);
-      });
-    }
+        data.set(bytes.subarray(offset, offset + length), index * width);
+      }
+      return data;
+    };
+    if (next.parent === message && item.name === '__properties_version1.0') {
+      if (properties || item.size < 32 || item.size > 2 * 1024 * 1024 || (item.size - 32) % 16) fail('invalid message property stream');
+      const data = read();
+      properties = data;
+      message.children.push({ name: item.name, size: item.size, read: () => data });
+    } else next.parent.children.push({ name: item.name, size: item.size, read });
   }
   if (!properties) fail('CFB is not an Outlook message');
   const props = new DataView(properties!.buffer);
+  const info: { messageCodepage?: number } = {};
   for (let offset = 32; offset + 16 <= props.byteLength; offset += 16) {
-    if (props.getUint32(offset, true) === 0x3ffd0003) return { messageCodepage: props.getUint32(offset + 8, true) };
+    if (props.getUint32(offset, true) === 0x3ffd0003) {
+      info.messageCodepage = props.getUint32(offset + 8, true);
+      break;
+    }
   }
-  return {};
+  return { message, info };
 }

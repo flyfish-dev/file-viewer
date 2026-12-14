@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { lstat, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
+export const cadLocaleGenerator = 'packages/core/scripts/build-locale-exports.mjs'
 const fixedInputs = [
   'packages/core/package.json', 'packages/core/tsconfig.json',
   'packages/renderers/cad/package.json', 'packages/renderers/cad/tsconfig.json',
@@ -40,6 +41,11 @@ export async function listCadPreferredSourcePaths(root) {
       if (entry.isDirectory()) await walk(next)
       else { assert.ok(entry.isFile(), 'Unsafe CAD preferred-source input'); paths.push(next) }
     }
+  }
+  // Historical snapshots did not contain a locale generator. Enumerate
+  // their actual membership, but require the generator for new output.
+  if ((await readdir(join(root, 'packages/core/scripts'))).includes('build-locale-exports.mjs')) {
+    paths.push(cadLocaleGenerator)
   }
   await walk('packages/core/src')
   await walk('packages/renderers/cad/src')

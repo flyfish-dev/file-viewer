@@ -2,7 +2,7 @@ import {
   registerFileViewerDiffToHtml,
   registerFileViewerPakoLoader,
 } from '@file-viewer/renderer-text';
-import { html as diffToHtml } from 'diff2html';
+import { diffToHtml } from './runtime.js';
 
 export const enableFileViewerTextTools = () => {
   registerFileViewerDiffToHtml(diffToHtml);

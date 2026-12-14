@@ -8,7 +8,12 @@ runtime packages.
 
 ### Offline CRS authority data
 
-- `epsg-index` 2.0.0 supplies coordinate-system names and definitions under ISC.
+- The EPSG Geodetic Parameter Dataset is maintained by the International Association of
+  Oil & Gas Producers (IOGP). The offline lookup tables use the codes, names, types,
+  units and selected projection definitions supplied by [epsg-index 2.0.0](https://www.npmjs.com/package/epsg-index/v/2.0.0)
+  under ISC. The original grant is in `licenses/epsg-index-license.md`. The lookup
+  tables retain the supplied parameter values and omit unused metadata and alternate
+  representations. See the [EPSG dataset terms](https://epsg.org/terms-of-use.html).
 - Historical authority aliases come from PROJ 9.9.0, commit
   `1df2be61c0e4732aa1326126113776b291ae7657`, under its MIT-style license.
 - The source alias module and this notice retain the original license. The package and
@@ -16,11 +21,13 @@ runtime packages.
 - These are offline lookup tables. File Viewer does not request a public CRS
   registry or download datum grids while opening a document.
 
-### @giro3d/giro3d 2.0.5
+### @giro3d/giro3d 2.0.7 and 3.0.0
 
 - License: MIT
 - Role: streaming/rendering engine for COPC, LAS/LAZ, GeoTIFF/COG and 3D Tiles.
-- Installation: optional peer dependency.
+- Installation: optional peer dependency (2.0.7 or 3.0.0).
+- The bundled adapters and Workers retain the original 2.0.7 source attribution.
+  The copy command also includes the license of the installed host.
 - Runtime decoder assets are self-hosted by `file-viewer-geo3d-assets`.
 
 Giro3D declares its own peer dependencies, including Three.js/OpenLayers/proj4.

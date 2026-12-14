@@ -59,11 +59,11 @@
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",
-    "@ljheee/xmind-parser": "^1.1.3",
     "@panzoom/panzoom": "^4.6.2",
     "jszip": "3.10.2"
   },
   "devDependencies": {
+    "@ljheee/xmind-parser": "^1.1.3",
     "esbuild": "0.28.2",
     "typescript": "^6.0.3"
   },

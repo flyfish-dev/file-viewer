@@ -1,5 +1,6 @@
 import { clampWordScale, isPositiveFinite, readWordFitViewport } from './wordViewport.js'
 import { readDocxFlowPaperHeight } from './docxExport.js'
+import { notifyDocumentProperties } from './docxProperties.js'
 import type { DocxProgressEvent, Options, renderAsync, disposeRenderedDocument } from '@file-viewer/docx'
 import { observeDocxFrames } from './docxFrames.js'
 import {
@@ -706,7 +707,8 @@ async function prepareDocxCloneForExport(target: HTMLDivElement) {
 export default async function (
   buffer: ArrayBuffer,
   target: HTMLDivElement,
-  context?: FileRenderContext
+  context?: FileRenderContext,
+  type?: string
 ): Promise<AppWrapper> {
   assertValidDocxPackage(buffer, context)
   target.replaceChildren()
@@ -724,7 +726,7 @@ export default async function (
 
   target.dataset.docxWorker = docxOptions.useWorker ? 'self' : 'false'
   target.dataset.docxDarkMode = docxOptions.darkMode ? 'true' : 'false'
-  await renderAsync(buffer, target, undefined, { ...defaultOptions, ...docxOptions })
+  const document = await renderAsync(buffer, target, undefined, { ...defaultOptions, ...docxOptions })
   notifyProgressiveRender()
 
   const disposeResponsive = makeDocxResponsive(target, context)
@@ -750,6 +752,7 @@ export default async function (
       target.querySelector('.docx-page-frame, .docx-flow-frame, .docx-canvas-sheet') || target
   })
 
+  notifyDocumentProperties(document, type, context)
   return {
     $el: target,
     unmount() {

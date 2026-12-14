@@ -1,7 +1,7 @@
-import type { FileViewerResolvedLocale } from '../locales'
+import { defineRows } from './rows'
 
 /** Explicit UI copy for signature inspection, binary inspection, and design panels. */
-export const FILE_VIEWER_PANEL_MESSAGE_ROWS = {
+export const FILE_VIEWER_PANEL_MESSAGE_ROWS = defineRows({
   'signature.ui.signer.58e1dd': {
     'en-US': 'Signer {p0}',
     'zh-CN': '签名者 {p0}',
@@ -2706,4 +2706,4 @@ export const FILE_VIEWER_PANEL_MESSAGE_ROWS = {
     'zh-TW': '顯示 Photoshop 圖層 {p0}',
     'zh-HK': '顯示 Photoshop 圖層 {p0}'
   }
-} satisfies Record<string, Record<FileViewerResolvedLocale, string>>
+})

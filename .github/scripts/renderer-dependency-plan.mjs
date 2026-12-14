@@ -204,7 +204,7 @@ export const rendererModularizationLines = [
     phase: 3,
     status: 'extracted',
     renderers: ['email'],
-    dependencies: ['postal-mime', '@kenjiuno/msgreader']
+    dependencies: ['postal-mime']
   },
   {
     id: 'ebook',

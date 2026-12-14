@@ -4,6 +4,7 @@ import {
   createFileViewerViewStateChange,
   createFileViewerViewStateChangeEmitter,
   createFileViewerZoomChangeEmitter as createZoomChangeEmitter,
+  measureFileViewerImageViewport,
   resolveFileViewerFitScale,
   registerFileViewerViewStateProvider,
   registerFileViewerZoomProvider,
@@ -142,9 +143,6 @@ const waitForImageReady = async (image: HTMLImageElement) => {
   });
 };
 
-const roundImageScale = (value: number) => {
-  return Number(value.toFixed(3));
-};
 
 export const normalizeImageRotation = (rotation: number) => {
   return ((Math.round(rotation / 90) * 90) % 360 + 360) % 360;
@@ -354,7 +352,8 @@ export default async function renderImage(
   const getMinScale = () => Math.min(0.1, fitScale || 0.1);
   const clampScale = (value: number) => {
     const minScale = getMinScale();
-    return Math.min(5, Math.max(minScale, roundImageScale(value)));
+    // Round only the final CSS pixels. Quantizing the ratio can add a scrollbar.
+    return Math.min(5, Math.max(minScale, value));
   };
   const computeFitScale = () => {
     const naturalWidth = image.naturalWidth || 0;
@@ -363,8 +362,8 @@ export default async function renderImage(
       return 1;
     }
 
-    const availableWidth = Math.max((root.clientWidth || 0) - 48, 1);
-    const availableHeight = Math.max((root.clientHeight || viewportHeight || 0) - 48, 1);
+    const { viewportWidth: availableWidth, viewportHeight: availableHeight } =
+      measureFileViewerImageViewport(root, stage);
     const swapsAxes = currentRotation % 180 !== 0;
     const visualWidth = swapsAxes ? naturalHeight : naturalWidth;
     const visualHeight = swapsAxes ? naturalWidth : naturalHeight;
@@ -468,7 +467,7 @@ export default async function renderImage(
     notifyViewState = true
   ) => {
     const nextScale = clampScale(scale);
-    userZoom = nextScale / Math.max(fitScale, 0.001);
+    userZoom = nextScale / fitScale;
     applyImageZoom();
     zoomEmitter.emit();
     if (notifyViewState) {
@@ -516,8 +515,7 @@ export default async function renderImage(
     const swapsAxes = currentRotation % 180 !== 0;
     const scale = resolveFileViewerFitScale({
       mode,
-      viewportWidth: Math.max(1, request.viewportWidth || root.clientWidth || 0),
-      viewportHeight: Math.max(1, request.viewportHeight || root.clientHeight || viewportHeight || 0),
+      ...measureFileViewerImageViewport(root, stage, request),
       contentWidth: swapsAxes ? naturalHeight : naturalWidth,
       contentHeight: swapsAxes ? naturalWidth : naturalHeight,
       currentScale,

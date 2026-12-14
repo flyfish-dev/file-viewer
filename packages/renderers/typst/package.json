@@ -56,16 +56,17 @@
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.json",
-    "type-check": "tsc -b tsconfig.json"
+    "build": "tsc -b tsconfig.json && node scripts/build-engine.mjs",
+    "type-check": "node ../../build-support/check-bundled-types.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.0",
-    "@myriaddreamin/typst-ts-renderer": "0.7.0",
-    "@myriaddreamin/typst-ts-web-compiler": "0.7.0",
-    "@myriaddreamin/typst.ts": "0.7.0"
+    "@file-viewer/core": "workspace:3.4.0"
   },
   "devDependencies": {
+    "@myriaddreamin/typst-ts-renderer": "0.7.0",
+    "@myriaddreamin/typst-ts-web-compiler": "0.7.0",
+    "@myriaddreamin/typst.ts": "0.7.0",
+    "esbuild": "0.28.2",
     "typescript": "^6.0.3"
   },
   "license": "Apache-2.0"

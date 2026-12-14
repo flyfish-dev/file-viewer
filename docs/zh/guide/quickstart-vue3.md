@@ -296,6 +296,79 @@ file.value = new File([blob], 'contract.pdf', { type: blob.type })
 import { FileViewer } from '@file-viewer/vue3'
 ```
 
+## uni-app Android 内嵌 PDF 和 DOCX
+
+App 端用 [`<web-view>`](https://uniapp.dcloud.net.cn/component/web-view.html) 打开自己部署的 HTTPS 预览页。把 Vue 组件和 Vite 插件放在这个 H5 工程里。App 的逻辑层没有组件需要的 DOM，`uni.openDocument` 打开的外部阅读器也拿不到页内滚动事件。
+
+```vue
+<template>
+  <!-- #ifdef APP-PLUS -->
+  <web-view src="https://example.org/preview/" />
+  <!-- #endif -->
+</template>
+```
+
+把上面的地址换成你的预览页。同一份源码编译多个平台时，组件、样式和 `virtual:file-viewer-renderers` 的导入也要放在 `#ifdef H5` 里。只给 Vite 插件加平台判断会让 App 构建找不到虚拟模块。3.1.2 没有 `render-status`，使用下面的示例前请同步升级相关包。
+
+只看 PDF 和 DOCX 时，安装 `@file-viewer/vue3`、`@file-viewer/renderer-pdf` 和 `@file-viewer/renderer-word`。在 H5 工程注册 `fileViewerRenderers({ formats: ['pdf', 'docx'], copyAssets: true })`，连同 Worker 和 WASM 资源一起部署，给文件请求配置同源访问或 CORS。
+
+以下示例适用于 3.4.0 及以上版本。在宿主页用 `:key="resourceId"` 挂载这个组件，切换教材时重新创建。组件在[渲染就绪](/zh/guide/render-status)后监听阅读区，用户滑到底部时发出一次 `reached-end`。
+
+```vue
+<script setup>
+import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { FileViewer } from '@file-viewer/vue3'
+import '@file-viewer/vue3/dist/file-viewer3.css'
+
+const props = defineProps(['url', 'filename'])
+const emit = defineEmits(['reached-end'])
+const viewer = ref()
+let owner, el, timer, armed = false, sent = false
+
+function arm() { armed = true }
+function atEnd() {
+  return el?.isConnected && el.scrollTop > 0 &&
+    el.scrollHeight - el.clientHeight - el.scrollTop <= 2
+}
+function check() {
+  clearTimeout(timer)
+  if (!armed || sent || !atEnd()) return
+  timer = setTimeout(() => {
+    if (sent || !atEnd()) return
+    sent = true
+    emit('reached-end')
+  }, 180)
+}
+function detach() {
+  clearTimeout(timer)
+  el?.removeEventListener('scroll', check)
+  el = owner = undefined
+  armed = false
+}
+async function status(s) {
+  if (s.scope !== 'document') return
+  detach()
+  if (s.state !== 'ready' || sent) return
+  owner = s.loadId
+  await nextTick()
+  if (owner !== s.loadId) return
+  el = viewer.value?.getScrollContainer()
+  el?.addEventListener('scroll', check, { passive: true })
+}
+onBeforeUnmount(detach)
+</script>
+
+<template>
+  <main style="height:100vh;overflow:hidden"
+    @touchstart.passive="arm" @wheel.passive="arm" @keydown="arm">
+    <FileViewer ref="viewer" :url="props.url" :filename="props.filename"
+      @render-status="status" />
+  </main>
+</template>
+```
+
+滚到底只表示到达末尾。内容不满一屏时，给用户一个手动确认按钮。需要实时记录进度时，由 H5 页向业务后端提交资源 ID，服务端按用户和资源去重。使用 DCloud 的本地 JS SDK 时，等 `UniAppJSBridgeReady` 后再调用 `uni.postMessage({ data: { type: 'reached-end', resourceId } })`。普通 App 页的 [`@message`](https://uniapp.dcloud.net.cn/component/web-view.html) 可能延迟到返回或销毁时才送达，消息在 `event.detail.data` 数组里。
+
 ## Vue2 项目怎么选
 
 Vue2.7 项目请使用 `@file-viewer/vue2.7`，Vue2.6 项目请使用 `@file-viewer/vue2.6`。历史包名 `@flyfish-group/file-viewer` 仍对应 Vue2.7 线。详细步骤见 [Vue2 集成](/zh/guide/quickstart-vue2)。

@@ -34,7 +34,8 @@ vi.mock('@file-viewer/core', async importActual => {
     },
     unregisterFileViewerViewStateProvider: (root: HTMLElement) => providers.view.delete(root),
     unregisterFileViewerZoomProvider: (root: HTMLElement) => providers.zoom.delete(root),
-    resolveFileViewerFitScale: () => 0.5
+    measureFileViewerImageViewport: actual.measureFileViewerImageViewport,
+    resolveFileViewerFitScale: actual.resolveFileViewerFitScale
   }
 })
 

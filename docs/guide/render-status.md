@@ -4,6 +4,8 @@ A renderer can mount its interface before its first page, frame, or other useful
 
 `ready` means **first usable content**. It does not certify that every page has rendered, that background work has finished, or that a document has complete visual fidelity.
 
+The PDF renderer waits for the first page paint. A mounted toolbar, a worker starting up or a CSS zoom change does not signal readiness. If opening the file fails, the renderer reports `error`.
+
 ## Observe the current document
 
 `options.onRenderStatus` works with the framework components and the framework-neutral viewer:
@@ -31,6 +33,23 @@ const options: FileViewerOptions = {
 `createViewer` and `mountViewer` also emit `{ type: 'render-status', payload: status }` through `onEvent`. Vue 3 exposes the same payload through `@render-status`, including its shadow-DOM wrapper. Register either observation channel as appropriate for the application; registering both intentionally observes each notification twice.
 
 `createViewer(...).getRenderStatus()` returns the current outer-document snapshot, or `null` after it is retired. `mountViewer(...).getState().renderStatus` carries that same outer-document status. The browser controller updates its existing `loading`, `ready`, and `error` fields for explicit readiness and later failures. Embedded events remain separate and do not replace the outer document's state.
+
+## Read Word document properties
+
+Word previews can report document properties without reopening the file. Set `options.onDocumentProperties` for DOCX, DOCM, DOTX or DOTM. It works with files, URLs, buffers and documents inside archives. Each call receives a fresh object with string values. Missing fields are omitted. If neither properties part is readable, the object is empty.
+
+```ts
+import type { FileViewerOptions } from '@file-viewer/core'
+
+const options: FileViewerOptions = {
+  onDocumentProperties(properties, source) {
+    const { title, creator, Pages, Words } = properties
+    console.log(source.parentFilename, source.filename, title, creator, Pages, Words)
+  }
+}
+```
+
+The core fields are `title`, `subject`, `creator`, `lastModifiedBy`, `created` and `modified`. The app fields are `Application`, `Company`, `Pages` and `Words`. Counts come from the last save and can differ from the preview. The hook observes metadata only.
 
 ## Status fields
 

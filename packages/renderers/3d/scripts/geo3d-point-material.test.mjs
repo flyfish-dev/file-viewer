@@ -42,6 +42,26 @@ test('repair produces valid shader identifiers while preserving enabled slots',(
   assert.ok(Object.keys(value.defines).every(key=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)))
   assert.deepEqual(value._classificationSlots.map(slot=>slot.hasAttribute),[true,false,false])
 })
+test('scalar slots never pass nested samplers through struct-array arguments',()=>{
+  const value=material()
+  repairGeo3dPointMaterial(value)
+  assert.doesNotMatch(value.vertexShader,/addScalarContribution\(float\(/)
+  for(let i=0;i<3;i++){
+    const name=i?'scalar_'+i:'scalar'
+    const entry='scalarProperties['+i+']'
+    assert.ok(value.vertexShader.includes('if ('+entry+'.weight > 0.0)'))
+    assert.ok(value.vertexShader.includes('vColor += computeColorFromScalar(float('+name+'), '+entry+'.colorMap) * '+entry+'.weight;'))
+  }
+})
+test('rejects a changed scalar input before touching other material properties',()=>{
+  const value=material()
+  value.vertexShader=shader.replace('float(scalar_2), scalarProperties[2]', 'float(scalar_2), scalarProperties[1]')
+  const before=value.vertexShader
+  assert.throws(()=>repairGeo3dPointMaterial(value),/Unreviewed/)
+  assert.equal(value.vertexShader,before)
+  assert.equal(value.updates,0)
+  assert.equal(value.defines['CLASSIFICATION_0;'],1)
+})
 test('original slot setters can disable and re-enable corrected attributes',()=>{
   const value=material();repairGeo3dPointMaterial(value)
   for(let i=0;i<3;i++){

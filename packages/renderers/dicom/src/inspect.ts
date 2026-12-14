@@ -2,6 +2,7 @@
 import dicomParser from 'dicom-parser';
 import { Inflate } from 'pako';
 import type { FileViewerDicomLimits } from './index.js';
+import { finiteNumber, finitePositiveInteger } from './limits.js';
 
 const MEBIBYTE = 1024 * 1024;
 
@@ -40,19 +41,6 @@ export interface InspectedDicomPart10 {
   /** @internal Part 10 bytes normalized for the image loader when required. */
   loaderBuffer: ArrayBuffer;
 }
-
-const finitePositiveInteger = (value: unknown, label: string) => {
-  const number = typeof value === 'number' ? value : Number.parseInt(String(value || ''), 10);
-  if (!Number.isSafeInteger(number) || number < 1) {
-    throw new Error(`DICOM ${label} must be a positive integer.`);
-  }
-  return number;
-};
-
-const finiteNumber = (value: unknown, fallback: number) => {
-  const number = typeof value === 'number' ? value : Number.parseFloat(String(value || ''));
-  return Number.isFinite(number) ? number : fallback;
-};
 
 const resolveLimits = (limits?: FileViewerDicomLimits): Required<FileViewerDicomLimits> => {
   const resolved = { ...DEFAULT_DICOM_LIMITS };

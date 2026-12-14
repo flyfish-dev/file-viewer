@@ -13,6 +13,20 @@ import {
 const fixtureUrl = name => new URL(`./fixtures/${name}`, import.meta.url)
 const readFixture = name => readFile(fileURLToPath(fixtureUrl(name)), 'utf8')
 
+test('object properties cannot select a parser or trigger a runtime fetch', async () => {
+  let imports = 0
+  const loader = async () => { imports++; throw new Error('unexpected load') }
+  for (const key of ['constructor', '__proto__', 'toString']) {
+    assert.equal(supportsFileViewerPrettyPrint(key), false)
+    const result = await formatFileViewerTextForDisplay(
+      'verbatim', key, { prettyPrint: true }, undefined, loader
+    )
+    assert.equal(result.reason, 'unsupported')
+    assert.equal(result.text, 'verbatim')
+  }
+  assert.equal(imports, 0)
+})
+
 const withDomParser = async callback => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>')
   const previous = globalThis.DOMParser
@@ -143,7 +157,7 @@ test('Prettier formats JSON, JSONC, HTML, Vue, and conservative element-only XML
   const jsonSource = await readFixture('issue-235-minified.json')
   const json = await formatFileViewerTextForDisplay(jsonSource, 'json', { prettyPrint: true })
   assert.equal(json.formatted, true)
-  assert.match(json.text, /\n  "user": \{/)
+  assert.match(json.text, /\n[ ]{2}"user": \{/)
   assert.match(json.text, /"roles": \["reader", "editor"\]/)
   assert.ok(json.text.split("\n").length >= 4)
 
@@ -181,6 +195,51 @@ test('malformed structured source falls back byte-for-byte without rendering err
   assert.equal(result.formatted, false)
   assert.equal(result.reason, 'failed')
   assert.equal(result.text, source)
+})
+
+test('malformed XML and declarations preserve the source without fetching a formatter', async () => {
+  await withDomParser(async () => {
+    let loads = 0
+    const loader = async () => {
+      loads += 1
+      return { format: () => 'changed', plugins: [] }
+    }
+    for (const source of [
+      '<root>\r\n<item/></different>',
+      '<doc><item id="1" id="2"/></doc>',
+      '<root><unbound:item/></root>',
+      '<!DOCTYPE doc [<!ENTITY value "input">]><doc>&value;</doc>',
+      '<!DOCTYPE root><root/>'
+    ]) {
+      const result = await formatFileViewerTextForDisplay(source, 'xml', { prettyPrint: true }, undefined, loader)
+      assert.equal(result.reason, 'failed', source)
+      assert.equal(result.formatted, false)
+      assert.equal(result.text, source)
+    }
+    assert.equal(loads, 0)
+
+    const valid = '<root><parsererror/><parsererror xmlns="urn:example"/></root>'
+    const result = await formatFileViewerTextForDisplay(valid, 'xml', { prettyPrint: true })
+    assert.equal(result.reason, 'formatted')
+    assert.match(result.text, /<parsererror /)
+  })
+})
+
+test('XML formatting preserves nested CDATA mixed with markup and handles parser failures', async () => {
+  await withDomParser(async () => {
+    const options = { prettyPrint: true }
+    const mixed = '<root><p><![CDATA[read ]]><b>this</b></p></root>'
+    const result = await formatFileViewerTextForDisplay(mixed, 'xml', options)
+    assert.equal(result.reason, 'whitespace-sensitive')
+    assert.equal(result.text, mixed)
+    globalThis.DOMParser = class {
+      parseFromString() { throw new TypeError('XML parser unavailable') }
+    }
+    const source = '<root><node/></root>'
+    const failed = await formatFileViewerTextForDisplay(source, 'xml', options)
+    assert.equal(failed.reason, 'failed')
+    assert.equal(failed.text, source)
+  })
 })
 
 test('mixed XML and xml:space preserve content skip Prettier before loading the plugin', async () => {

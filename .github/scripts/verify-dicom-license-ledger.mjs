@@ -384,20 +384,24 @@ function packageFilesForSelection(packagePath, filename) {
   return Boolean(packagePath && existsSync(join(packagePath, filename)))
 }
 visit(roots[0], roots[0].name, { direct: false, root: true, optional: false })
-// The SDK is compiled into the shipped browser runtime. Keep its reviewed
-// source closure in the ledger after moving it to build dependencies.
-for (const name of [
-  '@cornerstonejs/core',
-  '@cornerstonejs/dicom-image-loader',
-  '@cornerstonejs/metadata'
-]) {
-  const sdk = roots[0].devDependencies?.[name]
-  assert(sdk, `Missing bundled SDK build dependency: ${name}`)
+// Bundled code still needs its exact reviewed source and full license closure
+// even when consumers no longer install the input packages separately.
+const bundledRoots = {
+  '@cornerstonejs/core': reviewedDicomSdkVersion,
+  '@cornerstonejs/dicom-image-loader': reviewedDicomSdkVersion,
+  '@cornerstonejs/metadata': reviewedDicomSdkVersion,
+  'dicom-parser': '1.8.21',
+  events: '3.3.0',
+  pako: '2.2.0'
+}
+for (const [name, version] of Object.entries(bundledRoots)) {
+  const input = roots[0].devDependencies?.[name]
+  assert(input, `Missing bundled build dependency: ${name}`)
   assert(
-    loadPackageJson(sdk.path)?.version === reviewedDicomSdkVersion,
-    `Unreviewed SDK source version: ${name}`
+    loadPackageJson(input.path)?.version === version,
+    `Unreviewed bundled source version: ${name}`
   )
-  visit(sdk, name, { direct: true, root: false, optional: false })
+  visit(input, name, { direct: true, root: false, optional: false })
 }
 
 function compareAscii(left, right) {
@@ -467,7 +471,7 @@ const ledger = {
     packageVersion: roots[0].version,
     packageManager: 'pnpm',
     command:
-      'pnpm --filter @file-viewer/renderer-dicom list --depth Infinity --json; direct runtime and three bundled Cornerstone SDK roots only'
+      'pnpm --filter @file-viewer/renderer-dicom list --depth Infinity --json; direct runtime and bundled Cornerstone, dicom-parser, events and pako roots only'
   },
   policy: {
     allowedSpdxExpressions: [...allowedLicenses].sort(),

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
+import { CAD_INTEGRATION_SOURCE, reviewedCadNativeSource } from './cad-source-offer.mjs'
 import { sanitizeOfflineAssetText } from '../components/web-full/scripts/offline-asset-sanitize.mjs'
 import { removeRuntimeSourceReferences } from './runtime-only-javascript.mjs'
 import { publicGeneratedCadWasmAliases, resolveWorkspaceAsset } from './public-asset-mirror.mjs'
@@ -10,6 +11,27 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const workspace = resolve(import.meta.dirname, '../..')
 const legalName = /(?:LICENSE|COPYING|COPYRIGHT|NOTICE|PROVENANCE|(?:^|[._-])(?:A?GPL|LGPL|MPL|OFL)-)/i
 const registryUrl = new URL('./licenses/asset-family-materials.json', import.meta.url)
+
+// Identical license bytes can be used by unrelated packages. Only identify
+// a CAD owner at a CAD path, and reject missing identity for modified bytes.
+function cadOwnerMaterial(filename, sha256) {
+  const grant = filename === 'LICENSE'
+  const expected = grant
+    ? 'd8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee'
+    : 'a6f4f2d3dacfe44c2d3c9f8860aa3b8a1f64d4d61b749f4c53af247dd9df4a83'
+  assert.equal(sha256, expected, `CAD ${filename} changed. Review the original material before staging.`)
+  const version = CAD_INTEGRATION_SOURCE.cadVersion
+  const owner = reviewedCadNativeSource('@flyfish-dev/cad-viewer ' + version)
+  const commit = owner.url.split('/').pop()
+  assert.equal(owner.url, 'https://codeload.github.com/flyfish-dev/cad-viewer/tar.gz/' + commit)
+  return {
+    sha256,
+    kind: grant ? 'original-license-grant' : 'original-attribution-notice',
+    component: '@flyfish-dev/cad-viewer@' + version,
+    declaredLicense: grant ? 'AGPL-3.0-only' : null,
+    source: 'https://github.com/flyfish-dev/cad-viewer/tree/' + commit
+  }
+}
 
 export function canonicalRuntimePath(path, sourceRoot) {
   if (path.startsWith('vendor/drawio/')) return resolveWorkspaceAsset(sourceRoot, `third_party/drawio/${path.slice(14)}`)
@@ -106,37 +128,29 @@ export async function stageSharedAssetAttribution(viewerRoot, { sourceRoot = wor
     kind: 'original-license-grant', component: 'sql.js@1.16.0', declaredLicense: 'MIT',
     source: 'https://www.npmjs.com/package/sql.js/v/1.16.0',
   })
-  // These original installed CAD materials were already retained by the
-  // version-checked normal CAD stager, outside the initial unmapped backlog.
-  byDigest.set('d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee', {
-    sha256: 'd8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee',
-    kind: 'original-license-grant', component: '@flyfish-dev/cad-viewer@0.8.4', declaredLicense: 'AGPL-3.0-only',
-    source: 'https://github.com/flyfish-dev/cad-viewer/tree/6721a3dbcd5027a31006029243c505c460a521c6',
-  })
-  byDigest.set('a6f4f2d3dacfe44c2d3c9f8860aa3b8a1f64d4d61b749f4c53af247dd9df4a83', {
-    sha256: 'a6f4f2d3dacfe44c2d3c9f8860aa3b8a1f64d4d61b749f4c53af247dd9df4a83',
-    kind: 'original-attribution-notice', component: '@flyfish-dev/cad-viewer@0.8.4', declaredLicense: null,
-    source: 'https://github.com/flyfish-dev/cad-viewer/tree/6721a3dbcd5027a31006029243c505c460a521c6',
-  })
   const attribution = []
   const payloads = new Map()
+  const pdfGrant = 'vendor/pdf/fonts/OFL-1.1.txt'
+  let needsPdfGrant = false
   for (const file of await files(viewerRoot)) {
     const path = relative(viewerRoot, file).replaceAll('\\', '/')
     if (path === 'THIRD_PARTY_LICENSES.assets.json') continue
     if (external(path)) continue
-    if (!legalName.test(file.split('/').at(-1))) continue
+    if (path === pdfGrant || (path.startsWith('vendor/pdf/fonts/') && path.endsWith('.woff2'))) needsPdfGrant = true
+    if (!legalName.test(basename(file))) continue
     const bytes = await readFile(file)
-    const identity = byDigest.get(hash(bytes))
+    const cad = /^wasm\/cad\/(?:\d+\.\d+\.\d+\/)?(LICENSE|NOTICE)$/.exec(path)
+    const identity = cad ? cadOwnerMaterial(cad[1], hash(bytes)) : byDigest.get(hash(bytes))
     if (!identity) continue // Other legal books keep their own exact component receipts.
     const directory = dirname(file)
     const directoryFiles = await files(directory)
     const matchingRuntime = []
     for (const runtime of directoryFiles) {
-      if (legalName.test(runtime.split('/').at(-1))) continue
+      if (legalName.test(basename(runtime))) continue
       // licenses/ holds grants for its parent Worker/native runtime.
       matchingRuntime.push(runtime)
     }
-    if (directory.endsWith('/licenses')) {
+    if (basename(directory) === 'licenses') {
       for (const entry of await readdir(dirname(directory), { withFileTypes: true })) {
         if (entry.isFile() && !legalName.test(entry.name)) matchingRuntime.push(join(dirname(directory), entry.name))
       }
@@ -165,6 +179,11 @@ export async function stageSharedAssetAttribution(viewerRoot, { sourceRoot = wor
       references.push(runtimePath)
     }
     attribution.push({ path, ...identity, runtimePaths: references })
+  }
+  if (needsPdfGrant) {
+    const grant = attribution.find(item => item.path === pdfGrant)
+    assert.ok(grant?.component.startsWith('Noto Sans SC@') && grant.declaredLicense === 'OFL-1.1',
+      'Missing or changed PDF CJK font grant')
   }
   const receipt = {
     schemaVersion: 1, purpose: 'shared-runtime-material-attribution',

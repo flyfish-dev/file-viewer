@@ -80,6 +80,9 @@ export const additionalSampleNames = {
     '/example/layout.gds': 'GDSII',
     '/example/layout.oas': 'OAS',
     '/example/layout.oasis': 'OASIS',
+    '/example/board.gbr': 'Gerber 電路板',
+    '/example/holes.drl': 'Excellon 鑽孔',
+    '/example/path.gcode': 'G-code 路徑',
     '/example/markdown.md': 'MD',
     '/example/notes.markdown': 'MARKDOWN',
     '/example/text.txt': 'TXT',
@@ -263,6 +266,9 @@ export const additionalSampleNames = {
     '/example/layout.gds': 'GDSII',
     '/example/layout.oas': 'OAS',
     '/example/layout.oasis': 'OASIS',
+    '/example/board.gbr': 'Gerber 電路板',
+    '/example/holes.drl': 'Excellon 鑽孔',
+    '/example/path.gcode': 'G-code 路徑',
     '/example/markdown.md': 'MD',
     '/example/notes.markdown': 'MARKDOWN',
     '/example/text.txt': 'TXT',
@@ -440,6 +446,9 @@ export const additionalSampleNames = {
     '/example/layout.gds': 'Топология GDSII',
     '/example/layout.oas': 'Топология OAS',
     '/example/layout.oasis': 'Топология OASIS',
+    '/example/board.gbr': 'Плата Gerber',
+    '/example/holes.drl': 'Сверловка Excellon',
+    '/example/path.gcode': 'Траектория G-code',
     '/example/markdown.md': 'Документ Markdown',
     '/example/notes.markdown': 'Заметки Markdown',
     '/example/text.txt': 'Обычный текст',
@@ -580,6 +589,9 @@ export const additionalSampleNames = {
     '/example/layout.gds': 'GDSII-Layout',
     '/example/layout.oas': 'OAS-Layout',
     '/example/layout.oasis': 'OASIS-Layout',
+    '/example/board.gbr': 'Gerber-Leiterplatte',
+    '/example/holes.drl': 'Excellon-Bohrungen',
+    '/example/path.gcode': 'G-Code-Werkzeugweg',
     '/example/markdown.md': 'Markdown-Dokument',
     '/example/notes.markdown': 'Markdown-Notizen',
     '/example/text.txt': 'Klartext',
@@ -682,7 +694,7 @@ export const additionalGroupCopies = {
     },
     {
       title: '郵件與 EDA',
-      description: 'EML / MSG / OLB / DRA / GDS / OASIS'
+      description: 'EML / MSG / GDS / OASIS / Gerber / Excellon / G-code'
     },
     {
       title: '文字',
@@ -748,7 +760,7 @@ export const additionalGroupCopies = {
     },
     {
       title: '郵件與 EDA',
-      description: 'EML / MSG / OLB / DRA / GDS / OASIS'
+      description: 'EML / MSG / GDS / OASIS / Gerber / Excellon / G-code'
     },
     {
       title: '文本',

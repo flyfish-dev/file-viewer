@@ -33,7 +33,8 @@ const options = {
 - Loads `shpjs` only for SHP / Shapefile previews, including common ZIP or binary Shapefile payloads.
 - Uses an offline MapLibre empty style to render point, line, and polygon overlays with pan, zoom, and fit-to-bounds controls. Public, intranet, or fully self-hosted basemap tiles can be enabled explicitly.
 - Supports GeoJSON `crs` metadata, explicit `options.geo.projection`, Web Mercator inference, and conversion from `EPSG:4326`, `EPSG:3857`, `EPSG:4490`, `GCJ02`, `BD09`, or proj4 strings to WGS84.
-- Falls back to an SVG vector preview when WebGL or MapLibre initialization is unavailable.
+- Set `options.geo.preferMapEngine` to `false` to preview points, lines and polygons as SVG without loading MapLibre or its worker.
+- Interactive maps unpack the embedded worker with the browser’s `DecompressionStream`. The viewer falls back to SVG if decompression, WebGL or MapLibre initialization fails.
 - Cleans up DOM resources on unmount and remains compatible with core lifecycle, HTML export, and zoom orchestration.
 
 ## Projection Options

@@ -161,9 +161,10 @@ export {
   DEFAULT_SUPPORTED_EXTENSIONS,
   IMAGE_EXTENSIONS,
   MODEL_EXTENSIONS,
+  PCB_LAYER_EXTENSIONS,
   TEXT_EXTENSIONS,
 } from './registry/formats';
-export { precheckFileViewerSource } from './source/precheck';
+export { listFileViewerZipEntries, precheckFileViewerSource } from './source/precheck';
 export type {
   FileViewerPrecheckOptions,
   FileViewerPrecheckReason,
@@ -248,6 +249,7 @@ export {
   hasFileViewerExplicitInitialViewState,
   isFileViewerFitMode,
   isFileViewerFitResize,
+  measureFileViewerImageViewport,
   normalizeFileViewerFitOptions,
   resolveFileViewerFitScale,
 } from './features/document/fit';
@@ -392,7 +394,7 @@ export {
   resolveFileViewerRendererPresetInputs,
   unregisterFileViewerAutoRendererPreset,
 } from './registry/registry';
-export { FileViewerRendererSelectionError, isFileViewerRendererCompatible, selectFileViewerRenderer } from './registry/selection';
+export { FileViewerRendererSelectionError, isFileViewerRendererCompatible, selectFileViewerRenderer, selectFileViewerRendererAsync } from './registry/selection';
 export type {
   FileViewerAutoRendererPresetEntry,
   RegisterFileViewerAutoRendererPresetOptions,

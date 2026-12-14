@@ -2,10 +2,7 @@ import { createFileViewerTranslator } from '@file-viewer/core'
 import type { FileRenderContext, FileViewerRenderedInstance } from '@file-viewer/core'
 import { parseAdobePaletteInWorker } from './adobeContainerWorkerClient.js'
 import { resolvePhotoshopParseLimits } from './limits.js'
-import {
-  type AdobePaletteColor,
-  type AdobePaletteFormat,
-} from './designResourceParser.js'
+import type { AdobePaletteColor, AdobePaletteFormat } from './designResourceParser.js'
 
 const resourceStyle = `
 .adobe-resource-viewer{height:100%;min-height:360px;overflow:auto;background:#eef1f4;color:#132235;--resource-border:rgba(15,23,42,.1);--resource-surface:#fff;--resource-muted:#64748b;--resource-accent:#0f766e;box-sizing:border-box}.adobe-resource-viewer [hidden]{display:none!important}

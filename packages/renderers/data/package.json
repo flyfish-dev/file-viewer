@@ -48,38 +48,36 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./dist/vendor/psd.js": "./dist/vendor/psd.js",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "!dist/avro.d.ts",
+    "!dist/data-imports.d.ts",
+    "!dist/psd.d.ts",
     "README.md",
     "README.en.md",
     "LICENSE",
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.json && node scripts/build-browser.mjs && node --test test/psd-memory.test.mjs",
+    "build": "tsc -b tsconfig.json && node scripts/build-browser.mjs && node --test test/psd-memory.test.mjs test/avro.test.mjs",
     "type-check": "tsc -b tsconfig.json",
     "verify:avro-browser": "node scripts/verify-avro-browser.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.0",
-    "ag-psd": "^34.2.1",
-    "avsc": "^5.7.9",
-    "hyparquet": "^1.33.2",
-    "sql.js": "1.16.0"
+    "@file-viewer/assets-data": "workspace:3.4.0",
+    "@file-viewer/core": "workspace:3.4.0"
   },
   "devDependencies": {
-    "assert": "2.1.0",
-    "browserify-zlib": "0.2.0",
-    "buffer": "6.0.3",
-    "events": "3.3.0",
-    "path-browserify": "1.0.1",
-    "process": "0.11.10",
-    "stream-browserify": "3.0.0",
-    "string_decoder": "1.3.0",
-    "util": "0.12.5",
+    "@types/pako": "^2.0.4",
+    "ag-psd": "34.2.4",
+    "avsc": "^5.7.9",
     "esbuild": "0.28.2",
+    "hyparquet": "1.34.1",
+    "pako": "^2.2.0",
+    "sql.js": "1.16.0",
     "typescript": "^6.0.3"
   },
   "license": "Apache-2.0"

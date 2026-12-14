@@ -590,6 +590,8 @@ export default async function renderPptx(
         zipLimits: RECOMMENDED_ZIP_LIMITS,
         lazySlides: true,
         lazyMedia: true,
+        engineOptions: { mediaProcess: presentationOptions?.pptxMedia ?? true },
+        playback: presentationOptions?.pptxPlayback,
         listOptions: {
           windowed: true,
           initialSlides: 3,

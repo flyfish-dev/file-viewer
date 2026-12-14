@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { constants, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { copyFile, lstat, mkdir, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -656,7 +657,11 @@ const rendererModules: readonly RendererModuleDescriptor[] = [
     id: 'eda',
     packageName: '@file-viewer/renderer-eda',
     exportName: 'edaRenderer',
-    formats: ['eda', 'gds', 'oas', 'oasis', 'olb', 'dra', 'dsn'],
+    formats: [
+      'eda', 'gds', 'oas', 'oasis', 'olb', 'dra', 'dsn',
+      'gbr', 'ger', 'gerber', 'gtl', 'gbl', 'gts', 'gbs', 'gto', 'gbo', 'gtp', 'gbp', 'gm1', 'gml', 'gko', 'gta', 'gba', 'gdl', 'gdd',
+      'drl', 'xln', 'exc', 'ncd', 'xnc', 'excellon', 'gcode', 'nc', 'ngc', 'tap', 'cnc', 'gco', 'ncl',
+    ],
     rendererIds: ['eda'],
     chunkName: 'file-viewer-eda'
   }
@@ -1426,19 +1431,11 @@ function createManualChunks(
   })
 
   return (id: string) => {
-    const normalized = id.replace(/\\/g, '/')
-    if (normalized.endsWith('/dist/vendor/pdfjs/legacy/build/pdf.worker.mjs')) {
-      return undefined
-    }
-    for (const [packageName, chunkName] of packageToChunk) {
-      if (
-        normalized.includes(`/node_modules/${packageName}/`) ||
-        normalized.includes(`/node_modules/.pnpm/${packageName.replace('/', '+')}@`)
-      ) {
-        return chunkName
-      }
-    }
-    return undefined
+    // Name only the package entry. Matching the entire package flattens
+    // dynamic imports (including codecs and Workers) into the initial chunk.
+    const path = id.replace(/\\/g, '/').split('?', 1)[0]
+    const entry = /\/node_modules\/(@file-viewer\/[^/]+)\/(?:dist\/)?index\.[cm]?js$/.exec(path)
+    return entry ? packageToChunk.get(entry[1]) : undefined
   }
 }
 
@@ -1973,7 +1970,7 @@ async function copyFileIfPresent(
 async function copyDirectoryIfPresent(
   from: string | null,
   to: string,
-  options: { merge?: boolean; exclude?: readonly string[] } = {}
+  options: { merge?: boolean; exclude?: readonly string[]; protectedFiles?: ReadonlySet<string> } = {}
 ): Promise<AssetCopyResult['copied']> {
   if (!from || !existsSync(from)) {
     return false
@@ -2001,10 +1998,11 @@ async function copyDirectoryIfPresent(
     }
   }
   for (const entry of entries) {
-    if (excluded.has(entry.name)) continue
+    if (excluded.has(entry.name) || entry.name === '.npmignore') continue
     const source = join(from, entry.name), destination = join(to, entry.name)
+    if (options.protectedFiles?.has(destination)) continue
     if (entry.isDirectory()) {
-      await copyDirectoryIfPresent(source, destination, { merge: options.merge })
+      await copyDirectoryIfPresent(source, destination, { merge: options.merge, protectedFiles: options.protectedFiles })
     } else if (entry.isFile()) {
       const destinationInfo = await assetPathInfo(destination)
       if (!options.merge && destinationInfo && (!destinationInfo.isFile() || destinationInfo.isSymbolicLink())) {
@@ -2084,6 +2082,34 @@ function hasPdfCjkFontAssets(
     )
   } catch {
     return false
+  }
+}
+
+function resolveSqliteAssets() {
+  const renderer = '@file-viewer/renderer-data'
+  const pack = '@file-viewer/assets-data'
+  const rendererJson = resolvePackageJson(renderer)
+  const owner = rendererJson ? createRequire(rendererJson) : projectRequire()
+  const spec: string | undefined = rendererJson
+    ? JSON.parse(readFileSync(rendererJson, 'utf8')).dependencies?.[pack]
+    : undefined
+  if (rendererJson && spec && !spec.startsWith('workspace:')) {
+    const [source] = resolveInstalledCapabilityAssetSources([pack], [], dirname(rendererJson))
+    assertOwnedPackageVersion(pack, source.packageRoot, renderer)
+    return {
+      wasm: join(source.payloadRoot, 'wasm/data/sql-wasm.wasm'),
+      license: join(source.payloadRoot, 'wasm/data/licenses/LICENSE.sql-js.txt'),
+      source: { sourcePackage: pack, sourceVersion: source.packageVersion }
+    }
+  }
+  // Older releases and source builds before asset staging use the renderer's own sql.js.
+  const sqlJson = tryResolvePackageJson('sql.js', owner)
+  if (!sqlJson) return null
+  const root = dirname(sqlJson)
+  return {
+    wasm: join(root, 'dist/sql-wasm.wasm'),
+    license: join(root, 'LICENSE'),
+    source: { sourcePackage: 'sql.js', sourceVersion: assertOwnedPackageVersion('sql.js', root, renderer) || undefined }
   }
 }
 
@@ -2511,7 +2537,6 @@ async function copyKnownRendererAssets(targetRoot: string, rendererIds: readonly
     )
   }
 
-  const sqlJsRoot = resolvePackageRoot('sql.js', ['@file-viewer/renderer-data'])
   const designRendererRoot = resolvePackageRoot('@file-viewer/renderer-design')
   const designRendererIds = rendererModules.find(
     descriptor => descriptor.packageName === '@file-viewer/renderer-design'
@@ -2702,16 +2727,16 @@ async function copyKnownRendererAssets(targetRoot: string, rendererIds: readonly
         join(targetRoot, 'vendor/design/LICENSE.introspect-wasm-MPL-2.0.txt')
       )
   )
-  await push(
-    'data-asset',
-    'data-sql-wasm',
-    join(targetRoot, 'wasm/data/sql-wasm.wasm'),
-    () =>
-      copyFileIfPresent(
-        sqlJsRoot ? join(sqlJsRoot, 'dist/sql-wasm.wasm') : null,
-        join(targetRoot, 'wasm/data/sql-wasm.wasm')
-      )
-  )
+  if (selected.has('data-asset')) {
+    const sqlite = resolveSqliteAssets()
+    for (const [id, path, from] of [
+      ['data-sql-wasm', 'sql-wasm.wasm', sqlite?.wasm],
+      ['data-sql-wasm-licenses', 'licenses/LICENSE.sql-js.txt', sqlite?.license]
+    ] as const) {
+      const to = join(targetRoot, 'wasm/data', path)
+      await push('data-asset', id, to, () => copyFileIfPresent(from ?? null, to), undefined, sqlite?.source)
+    }
+  }
 
   await mkdir(targetRoot, { recursive: true })
   await writeAssetJsonIfChanged(
@@ -2733,6 +2758,7 @@ interface BundledFullAssetManifest {
       target: string
       required: boolean
       defaultPath?: string
+      compatibilityFiles?: Record<string, string>
     }>
   }>
   [key: string]: unknown
@@ -3036,6 +3062,73 @@ function assertBundledFullAssetSourceVersion(
   })
 }
 
+// Validate both forms of the CLI payload before a directory merge can replace
+// an existing compatibility file. Older Vite plugins need the physical aliases.
+async function planBundledCadCompatibility(
+  source: BundledFullAssetSource,
+  manifest: BundledFullAssetManifest,
+  targetRoot: string
+) {
+  const protectedFiles = new Set<string>()
+  const missing: Array<[string, string]> = []
+  const plan = { protectedFiles, missing }
+  if (source.packageName !== 'file-viewer-copy-assets') return plan
+
+  const checked = new Set<string>()
+  const checkDirectory = async (root: string, directory: string, required: boolean) => {
+    let current = root
+    for (const part of ['', ...directory.split('/').filter(Boolean)]) {
+      if (part) current = join(current, part)
+      if (checked.has(current)) continue
+      const info = await assetPathInfo(current)
+      if (!info && !required) return
+      if (info?.isSymbolicLink()) throw new Error(`[file-viewer:vite-plugin] CAD asset directory is a symbolic link: ${current}.`)
+      if (!info?.isDirectory()) throw new Error(`[file-viewer:vite-plugin] Missing or unsafe CAD compatibility directory: ${current}.`)
+      checked.add(current)
+    }
+  }
+  const fingerprint = async (path: string) => {
+    const info = await assetPathInfo(path)
+    if (!info) return null
+    if (info.isSymbolicLink()) throw new Error(`[file-viewer:vite-plugin] CAD asset is a symbolic link: ${path}.`)
+    if (!info.isFile() || !info.size) throw new Error(`[file-viewer:vite-plugin] Invalid CAD compatibility asset: ${path}.`)
+    return createHash('sha256').update(await readFile(path)).digest('hex')
+  }
+  const verified = new Map<string, string>()
+  const entries = []
+  for (const group of manifest.rendererAssetManifests || []) {
+    for (const asset of group.assets) {
+      const files = asset.compatibilityFiles
+      if (!files) continue
+      const directory = asset.defaultPath || ''
+      if (group.rendererId !== 'cad' || asset.rendererId !== 'cad' || asset.kind !== 'directory' ||
+          asset.target !== 'public' || !/^wasm\/cad\/\d+\.\d+\.\d+\/$/.test(directory) || Object.keys(files).length !== 4) {
+        throw new Error('[file-viewer:vite-plugin] Invalid CAD compatibility directory.')
+      }
+      await checkDirectory(source.payloadRoot, directory, true)
+      for (const name of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
+        const original = join(source.payloadRoot, 'wasm/cad', name)
+        const digest = verified.get(name) || await fingerprint(original)
+        const alias = await fingerprint(join(source.payloadRoot, directory, name))
+        if (!digest || files[name] !== digest || (alias !== null && alias !== digest))
+          throw new Error(`[file-viewer:vite-plugin] CAD compatibility digest mismatch: ${directory}${name}`)
+        verified.set(name, digest)
+        entries.push({ directory, name, original, digest })
+      }
+    }
+  }
+  for (const { directory, name, original, digest } of entries) {
+    const destination = join(targetRoot, directory, name)
+    if (protectedFiles.has(destination)) continue
+    await checkDirectory(targetRoot, directory, false)
+    const existing = await fingerprint(destination)
+    if (existing === null) missing.push([original, destination])
+    else if (existing !== digest) throw new Error(`[file-viewer:vite-plugin] Conflicting CAD compatibility asset: ${destination}`)
+    protectedFiles.add(destination)
+  }
+  return plan
+}
+
 async function copyBundledFullRendererAssets(
   targetRoot: string,
   rendererIds: readonly string[],
@@ -3092,13 +3185,17 @@ async function copyBundledFullRendererAssets(
     }
   }
 
+  const compatibility = await planBundledCadCompatibility(source, manifest, targetRoot)
   await mkdir(targetRoot, { recursive: true })
   // The runtime manifest is generated below; never overwrite it with the bundled
   // source first, otherwise an unchanged copy still writes it twice.
   await copyDirectoryIfPresent(source.payloadRoot, targetRoot, {
     merge: true,
-    exclude: ['flyfish-viewer-assets.json']
+    exclude: ['flyfish-viewer-assets.json'],
+    protectedFiles: compatibility.protectedFiles
   })
+  for (const [original, destination] of compatibility.missing)
+    await copyFile(original, destination, constants.COPYFILE_EXCL)
   const results: AssetCopyResult[] = []
   for (const asset of manifest.rendererAssetManifests.flatMap(
     (rendererManifest) => rendererManifest.assets

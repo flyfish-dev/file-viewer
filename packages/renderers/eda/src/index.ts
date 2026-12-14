@@ -1,5 +1,6 @@
 import {
   DEFAULT_RENDERER_DEFINITIONS,
+  PCB_LAYER_EXTENSIONS,
   type FileRenderHandler,
   type FileViewerRenderedInstance,
   type FileViewerRendererPlugin,
@@ -21,7 +22,14 @@ export const renderFileViewerEda: FileRenderHandler<FileViewerRenderedInstance, 
   target,
   type,
   context
-) => import('./eda.js').then(({ default: renderEda }) => renderEda(buffer, target, type, context));
+) => {
+  const suffix = type?.toLowerCase() || 'olb'
+  if (PCB_LAYER_EXTENSIONS.includes(suffix) || /^(?:gcode|nc|ngc|tap|cnc|gco|ncl)$/.test(suffix)) {
+    return import('./fabrication/viewer.js').then(({ renderFabrication }) =>
+      renderFabrication(buffer, target, suffix, context))
+  }
+  return import('./eda.js').then(({ default: renderEda }) => renderEda(buffer, target, type, context))
+};
 
 export const edaRenderer: FileViewerRendererPlugin<FileRenderHandler<FileViewerRenderedInstance, HTMLDivElement>> = {
   id: 'file-viewer-renderer-eda',
@@ -33,17 +41,20 @@ export const edaRenderer: FileViewerRendererPlugin<FileRenderHandler<FileViewerR
   }],
 };
 
-export {
-  parseEdaFile,
-  type EdaDomainRole,
-  type EdaEntity,
-  type EdaFileType,
-  type EdaLayoutElement,
-  type EdaLayoutPreview,
-  type EdaParseResult,
-  type EdaStreamKind,
-  type EdaStreamView,
-  type EdaTreeNode,
+// Keep OrCAD and GDS/OASIS out of the initial registry and the board viewer.
+export const parseEdaFile: typeof import('./edaParser.js').parseEdaFile = async (...args) =>
+  (await import('./edaParser.js')).parseEdaFile(...args);
+
+export type {
+  EdaDomainRole,
+  EdaEntity,
+  EdaFileType,
+  EdaLayoutElement,
+  EdaLayoutPreview,
+  EdaParseResult,
+  EdaStreamKind,
+  EdaStreamView,
+  EdaTreeNode,
 } from './edaParser.js';
 
 export default edaRenderer;

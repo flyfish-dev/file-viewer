@@ -1,4 +1,4 @@
-import { DEFAULT_SUPPORTED_EXTENSIONS } from '@file-viewer/core'
+import { DEFAULT_RENDERER_DEFINITIONS, DEFAULT_SUPPORTED_EXTENSIONS } from '@file-viewer/core'
 import type { DemoBrandIconName } from '@/data/demoFileBrandIcons'
 
 /**
@@ -416,11 +416,17 @@ const genericIconMeta = (extension = ''): DemoFileIconMeta => ({
   family: 'generic'
 })
 
+export const edaExtensions = DEFAULT_RENDERER_DEFINITIONS.find(entry => entry.id === 'eda')?.extensions ?? []
+const edaIcons = new Set<string>(edaExtensions)
+
 const coreFileIconMeta = DEFAULT_SUPPORTED_EXTENSIONS.reduce<Record<string, DemoFileIconMeta>>(
   (result, extension) => {
     const normalizedExtension = extension.toLowerCase()
     result[normalizedExtension] =
-      explicitFileIconMetaWithBrands[normalizedExtension] ?? genericIconMeta(normalizedExtension)
+      explicitFileIconMetaWithBrands[normalizedExtension] ??
+      (edaIcons.has(normalizedExtension)
+        ? { family: 'eda', icon: normalizedExtension.toUpperCase().slice(0, 5) }
+        : genericIconMeta(normalizedExtension))
     return result
   },
   {}

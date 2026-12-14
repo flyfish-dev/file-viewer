@@ -65,9 +65,9 @@ description: "快速排查 File Viewer 组件选型、Full 包资源、Worker/WA
 
 ## 如何确认 DOCX 0.3.31 修复已经生效
 
-当前 Word renderer 的主线程和离线 Worker 均使用 `@file-viewer/docx@0.3.44`。中西文混排时，中文等东亚文字按文档指定的东亚字体渲染。它包含日文文字、VML 文本框、Apache POI `w:hMerge`、多分节浮动图形、复杂框架、定位页面、修订、段落标记和软换行修复，并默认阻断文档中的外部资源。
+当前 Word renderer 的主线程和离线 Worker 均使用 `@file-viewer/docx@0.3.45`。中西文混排时，中文等东亚文字按文档指定的东亚字体渲染。它包含日文文字、VML 文本框、Apache POI `w:hMerge`、多分节浮动图形、复杂框架、定位页面、修订、段落标记和软换行修复，并默认阻断文档中的外部资源。
 
-升级后需要重新发布同版本 viewer assets，并在浏览器网络面板确认 `vendor/docx/docx.worker.js?file-viewer-docx=0.3.44`（可能位于自定义 `file-viewer/` 基址下）真实返回 JavaScript。不要混用旧版本 Worker；如果仍看到旧布局，请清理 CDN 或 Service Worker 缓存后重新加载文档。
+升级后需要重新发布同版本 viewer assets，并在浏览器网络面板确认 `vendor/docx/docx.worker.js?file-viewer-docx=0.3.45`（可能位于自定义 `file-viewer/` 基址下）真实返回 JavaScript。不要混用旧版本 Worker；如果仍看到旧布局，请清理 CDN 或 Service Worker 缓存后重新加载文档。
 
 ## npm 11 安装时报 `Cannot read properties of null (reading 'matches')`
 
@@ -215,7 +215,7 @@ Typst 本地 WASM 或默认字体目录不可用、浏览器端编译超时时�
 
 ## 邮件和 EDA 文件怎么预览
 
-邮件链路由 `@file-viewer/renderer-email` 独立承接。`.eml` / `.mbox` 使用 `postal-mime`，`.msg` 使用 `@kenjiuno/msgreader`。邮件预览会展示头信息、HTML/文本正文和附件列表；附件可以下载，也可以继续交给统一预览器打开。HTML 正文会放进隔离沙箱文档，不执行脚本。
+邮件链路由 `@file-viewer/renderer-email` 独立承接。`.eml` / `.mbox` 使用 `postal-mime`，`.msg` 按需加载内置 MAPI 读取器。邮件预览会展示头信息、HTML/文本正文和附件列表；附件可以下载，也可以继续交给统一预览器打开。HTML 正文会放进隔离沙箱文档，不执行脚本。
 
 `.olb` / `.dra` / `.gds` / `.oas` / `.oasis` 由 `@file-viewer/renderer-eda` 独立承接。OLB / DRA 使用 `cfb` 解析常见 OrCAD / Allegro 复合文档容器，展示结构树、元件/封装/Padstack 候选、属性、诊断、文本片段和可读字符串；标准 GDSII 会生成 SVG / WebGL 快速版图；OASIS 文本夹具可生成 SVG，真实 SEMI 二进制 OASIS 先做安全结构索引。它适合做附件初筛，不替代专业 EDA 软件里的封装编辑、电气规则校核或制造输出。
 
@@ -237,7 +237,11 @@ Typst 本地 WASM 或默认字体目录不可用、浏览器端编译超时时�
 
 ## PPTX 复杂模板能还原到什么程度
 
-PPTX 是浏览器端近似渲染，不依赖 Office 本体。当前已经增强组合图形坐标、旋转/翻转、主题背景、图片裁剪和 EMF 矢量图片转换，适合汇报材料、课件和方案回看。动画、宏、嵌入式对象和极复杂的专有 Office 特效仍建议导出 PDF，或把真实业务样本加入上线前回归。
+PPTX 预览支持组合图形、主题背景、裁剪图片和 EMF 矢量图片。进入放映后，文字可以逐段出现，图形可以沿路径移动，也可以点击对象触发动画。内嵌音视频能否播放取决于浏览器的解码能力，有声音时可能需要先点击。
+
+平滑切换支持按对象、词或字符匹配，组合图形里的子对象会跟随所在的组。内嵌的 GLB 模型可以在页内旋转、移动和缩放，播放文稿指定的自动动画片段，也能在相邻两页之间平滑切换。没有 WebGL 2 的浏览器会显示文稿保存的图片。图表可以按系列、类别或单个数据点显示。
+
+折纸、翻页和粒子转场的轨迹，以及部分 SmartArt 和三维模型动画，可能与 PowerPoint 有差异。文稿中的宏不会执行。
 
 ## 代码文件会执行吗
 

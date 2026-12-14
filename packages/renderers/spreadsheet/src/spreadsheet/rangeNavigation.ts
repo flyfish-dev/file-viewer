@@ -49,6 +49,7 @@ export const createSpreadsheetRangeNavigation = (options: Options) => {
     resolve: (state: FileViewerViewState) => void;
   };
   let pending: Request | undefined;
+  let revision = 0;
   let suppressEventsUntil = 0;
   const listeners = new Set<(change: FileViewerViewStateChange) => void>();
   const snapshot = (result = status): FileViewerViewState => {
@@ -86,6 +87,7 @@ export const createSpreadsheetRangeNavigation = (options: Options) => {
   const cancel = (result: 'cancelled' | 'failed' | 'disposed' = 'cancelled') => {
     // Disposal is terminal, including when a late parser rejection arrives.
     if (stopped === 'disposed') return;
+    const current = ++revision;
     const hadHighlight = !!highlighted;
     const hadPending = !!pending;
     if (result !== 'cancelled') stopped = result;
@@ -94,6 +96,7 @@ export const createSpreadsheetRangeNavigation = (options: Options) => {
     settle(result);
     if (hadHighlight && !hadPending) emit('restore', 'viewer');
     if (result === 'disposed') listeners.clear();
+    return current;
   };
   // Consume failure even when no API request was made before parsing failed.
   void options.ready.catch(() => { if (!stopped) cancel('failed'); });
@@ -109,7 +112,10 @@ export const createSpreadsheetRangeNavigation = (options: Options) => {
       if (applyOptions.notify === false) suppressEventsUntil = Date.now() + 180;
       const state = cloneState(input);
       const range = state.spreadsheet?.range;
-      cancel();
+      // Cancelling the previous request notifies subscribers synchronously.
+      // The subscriber may already have navigated again or disposed us.
+      const current = cancel();
+      if (current !== revision || stopped) return snapshot(stopped ?? 'cancelled');
       if (range && !validRange(range)) {
         status = 'rejected';
         return snapshot();
@@ -120,6 +126,7 @@ export const createSpreadsheetRangeNavigation = (options: Options) => {
         return snapshot();
       }
       options.onNavigate?.();
+      if (current !== revision || stopped) return snapshot(stopped ?? 'cancelled');
       status = 'pending';
       return new Promise<FileViewerViewState>(resolve => {
         const request: Request = { range, options: { ...applyOptions }, resolve };

@@ -3,11 +3,14 @@
   "version": "3.4.0",
   "private": false,
   "type": "module",
-  "description": "Standalone EDA renderer plugin for File Viewer with OLB, DRA, GDSII, and OASIS structure preview.",
+  "description": "On-demand Gerber, Excellon, XNC and G-code previews with OrCAD, GDSII and OASIS inspection for File Viewer.",
   "keywords": [
     "file-viewer",
     "renderer",
     "eda",
+    "gerber",
+    "excellon",
+    "gcode",
     "gds",
     "gdsii",
     "oasis",
@@ -52,14 +55,25 @@
   },
   "files": [
     "dist",
+    "!dist/eda.d.ts",
+    "!dist/fabrication/aperture.d.ts",
+    "!dist/fabrication/aperture.js",
+    "!dist/fabrication/board.d.ts",
+    "!dist/fabrication/drill.d.ts",
+    "!dist/fabrication/geometry.d.ts",
+    "!dist/fabrication/gerber.d.ts",
+    "!dist/fabrication/paint.d.ts",
+    "!dist/fabrication/plot.d.ts",
+    "!dist/fabrication/toolpath.d.ts",
+    "!dist/fabrication/viewer.d.ts",
     "README.md",
     "README.en.md",
     "LICENSE",
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.json",
-    "type-check": "tsc -b tsconfig.json"
+    "build": "tsc -b tsconfig.json --force && node ../../build-support/compact-renderer.mjs",
+    "type-check": "node ../../build-support/check-bundled-types.mjs"
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",

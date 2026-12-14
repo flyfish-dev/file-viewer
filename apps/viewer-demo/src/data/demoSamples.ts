@@ -146,7 +146,7 @@ export const sampleGroupsZh: DemoSampleGroup[] = [
   },
   {
     title: '邮件与 EDA',
-    description: 'EML / MSG / OLB / DRA / GDS / OASIS',
+    description: 'EML / MSG / GDS / OASIS / Gerber / Excellon / G-code',
     family: 'email',
     items: [
       { name: 'EML', url: '/example/sample.eml' },
@@ -156,7 +156,10 @@ export const sampleGroupsZh: DemoSampleGroup[] = [
       { name: 'DRA', url: '/example/sample.dra' },
       { name: 'GDSII', url: '/example/layout.gds' },
       { name: 'OAS', url: '/example/layout.oas' },
-      { name: 'OASIS', url: '/example/layout.oasis' }
+      { name: 'OASIS', url: '/example/layout.oasis' },
+      { name: 'Gerber 电路板', url: '/example/board.gbr' },
+      { name: 'Excellon 钻孔', url: '/example/holes.drl' },
+      { name: 'G-code 轨迹', url: '/example/path.gcode' }
     ]
   },
   {
@@ -330,7 +333,7 @@ const englishGroupCopy: Array<Pick<DemoSampleGroup, 'title' | 'description'>> = 
   { title: '3D Models & Geospatial Data', description: 'GLTF / STEP / IFC / LAS / OBJ / STL / GeoJSON / KML / GPX' },
   { title: 'Ebooks', description: 'EPUB / FB2 / UMD / CHM' },
   { title: 'Archives', description: 'ZIP / TAR.GZ / Encrypted' },
-  { title: 'Email & EDA', description: 'EML / MSG / OLB / DRA / GDS / OASIS' },
+  { title: 'Email & EDA', description: 'EML / MSG / GDS / OASIS / Gerber / Excellon / G-code' },
   { title: 'Text', description: 'Markdown / TXT / Log' },
   { title: 'Frontend & Data', description: 'JS / TS / Vue / Data' },
   { title: 'Backend & System', description: 'Shell / SQL / C / Go' },
@@ -434,6 +437,9 @@ const englishSampleNameMap: Record<string, string> = {
   '/example/layout.gds': 'GDSII layout',
   '/example/layout.oas': 'OAS layout',
   '/example/layout.oasis': 'OASIS layout',
+  '/example/board.gbr': 'Gerber board',
+  '/example/holes.drl': 'Excellon drill layer',
+  '/example/path.gcode': 'G-code toolpath',
   '/example/markdown.md': 'Markdown document',
   '/example/notes.markdown': 'Markdown notes',
   '/example/text.txt': 'Plain text',

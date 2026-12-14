@@ -20,9 +20,7 @@
 
 import JsZip from "jszip";
 import {parseStBox, getExtensionByPath, replaceFirstSlash} from "./ofd_util.js";
-import {Jbig2Image} from '../jbig2/jbig2.js';
 import {pipeline} from "./pipeline.js";
-import {parseSesSignature} from "./ses_signature_parser.js";
 
 const ensureBrowserGlobal = () => {
     // DLTech21/ofd.js 的一部分遗留逻辑读取 Node 风格 global。
@@ -43,15 +41,25 @@ const appendChildValue = function (target, key, value) {
     target[key] = value;
 }
 
-const xmlElementName = function (element) {
-    return element.namespaceURI === 'http://www.ofdspec.org/2016'
-        ? `ofd:${element.localName}`
-        : element.nodeName;
+// File Viewer adaptation: recover omitted prefixes inside an OFD tree only.
+// Normalize lookup keys without rewriting the signed XML or its attributes.
+const xmlElementName = function (element, parentIsOfd = false) {
+    const {namespaceURI, localName, nodeName, prefix} = element;
+    // OFD 1.1 files such as the Demo's Foxit sample use the undated URI.
+    if (namespaceURI === 'http://www.ofdspec.org' ||
+        namespaceURI === 'http://www.ofdspec.org/2016' ||
+        (parentIsOfd && !namespaceURI && !prefix && !nodeName.includes(':'))) {
+        return `ofd:${localName || nodeName}`;
+    }
+    // An explicit foreign namespace must win over the spelling of its prefix.
+    if (prefix === 'ofd' && namespaceURI) return `{${namespaceURI}}${localName}`;
+    return nodeName;
 }
 
-const parseXmlElement = function (element, options, order) {
+const parseXmlElement = function (element, options, order, name) {
     const attrPrefix = options.attributeNamePrefix ?? '@_';
     const result = {};
+    const isOfd = name.startsWith('ofd:');
     if (options.ignoreAttributes !== true) {
         for (const attr of Array.from(element.attributes || [])) {
             result[`${attrPrefix}${attr.name}`] = attr.value;
@@ -66,11 +74,12 @@ const parseXmlElement = function (element, options, order) {
             // 若不记录，解析结果会把同名标签分组成数组，渲染时只能按“类型”整批绘制
             // （所有图片一起、所有路径一起……），导致本该压在图片下方的装饰路径盖住图片。
             const pfIndex = order ? order.next++ : undefined;
-            const parsedChild = parseXmlElement(child, options, order);
+            const childName = xmlElementName(child, isOfd);
+            const parsedChild = parseXmlElement(child, options, order, childName);
             if (parsedChild && typeof parsedChild === 'object' && pfIndex !== undefined) {
                 parsedChild.pfIndex = pfIndex;
             }
-            appendChildValue(result, xmlElementName(child), parsedChild);
+            appendChildValue(result, childName, parsedChild);
             continue;
         }
         if (child.nodeType === 3 || child.nodeType === 4) {
@@ -81,7 +90,7 @@ const parseXmlElement = function (element, options, order) {
     // TextCode whitespace consumes explicitly positioned glyph slots. Trimming
     // it moves right-aligned dates and also shifts their DeltaX indices.
     const rawText = textParts.join('');
-    const text = xmlElementName(element) === 'ofd:TextCode' ? rawText : rawText.trim();
+    const text = name === 'ofd:TextCode' ? rawText : rawText.trim();
     if (text) {
         if (Object.keys(result).length === 0) {
             return text;
@@ -111,9 +120,8 @@ const parseXmlToJson = function (xmlData, options = {}) {
     if (!root) {
         return {};
     }
-    return {
-        [xmlElementName(root)]: parseXmlElement(root, options, { next: 0 })
-    };
+    const name = xmlElementName(root);
+    return { [name]: parseXmlElement(root, options, { next: 0 }, name) };
 }
 
 const asArray = function (value) {
@@ -174,20 +182,22 @@ const startsWithZipRoot = function (path, root) {
 }
 
 const getZipEntry = function (zip, candidates) {
-    const paths = asArray(candidates).map(normalizeZipPath).filter(Boolean);
-    let lowerMap = zipEntryMapCache.get(zip);
-    if (!lowerMap) {
-        lowerMap = new Map();
-        for (const name of Object.keys(zip.files)) {
-            lowerMap.set(normalizeZipPath(name).toLowerCase(), zip.files[name]);
+    for (const candidate of asArray(candidates)) {
+        const path = normalizeZipPath(candidate);
+        if (!path) continue;
+        if (Object.hasOwn(zip.files, path)) return zip.files[path];
+        // Build the fallback index only after a miss. Check each candidate's
+        // case-insensitive match before trying the next, lower-priority path.
+        let lowerMap = zipEntryMapCache.get(zip);
+        if (!lowerMap) {
+            lowerMap = new Map();
+            for (const name of Object.keys(zip.files)) {
+                lowerMap.set(normalizeZipPath(name).toLowerCase(), zip.files[name]);
+            }
+            zipEntryMapCache.set(zip, lowerMap);
         }
-        zipEntryMapCache.set(zip, lowerMap);
-    }
-    for (const path of paths) {
-        const entry = zip.files[path] || lowerMap.get(path.toLowerCase());
-        if (entry) {
-            return entry;
-        }
+        const entry = lowerMap.get(path.toLowerCase());
+        if (entry) return entry;
     }
     return null;
 }
@@ -257,10 +267,9 @@ export const unzipOfd = function (file) {
 
 export const getDocRoots = async function (zip) {
     const data = await getJsonFromXmlContent(zip, 'OFD.xml');
-    const docbodys = data['json']['ofd:OFD']['ofd:DocBody'];
-    let array = [];
-    array = array.concat(docbodys);
-    return [zip, array]
+    const bodies = asArray(data.json['ofd:OFD']?.['ofd:DocBody']);
+    if (!bodies.length) throw new Error('OFD.xml is missing an OFD DocBody');
+    return [zip, bodies];
 }
 
 export const parseSingleDoc = async function ([zip, array]) {
@@ -540,38 +549,34 @@ const getDrawParam = async function (res) {
     return drawParamResObj;
 }
 
+// Keep the legacy GBIG2 spelling accepted by existing OFD documents.
+const isJbig2 = value => /^(?:jb2|jbig2|gbig2)$/i.test(String(value || '').trim());
+
 const getMultiMediaRes = async function (zip, res, doc, resourcePath) {
     const multiMedias = res['ofd:MultiMedias'];
-    let multiMediaResObj = {};
-    if (multiMedias) {
-        let array = collectGroupedItems(multiMedias, 'ofd:MultiMedia');
-        for (const item of array) {
-            if (item && item['ofd:MediaFile']) {
-                const candidates = resolveResourceCandidates(item['ofd:MediaFile'], res['@_BaseLoc'], doc, resourcePath);
-                const file = getZipEntry(zip, candidates) ? candidates : null;
-                const type = item['@_Type'] ? item['@_Type'].toLowerCase() : '';
-                if (type === 'image') {
-                    const format = item['@_Format'];
-                    const ext = getExtensionByPath(candidates[0]);
-                    if ((format && (format.toLowerCase() === 'gbig2' || format.toLowerCase() === 'jb2')) || ext && (ext.toLowerCase() === 'jb2' || ext.toLowerCase() === 'gbig2')) {
-                        const jbig2 = await parseJbig2ImageFromZip(zip, candidates);
-                        if (jbig2) {
-                            multiMediaResObj[item['@_ID']] = jbig2;
-                        }
-                    } else {
-                        const imageFormat = format || ext || 'png';
-                        const img = await parseOtherImageFromZip(zip, candidates, getImageMime(imageFormat));
-                        if (img) {
-                            multiMediaResObj[item['@_ID']] = {img, 'format': imageFormat.toLowerCase()};
-                        }
-                    }
-                } else {
-                    multiMediaResObj[item['@_ID']] = file ? file[0] : candidates[0];
-                }
-            }
+    const resources = {};
+    if (!multiMedias) return resources;
+    for (const item of collectGroupedItems(multiMedias, 'ofd:MultiMedia')) {
+        if (!item?.['ofd:MediaFile']) continue;
+        const candidates = resolveResourceCandidates(item['ofd:MediaFile'], res['@_BaseLoc'], doc, resourcePath);
+        const id = item['@_ID'];
+        if (item['@_Type']?.toLowerCase() !== 'image') {
+            resources[id] = candidates[0];
+            continue;
+        }
+        const entry = getZipEntry(zip, candidates);
+        if (!entry) continue;
+        const declared = item['@_Format']?.trim();
+        const ext = getExtensionByPath(candidates[0]);
+        if (isJbig2(declared) || isJbig2(ext)) {
+            resources[id] = await parseJbig2ImageFromZip(entry);
+        } else {
+            const format = (declared || ext || 'png').toLowerCase();
+            const img = `data:${getImageMime(format)};base64,${await entry.async('base64')}`;
+            resources[id] = {img, format};
         }
     }
-    return multiMediaResObj;
+    return resources;
 }
 
 const parsePage = async function (zip, obj, doc) {
@@ -636,14 +641,17 @@ const getSignatureData = async function (zip, signature, signatureID) {
         return null;
     }
     signedValue = normalizeZipPath(replaceFirstSlash(String(signedValue)));
-    if (!getZipEntry(zip, signedValue)) {
+    let entry = getZipEntry(zip, signedValue);
+    if (!entry) {
         signedValue = joinZipPath(signature.substring(0, signature.lastIndexOf('/')), signedValue);
+        entry = getZipEntry(zip, signedValue);
     }
-    if (!getZipEntry(zip, signedValue)) {
+    if (!entry) {
         console.warn('[ofd] SignedValue not found', signedValue);
         return null;
     }
-    let sealObj = await parseSesSignature(zip, signedValue, getZipEntry);
+    const {parseSesSignature} = await import('./ses_signature_parser.js');
+    const sealObj = await parseSesSignature(zip, entry.name);
     if (!sealObj || !Object.keys(sealObj).length) {
         return null;
     }
@@ -694,27 +702,12 @@ const getJsonFromXmlContent = async function (zip, xmlName) {
     }
 }
 
-const parseJbig2ImageFromZip = async function (zip, name) {
-    const entry = getZipEntry(zip, name);
-    if (!entry) return null;
-    const bytes = await entry.async('uint8array');
+const parseJbig2ImageFromZip = async function (entry) {
+    const [{Jbig2Image}, bytes] = await Promise.all([
+        import('../jbig2/jbig2.js'),
+        entry.async('uint8array'),
+    ]);
     const jbig2 = new Jbig2Image();
     const img = jbig2.parse(bytes);
     return {img, width: jbig2.width, height: jbig2.height, format: 'gbig2'};
-}
-
-const parseOtherImageFromZip = async function (zip, name, mime = 'image/png') {
-    return new Promise((resolve, reject) => {
-        const entry = getZipEntry(zip, name);
-        if (!entry) {
-            resolve(null);
-            return;
-        }
-        entry.async('base64').then(function (bytes) {
-            const img = `data:${mime};base64,` + bytes;
-            resolve(img);
-        }, function error(e) {
-            reject(e);
-        })
-    });
 }

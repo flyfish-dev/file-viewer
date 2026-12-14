@@ -38,7 +38,7 @@ const options = {
 
 ## 能力边界
 
-- 代码和文本使用 `highlight.js` core + 按语言动态加载，避免一次性注册全部语言。
+- 纯文本无需加载高亮引擎。预览代码时，按需加载 `highlight.js` 核心和对应的语法组，无需单独安装 `highlight.js`。
 - 代码、文本和 Markdown 通过共享能力声明启用已有缩放 provider。Viewer 工具栏遵循当前 provider 的最小、最大和重置状态，无需覆盖 renderer 定义。
 - 代码、文本和超大 Markdown 源码视图默认显示文件类型、索引状态和行数元信息栏；传入 `options.text.toolbar: false` 可隐藏该 renderer 内部栏，不影响 Viewer 的下载、搜索、缩放等全局工具栏。
 - 普通代码和文本可通过 `options.text.lineNumbers: true` 显示行号；行号不会进入复制内容、搜索结果或无障碍朗读。超大文本保留原有的虚拟行号栏，可显式传 `false` 隐藏。

@@ -15,6 +15,8 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+The dev server builds the local rPGP backend on the first OpenPGP preview. The production Demo builds it before bundling the signature Worker. For either operation, install the Rust `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.127 as described in the [signature renderer guide](https://github.com/flyfish-dev/file-viewer/tree/main/packages/renderers/signature#build-and-verification). Restart the dev server after changing the Rust sources. Other previews can run in development without the Rust toolchain.
+
 Run the component examples instead of the product demo with:
 
 ```bash

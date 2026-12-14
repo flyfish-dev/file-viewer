@@ -77,7 +77,15 @@ try {
     await page.waitForFunction(() => window.ready)
     for (const sample of ['ghost', 'remote']) {
       const started = Date.now()
-      await page.evaluate(({sample,worker}) => window.openSample(sample, worker), {sample,worker})
+      // Keep the load alive in the page. Some Chromium builds collect the
+      // remote evaluation promise while the workbook is being parsed.
+      await page.evaluate(({ sample, worker }) => {
+        window.opening = window.openSample(sample, worker).then(() => {
+          if (!window.provider) throw new Error('Spreadsheet view-state provider was not registered')
+          return true
+        })
+      }, { sample, worker })
+      await page.waitForFunction(() => window.opening)
       await page.waitForFunction(() => !!document.querySelector('.excel-wrapper .loading.hidden') && !document.querySelector('.excel-wrapper .error:not(.hidden)'), undefined, { timeout: 15000 })
       if (sample === 'ghost') await page.waitForFunction(() => window.painted.has('r1c1') && window.painted.has('r10c3'), undefined, { timeout: 15000 })
       if (sample === 'remote') {

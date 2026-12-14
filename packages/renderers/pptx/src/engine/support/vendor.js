@@ -1,18 +1,20 @@
 import { resolveDiagramTextFrames, effectiveTextTransform } from './diagram-text.js';
 import { getTextBodyMetrics } from './text-body.js';
-import { getDrawingTextRuns, getFirstSlideNumber, getPictureEffects, getFinalSlideHiddenShapeIds, isFinalSlideShapeHidden } from './drawing-semantics.js';
+import { duotoneTransfer, getDrawingTextRuns, getPictureEffects, getFinalSlideHiddenShapeIds, getMainTimeNode, isFinalSlideShapeHidden, timingId } from './drawing-semantics.js';
 import { getEmbeddedPictureCandidates } from './picture-resource.js';
+import { getEmbeddedMedia } from './media-resource.js';
+import { modelPoster, prepareModelAssets } from './model-resource.js';
+import { diagramPlaybackIds, getSlidePlayback } from './playback-timing.js';
 import { createBuiltinDrawingMlTableStyle } from './table-styles.js';
 import { extractChartModel } from './chart-model.js';
 import tinycolor from 'tinycolor2'
-import { parse } from './txml'
+import { readXmlFile } from './package-parts.js';
 import * as dingbatToUnicode from "dingbat-to-unicode";
-import UTIFModule from 'utif';
-import { normalizeJpegExifOrientation } from './image.js';
-import { convertMetafileToSvg } from './metafile/vector.js';
+import { imageDimensions, loadImage } from './image-resource.js';
 import {
   formatSvgPoints,
   getInverseCenteredShapeTransform,
+  getArrowCalloutPath,
   getTrapezoidPoints
 } from './geometry.js';
 import {
@@ -21,31 +23,6 @@ import {
   resolveDrawingMlTableGridWidth,
   resolveDrawingMlTextRotation
 } from './layout.js';
-
-const UTIF = UTIFModule.default || UTIFModule;
-
-// 共享变量，记录图表信息
-export const Charts = {
-  MsgQueue: [],
-  isDone: false
-}
-
-export const MediaFiles = {
-  MsgQueue: []
-}
-
-//var worker;
-let slideLayoutClrOvride = ''
-let isIE11 = false;
-
-//var slideLayoutClrOvride = "";
-
-let defaultTextStyle = null;
-let firstSlideNumber = 1;
-
-let chartID = 0;
-
-let appVersion;
 
 const rtl_langs_array = [ 'he-IL', 'ar-AE', 'ar-SA', 'dv-MV', 'fa-IR', 'ur-PK' ];
 
@@ -59,12 +36,6 @@ const toFiniteNumber = (value, fallback = 0) => {
   const parsed = typeof value === 'number' ? value : parseFloat(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
-const DEFAULT_APP_VERSION = 16;
-const DEFAULT_SLIDE_EMU_SIZE = { cx: 9144000, cy: 6858000 };
-const OPENXML_REL_PREFIX = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
-const MS_REL_PREFIX = "http://schemas.microsoft.com/office/2007/relationships/";
-const imageContentTypesByZip = new WeakMap();
-
 function isConnectorShapeType(shapeType) {
   return shapeType === "line" ||
     shapeType === "straightConnector1" ||
@@ -151,485 +122,72 @@ export function getConnectorViewportStyle(shapeType, width, height) {
     (toFiniteNumber(width, 0) / 2) + "px " + (toFiniteNumber(height, 0) / 2) + "px;";
 }
 
-function normalizePartPath(path) {
-  const parts = [];
-  String(path || "").split("/").forEach(function (part) {
-    if (part === "" || part === ".") {
-      return;
-    }
-    if (part === "..") {
-      parts.pop();
-      return;
-    }
-    parts.push(part);
+function collectPlaybackTargets(playback, modelTargets) {
+  const ids = new Set();
+  if (!playback) return ids;
+  const include = step => step?.actions.forEach(action => {
+    ids.add(action.id);
+    if (action.kind === 'model') modelTargets.add(action.id);
   });
-  return parts.join("/");
-}
-
-function getPartDir(partPath) {
-  const normalized = normalizePartPath(partPath);
-  const index = normalized.lastIndexOf("/");
-  return index === -1 ? "" : normalized.slice(0, index);
-}
-
-function resolvePartTarget(sourcePartPath, target) {
-  if (!target) {
-    return "";
+  include(playback.initial);
+  playback.steps?.forEach(include);
+  for (const trigger of playback.triggers || []) {
+    ids.add(trigger.id);
+    trigger.steps.forEach(include);
   }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.charAt(0) === "#") {
-    return target;
-  }
-  if (target.charAt(0) === "/") {
-    return normalizePartPath(target.slice(1));
-  }
-  return normalizePartPath((getPartDir(sourcePartPath) ? getPartDir(sourcePartPath) + "/" : "") + target);
+  return ids;
 }
 
-function getRelsPath(partPath) {
-  const dir = getPartDir(partPath);
-  const name = normalizePartPath(partPath).split("/").pop();
-  return (dir ? dir + "/_rels/" : "_rels/") + name + ".rels";
-}
-
-function getRelationshipList(relsContent) {
-  return asArray(getTextByPathList(relsContent, [ "Relationships", "Relationship" ]));
-}
-
-function getRelationshipTypeName(type) {
-  return String(type || "").replace(OPENXML_REL_PREFIX, "").replace(MS_REL_PREFIX, "");
-}
-
-function addRelationshipResource(targetObj, relationship, sourcePartPath) {
-  const attrs = relationship && relationship["attrs"] ? relationship["attrs"] : {};
-  if (!attrs["Id"]) {
-    return;
-  }
-  targetObj[attrs["Id"]] = {
-    "type": getRelationshipTypeName(attrs["Type"]),
-    "target": resolvePartTarget(sourcePartPath, attrs["Target"]),
-    "external": attrs["TargetMode"] === "External"
+export async function processSingleSlide(deck, path, index) {
+  const { slideSize, settings } = deck;
+  const parts = await deck.parts.slide(path, deck.legacy);
+  const { slideContent } = parts;
+  const main = getMainTimeNode(slideContent) ?? null;
+  const playback = getSlidePlayback(slideContent, settings.playback,
+    scheme => getSchemeColorFromTheme('a:' + scheme, undefined, undefined, parts), main);
+  const modelTargets = new Set();
+  const slide = {
+    ...parts, deck, zip: deck.zip, defaultTextStyle: deck.defaultTextStyle,
+    finalHiddenShapeIds: getFinalSlideHiddenShapeIds(slideContent, main),
+    playbackTargets: collectPlaybackTargets(playback, modelTargets), modelTargets,
+    slideIndex: index, slideNumber: index + 1, displaySlideNumber: deck.firstSlideNumber + index,
+    media: new Map(), charts: [],
   };
+  const background = settings.themeProcess === true ? await getBackground(slide, slideSize, index) : '';
+  const fill = settings.themeProcess === 'colorsAndImageOnly' ? await getSlideBackgroundFill(slide, index) || '' : '';
+  const body = await renderTree(slideContent?.['p:sld']?.['p:cSld']?.['p:spTree'], slide, 'slide');
+  if (playback?.sound?.relationship) {
+    const sound = await readMedia({ 'a:wavAudioFile': { attrs: {
+      'r:embed': playback.sound.relationship,
+    } } }, slide.slideResObj, slide);
+    if (sound?.kind === 'audio') playback.sound = { id: sound.id, loop: playback.sound.loop };
+    else delete playback.sound;
+  }
+  const html = `<div class='slide' data-office-part='${escapeHtml(path)}' style='width:${slideSize.width}px; height:${slideSize.height}px;${fill}'>${background}${body}</div>`;
+  await prepareModelAssets(slide, playback?.transition);
+  // Independent clip clocks must not postpone advance or consume clicks.
+  const timing = slide.clips ? { ...playback, modelClips: {actions:slide.clips,duration:0} } : playback;
+  return { html, playback:timing, media: slide.media, models: slide.models, charts: slide.charts };
 }
 
-function getEmptyIndexedNodes() {
-  return { "idTable": {}, "idxTable": {}, "typeTable": {} };
-}
-
-function indexNodesSafely(content) {
-  if (!content) {
-    return getEmptyIndexedNodes();
-  }
-  try {
-    return indexNodes(content);
-  } catch (error) {
-    console.warn("Unable to index PPTX layout/master nodes", error);
-    return getEmptyIndexedNodes();
-  }
-}
-
-async function getPresentationSlideOrder(zip, fallbackSlides) {
-  try {
-    const presentation = await readXmlFile(zip, "ppt/presentation.xml");
-    const rels = await readXmlFile(zip, getRelsPath("ppt/presentation.xml"));
-    const relMap = {};
-    getRelationshipList(rels).forEach(function (relationship) {
-      const attrs = relationship && relationship["attrs"] ? relationship["attrs"] : {};
-      if (attrs["Id"] && getRelationshipTypeName(attrs["Type"]) === "slide") {
-        relMap[attrs["Id"]] = resolvePartTarget("ppt/presentation.xml", attrs["Target"]);
-      }
-    });
-    const slideIds = asArray(getTextByPathList(presentation, [ "p:presentation", "p:sldIdLst", "p:sldId" ]));
-    const orderedSlides = slideIds
-      .map(function (slideId) {
-        return relMap[getTextByPathList(slideId, [ "attrs", "r:id" ])];
-      })
-      .filter(function (slidePath) {
-        return slidePath && fallbackSlides.indexOf(slidePath) !== -1;
-      });
-    if (!orderedSlides.length) {
-      return fallbackSlides;
-    }
-    const seen = new Set(orderedSlides);
-    return orderedSlides.concat(fallbackSlides.filter(function (slidePath) {
-      return !seen.has(slidePath);
-    }));
-  } catch (error) {
-    console.warn("Unable to resolve PPTX slide order", error);
-    return fallbackSlides;
-  }
-}
-//////////////////////
-let slideWidth = 0;
-let slideHeight = 0;
-let processFullTheme = true;
-// Worker-generated CSS is keyed by declaration text. Keep it detached from
-// Object.prototype so inherited or user-controlled keys cannot become rules.
-const styleTable = Object.create(null);
-let tableStyles = {};
-
-let settings = {};
-
-console.log(settings)
-
-export const setters = {
-  set processFullTheme(value) {
-    processFullTheme = value
-  },
-  set settings(value) {
-    settings = value;
-  },
-  set tableStyles(value) {
-    tableStyles = value;
-  },
-  set IE11(value) {
-    isIE11 = value;
-  }
-}
-
-export const getters = {
-  get settings() {
-    return settings;
-  }
-}
-
-export async function readXmlFile(zip, filename, isSlideContent = false) {
-  try {
-    let fileContent = await zip.file(filename).async('text');
-    if (isSlideContent && appVersion <= 12) {
-      //< office2007
-      //remove "<![CDATA[ ... ]]>" tag
-      fileContent = fileContent.replace(/<!\[CDATA\[(.*?)\]\]>/g, '$1');
-    }
-    // Keep whitespace-only <a:t> runs (spaces/tabs used for layout gaps).
-    // Without this, txml trims them away and genSpanElement falls back to a
-    // single &nbsp;, collapsing intentional multi-space gaps in slides.
-    const xmlData = parse(fileContent, { simplify: true, keepWhitespace: true });
-    if (xmlData['?xml']) {
-      delete xmlData['?xml']
-    }
-    return xmlData;
-  } catch (e) {
-    // console.error("error readXmlFile: the file '", filename, "' not exit")
-    return null;
-  }
-}
-
-export async function getContentTypes(zip) {
-  const ContentTypesJson = await readXmlFile(zip, '[Content_Types].xml');
-  cacheImageContentTypes(zip, ContentTypesJson);
-
-  const subObj = asArray(getTextByPathList(ContentTypesJson, [ 'Types', 'Override' ]));
-  const slidesLocArray = [];
-  const slideLayoutsLocArray = [];
-  for (const element of subObj) {
-    const attrs = element['attrs'] || {};
-    const partName = String(attrs['PartName'] || '').replace(/^\/+/, '');
-    switch (attrs['ContentType']) {
-      case 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml':
-        slidesLocArray.push(partName);
-        break;
-      case 'application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml':
-        slideLayoutsLocArray.push(partName);
-        break;
-      default:
+async function renderTree(tree, slide, source) {
+  let html = '';
+  for (const [key, nodes] of Object.entries(tree ?? {})) {
+    if (key === 'attrs' || key === 'p:nvGrpSpPr' || key === 'p:grpSpPr') continue;
+    for (const node of asArray(nodes)) {
+      if (source === 'slideLayoutBg' && node?.['p:nvSpPr']?.['p:nvPr']?.['p:ph']?.attrs?.type === 'pic') continue;
+      html += await processNodesInSlide(key, node, tree, slide, source);
     }
   }
-  return {
-    slides: await getPresentationSlideOrder(zip, slidesLocArray),
-    slideLayouts: slideLayoutsLocArray
-  };
-}
-
-function cacheImageContentTypes(zip, contentTypes) {
-  const defaults = new Map();
-  const overrides = new Map();
-  for (const element of asArray(getTextByPathList(contentTypes, [ 'Types', 'Default' ]))) {
-    const attrs = element['attrs'] || {};
-    defaults.set(String(attrs['Extension'] || '').toLowerCase(), attrs['ContentType']);
-  }
-  for (const element of asArray(getTextByPathList(contentTypes, [ 'Types', 'Override' ]))) {
-    const attrs = element['attrs'] || {};
-    overrides.set(normalizePartPath(attrs['PartName']), attrs['ContentType']);
-  }
-  const types = { defaults, overrides };
-  imageContentTypesByZip.set(zip, types);
-  return types;
-}
-
-async function getPartImageMimeType(zip, partName) {
-  const types = imageContentTypesByZip.get(zip) ||
-    cacheImageContentTypes(zip, await readXmlFile(zip, '[Content_Types].xml'));
-  const part = normalizePartPath(partName);
-  const extension = extractFileExtension(part).toLowerCase();
-  const declared = String(types.overrides.has(part)
-    ? types.overrides.get(part)
-    : types.defaults.get(extension) || '').trim().toLowerCase();
-  // OPC declarations can use nonstandard file extensions. Accept only the
-  // image types handled below; malformed/unknown declarations retain the
-  // existing extension fallback rather than becoming arbitrary data URLs.
-  switch (declared) {
-    case 'image/jpeg':
-    case 'image/png':
-    case 'image/gif':
-    case 'image/svg+xml':
-    case 'image/tiff':
-    case 'image/x-emf':
-    case 'image/x-wmf':
-      return declared;
-    case 'image/emf':
-      return 'image/x-emf';
-    case 'image/wmf':
-      return 'image/x-wmf';
-    default:
-      return getMimeType(extension);
-  }
-}
-
-export async function getSlideSizeAndSetDefaultTextStyle(zip) {
-  //get app version
-  const app = await readXmlFile(zip, "docProps/app.xml");
-  appVersion = parseInt(getTextByPathList(app, [ "Properties", "AppVersion" ]));
-  if (!Number.isFinite(appVersion)) {
-    appVersion = DEFAULT_APP_VERSION;
-  }
-  console.log("create by Office PowerPoint app verssion: ", appVersion)
-
-  const content = await readXmlFile(zip, "ppt/presentation.xml");
-  const sldSzAttrs = getTextByPathList(content, [ "p:presentation", "p:sldSz", "attrs" ]) || DEFAULT_SLIDE_EMU_SIZE;
-  const sldSzWidth = toFiniteNumber(sldSzAttrs["cx"], DEFAULT_SLIDE_EMU_SIZE.cx);
-  const sldSzHeight = toFiniteNumber(sldSzAttrs["cy"], DEFAULT_SLIDE_EMU_SIZE.cy);
-  const sldSzType = sldSzAttrs["type"];
-  console.log("Presentation size type: ", sldSzType)
-
-  defaultTextStyle = getTextByPathList(content, [ "p:presentation", "p:defaultTextStyle" ]) || {};
-  firstSlideNumber = getFirstSlideNumber(getTextByPathList(content, [ "p:presentation", "attrs", "firstSlideNum" ]));
-
-  const incSlide = settings.incSlide || {};
-  slideWidth = sldSzWidth * slideFactor + toFiniteNumber(incSlide.width, 0)|0;// * scaleX;//parseInt(sldSzAttrs["cx"]) * 96 / 914400;
-  slideHeight = sldSzHeight * slideFactor + toFiniteNumber(incSlide.height, 0)|0;// * scaleY;//parseInt(sldSzAttrs["cy"]) * 96 / 914400;
-  //get slide dimensions
-  return {
-    width: slideWidth,
-    height: slideHeight
-  };
-}
-
-export async function processSingleSlide(zip, sldFileName, index, slideSize) {
-  self.postMessage({
-      "type": "INFO",
-      "data": "Processing slide" + (index + 1)
-  });
-  // =====< Step 1 >=====
-  // Read relationship filename of the slide (Get slideLayoutXX.xml)
-  // @sldFileName: ppt/slides/slide1.xml
-  // @resName: ppt/slides/_rels/slide1.xml.rels
-  const resName = getRelsPath(sldFileName);
-  const resContent = await readXmlFile(zip, resName);
-  let layoutFilename = '';
-  let diagramFilename = '';
-  const slideResObj = {};
-  for (const element of getRelationshipList(resContent)) {
-    const attrs = element["attrs"] || {};
-    const relationshipType = getRelationshipTypeName(attrs["Type"]);
-    if (relationshipType === "slideLayout") {
-      layoutFilename = resolvePartTarget(sldFileName, attrs["Target"]);
-    } else if (relationshipType === "diagramDrawing") {
-      diagramFilename = resolvePartTarget(sldFileName, attrs["Target"]);
-    }
-    addRelationshipResource(slideResObj, element, sldFileName);
-  }
-  //console.log(slideResObj);
-  // Open slideLayoutXX.xml
-  const slideLayoutContent = layoutFilename ? await readXmlFile(zip, layoutFilename) : null;
-  const slideLayoutTables = indexNodesSafely(slideLayoutContent);
-  const sldLayoutClrOvr = getTextByPathList(slideLayoutContent, [ 'p:sldLayout', 'p:clrMapOvr', 'a:overrideClrMapping' ]);
-
-  //console.log(slideLayoutClrOvride);
-  if (sldLayoutClrOvr !== undefined) {
-    slideLayoutClrOvride = sldLayoutClrOvr["attrs"];
-  }
-  // =====< Step 2 >=====
-  // Read slide master filename of the slidelayout (Get slideMasterXX.xml)
-  // @resName: ppt/slideLayouts/slideLayout1.xml
-  // @masterName: ppt/slideLayouts/_rels/slideLayout1.xml.rels
-  const slideLayoutResFilename = layoutFilename ? getRelsPath(layoutFilename) : '';
-  const slideLayoutResContent = slideLayoutResFilename ? await readXmlFile(zip, slideLayoutResFilename) : null;
-  let masterFilename = '';
-  const layoutResObj = {};
-  for (const element of getRelationshipList(slideLayoutResContent)) {
-    const attrs = element["attrs"] || {};
-    if (getRelationshipTypeName(attrs["Type"]) === "slideMaster") {
-      masterFilename = resolvePartTarget(layoutFilename, attrs["Target"]);
-    } else {
-      addRelationshipResource(layoutResObj, element, layoutFilename);
-    }
-  }
-  // Open slideMasterXX.xml
-  const slideMasterContent = masterFilename ? await readXmlFile(zip, masterFilename) : null;
-  const slideMasterTextStyles = getTextByPathList(slideMasterContent, [ 'p:sldMaster', 'p:txStyles' ]);
-  const slideMasterTables = indexNodesSafely(slideMasterContent);
-
-  /////////////////Amir/////////////
-  //Open slideMasterXX.xml.rels
-  const slideMasterResFilename = masterFilename ? getRelsPath(masterFilename) : '';
-  const slideMasterResContent = slideMasterResFilename ? await readXmlFile(zip, slideMasterResFilename) : null;
-  let themeFilename = '';
-  const masterResObj = {};
-  for (const element of getRelationshipList(slideMasterResContent)) {
-    const attrs = element["attrs"] || {};
-    if (getRelationshipTypeName(attrs["Type"]) === "theme") {
-      themeFilename = resolvePartTarget(masterFilename, attrs["Target"]);
-    } else {
-      addRelationshipResource(masterResObj, element, masterFilename);
-    }
-  }
-  //console.log(themeFilename)
-  //Load Theme file
-  var themeResObj = {};
-  var themeContent = null;
-  if (themeFilename) {
-    var themeResFileName = getRelsPath(themeFilename);
-    //console.log("themeFilename: ", themeFilename, ", themeName: ", themeName, ", themeResFileName: ", themeResFileName)
-    themeContent = await readXmlFile(zip, themeFilename);
-    var themeResContent = await readXmlFile(zip, themeResFileName);
-    for (const relationship of getRelationshipList(themeResContent)) {
-      addRelationshipResource(themeResObj, relationship, themeFilename);
-    }
-  }
-  //Load diagram file
-  var diagramResObj = {};
-  var digramFileContent = {};
-  if (diagramFilename) {
-    var diagramResFileName = getRelsPath(diagramFilename);
-    //console.log("diagramFilename: ", diagramFilename, ", themeName: ", themeName, ", diagramResFileName: ", diagramResFileName)
-    digramFileContent = await readXmlFile(zip, diagramFilename);
-    if (digramFileContent !== null && digramFileContent !== undefined && digramFileContent != "") {
-      var digramFileContentObjToStr = JSON.stringify(digramFileContent);
-      digramFileContentObjToStr = digramFileContentObjToStr.replace(/dsp:/g, "p:");
-      digramFileContent = JSON.parse(digramFileContentObjToStr);
-    }
-
-    var digramResContent = await readXmlFile(zip, diagramResFileName);
-    if (digramResContent !== null) {
-      for (const relationship of getRelationshipList(digramResContent)) {
-        addRelationshipResource(diagramResObj, relationship, diagramFilename);
-      }
-    }
-  }
-  //console.log("diagramResObj: " , diagramResObj)
-  // =====< Step 3 >=====
-  var slideContent = await readXmlFile(zip, sldFileName , true);
-  var nodes = getTextByPathList(slideContent, [ "p:sld", "p:cSld", "p:spTree" ]) || {};
-  var warpObj = {
-    "zip": zip,
-    "slideLayoutContent": slideLayoutContent,
-    "slideLayoutTables": slideLayoutTables,
-    "slideMasterContent": slideMasterContent,
-    "slideMasterTables": slideMasterTables,
-    "slideContent": slideContent,
-    "finalHiddenShapeIds": getFinalSlideHiddenShapeIds(slideContent),
-    "slideResObj": slideResObj,
-    "slideMasterTextStyles": slideMasterTextStyles,
-    "layoutResObj": layoutResObj,
-    "masterResObj": masterResObj,
-    "themeContent": themeContent,
-    "themeResObj": themeResObj,
-    "digramFileContent": digramFileContent,
-    "diagramResObj": diagramResObj,
-    "defaultTextStyle": defaultTextStyle,
-    "slideIndex": index,
-    "slideNumber": index + 1,
-    "displaySlideNumber": firstSlideNumber + index
-  };
-  var bgResult = "";
-  if (processFullTheme === true) {
-    bgResult = await getBackground(warpObj, slideSize, index);
-  }
-
-  var bgColor = "";
-  if (processFullTheme == "colorsAndImageOnly") {
-    bgColor = await getSlideBackgroundFill(warpObj, index) || "";
-  }
-
-  // 原生部件身份供可选显示扩展使用；不依赖幻灯片文件名数字或 DOM 页序。
-  var result = "<div class='slide' data-office-part='" + escapeHtml(sldFileName) + "' style='width:" + slideSize.width + "px; height:" + slideSize.height + "px;" + bgColor + "'>"
-  result += bgResult;
-  for (const nodeKey in nodes) {
-    if (nodes[nodeKey].constructor === Array) {
-      for (var i = 0; i < nodes[nodeKey].length; i++) {
-        result += await processNodesInSlide(nodeKey, nodes[nodeKey][i], nodes, warpObj, "slide");
-      }
-    } else {
-      result += await processNodesInSlide(nodeKey, nodes[nodeKey], nodes, warpObj, "slide");
-    }
-  }
-  return result + "</div>";
-}
-
-function indexNodes(content) {
-
-  const keys = Object.keys(content);
-  const spTreeNode = content[keys[0]]['p:cSld']['p:spTree'];
-
-  const idTable = {};
-  const idxTable = {};
-  const typeTable = {};
-
-  let type;
-  let idx;
-  let id;
-  let nvSpPrNode;
-
-  for (const key in spTreeNode) {
-    if (key === "p:nvGrpSpPr" || key === "p:grpSpPr") {
-      continue;
-    }
-    const targetNode = spTreeNode[key];
-
-    if (targetNode.constructor === Array) {
-      for (let i = 0; i < targetNode.length; i++) {
-        nvSpPrNode = targetNode[i]["p:nvSpPr"];
-        id = getTextByPathList(nvSpPrNode, ["p:cNvPr", "attrs", "id"]);
-        idx = getTextByPathList(nvSpPrNode, ["p:nvPr", "p:ph", "attrs", "idx"]);
-        type = getTextByPathList(nvSpPrNode, ["p:nvPr", "p:ph", "attrs", "type"]);
-
-        if (id !== undefined) {
-          idTable[id] = targetNode[i];
-        }
-        if (idx !== undefined) {
-          idxTable[idx] = targetNode[i];
-        }
-        if (type !== undefined) {
-          typeTable[type] = targetNode[i];
-        }
-      }
-    } else {
-      nvSpPrNode = targetNode['p:nvSpPr'];
-      id = getTextByPathList(nvSpPrNode, [ 'p:cNvPr', 'attrs', 'id' ]);
-      idx = getTextByPathList(nvSpPrNode, [ 'p:nvPr', 'p:ph', 'attrs', 'idx' ]);
-      type = getTextByPathList(nvSpPrNode, [ 'p:nvPr', 'p:ph', 'attrs', 'type' ]);
-
-      if (id !== undefined) {
-        idTable[id] = targetNode;
-      }
-      if (idx !== undefined) {
-        idxTable[idx] = targetNode;
-      }
-      if (type !== undefined) {
-        typeTable[type] = targetNode;
-      }
-    }
-
-  }
-
-  return { "idTable": idTable, "idxTable": idxTable, "typeTable": typeTable };
+  return html;
 }
 
 async function processNodesInSlide(nodeKey, nodeValue, nodes, warpObj, source, sType, groupContext) {
   var result = "";
 
+  const id = getDrawingNonVisualAttrs(nodeValue).id;
   if (isHiddenDrawingNode(nodeValue) || (source === 'slide' &&
-      isFinalSlideShapeHidden(warpObj.finalHiddenShapeIds, getDrawingNonVisualAttrs(nodeValue).id))) {
+      isFinalSlideShapeHidden(warpObj.finalHiddenShapeIds, id) && !warpObj.playbackTargets?.has(timingId(id)))) {
     return result;
   }
 
@@ -649,10 +207,18 @@ async function processNodesInSlide(nodeKey, nodeValue, nodes, warpObj, source, s
     case "p:grpSp":
       result = await processGroupSpNode(nodeValue, warpObj, source, groupContext);
       break;
-    case "mc:AlternateContent": //Equations and formulas as Image
-      //console.log("mc:AlternateContent nodeValue:" , nodeValue , "nodes:",nodes, "sType:",sType)
+    case "mc:AlternateContent":
       var mcFallbackNode = getTextByPathList(nodeValue, ["mc:Fallback"]);
-      result = await processGroupSpNode(mcFallbackNode, warpObj, source, groupContext);
+      if (source === 'slide' && mcFallbackNode?.['p:pic']) {
+        const shapeId = timingId(getDrawingNonVisualAttrs(mcFallbackNode['p:pic']).id);
+        const model = modelPoster(asArray(nodeValue['mc:Choice']), warpObj, shapeId);
+        if (model) {
+          const poster = await processPicNode(mcFallbackNode['p:pic'], warpObj, source, sType, groupContext, model.transform);
+          if (poster) result = poster.replace(/^<div\b/, "<div data-pptx-model='" + model.id +
+            "' data-pptx-pose='" + escapeHtml(JSON.stringify(model.pose)) + "'");
+        }
+      }
+      if (!result) result = await processGroupSpNode(mcFallbackNode, warpObj, source, groupContext);
       break;
     default:
     //console.log("nodeKey: ", nodeKey)
@@ -727,6 +293,31 @@ function isHiddenDrawingNode(node) {
   return getTransformBool(attrs["hidden"]);
 }
 
+function morphNameAttr(node, source, warpObj) {
+  if (source !== 'slide' || warpObj.deck.settings.playback?.transitions === false) return '';
+  const props = (node['p:nvSpPr'] || node['p:nvPicPr'] || node['p:nvGrpSpPr'] ||
+    node['p:nvCxnSpPr'] || node['p:nvGraphicFramePr'])?.['p:cNvPr'];
+  if (!props) return '';
+  const name = props.attrs?.name;
+  if (typeof name === 'string' && name.startsWith('!!') && name.length <= 256) {
+    return " data-pptx-morph='" + escapeHtml(name) + "'";
+  }
+  const creation = asArray(props['a:extLst']?.['a:ext']).find(ext => ext?.['a16:creationId']);
+  const id = creation?.['a16:creationId']?.attrs?.id;
+  if (typeof id === 'string' && /^\{[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\}$/i.test(id)) {
+    return " data-pptx-match='" + id.toLowerCase() + "'";
+  }
+  return typeof name === 'string' && name.length > 0 && name.length <= 256
+    ? " data-pptx-match='" + escapeHtml(name) + "'" : '';
+}
+
+function playbackTargetAttrs(warpObj, source, id) {
+  const key = timingId(id);
+  if (source !== 'slide' || !warpObj.playbackTargets?.has(key)) return '';
+  return " data-pptx-playback-id='" + key + "'" + (isFinalSlideShapeHidden(warpObj.finalHiddenShapeIds, key)
+    ? " data-pptx-static-hidden='' aria-hidden='true'" : '');
+}
+
 function getGroupTransformContext(xfrmNode, parentGroupContext) {
   var off = getTextByPathList(xfrmNode, ["a:off", "attrs"]) || {};
   var ext = getTextByPathList(xfrmNode, ["a:ext", "attrs"]) || {};
@@ -777,110 +368,6 @@ function getGroupTransformStyle(groupContext) {
 
 function formatSvgNumber(value) {
   return Math.round(value * 1000) / 1000;
-}
-
-function convertMetafileToSvgDataUrl(arrayBuffer, mime) {
-  try {
-    var bytes = arrayBuffer instanceof Uint8Array
-      ? arrayBuffer
-      : new Uint8Array(arrayBuffer);
-    var converted = convertMetafileToSvg(mime, bytes);
-    if (!converted || !converted.dataUrl) {
-      return undefined;
-    }
-    return converted.dataUrl;
-  } catch (e) {
-    console.warn("Unable to convert metafile image", e);
-    return undefined;
-  }
-}
-
-function arrayBufferToUint8ClampedArray(bufferLike) {
-  if (bufferLike instanceof Uint8ClampedArray) {
-    return bufferLike;
-  }
-  if (bufferLike instanceof Uint8Array) {
-    return new Uint8ClampedArray(bufferLike.buffer, bufferLike.byteOffset, bufferLike.byteLength);
-  }
-  return new Uint8ClampedArray(bufferLike);
-}
-
-async function canvasToPngDataUrl(canvas) {
-  if (typeof canvas.convertToBlob === "function") {
-    var blob = await canvas.convertToBlob({ type: "image/png" });
-    var blobBuffer = await blob.arrayBuffer();
-    return "data:image/png;base64," + base64ArrayBuffer(blobBuffer);
-  }
-
-  if (typeof canvas.toDataURL === "function") {
-    return canvas.toDataURL("image/png");
-  }
-
-  return undefined;
-}
-
-async function convertTiffToPngDataUrl(imgArrayBuffer) {
-  try {
-    var ifds = UTIF.decode(imgArrayBuffer);
-    if (!ifds || !ifds.length) {
-      return undefined;
-    }
-
-    UTIF.decodeImage(imgArrayBuffer, ifds[0]);
-    var width = ifds[0].width;
-    var height = ifds[0].height;
-    if (!width || !height) {
-      return undefined;
-    }
-
-    var rgba = arrayBufferToUint8ClampedArray(UTIF.toRGBA8(ifds[0]));
-    var imageData = new ImageData(rgba, width, height);
-    var canvas;
-
-    if (typeof OffscreenCanvas !== "undefined") {
-      canvas = new OffscreenCanvas(width, height);
-    } else if (typeof document !== "undefined" && document.createElement) {
-      canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-    } else {
-      return undefined;
-    }
-
-    var context = canvas.getContext("2d");
-    if (!context) {
-      return undefined;
-    }
-    context.putImageData(imageData, 0, 0);
-    return await canvasToPngDataUrl(canvas);
-  } catch (e) {
-    console.warn("Unable to convert TIFF image", e);
-    return undefined;
-  }
-}
-
-async function getImageDataUrl(zip, partName, imgArrayBuffer) {
-  var mimeType = await getPartImageMimeType(zip, partName);
-  if (mimeType == "image/tiff") {
-    return await convertTiffToPngDataUrl(imgArrayBuffer);
-  }
-  if (mimeType == "image/x-emf" || mimeType == "image/x-wmf") {
-    // Browsers cannot display raw EMF/WMF; only return a converted SVG data URL.
-    return convertMetafileToSvgDataUrl(
-      imgArrayBuffer,
-      mimeType == "image/x-wmf" ? "image/wmf" : "image/emf"
-    );
-  }
-
-  if (mimeType == "image/jpeg") {
-    imgArrayBuffer = normalizeJpegExifOrientation(imgArrayBuffer).bytes;
-  }
-
-  if (!mimeType) {
-    return undefined;
-  }
-
-  return "data:" + mimeType + ";base64," + base64ArrayBuffer(imgArrayBuffer);
 }
 
 function getBlipCropStyles(blipFillNode) {
@@ -947,7 +434,8 @@ async function processGroupSpNode(node, warpObj, source, parentGroupContext) {
     groupStyle += getGroupTransformStyle(groupContext);
   }
 
-  var result = "<div class='block group' style='" + groupStyle + "'>";
+  var result = "<div class='block group'" + playbackTargetAttrs(warpObj, source, getDrawingNonVisualAttrs(node).id) + morphNameAttr(node, source, warpObj) +
+    " style='" + groupStyle + "'>";
 
   if (groupContext !== undefined) {
     result += "<div class='group-content' style='position:absolute;top:0;left:0;width:100%;height:100%;'>";
@@ -1052,6 +540,9 @@ async function processCxnSpNode(node, pNode, warpObj, source, sType, groupContex
 }
 
 async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, name, idx, type, order, warpObj, isUserDrawnBg, sType, source, groupContext) {
+  const modelIds = source === 'diagramBg' && warpObj.diagramIds?.(node.attrs?.modelId);
+  const playbackAttrs = modelIds ? " data-pptx-dgm='" + modelIds + "'" :
+    playbackTargetAttrs(warpObj, source, id) + morphNameAttr(node, source, warpObj);
   //var dltX = 0;
   //var dltY = 0;
   var xfrmList = [ "p:spPr", "a:xfrm" ];
@@ -1060,22 +551,15 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
   var slideMasterXfrmNode = getTextByPathList(slideMasterSpNode, xfrmList);
 
   var result = "";
-  var shpId = getTextByPathList(node, [ "attrs", "order" ]);
-  //console.log("shpId: ",shpId)
+  const shpId = warpObj.deck.drawingPrefix + (++warpObj.deck.nextDrawing);
   var shapType = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "attrs", "prst" ]);
 
   //custGeom - Amir
   var custShapType = getTextByPathList(node, [ "p:spPr", "a:custGeom" ]);
 
-  var isFlipV = false;
-  var isFlipH = false;
+  var isFlipV = getTransformBool(getTextByPathList(slideXfrmNode, [ "attrs", "flipV" ]));
+  var isFlipH = getTransformBool(getTextByPathList(slideXfrmNode, [ "attrs", "flipH" ]));
   var flip = "";
-  if (getTextByPathList(slideXfrmNode, [ "attrs", "flipV" ]) === "1") {
-    isFlipV = true;
-  }
-  if (getTextByPathList(slideXfrmNode, [ "attrs", "flipH" ]) === "1") {
-    isFlipH = true;
-  }
   if (isFlipH && !isFlipV) {
     flip = " scale(-1,1)"
   } else if (!isFlipH && isFlipV) {
@@ -1103,7 +587,8 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     textTransformRotation: textTransformRotation,
     bodyRotation: bodyRotation,
     direction: bodyPrAttrs["vert"],
-    upright: getTransformBool(bodyPrAttrs["upright"])
+    upright: getTransformBool(bodyPrAttrs["upright"]),
+    flipV: isFlipV
   });
   const textXfrm = effectiveTextTransform(txtXframeNode, slideXfrmNode);
   const textMetrics = getTextBodyMetrics(node["p:txBody"], slideLayoutSpNode?.["p:txBody"], slideMasterSpNode?.["p:txBody"]);
@@ -1134,11 +619,10 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
       h = 0;
     }
 
-    var svgCssName = "_svg_css_" + (Object.keys(styleTable).length + 1) + "_" + Math.floor(Math.random() * 1001);
-    //console.log("name:", name, "svgCssName: ", svgCssName)
-    var effectsClassName = svgCssName + "_effects";
-    result += "<svg class='drawing " + svgCssName + " " + effectsClassName + " ' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name + "'" +
-      "' style='" +
+    const svgCssName = '_svg_css_' + shpId;
+    const effectsClassName = svgCssName + '_effects';
+    result += "<svg class='drawing " + svgCssName + " " + effectsClassName + " ' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name +
+      "'" + playbackAttrs + " style='" +
       getPosition(slideXfrmNode, pNode, undefined, undefined, sType, groupContext) +
       getSize(slideXfrmNode, undefined, undefined, groupContext) +
       getConnectorViewportStyle(shapType, w, h) +
@@ -1204,15 +688,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
       //console.log(svgBgImg)
       result += svgBgImg;
     } else if (clrFillType == "PATTERN_FILL") {
-      var styleText = fillColor;
-      if (Object.prototype.hasOwnProperty.call(styleTable, styleText)) {
-        styleText += "do-nothing: " + svgCssName + ";";
-      }
-      styleTable[styleText] = {
-        "name": svgCssName,
-        "text": styleText
-      };
-      //}
+      warpObj.deck.styles.add(svgCssName, fillColor);
       fillColor = "none";
     } else {
       if (clrFillType != "SOLID_FILL" && clrFillType != "PATTERN_FILL" &&
@@ -1288,16 +764,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
 
       //css:
       var svg_css_shadow = "filter:drop-shadow(" + hx + "px " + vx + "px " + blurRad + "px #" + chdwClrNode + ");";
-
-      if (Object.prototype.hasOwnProperty.call(styleTable, svg_css_shadow)) {
-        svg_css_shadow += "do-nothing: " + svgCssName + ";";
-      }
-
-      styleTable[svg_css_shadow] = {
-        "name": effectsClassName,
-        "text": svg_css_shadow
-      };
-
+      warpObj.deck.styles.add(effectsClassName, svg_css_shadow);
     }
     ////////////////////////////////////////////////////////////////////////////////////////
     if ((headEndNodeAttrs !== undefined && (headEndNodeAttrs["type"] === "triangle" || headEndNodeAttrs["type"] === "arrow")) ||
@@ -1308,16 +775,17 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     }
     result += '</defs>'
   }
+  const shapeFill = imgFillFlg ? 'url(#imgPtrn_' + shpId + ')'
+    : grndFillFlg ? 'url(#linGrd_' + shpId + ')' : fillColor;
+  const shapePaint = `fill='${shapeFill}' stroke='${border?.color ?? ''}' stroke-width='${border?.width ?? ''}' stroke-dasharray='${border?.strokeDasharray ?? ''}'`;
   if (shapType !== undefined && custShapType === undefined) {
-    //console.log("shapType: ", shapType)
     switch (shapType) {
       case "rect":
       case "flowChartProcess":
       case "flowChartPredefinedProcess":
       case "flowChartInternalStorage":
       case "actionButtonBlank":
-        result += "<rect x='0' y='0' width='" + w + "' height='" + h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' " + oShadowSvgUrlStr + "  />";
+        result += `<rect x='0' y='0' width='${w}' height='${h}' ${shapePaint} ${oShadowSvgUrlStr}  />`;
 
         if (shapType == "flowChartPredefinedProcess") {
           result += "<rect x='" + w * (1 / 8) + "' y='0' width='" + w * (6 / 8) + "' height='" + h + "' fill='none' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
@@ -1332,8 +800,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + 0 + "," + h +
           " L" + w + "," + h +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "flowChartDocument":
@@ -1347,8 +814,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w + "," + y1 +
           " C" + x1 + "," + y1 + " " + x1 + "," + y3 + " " + 0 + "," + y2 +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "flowChartMultidocument":
         var y1, y2, y3, y4, y5, y6, y7, y8, y9, x1, x2, x3, x4, x5, x6, x7;
@@ -1384,8 +850,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w + "," + y7 +
           " C" + x7 + "," + y7 + " " + x2 + "," + y9 + " " + x2 + "," + y9;
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "actionButtonBackPrevious":
         var hc = w / 2, vc = h / 2, ss = Math.min(w, h);
@@ -1406,8 +871,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g12 + "," + g10 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonBeginning":
@@ -1439,8 +903,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g16 + "," + g10 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonDocument":
@@ -1472,8 +935,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g12 + "," + g15 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonEnd":
@@ -1505,8 +967,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g11 + "," + g10 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonForwardNext":
@@ -1529,8 +990,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g11 + "," + g10 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonHelp":
@@ -1583,8 +1043,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(hc, cY3, g42, g42, 270, 630, false).replace("M", "L") +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonHome":
@@ -1642,8 +1101,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g29 + "," + g10 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonInformation":
@@ -1697,8 +1155,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g32 + "," + g29 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonMovie":
@@ -1774,8 +1231,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g31 + "," + g39 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonReturn":
@@ -1829,8 +1285,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + g22 + "," + g21 +
           " z";
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "actionButtonSound":
@@ -1876,8 +1331,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " M" + g26 + "," + g22 +
           " L" + g12 + "," + g23;
 
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
 
         break;
       case "irregularSeal1":
@@ -1939,8 +1393,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             " L" + w * 9722 / 21600 + "," + h * 1887 / 21600 +
             " z";
         }
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "flowChartTerminator":
         var x1, x2, y1, cd2 = 180, cd4 = 90, c3d4 = 270;
@@ -1954,8 +1407,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + h +
           shapeArc(x1, h / 2, x1, y1, cd4, cd4 + cd2, false).replace("M", "L") +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "flowChartPunchedTape":
         var x1, x1, y1, y2, cd2 = 180;
@@ -1969,8 +1421,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(w * (3 / 4), y2, x1, y1, 0, -cd2, false).replace("M", "L") +
           shapeArc(x1, y2, x1, y1, 0, cd2, false).replace("M", "L") +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "flowChartOnlineStorage":
         var x1, y1, c3d4 = 270, cd4 = 90;
@@ -1982,8 +1433,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + h +
           shapeArc(x1, h / 2, x1, y1, cd4, 270, false).replace("M", "L") +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "flowChartDisplay":
         var x1, x2, y1, c3d4 = 270, cd2 = 180;
@@ -1997,8 +1447,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(w, h / 2, x1, y1, c3d4, c3d4 + cd2, false).replace("M", "L") +
           " L" + x1 + "," + h +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "flowChartDelay":
         var wd2 = w / 2, hd2 = h / 2, cd2 = 180, c3d4 = 270, cd4 = 90;
@@ -2007,8 +1456,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(wd2, hd2, wd2, hd2, c3d4, c3d4 + cd2, false).replace("M", "L") +
           " L" + 0 + "," + h +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "flowChartMagneticTape":
         var wd2 = w / 2, hd2 = h / 2, cd2 = 180, c3d4 = 270, cd4 = 90;
@@ -2025,15 +1473,13 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w + "," + ib +
           " L" + w + "," + h +
           " z";
-        result += "<path d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d + "'  " + shapePaint + " />";
         break;
       case "ellipse":
       case "flowChartConnector":
       case "flowChartSummingJunction":
       case "flowChartOr":
-        result += "<ellipse cx='" + (w / 2) + "' cy='" + (h / 2) + "' rx='" + (w / 2) + "' ry='" + (h / 2) + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<ellipse cx='" + (w / 2) + "' cy='" + (h / 2) + "' rx='" + (w / 2) + "' ry='" + (h / 2) + "' " + shapePaint + " />";
         if (shapType == "flowChartOr") {
           result += " <polyline points='" + w / 2 + " " + 0 + "," + w / 2 + " " + h + "' fill='none' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
           result += " <polyline points='" + 0 + " " + h / 2 + "," + w + " " + h / 2 + "' fill='none' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
@@ -2131,8 +1577,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             break;
         }
         var d_val = shapeSnipRoundRect(w, h, sAdj1_val, sAdj2_val, shpTyp, adjTyp);
-        result += "<path " + tranglRott + "  d='" + d_val + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path " + tranglRott + "  d='" + d_val + "'  " + shapePaint + " />";
         break;
       case "snipRoundRect":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -2153,8 +1598,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         var d_val = "M0," + h + " L" + w + "," + h + " L" + w + "," + (h / 2) * sAdj2_val +
           " L" + (w / 2 + (w / 2) * (1 - sAdj2_val)) + ",0 L" + (w / 2) * sAdj1_val + ",0 Q0,0 0," + (h / 2) * sAdj1_val + " z";
 
-        result += "<path   d='" + d_val + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d_val + "'  " + shapePaint + " />";
         break;
       case "bentConnector2":
         var connectorPoints = getBentConnectorPoints(shapType, node, w, h);
@@ -2163,8 +1607,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           "' fill='none' " + getConnectorMarkerAttributes(shpId, headEndNodeAttrs, tailEndNodeAttrs) + "/>";
         break;
       case "rtTriangle":
-        result += " <polygon points='0 0,0 " + h + "," + w + " " + h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon points='0 0,0 " + h + "," + w + " " + h + "' " + shapePaint + " />";
         break;
       case "triangle":
       case "flowChartExtract":
@@ -2179,14 +1622,12 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         if (shapType == "flowChartMerge") {
           tranglRott = "transform='rotate(180 " + w / 2 + "," + h / 2 + ")'";
         }
-        result += " <polygon " + tranglRott + " points='" + (w * shapAdjst_val) + " 0,0 " + h + "," + w + " " + h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon " + tranglRott + " points='" + (w * shapAdjst_val) + " 0,0 " + h + "," + w + " " + h + "' " + shapePaint + " />";
         break;
       case "diamond":
       case "flowChartDecision":
       case "flowChartSort":
-        result += " <polygon points='" + (w / 2) + " 0,0 " + (h / 2) + "," + (w / 2) + " " + h + "," + w + " " + (h / 2) + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon points='" + (w / 2) + " 0,0 " + (h / 2) + "," + (w / 2) + " " + h + "," + w + " " + (h / 2) + "' " + shapePaint + " />";
         if (shapType == "flowChartSort") {
           result += " <polyline points='0 " + h / 2 + "," + w + " " + h / 2 + "' fill='none' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
         }
@@ -2198,16 +1639,13 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           trapezoidAdjustment = toFiniteNumber(String(trapezoidAdjustmentFormula).replace(/^val\s+/, ""), 25000);
         }
         var trapezoidPoints = formatSvgPoints(getTrapezoidPoints(w, h, trapezoidAdjustment));
-        result += " <polygon points='" + trapezoidPoints + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon points='" + trapezoidPoints + "' " + shapePaint + " />";
         break;
       case "flowChartManualOperation":
-        result += " <polygon points='0 0," + w + " 0," + (w * 4 / 5) + " " + h + "," + (w / 5) + " " + h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon points='0 0," + w + " 0," + (w * 4 / 5) + " " + h + "," + (w / 5) + " " + h + "' " + shapePaint + " />";
         break;
       case "flowChartManualInput":
-        result += " <polygon points='0 " + (h / 5) + "," + w + " 0," + w + " " + h + ",0 " + h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon points='0 " + (h / 5) + "," + w + " 0," + w + " " + h + ",0 " + h + "' " + shapePaint + " />";
         break;
       case "parallelogram":
       case "flowChartInputOutput":
@@ -2224,14 +1662,12 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           adjst_val = adjst / max_adj_const;
           //console.log("w: "+w+"\nh: "+h+"\nadjst: "+adjst_val+"\nmax_adj_const: "+max_adj_const);
         }
-        result += " <polygon points='" + adjst_val * w + " 0,0 " + h + "," + (1 - adjst_val) * w + " " + h + "," + w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon points='" + adjst_val * w + " 0,0 " + h + "," + (1 - adjst_val) * w + " " + h + "," + w + " 0' " + shapePaint + " />";
         break;
 
         break;
       case "pentagon":
-        result += " <polygon points='" + (0.5 * w) + " 0,0 " + (0.375 * h) + "," + (0.15 * w) + " " + h + "," + 0.85 * w + " " + h + "," + w + " " + 0.375 * h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += " <polygon points='" + (0.5 * w) + " 0,0 " + (0.375 * h) + "," + (0.15 * w) + " " + h + "," + 0.85 * w + " " + h + "," + w + " " + 0.375 * h + "' " + shapePaint + " />";
         break;
       case "hexagon":
       case "flowChartPreparation":
@@ -2264,13 +1700,11 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y2 +
           " z";
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "heptagon":
         result += " <polygon points='" + (0.5 * w) + " 0," + w / 8 + " " + h / 4 + ",0 " + (5 / 8) * h + "," + w / 4 + " " + h + "," + (3 / 4) * w + " " + h + "," +
-          w + " " + (5 / 8) * h + "," + (7 / 8) * w + " " + h / 4 + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          w + " " + (5 / 8) * h + "," + (7 / 8) * w + " " + h / 4 + "' " + shapePaint + " />";
         break;
       case "octagon":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -2282,19 +1716,16 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         var adj2 = (1 - adj1);
         //console.log("adj1: "+adj1+"\nadj2: "+adj2);
         result += " <polygon points='" + adj1 * w + " 0,0 " + adj1 * h + ",0 " + adj2 * h + "," + adj1 * w + " " + h + "," + adj2 * w + " " + h + "," +
-          w + " " + adj2 * h + "," + w + " " + adj1 * h + "," + adj2 * w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          w + " " + adj2 * h + "," + w + " " + adj1 * h + "," + adj2 * w + " 0' " + shapePaint + " />";
 
         break;
       case "decagon":
         result += " <polygon points='" + (3 / 8) * w + " 0," + w / 8 + " " + h / 8 + ",0 " + h / 2 + "," + w / 8 + " " + (7 / 8) * h + "," + (3 / 8) * w + " " + h + "," +
-          (5 / 8) * w + " " + h + "," + (7 / 8) * w + " " + (7 / 8) * h + "," + w + " " + h / 2 + "," + (7 / 8) * w + " " + h / 8 + "," + (5 / 8) * w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          (5 / 8) * w + " " + h + "," + (7 / 8) * w + " " + (7 / 8) * h + "," + w + " " + h / 2 + "," + (7 / 8) * w + " " + h / 8 + "," + (5 / 8) * w + " 0' " + shapePaint + " />";
         break;
       case "dodecagon":
         result += " <polygon points='" + (3 / 8) * w + " 0," + w / 8 + " " + h / 8 + ",0 " + (3 / 8) * h + ",0 " + (5 / 8) * h + "," + w / 8 + " " + (7 / 8) * h + "," + (3 / 8) * w + " " + h + "," +
-          (5 / 8) * w + " " + h + "," + (7 / 8) * w + " " + (7 / 8) * h + "," + w + " " + (5 / 8) * h + "," + w + " " + (3 / 8) * h + "," + (7 / 8) * w + " " + h / 8 + "," + (5 / 8) * w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          (5 / 8) * w + " " + h + "," + (7 / 8) * w + " " + (7 / 8) * h + "," + w + " " + (5 / 8) * h + "," + w + " " + (3 / 8) * h + "," + (7 / 8) * w + " " + h / 8 + "," + (5 / 8) * w + " 0' " + shapePaint + " />";
         break;
       case "star4":
         var a, iwd2, ihd2, sdx, sdy, sx1, sx2, sy1, sy2, yAdj;
@@ -2332,8 +1763,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + sx1 + "," + sy2 +
           " z";
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star5":
         var a, swd2, shd2, svc, dx1, dx2, dy1, dy2, x1, x2, x3, x4, y1, y2, iwd2, ihd2, sdx1, sdx2, sdy1, sdy2, sx1,
@@ -2403,8 +1833,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " z";
 
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star6":
         var a, swd2, dx1, x1, x2, y2, iwd2, ihd2, sdx2, sx1, sx2, sx3, sx4, sdy1, sy1, sy2, yAdj;
@@ -2460,8 +1889,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " z";
 
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star7":
         var a, swd2, shd2, svc, dx1, dx2, dx3, dy1, dy2, dy3, x1, x2, x3, x4, x5, x6, y1, y2, y3,
@@ -2545,8 +1973,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " z";
 
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star8":
         var a, dx1, x1, x2, dy1, y1, y2, iwd2, ihd2, sdx1, sdx2, sdy1, sdy2, sx1, sx2, sx3, sx4, sy1, sy2, sy3, sy4,
@@ -2604,8 +2031,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y2 +
           " L" + sx1 + "," + sy3 +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
 
       case "star10":
@@ -2682,8 +2108,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y3 +
           " L" + sx1 + "," + vc +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star12":
         var a, dx1, dy1, x1, x3, x4, y1, y3, y4, iwd2, ihd2, sdx1, sdx2, sdx3, sdy1,
@@ -2756,8 +2181,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y3 +
           " L" + sx1 + "," + sy4 +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star16":
         var a, dx1, dx2, dx3, dy1, dy2, dy3, x1, x2, x3, x4, x5, x6, y1, y2, y3, y4, y5, y6,
@@ -2861,8 +2285,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y4 +
           " L" + sx1 + "," + sy5 +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star24":
         var a, dx1, dx2, dx3, dx4, dx5, dy1, dy2, dy3, dy4, dy5, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10,
@@ -3005,8 +2428,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y6 +
           " L" + sx1 + "," + sy7 +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "star32":
         var a, dx1, dx2, dx3, dx4, dx5, dx6, dx7, dy1, dy2, dy3, dy4, dy5, dy6, dy7, x1, x2, x3, x4, x5, x6,
@@ -3190,8 +2612,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y8 +
           " L" + sx1 + "," + sy9 +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
 
       case "pie":
@@ -3231,8 +2652,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         }
         var pieVals = shapePie(H, w, adj1, adj2, isClose);
         //console.log("shapType: ",shapType,"\nimgFillFlg: ",imgFillFlg,"\ngrndFillFlg: ",grndFillFlg,"\nshpId: ",shpId,"\nfillColor: ",fillColor);
-        result += "<path   d='" + pieVals[0] + "' transform='" + pieVals[1] + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + pieVals[0] + "' transform='" + pieVals[1] + "' " + shapePaint + " />";
         break;
       case "chord":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -3254,8 +2674,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         var wR = w / 2;
         var d_val = shapeArc(wR, hR, wR, hR, sAdj1_val, sAdj2_val, true);
         //console.log("shapType: ",shapType,", sAdj1_val: ",sAdj1_val,", sAdj2_val: ",sAdj2_val)
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
         break;
       case "frame":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3282,8 +2701,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x4 + "," + y4 +
           " L" + x4 + "," + x1 +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "donut":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3312,8 +2730,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(w / 2, h / 2, iwd2, ihd2, 0, -90, false).replace("M", "L") +
           shapeArc(w / 2, h / 2, iwd2, ihd2, 270, 180, false).replace("M", "L") +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "noSmoking":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3371,8 +2788,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " z";
         //console.log("adj: ",adj,"x1:",x1,",y1:",y1," x2:",x2,",y2:",y2,",stAng1:",stAng1,",stAng1deg:",stAng1deg,",stAng2:",stAng2,",stAng2deg:",stAng2deg,",swAng:",swAng,",swAng2deg:",swAng2deg)
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "halfFrame":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -3416,8 +2832,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y2 +
           " L0," + h + " z";
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         //console.log("w: ",w,", h: ",h,", sAdj1_val: ",sAdj1_val,", sAdj2_val: ",sAdj2_val,",maxAdj1: ",maxAdj1,",maxAdj2: ",maxAdj2)
         break;
       case "blockArc":
@@ -3517,8 +2932,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x2 + "," + y2 +
           shapeArc(wd2, hd2, iwd2, ihd2, istAng, iendAng, false).replace("M", "L") +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "bracePair":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3557,8 +2971,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x4 + "," + y4 +
           shapeArc(x3, y4, x1, x1, 0, cd4, false).replace("M", "L");
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "leftBrace":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -3603,8 +3016,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w / 2 + "," + y1 +
           shapeArc(w, y1, w / 2, y1, cd2, c3d4, false).replace("M", "L");
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "rightBrace":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -3649,8 +3061,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w / 2 + "," + y4 +
           shapeArc(0, y4, w / 2, y1, 0, cd4, false).replace("M", "L");
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "bracketPair":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3672,8 +3083,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(x1, y2, x1, x1, cd2, cd4, false).replace("M", "L") +
           shapeArc(x2, x1, x1, x1, c3d4, (c3d4 + cd4), false) +
           shapeArc(x2, y2, x1, x1, 0, cd4, false).replace("M", "L");
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "leftBracket":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3696,8 +3106,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + 0 + "," + y1 +
           shapeArc(y1, y1, y1, y1, cd2, c3d4, false).replace("M", "L") +
           " L" + r + "," + 0
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "rightBracket":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3722,8 +3131,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w + "," + h / 2 +
           shapeArc(y3, y1, y1, y1, cd, c3d4, false).replace("M", "L") +
           " L" + 0 + "," + 0
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "moon":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3742,8 +3150,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(w, hd2, w, hd2, cd4, (cd4 + cd2), false).replace("M", "L") +
           shapeArc(w, hd2, adj2, hd2, (cd4 + cd2), cd4, false).replace("M", "L") +
           " z";
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "corner":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -3784,8 +3191,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w + "," + h +
           " L0," + h + " z";
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "diagStripe":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3805,8 +3211,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w + "," + 0 +
           " L" + 0 + "," + h + " z";
 
-        result += "<path   d='" + d + "'  fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "'  " + shapePaint + " />";
         break;
       case "gear6":
       case "gear9":
@@ -3817,8 +3222,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         } else { //gearNum=="9"
           d = shapeGear(w, h / 3.5, parseInt(gearNum));
         }
-        result += "<path   d='" + d + "' transform='rotate(20," + (3 / 7) * h + "," + (3 / 7) * h + ")' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d + "' transform='rotate(20," + (3 / 7) * h + "," + (3 / 7) * h + ")' " + shapePaint + " />";
         break;
       case "bentConnector3":
         var connectorPoints = getBentConnectorPoints(shapType, node, w, h);
@@ -3836,8 +3240,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         var adj2 = (1 - adj1);
         result += " <polygon points='" + adj1 * w + " 0," + adj1 * w + " " + adj1 * h + ",0 " + adj1 * h + ",0 " + adj2 * h + "," +
           adj1 * w + " " + adj2 * h + "," + adj1 * w + " " + h + "," + adj2 * w + " " + h + "," + adj2 * w + " " + adj2 * h + "," + w + " " + adj2 * h + "," +
-          +w + " " + adj1 * h + "," + adj2 * w + " " + adj1 * h + "," + adj2 * w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          +w + " " + adj1 * h + "," + adj2 * w + " " + adj1 * h + "," + adj2 * w + " 0' " + shapePaint + " />";
         break;
       case "teardrop":
         var shapAdjst = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd", "attrs", "fmla" ]);
@@ -3869,8 +3272,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           "Q " + w + "," + y2 + " " + w + "," + h / 2 +
           shapeArc(w / 2, h / 2, w / 2, h / 2, 0, 90, false).replace("M", "L") +
           shapeArc(w / 2, h / 2, w / 2, h / 2, 90, 180, false).replace("M", "L") + " z";
-        result += "<path   d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d_val + "' " + shapePaint + " />";
 
         // console.log("shapAdjst: ",shapAdjst,", adj1: ",adj1);
         break;
@@ -3898,8 +3300,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(w, h, x1, x1, 270, 180, false).replace("M", "L") +
           " L" + x1 + "," + h +
           shapeArc(0, h, x1, x1, 0, -90, false).replace("M", "L") + " z";
-        result += "<path   d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "sun":
@@ -4001,8 +3402,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(w / 2, h / 2, wR, hR, 180, 540, false).replace("M", "L") +
           " z";
         //console.log("adj1: ",adj1,d_val);
-        result += "<path   d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d_val + "' " + shapePaint + " />";
 
 
         break;
@@ -4019,8 +3419,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           "C" + x3 + "," + y1 + " " + x4 + "," + h / 4 + " " + w / 2 + "," + h +
           "C" + x1 + "," + h / 4 + " " + x2 + "," + y1 + " " + w / 2 + "," + h / 4 + " z";
 
-        result += "<path   d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path   d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "lightningBolt":
@@ -4059,8 +3458,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x10 + "," + y9 +
           " L" + 0 + "," + y1 + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "cube":
@@ -4092,8 +3490,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           "M" + x4 + "," + y1 +
           " L" + x4 + "," + h;
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "bevel":
@@ -4131,8 +3528,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " M" + w + "," + h +
           " L" + x2 + "," + y2;
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "foldedCorner":
@@ -4163,8 +3559,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + w + "," + 0 +
           " L" + w + "," + y2;
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "cloud":
@@ -4356,8 +3751,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             " z";
           d1 += d_val;
         }
-        result += "<path d='" + d1 + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d1 + "' " + shapePaint + " />";
 
         break;
       case "smileyFace":
@@ -4403,8 +3797,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " M" + 0 + "," + hd2 +
           shapeArc(wd2, hd2, wd2, hd2, 180, 540, false).replace("M", "L") +
           " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "verticalScroll":
@@ -4493,8 +3886,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             " L" + ch + "," + y6;
         }
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "wedgeEllipseCallout":
@@ -4573,8 +3965,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(hc, vc, hc, vc, 0, 360, true);// +
         //shapeArc(hc,vc,hc,vc,stAng1Dg,stAng1Dg+swAngDg,false).replace("M","L") +
         //" z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "wedgeRectCallout":
@@ -4652,8 +4043,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + 0 + "," + y1 +
           " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "wedgeRoundRectCallout":
@@ -4739,8 +4129,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + xl + "," + yl +
           " L" + 0 + "," + y1 +
           " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "accentBorderCallout1":
@@ -5026,8 +4415,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
 
         //console.log("shapType: ", shapType, ",isBorder:", isBorder)
         //if(isBorder){
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         //}else{
         //    result += "<path d='"+d_val+"' fill='" + (!imgFillFlg?(grndFillFlg?"url(#linGrd_"+shpId+")":fillColor):"url(#imgPtrn_"+shpId+")") +
@@ -5111,8 +4499,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           "M" + x2 + "," + y2 +
           "L" + x2 + "," + ly3;
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "ribbon":
@@ -5233,8 +4620,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             "M" + x9 + "," + y6 +
             " L" + x9 + "," + y4;
         }
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "doubleWave":
@@ -5330,8 +4716,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             " C" + x8 + "," + y6 + " " + x7 + "," + y5 + " " + x6 + "," + y4 +
             " z";
         }
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "ellipseRibbon":
@@ -5486,8 +4871,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             "M" + x4 + "," + y1 +
             " L" + x4 + "," + y7;
         }
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "line":
@@ -5538,8 +4922,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         //console.log("w: "+w+"\nh: "+h+"\nsAdj1: "+sAdj1_val+"\nsAdj2: "+sAdj2_val);
 
         result += " <polygon points='" + w + " " + h / 2 + "," + sAdj2_val * w + " 0," + sAdj2_val * w + " " + sAdj1_val * h + ",0 " + sAdj1_val * h +
-          ",0 " + (1 - sAdj1_val) * h + "," + sAdj2_val * w + " " + (1 - sAdj1_val) * h + ", " + sAdj2_val * w + " " + h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          ",0 " + (1 - sAdj1_val) * h + "," + sAdj2_val * w + " " + (1 - sAdj1_val) * h + ", " + sAdj2_val * w + " " + h + "' " + shapePaint + " />";
         break;
       case "leftArrow":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -5562,8 +4945,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         //console.log("w: "+w+"\nh: "+h+"\nsAdj1: "+sAdj1_val+"\nsAdj2: "+sAdj2_val);
 
         result += " <polygon points='0 " + h / 2 + "," + sAdj2_val * w + " " + h + "," + sAdj2_val * w + " " + (1 - sAdj1_val) * h + "," + w + " " + (1 - sAdj1_val) * h +
-          "," + w + " " + sAdj1_val * h + "," + sAdj2_val * w + " " + sAdj1_val * h + ", " + sAdj2_val * w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          "," + w + " " + sAdj1_val * h + "," + sAdj2_val * w + " " + sAdj1_val * h + ", " + sAdj2_val * w + " 0' " + shapePaint + " />";
         break;
       case "downArrow":
       case "flowChartOffpageConnector":
@@ -5590,8 +4972,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           sAdj2_val = 0.212;
         }
         result += " <polygon points='" + (0.5 - sAdj1_val) * w + " 0," + (0.5 - sAdj1_val) * w + " " + (1 - sAdj2_val) * h + ",0 " + (1 - sAdj2_val) * h + "," + (w / 2) + " " + h +
-          "," + w + " " + (1 - sAdj2_val) * h + "," + (0.5 + sAdj1_val) * w + " " + (1 - sAdj2_val) * h + ", " + (0.5 + sAdj1_val) * w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          "," + w + " " + (1 - sAdj2_val) * h + "," + (0.5 + sAdj1_val) * w + " " + (1 - sAdj2_val) * h + ", " + (0.5 + sAdj1_val) * w + " 0' " + shapePaint + " />";
         break;
       case "upArrow":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -5612,8 +4993,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           }
         }
         result += " <polygon points='" + (w / 2) + " 0,0 " + sAdj2_val * h + "," + (0.5 - sAdj1_val) * w + " " + sAdj2_val * h + "," + (0.5 - sAdj1_val) * w + " " + h +
-          "," + (0.5 + sAdj1_val) * w + " " + h + "," + (0.5 + sAdj1_val) * w + " " + sAdj2_val * h + ", " + w + " " + sAdj2_val * h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          "," + (0.5 + sAdj1_val) * w + " " + h + "," + (0.5 + sAdj1_val) * w + " " + sAdj2_val * h + ", " + w + " " + sAdj2_val * h + "' " + shapePaint + " />";
         break;
       case "leftRightArrow":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -5637,8 +5017,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
 
         result += " <polygon points='0 " + h / 2 + "," + sAdj2_val * w + " " + h + "," + sAdj2_val * w + " " + (1 - sAdj1_val) * h + "," + (1 - sAdj2_val) * w + " " + (1 - sAdj1_val) * h +
           "," + (1 - sAdj2_val) * w + " " + h + "," + w + " " + h / 2 + ", " + (1 - sAdj2_val) * w + " 0," + (1 - sAdj2_val) * w + " " + sAdj1_val * h + "," +
-          sAdj2_val * w + " " + sAdj1_val * h + "," + sAdj2_val * w + " 0' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          sAdj2_val * w + " " + sAdj1_val * h + "," + sAdj2_val * w + " 0' " + shapePaint + " />";
         break;
       case "upDownArrow":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -5662,8 +5041,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
 
         result += " <polygon points='" + w / 2 + " 0,0 " + sAdj2_val * h + "," + sAdj1_val * w + " " + sAdj2_val * h + "," + sAdj1_val * w + " " + (1 - sAdj2_val) * h +
           ",0 " + (1 - sAdj2_val) * h + "," + w / 2 + " " + h + ", " + w + " " + (1 - sAdj2_val) * h + "," + (1 - sAdj1_val) * w + " " + (1 - sAdj2_val) * h + "," +
-          (1 - sAdj1_val) * w + " " + sAdj2_val * h + "," + w + " " + sAdj2_val * h + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+          (1 - sAdj1_val) * w + " " + sAdj2_val * h + "," + w + " " + sAdj2_val * h + "' " + shapePaint + " />";
         break;
       case "quadArrow":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
@@ -5741,8 +5119,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y4 +
           " L" + x1 + "," + y5 + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "leftRightUpArrow":
@@ -5814,8 +5191,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y5 +
           " L" + x1 + "," + h + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "leftUpArrow":
@@ -5879,8 +5255,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y5 +
           " L" + x1 + "," + h + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "bentUpArrow":
@@ -5937,8 +5312,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x4 + "," + h +
           " L" + 0 + "," + h + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "bentArrow":
@@ -6014,8 +5388,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(x3, y6, bd2, bd2, 270, 180, false).replace("M", "L") +
           " L" + th + "," + h + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "uturnArrow":
@@ -6111,8 +5484,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(x3, x3, bd2, bd2, 270, 180, false).replace("M", "L") +
           " L" + th + "," + h + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "stripedRightArrow":
@@ -6170,8 +5542,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x5 + "," + y2 +
           " L" + x4 + "," + y2 + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "notchedRightArrow":
@@ -6216,8 +5587,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + 0 + "," + y2 +
           " L" + x1 + "," + vc + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "homePlate":
@@ -6241,8 +5611,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + h +
           " L" + 0 + "," + h + " z";
 
-        result += "<path  d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path  d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "chevron":
@@ -6267,274 +5636,21 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + 0 + "," + h +
           " L" + x1 + "," + vc + " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
 
         break;
-      case "rightArrowCallout":
-        var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
-        var sAdj1, adj1 = 25000 * slideFactor;
-        var sAdj2, adj2 = 25000 * slideFactor;
-        var sAdj3, adj3 = 25000 * slideFactor;
-        var sAdj4, adj4 = 64977 * slideFactor;
-        var cnstVal1 = 50000 * slideFactor;
-        var cnstVal2 = 100000 * slideFactor;
-        var cnstVal3 = 200000 * slideFactor;
-        if (shapAdjst_ary !== undefined) {
-          for (var i = 0; i < shapAdjst_ary.length; i++) {
-            var sAdj_name = getTextByPathList(shapAdjst_ary[i], [ "attrs", "name" ]);
-            if (sAdj_name == "adj1") {
-              sAdj1 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj1 = parseInt(sAdj1.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj2") {
-              sAdj2 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj2 = parseInt(sAdj2.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj3") {
-              sAdj3 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj3 = parseInt(sAdj3.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj4") {
-              sAdj4 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj4 = parseInt(sAdj4.substr(4)) * slideFactor;
-            }
-          }
-        }
-        var maxAdj2, a2, maxAdj1, a1, maxAdj3, a3, q2, maxAdj4, a4, dy1, dy2, y1, y2, y3, y4, dx3, x3, x2, x1;
-        var vc = h / 2, r = w, b = h, l = 0, t = 0;
-        var ss = Math.min(w, h);
-        maxAdj2 = cnstVal1 * h / ss;
-        a2 = (adj2 < 0) ? 0 : (adj2 > maxAdj2) ? maxAdj2 : adj2;
-        maxAdj1 = a2 * 2;
-        a1 = (adj1 < 0) ? 0 : (adj1 > maxAdj1) ? maxAdj1 : adj1;
-        maxAdj3 = cnstVal2 * w / ss;
-        a3 = (adj3 < 0) ? 0 : (adj3 > maxAdj3) ? maxAdj3 : adj3;
-        q2 = a3 * ss / w;
-        maxAdj4 = cnstVal - q2;
-        a4 = (adj4 < 0) ? 0 : (adj4 > maxAdj4) ? maxAdj4 : adj4;
-        dy1 = ss * a2 / cnstVal2;
-        dy2 = ss * a1 / cnstVal3;
-        y1 = vc - dy1;
-        y2 = vc - dy2;
-        y3 = vc + dy2;
-        y4 = vc + dy1;
-        dx3 = ss * a3 / cnstVal2;
-        x3 = r - dx3;
-        x2 = w * a4 / cnstVal2;
-        x1 = x2 / 2;
-        var d_val = "M" + l + "," + t +
-          " L" + x2 + "," + t +
-          " L" + x2 + "," + y2 +
-          " L" + x3 + "," + y2 +
-          " L" + x3 + "," + y1 +
-          " L" + r + "," + vc +
-          " L" + x3 + "," + y4 +
-          " L" + x3 + "," + y3 +
-          " L" + x2 + "," + y3 +
-          " L" + x2 + "," + b +
-          " L" + l + "," + b +
-          " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
-
+      case 'rightArrowCallout':
+      case 'downArrowCallout':
+      case 'leftArrowCallout':
+      case 'upArrowCallout': {
+        const adjust = getPresetGeometryAdjustments(node, {
+          adj1: 25000, adj2: 25000, adj3: 25000, adj4: 64977,
+        });
+        const path = getArrowCalloutPath(shapType, w, h, adjust);
+        result += `<path d='${path}' ${shapePaint} />`;
         break;
-      case "downArrowCallout":
-        var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
-        var sAdj1, adj1 = 25000 * slideFactor;
-        var sAdj2, adj2 = 25000 * slideFactor;
-        var sAdj3, adj3 = 25000 * slideFactor;
-        var sAdj4, adj4 = 64977 * slideFactor;
-        var cnstVal1 = 50000 * slideFactor;
-        var cnstVal2 = 100000 * slideFactor;
-        var cnstVal3 = 200000 * slideFactor;
-        if (shapAdjst_ary !== undefined) {
-          for (var i = 0; i < shapAdjst_ary.length; i++) {
-            var sAdj_name = getTextByPathList(shapAdjst_ary[i], [ "attrs", "name" ]);
-            if (sAdj_name == "adj1") {
-              sAdj1 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj1 = parseInt(sAdj1.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj2") {
-              sAdj2 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj2 = parseInt(sAdj2.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj3") {
-              sAdj3 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj3 = parseInt(sAdj3.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj4") {
-              sAdj4 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj4 = parseInt(sAdj4.substr(4)) * slideFactor;
-            }
-          }
-        }
-        var maxAdj2, a2, maxAdj1, a1, maxAdj3, a3, q2, maxAdj4, a4, dx1, dx2, x1, x2, x3, x4, dy3, y3, y2, y1;
-        var hc = w / 2, r = w, b = h, l = 0, t = 0;
-        var ss = Math.min(w, h);
-
-        maxAdj2 = cnstVal1 * w / ss;
-        a2 = (adj2 < 0) ? 0 : (adj2 > maxAdj2) ? maxAdj2 : adj2;
-        maxAdj1 = a2 * 2;
-        a1 = (adj1 < 0) ? 0 : (adj1 > maxAdj1) ? maxAdj1 : adj1;
-        maxAdj3 = cnstVal2 * h / ss;
-        a3 = (adj3 < 0) ? 0 : (adj3 > maxAdj3) ? maxAdj3 : adj3;
-        q2 = a3 * ss / h;
-        maxAdj4 = cnstVal2 - q2;
-        a4 = (adj4 < 0) ? 0 : (adj4 > maxAdj4) ? maxAdj4 : adj4;
-        dx1 = ss * a2 / cnstVal2;
-        dx2 = ss * a1 / cnstVal3;
-        x1 = hc - dx1;
-        x2 = hc - dx2;
-        x3 = hc + dx2;
-        x4 = hc + dx1;
-        dy3 = ss * a3 / cnstVal2;
-        y3 = b - dy3;
-        y2 = h * a4 / cnstVal2;
-        y1 = y2 / 2;
-        var d_val = "M" + l + "," + t +
-          " L" + r + "," + t +
-          " L" + r + "," + y2 +
-          " L" + x3 + "," + y2 +
-          " L" + x3 + "," + y3 +
-          " L" + x4 + "," + y3 +
-          " L" + hc + "," + b +
-          " L" + x1 + "," + y3 +
-          " L" + x2 + "," + y3 +
-          " L" + x2 + "," + y2 +
-          " L" + l + "," + y2 +
-          " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
-
-        break;
-      case "leftArrowCallout":
-        var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
-        var sAdj1, adj1 = 25000 * slideFactor;
-        var sAdj2, adj2 = 25000 * slideFactor;
-        var sAdj3, adj3 = 25000 * slideFactor;
-        var sAdj4, adj4 = 64977 * slideFactor;
-        var cnstVal1 = 50000 * slideFactor;
-        var cnstVal2 = 100000 * slideFactor;
-        var cnstVal3 = 200000 * slideFactor;
-        if (shapAdjst_ary !== undefined) {
-          for (var i = 0; i < shapAdjst_ary.length; i++) {
-            var sAdj_name = getTextByPathList(shapAdjst_ary[i], [ "attrs", "name" ]);
-            if (sAdj_name == "adj1") {
-              sAdj1 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj1 = parseInt(sAdj1.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj2") {
-              sAdj2 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj2 = parseInt(sAdj2.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj3") {
-              sAdj3 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj3 = parseInt(sAdj3.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj4") {
-              sAdj4 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj4 = parseInt(sAdj4.substr(4)) * slideFactor;
-            }
-          }
-        }
-        var maxAdj2, a2, maxAdj1, a1, maxAdj3, a3, q2, maxAdj4, a4, dy1, dy2, y1, y2, y3, y4, x1, dx2, x2, x3;
-        var vc = h / 2, r = w, b = h, l = 0, t = 0;
-        var ss = Math.min(w, h);
-
-        maxAdj2 = cnstVal1 * h / ss;
-        a2 = (adj2 < 0) ? 0 : (adj2 > maxAdj2) ? maxAdj2 : adj2;
-        maxAdj1 = a2 * 2;
-        a1 = (adj1 < 0) ? 0 : (adj1 > maxAdj1) ? maxAdj1 : adj1;
-        maxAdj3 = cnstVal2 * w / ss;
-        a3 = (adj3 < 0) ? 0 : (adj3 > maxAdj3) ? maxAdj3 : adj3;
-        q2 = a3 * ss / w;
-        maxAdj4 = cnstVal2 - q2;
-        a4 = (adj4 < 0) ? 0 : (adj4 > maxAdj4) ? maxAdj4 : adj4;
-        dy1 = ss * a2 / cnstVal2;
-        dy2 = ss * a1 / cnstVal3;
-        y1 = vc - dy1;
-        y2 = vc - dy2;
-        y3 = vc + dy2;
-        y4 = vc + dy1;
-        x1 = ss * a3 / cnstVal2;
-        dx2 = w * a4 / cnstVal2;
-        x2 = r - dx2;
-        x3 = (x2 + r) / 2;
-        var d_val = "M" + l + "," + vc +
-          " L" + x1 + "," + y1 +
-          " L" + x1 + "," + y2 +
-          " L" + x2 + "," + y2 +
-          " L" + x2 + "," + t +
-          " L" + r + "," + t +
-          " L" + r + "," + b +
-          " L" + x2 + "," + b +
-          " L" + x2 + "," + y3 +
-          " L" + x1 + "," + y3 +
-          " L" + x1 + "," + y4 +
-          " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
-
-        break;
-      case "upArrowCallout":
-        var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
-        var sAdj1, adj1 = 25000 * slideFactor;
-        var sAdj2, adj2 = 25000 * slideFactor;
-        var sAdj3, adj3 = 25000 * slideFactor;
-        var sAdj4, adj4 = 64977 * slideFactor;
-        var cnstVal1 = 50000 * slideFactor;
-        var cnstVal2 = 100000 * slideFactor;
-        var cnstVal3 = 200000 * slideFactor;
-        if (shapAdjst_ary !== undefined) {
-          for (var i = 0; i < shapAdjst_ary.length; i++) {
-            var sAdj_name = getTextByPathList(shapAdjst_ary[i], [ "attrs", "name" ]);
-            if (sAdj_name == "adj1") {
-              sAdj1 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj1 = parseInt(sAdj1.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj2") {
-              sAdj2 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj2 = parseInt(sAdj2.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj3") {
-              sAdj3 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj3 = parseInt(sAdj3.substr(4)) * slideFactor;
-            } else if (sAdj_name == "adj4") {
-              sAdj4 = getTextByPathList(shapAdjst_ary[i], [ "attrs", "fmla" ]);
-              adj4 = parseInt(sAdj4.substr(4)) * slideFactor;
-            }
-          }
-        }
-        var maxAdj2, a2, maxAdj1, a1, maxAdj3, a3, q2, maxAdj4, a4, dx1, dx2, x1, x2, x3, x4, y1, dy2, y2, y3;
-        var hc = w / 2, r = w, b = h, l = 0, t = 0;
-        var ss = Math.min(w, h);
-        maxAdj2 = cnstVal1 * w / ss;
-        a2 = (adj2 < 0) ? 0 : (adj2 > maxAdj2) ? maxAdj2 : adj2;
-        maxAdj1 = a2 * 2;
-        a1 = (adj1 < 0) ? 0 : (adj1 > maxAdj1) ? maxAdj1 : adj1;
-        maxAdj3 = cnstVal2 * h / ss;
-        a3 = (adj3 < 0) ? 0 : (adj3 > maxAdj3) ? maxAdj3 : adj3;
-        q2 = a3 * ss / h;
-        maxAdj4 = cnstVal2 - q2;
-        a4 = (adj4 < 0) ? 0 : (adj4 > maxAdj4) ? maxAdj4 : adj4;
-        dx1 = ss * a2 / cnstVal2;
-        dx2 = ss * a1 / cnstVal3;
-        x1 = hc - dx1;
-        x2 = hc - dx2;
-        x3 = hc + dx2;
-        x4 = hc + dx1;
-        y1 = ss * a3 / cnstVal2;
-        dy2 = h * a4 / cnstVal2;
-        y2 = b - dy2;
-        y3 = (y2 + b) / 2;
-
-        var d_val = "M" + l + "," + y2 +
-          " L" + x2 + "," + y2 +
-          " L" + x2 + "," + y1 +
-          " L" + x1 + "," + y1 +
-          " L" + hc + "," + t +
-          " L" + x4 + "," + y1 +
-          " L" + x3 + "," + y1 +
-          " L" + x3 + "," + y2 +
-          " L" + r + "," + y2 +
-          " L" + r + "," + b +
-          " L" + l + "," + b +
-          " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
-
-        break;
+      }
       case "leftRightArrowCallout":
         var shapAdjst_ary = getTextByPathList(node, [ "p:spPr", "a:prstGeom", "a:avLst", "a:gd" ]);
         var sAdj1, adj1 = 25000 * slideFactor;
@@ -6604,8 +5720,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + x1 + "," + y3 +
           " L" + x1 + "," + y4 +
           " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "quadArrowCallout":
@@ -6700,8 +5815,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + ah + "," + y6 +
           " z";
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "curvedDownArrow":
@@ -6790,8 +5904,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(x3, h, wR, h, stAng2, (stAng2 + swAng2), false).replace("M", "L") +
           shapeArc(wR, h, wR, h, cd2, (cd2 + swAng3), false).replace("M", "L");
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "curvedLeftArrow":
@@ -6882,8 +5995,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(l, hR, w, hR, 0, -cd4, false).replace("M", "L") +
           shapeArc(l, y3, w, hR, c3d4, (c3d4 + cd4), false).replace("M", "L");
 
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "curvedRightArrow":
@@ -6974,8 +6086,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + r + "," + th +
           shapeArc(w, y3, w, hR, c3d4, c3d4 + swAng2dg, false).replace("M", "L")
         "";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "curvedUpArrow":
@@ -7067,8 +6178,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + th + "," + t +
           shapeArc(x3, 0, wR, h, cd2, cd4, false).replace("M", "L") +
           "";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "mathDivide":
@@ -7403,8 +6513,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
             " L" + x1 + "," + y3 +
             " z";
         }
-        result += "<path d='" + dVal + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + dVal + "' " + shapePaint + " />";
 
         //console.log(shapType);
         break;
@@ -7440,8 +6549,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           shapeArc(wd2, y3, wd2, y1, 0, cd2, false).replace("M", "L") +
           " L" + 0 + "," + y1;
 
-        result += "<path " + tranglRott + " d='" + dVal + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path " + tranglRott + " d='" + dVal + "' " + shapePaint + " />";
 
         break;
       case "swooshArrow":
@@ -7507,8 +6615,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " Q" + xP2 + "," + yP2 + " " + 0 + "," + h +
           " z";
 
-        result += "<path d='" + dVal + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + dVal + "' " + shapePaint + " />";
 
         break;
       case "circularArrow":
@@ -7768,8 +6875,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + xC + "," + yC +
           shapeArc(w / 2, h / 2, rw2, rh2, stiAng, ediAng, false).replace("M", "L") +
           " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "leftCircularArrow":
@@ -8023,8 +7129,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           " L" + xF + "," + yF +
           shapeArc(w / 2, h / 2, rw1, rh1, strtAng, endAng, false).replace("M", "L") +
           " z";
-        result += "<path d='" + d_val + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
+        result += "<path d='" + d_val + "' " + shapePaint + " />";
 
         break;
       case "leftRightCircularArrow":
@@ -8052,7 +7157,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     result += "<div class='block " + getVerticalAlign(node, slideLayoutSpNode, slideMasterSpNode, type) + //block content
       " " + getContentDir(node, type, warpObj) +
       "' data-office-shape='" + escapeHtml(String(id)) + "' data-pptx-autofit='" + textMetrics.autofit + "' data-pptx-wrap='" + textMetrics.wrap + "' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name +
-      "' style='" +
+      "'" + playbackAttrs + " style='" +
       getPosition(textXfrm, pNode, slideLayoutXfrmNode, slideMasterXfrmNode, sType, groupContext) +
       getSize(textXfrm, slideLayoutXfrmNode, slideMasterXfrmNode, groupContext) +
       textInsetStyle +
@@ -8338,9 +7443,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
       //if (!isClose) {
       //only one "moveTo" and no "close"
       if (d && !/NaN/.test(d)) {
-        result += "<path d='" + d + "' fill='" + (!imgFillFlg ? (grndFillFlg ? "url(#linGrd_" + shpId + ")" : fillColor) : "url(#imgPtrn_" + shpId + ")") +
-          "' stroke='" + ((border === undefined) ? "" : border.color) + "' stroke-width='" + ((border === undefined) ? "" : border.width) + "' stroke-dasharray='" + ((border === undefined) ? "" : border.strokeDasharray) + "' ";
-        result += "/>";
+        result += `<path d='${d}' ${shapePaint} />`;
       }
       //console.log(result);
     }
@@ -8349,7 +7452,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     result += "<div class='block " + getVerticalAlign(node, slideLayoutSpNode, slideMasterSpNode, type) + //block content
       " " + getContentDir(node, type, warpObj) +
       "' data-office-shape='" + escapeHtml(String(id)) + "' data-pptx-autofit='" + textMetrics.autofit + "' data-pptx-wrap='" + textMetrics.wrap + "' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name +
-      "' style='" +
+      "'" + playbackAttrs + " style='" +
       getPosition(textXfrm, pNode, slideLayoutXfrmNode, slideMasterXfrmNode, sType, groupContext) +
       getSize(textXfrm, slideLayoutXfrmNode, slideMasterXfrmNode, groupContext) +
       textInsetStyle +
@@ -8374,7 +7477,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     result += "<div class='block " + getVerticalAlign(node, slideLayoutSpNode, slideMasterSpNode, type) +//block content
       " " + getContentDir(node, type, warpObj) +
       "' data-office-shape='" + escapeHtml(String(id)) + "' data-pptx-autofit='" + textMetrics.autofit + "' data-pptx-wrap='" + textMetrics.wrap + "' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name +
-      "' style='" +
+      "'" + playbackAttrs + " style='" +
       getPosition(textXfrm, pNode, slideLayoutXfrmNode, slideMasterXfrmNode, sType, groupContext) +
       getSize(textXfrm, slideLayoutXfrmNode, slideMasterXfrmNode, groupContext) +
       textInsetStyle +
@@ -8692,10 +7795,36 @@ function shapeSnipRoundRect(w, h, adj1, adj2, shapeType, adjType) {
             return points;
         }
         */
-async function processPicNode(node, warpObj, source, sType, groupContext) {
+async function registerSlideAsset(slide, target, mimeType, kind, entry) {
+  const key = mimeType + ':' + target;
+  const id = slide.deck.mediaCache.get(key) ?? slide.media.get(key)?.id;
+  if (id) return id;
+  if (!entry) return;
+  try {
+    const buffer = await entry.async('arraybuffer');
+    if (!buffer.byteLength) return;
+    const id = 'pptx-media-' + (slide.deck.mediaCache.size + slide.media.size + 1);
+    slide.media.set(key, { id, mimeType, kind, buffer });
+    return id;
+  } catch { /* The rest of a slide remains usable if an optional asset is unreadable. */ }
+}
+
+async function readMedia(nv, resources, warpObj) {
+  const { deck } = warpObj;
+  if (!deck.settings.mediaProcess || !nv) return;
+  try {
+    const media = await getEmbeddedMedia(nv, resources, deck.zip, target => deck.parts.contentType(target));
+    if (!media) return;
+    const id = await registerSlideAsset(warpObj, media.target, media.mimeType, media.kind, media.entry);
+    if (id) return { id, kind: media.kind };
+  } catch {
+    // Embedded media is optional. Retain its poster and the rest of the slide.
+  }
+}
+
+async function processPicNode(node, warpObj, source, sType, groupContext, frameTransform) {
   //console.log("processPicNode node:", node, "source:", source, "sType:", sType, "warpObj;", warpObj);
   var rtrnData = "";
-  var mediaPicFlag = false;
   var order = node["attrs"]["order"];
 
   var blip = getTextByPathList(node, ["p:blipFill", "a:blip"]);
@@ -8708,22 +7837,12 @@ async function processPicNode(node, warpObj, source, sType, groupContext) {
     //imgName = warpObj["slideResObj"][rid]["target"];
     resObj = warpObj["slideResObj"];
   }
-  var zip = warpObj["zip"];
-  var imageDataUrl;
-  for (var candidate of getEmbeddedPictureCandidates(blip, resObj, zip)) {
-    try {
-      imageDataUrl = await getImageDataUrl(
-        zip,
-        candidate.target,
-        await candidate.entry.async('arraybuffer')
-      );
-      if (imageDataUrl) break;
-    } catch (error) {
-      // A damaged optional image must not discard the rest of this slide.
-      console.warn("Unable to decode embedded PPTX picture", error);
-    }
+  let imageDataUrl;
+  for (const candidate of getEmbeddedPictureCandidates(blip, resObj, warpObj.zip)) {
+    imageDataUrl = await loadImage(warpObj.deck, candidate.target, candidate.entry);
+    if (imageDataUrl) break;
   }
-  var xfrmNode = getTextByPathList(node, ["p:spPr", "a:xfrm"]);
+  var xfrmNode = frameTransform ?? getTextByPathList(node, ["p:spPr", "a:xfrm"]);
   if (xfrmNode === undefined) {
     var idx = getTextByPathList(node, ["p:nvPicPr", "p:nvPr", "p:ph", "attrs", "idx"]);
     var type = getTextByPathList(node, ["p:nvPicPr", "p:nvPr", "p:ph", "attrs", "type"]);
@@ -8737,89 +7856,13 @@ async function processPicNode(node, warpObj, source, sType, groupContext) {
   if (rotateNode !== undefined) {
     rotate = angleToDegrees(rotateNode);
   }
-  //video
-  var vdoNode = getTextByPathList(node, ["p:nvPicPr", "p:nvPr", "a:videoFile"]);
   var mediaShapeId = getTextByPathList(node, ["p:nvPicPr", "p:cNvPr", "attrs", "id"]) || order || "0";
-  var mediaIdPrefix = "pptx-media-" + ((warpObj && warpObj.slideNumber) || "0") + "-" + mediaShapeId;
-  var vdoRid, vdoFile, vdoFileExt, vdoMimeType, uInt8Array, vdoMediaId, mediaSupportFlag = false, isVdeoLink = false;
-  var mediaProcess = settings.mediaProcess;
-  if (vdoNode !== undefined & mediaProcess) {
-    vdoRid = vdoNode["attrs"]["r:link"];
-    vdoFile = resObj[vdoRid]["target"];
-    var checkIfLink = IsVideoLink(vdoFile);
-    if (checkIfLink) {
-      vdoFile = escapeHtml(vdoFile);
-      //vdoBlob = vdoFile;
-      isVdeoLink = true;
-      mediaSupportFlag = true;
-      mediaPicFlag = true;
-    } else {
-      vdoFileExt = extractFileExtension(vdoFile).toLowerCase();
-      if (vdoFileExt == "mp4" || vdoFileExt == "webm" || vdoFileExt == "ogg") {
-        uInt8Array = await zip.file(vdoFile).async('arraybuffer');
-        vdoMimeType = getMimeType(vdoFileExt);
-        vdoMediaId = mediaIdPrefix + "-video";
-        MediaFiles.MsgQueue.push({
-          id: vdoMediaId,
-          kind: "video",
-          mimeType: vdoMimeType,
-          buffer: uInt8Array
-        });
-        mediaSupportFlag = true;
-        mediaPicFlag = true;
-      }
-    }
-  }
-  //Audio
-  var audioNode = getTextByPathList(node, ["p:nvPicPr", "p:nvPr", "a:audioFile"]);
-  var audioRid, audioFile, audioFileExt, audioMimeType, uInt8ArrayAudio, audioMediaId;
-  var audioPlayerFlag = false;
-  var audioObjc;
-  if (audioNode !== undefined & mediaProcess) {
-    audioRid = audioNode["attrs"]["r:link"];
-    audioFile = resObj[audioRid]["target"];
-    audioFileExt = extractFileExtension(audioFile).toLowerCase();
-    if (audioFileExt == "mp3" || audioFileExt == "wav" || audioFileExt == "ogg") {
-      uInt8ArrayAudio = await zip.file(audioFile).async('arraybuffer');
-      audioMimeType = audioFileExt == "ogg" ? "audio/ogg" : getMimeType(audioFileExt);
-      audioMediaId = mediaIdPrefix + "-audio";
-      MediaFiles.MsgQueue.push({
-        id: audioMediaId,
-        kind: "audio",
-        mimeType: audioMimeType,
-        buffer: uInt8ArrayAudio
-      });
-      var cx = parseInt(xfrmNode["a:ext"]["attrs"]["cx"]) * 20;
-      var cy = xfrmNode["a:ext"]["attrs"]["cy"];
-      var x = parseInt(xfrmNode["a:off"]["attrs"]["x"]) / 2.5;
-      var y = xfrmNode["a:off"]["attrs"]["y"];
-      audioObjc = {
-        "a:ext": {
-          "attrs": {
-            "cx": cx,
-            "cy": cy
-          }
-        },
-        "a:off": {
-          "attrs": {
-            "x": x,
-            "y": y
-
-          }
-        }
-      }
-      audioPlayerFlag = true;
-      mediaSupportFlag = true;
-      mediaPicFlag = true;
-    }
-  }
-  //console.log(node)
-  //////////////////////////////////////////////////////////////////////////
-  if (!imageDataUrl && ((vdoNode === undefined && audioNode === undefined) || !mediaProcess || !mediaSupportFlag)) {
-    return "";
-  }
+  const mediaIdPrefix = 'pptx-media-' + warpObj.deck.drawingPrefix + warpObj.slideNumber + '-' + mediaShapeId;
+  const media = await readMedia(node["p:nvPicPr"]?.["p:nvPr"], resObj, warpObj);
+  if (!imageDataUrl && !media) return "";
   var cropStyles = getBlipCropStyles(node["p:blipFill"]);
-  var pictureEffects = getPictureEffects(blip, mediaIdPrefix + "-" + source + "-alpha");
+  var pictureEffects = getPictureEffects(blip, mediaIdPrefix + "-" + source + "-alpha",
+    stop => getSolidFill(stop, undefined, undefined, warpObj));
   var blipEffectStyles = pictureEffects.style;
   var pictureFlip = (getTransformBool(getTextByPathList(xfrmNode, ["attrs", "flipH"])) ? " scaleX(-1)" : "") +
     (getTransformBool(getTextByPathList(xfrmNode, ["attrs", "flipV"])) ? " scaleY(-1)" : "");
@@ -8835,14 +7878,14 @@ async function processPicNode(node, warpObj, source, sType, groupContext) {
       customGeometryPaths = getCustomGeometryPathData(customGeometryNode, picWidth, picHeight);
     }
   }
-  rtrnData = "<div class='block content' style='" +
-    ((mediaProcess && audioPlayerFlag) ? getPosition(audioObjc, node, undefined, undefined, sType, groupContext) : getPosition(xfrmNode, node, undefined, undefined, sType, groupContext)) +
-    ((mediaProcess && audioPlayerFlag) ? getSize(audioObjc, undefined, undefined, groupContext) : getSize(xfrmNode, undefined, undefined, groupContext)) +
+  rtrnData = "<div class='block content'" + playbackTargetAttrs(warpObj, source, getDrawingNonVisualAttrs(node).id) + morphNameAttr(node, source, warpObj) + " style='" +
+    getPosition(xfrmNode, node, undefined, undefined, sType, groupContext) +
+    getSize(xfrmNode, undefined, undefined, groupContext) +
     " z-index: " + order + ";" +
     "transform: rotate(" + rotate + "deg)" + pictureFlip + ";" +
-    (((vdoNode === undefined && audioNode === undefined) || !mediaProcess || !mediaSupportFlag) ? cropStyles.container + getPicturePresetClipStyles(node) : "") +
+    (media?.kind !== "video" ? cropStyles.container + getPicturePresetClipStyles(node) : "") +
     "'>";
-  if ((vdoNode === undefined && audioNode === undefined) || !mediaProcess || !mediaSupportFlag) {
+  if (imageDataUrl && media?.kind !== "video") {
     rtrnData += pictureEffects.definitions;
     if (customGeometryPaths.length > 0) {
       var picClipId = "pptx_pic_clip_" + source + "_" + ((warpObj && warpObj.slideNumber) || "0") + "_" +
@@ -8866,25 +7909,16 @@ async function processPicNode(node, warpObj, source, sType, groupContext) {
     } else {
       rtrnData += "<img src='" + imageDataUrl + "' style='" + cropStyles.image + blipEffectStyles + "'/>";
     }
-  } else if ((vdoNode !== undefined || audioNode !== undefined) && mediaProcess && mediaSupportFlag) {
-    if (vdoNode !== undefined && !isVdeoLink) {
-      rtrnData += "<video data-pptx-media-id='" + vdoMediaId + "' controls preload='metadata'" +
-        (imageDataUrl ? " poster='" + imageDataUrl + "'" : "") +
-        " style='width: 100%; height: 100%'>Your browser does not support the video tag.</video>";
-    } else if (vdoNode !== undefined && isVdeoLink) {
-      rtrnData += "<iframe   src='" + vdoFile + "' controls style='width: 100%; height: 100%'></iframe >";
-    }
-    if (audioNode !== undefined) {
-      rtrnData += '<audio data-pptx-media-id="' + audioMediaId + '" controls preload="metadata"></audio>';
-      //'<button onclick="audio_player.play()">Play</button>'+
-      //'<button onclick="audio_player.pause()">Pause</button>';
-    }
   }
-  if (!mediaSupportFlag && mediaPicFlag) {
-    rtrnData += "<span style='color:red;font-size:40px;position: absolute;'>This media file Not supported by HTML5</span>";
-  }
-  if ((vdoNode !== undefined || audioNode !== undefined) && !mediaProcess && mediaSupportFlag) {
-    console.log("Founded supported media file but media process disabled (mediaProcess=false)");
+  if (media) {
+    const attrs = " data-pptx-media-id='" + media.id + "' controls preload='" +
+      (warpObj.deck.settings.lazyMedia ? "none" : "metadata") + "'";
+    if (media.kind === "video") {
+      rtrnData += "<video" + attrs + " playsinline" + (imageDataUrl ? " poster='" + imageDataUrl + "'" : "") +
+        " style='display:block;width:100%;height:100%;object-fit:fill'></video>";
+    } else {
+      rtrnData += "<audio" + attrs + " style='position:absolute;bottom:0;left:0;width:100%;height:100%;max-height:40px'></audio>";
+    }
   }
   rtrnData += "</div>";
   //console.log(rtrnData)
@@ -8921,7 +7955,8 @@ async function processGraphicFrameNode(node, warpObj, source, sType, groupContex
     default:
   }
 
-  return result;
+  const attrs = playbackTargetAttrs(warpObj, source, getDrawingNonVisualAttrs(node).id) + morphNameAttr(node, source, warpObj);
+  return attrs ? result.replace(/^<[a-zA-Z]+/, tag => tag + attrs) : result;
 }
 
 function processSpPrNode(node, warpObj) {
@@ -8973,7 +8008,8 @@ async function genTextBody(textBodyNode, spNode, slideLayoutSpNode, slideMasterS
     if (rNode.length === 0) rNode = undefined;
     //rtlStr = "";//"dir='"+isRTL+"'";
     var styleText = "";
-    var marginsVer = getVerticalMargins(pNode, textBodyNode, type, idx, warpObj);
+    var paragraphMetrics = getVerticalMargins(pNode, textBodyNode, type, idx, warpObj);
+    var marginsVer = paragraphMetrics.css;
     if (marginsVer != "") {
       styleText = marginsVer;
     }
@@ -8986,18 +8022,7 @@ async function genTextBody(textBodyNode, spNode, slideLayoutSpNode, slideMasterS
       styleText += "font-weight: 100;";
       styleText += "font-style: normal;";
     }
-    var cssName = "";
-
-    if (Object.prototype.hasOwnProperty.call(styleTable, styleText)) {
-      cssName = styleTable[styleText]["name"];
-    } else {
-      cssName = "_css_" + (Object.keys(styleTable).length + 1);
-      styleTable[styleText] = {
-        "name": cssName,
-        "text": styleText
-      };
-    }
-    //console.log("textBodyNode: ", textBodyNode["a:lstStyle"])
+    const cssName = warpObj.deck.styles.intern(styleText);
     var prg_width_node = effectiveTextTransform(spNode["p:txXfrm"], spNode["p:spPr"]?.["a:xfrm"])?.["a:ext"]?.attrs?.cx;
     if (prg_width_node === undefined) {
       prg_width_node = getTextByPathList(slideLayoutSpNode, [ "p:spPr", "a:xfrm", "a:ext", "attrs", "cx" ]);
@@ -9031,50 +8056,19 @@ async function genTextBody(textBodyNode, spNode, slideLayoutSpNode, slideMasterS
       prg_width_node = tbl_col_width;
     }
 
-    var prgrph_text = "";
-    //var prgr_txt_art = [];
-    var total_text_len = 0;
-    var total_text_measured = false;
+    // Workers have no layout DOM. Keep the same authored text viewport when
+    // the fallback renderer runs on a host page with a global jQuery object.
+    let prgrph_text = '';
     if (rNode === undefined && pNode !== undefined) {
-      // without r
-      var prgr_text = await genSpanElement(pNode, undefined, spNode, textBodyNode, pFontStyle, slideLayoutSpNode, idx, type, 1, warpObj, isBullate);
-      if (isBullate && typeof $ !== "undefined") {
-        var txt_obj = $(prgr_text)
-          .css({ 'position': 'absolute', 'float': 'left', 'white-space': 'nowrap', 'visibility': 'hidden' })
-          .appendTo($('body'));
-        total_text_len += txt_obj.outerWidth();
-        total_text_measured = true;
-        txt_obj.remove();
-      }
-      prgrph_text += prgr_text;
-    } else if (rNode !== undefined) {
-      // with multi r
-      for (var j = 0; j < rNode.length; j++) {
-        var prgr_text = await genSpanElement(rNode[j], j, pNode, textBodyNode, pFontStyle, slideLayoutSpNode, idx, type, rNode.length, warpObj, isBullate);
-        if (isBullate && typeof $ !== "undefined") {
-          var txt_obj = $(prgr_text)
-            .css({ 'position': 'absolute', 'float': 'left', 'white-space': 'nowrap', 'visibility': 'hidden' })
-            .appendTo($('body'));
-          total_text_len += txt_obj.outerWidth();
-          total_text_measured = true;
-          txt_obj.remove();
-        }
-        prgrph_text += prgr_text;
+      prgrph_text = await genSpanElement(pNode, undefined, spNode, textBodyNode, pFontStyle, slideLayoutSpNode, idx, type, 1, warpObj, isBullate);
+    } else if (rNode) {
+      for (const [j, run] of rNode.entries()) {
+        prgrph_text += await genSpanElement(run, j, pNode, textBodyNode, pFontStyle, slideLayoutSpNode, idx, type, rNode.length, warpObj, isBullate);
       }
     }
 
-    var prg_width_px = undefined;
-    if (prg_width_node !== undefined) {
-      prg_width_px = Math.max(0, mapGroupSizeToPx(prg_width_node, "x", groupContext) - insetWidth - bu_width - mrgin_val);
-    }
-    if (isBullate) {
-      //get prg_width_node if there is a bulltes
-      //console.log("total_text_len: ", total_text_len, "prg_width_node:", prg_width_node)
-
-      if (total_text_measured && prg_width_px !== undefined && total_text_len < prg_width_px) {
-        prg_width_px = total_text_len + bu_width;
-      }
-    }
+    const prg_width_px = prg_width_node === undefined ? undefined
+      : Math.max(0, mapGroupSizeToPx(prg_width_node, 'x', groupContext) - insetWidth - bu_width - mrgin_val);
     var prg_width = ((prg_width_px !== undefined && !isNaN(prg_width_px)) ? ("width:" + prg_width_px) + "px;" : "width:inherit;");
     var paragraphContentHeight = tbl_col_width !== undefined
       ? "height:auto;min-height:0;max-height:100%;"
@@ -9083,6 +8077,22 @@ async function genTextBody(textBodyNode, spNode, slideLayoutSpNode, slideMasterS
     var paragraphLineHeight = paragraphLineHeightMatch !== null
       ? paragraphLineHeightMatch[1]
       : DRAWINGML_SINGLE_LINE_HEIGHT;
+    // The browser inserts a line-box strut in the paragraph's inherited
+    // font. A fixed point height on that strut adds a second descender to
+    // large text runs. Use the effective run size for its baseline instead.
+    if (paragraphMetrics.fontSize && tbl_col_width === undefined) {
+      if (typeof paragraphLineHeight === 'string' && paragraphLineHeight.endsWith("px")) {
+        paragraphContentHeight += "font-size:" + paragraphMetrics.fontSize + "px;";
+      } else if (!marginsVer.includes("line-height:") && apNode.length === 1 &&
+          textBodyNode["a:bodyPr"]?.["a:noAutofit"] != null && !pNode["a:br"]) {
+        const height = mapGroupSizeToPx(Number(prg_height_node) - textMetrics.top - textMetrics.bottom, "y", groupContext);
+        // A fixed single-line frame may have less room for leading than the
+        // default line box. Never shrink the authored font or clip overflow.
+        if (height >= paragraphMetrics.fontSize) {
+          paragraphLineHeight = Math.min(DRAWINGML_SINGLE_LINE_HEIGHT, height / paragraphMetrics.fontSize);
+        }
+      }
+    }
     // 排除外层项目符号，只标记 a:p 的实际文字容器；样式与布局路径保持不变。
     text += "<div data-office-paragraph='" + i + "' style='" + paragraphContentHeight + (textMetrics.wrap === "none" ? "white-space:nowrap;" : "white-space:normal;") + "line-height:" + paragraphLineHeight + ";direction: initial;overflow-wrap:normal;word-wrap:normal;word-break:normal;" + prg_width + margin + "' >";
     text += prgrph_text;
@@ -9475,7 +8485,7 @@ async function genBuChar(node, i, spNode, textBodyNode, pFontStyle, idx, type, w
     }
     var htmlBu = buChar;
 
-    if (!isIE11) {
+    if (!warpObj.deck.ie11) {
       //ie11 does not support unicode ?
       htmlBu = getHtmlBullet(typefaceNode, buChar);
     }
@@ -9543,14 +8553,8 @@ async function genBuChar(node, i, spNode, textBodyNode, pFontStyle, idx, type, w
     var svgPicPath = "";
     var buImg;
     if (buPicId !== undefined) {
-      //svgPicPath = warpObj["slideResObj"][buPicId]["target"];
-      //buImg = warpObj["zip"].file(svgPicPath).asText();
-      //}else{
-      //buPicId = getTextByPathList(buPic, ["a:blip", "attrs", "r:embed"]);
-      var imgPath = warpObj["slideResObj"][buPicId]["target"];
-      //console.log("imgPath: ", imgPath);
-      var imgArrayBuffer = await warpObj["zip"].file(imgPath).async('arraybuffer');
-      var imageDataUrl = await getImageDataUrl(warpObj["zip"], imgPath, imgArrayBuffer);
+      const resource = warpObj.slideResObj[buPicId];
+      const imageDataUrl = resource && !resource.external && await loadImage(warpObj.deck, resource.target);
       buImg = imageDataUrl ? "<img src='" + imageDataUrl + "' style='width: 100%;'/>" : "&#8227;";
       //console.log("imgPath: "+imgPath+"\nimgMimeType: "+imgMimeType)
     }
@@ -9570,8 +8574,7 @@ async function genBuChar(node, i, spNode, textBodyNode, pFontStyle, idx, type, w
   //     bulvar = "<div style='margin-left: " + 328600 * slideFactor * lvl + "px" +
   //         "; margin-right: " + 0 + "px;'></div>";
   // }
-  //console.log("genBuChar: width: ", $(bullet).outerWidth())
-  return [ bulvar, margin_val, font_val ];//$(bullet).outerWidth()];
+  return [bulvar, margin_val, font_val];
 }
 function getHtmlBullet(typefaceNode, buChar) {
   //http://www.alanwood.net/demos/wingdings.html
@@ -9874,17 +8877,7 @@ async function genSpanElement(node, rIndex, pNode, textBodyNode, pFontStyle, sli
   //styleText += "word-break: break-word;";
   //console.log("genSpanElement node: ", node, ", capNode: ", capNode, ",pPrNodeLaout: ", pPrNodeLaout, ", pPrNodeMaster: ", pPrNodeMaster, "warpObj:", warpObj);
 
-  var cssName = "";
-
-  if (Object.prototype.hasOwnProperty.call(styleTable, styleText)) {
-    cssName = styleTable[styleText]["name"];
-  } else {
-    cssName = "_css_" + (Object.keys(styleTable).length + 1);
-    styleTable[styleText] = {
-      "name": cssName,
-      "text": styleText
-    };
-  }
+  const cssName = warpObj.deck.styles.intern(styleText);
   var linkColorSyle = "";
   if (fontClrType == "solid" && linkID !== undefined) {
     linkColorSyle = "style='color: inherit;'";
@@ -10004,24 +8997,8 @@ function getPregraphMargn(pNode, idx, type, isBullate, warpObj){
   return [marLStr, maginVal];
 }
 
-export function genGlobalCSS() {
-  var cssText = "";
-  //console.log("styleTable: ", styleTable)
-  for (var key of Object.keys(styleTable)) {
-    var styleRecord = styleTable[key];
-    if (!styleRecord || typeof styleRecord["name"] !== "string" || typeof styleRecord["text"] !== "string") {
-      continue;
-    }
-    var tagname = "";
-    //ADD suffix
-    cssText += tagname + " ." + styleRecord["name"] +
-      ((styleRecord["suffix"]) ? styleRecord["suffix"] : "") +
-      "{" + styleRecord["text"] + "}\n"; //section > div
-  }
-  return cssText;
-}
-
 async function genTable(node, warpObj, groupContext) {
+  const { tableStyles } = warpObj.deck;
   var order = node["attrs"]["order"];
   var tableNode = getTextByPathList(node, [ "a:graphic", "a:graphicData", "a:tbl" ]);
   var xfrmNode = getTextByPathList(node, [ "p:xfrm" ]);
@@ -10572,19 +9549,7 @@ async function getTableCellParams(tcNodes, getColsGrid, row_idx, col_idx, thisTb
       }
     }
   }
-  var cssName = "";
-  if (celFillColor !== undefined && celFillColor != "") {
-    if (Object.prototype.hasOwnProperty.call(styleTable, celFillColor)) {
-      cssName = styleTable[celFillColor]["name"];
-    } else {
-      cssName = "_tbl_cell_css_" + (Object.keys(styleTable).length + 1);
-      styleTable[celFillColor] = {
-        "name": cssName,
-        "text": celFillColor
-      };
-    }
-
-  }
+  const cssName = celFillColor ? warpObj.deck.styles.intern(celFillColor, '_tbl_cell_css_') : '';
 
   //border
   // var borderStyl = getTextByPathList(thisTblStyle, [cellSource, "a:tcStyle", "a:tcBdr"]);
@@ -10623,6 +9588,7 @@ async function getTableCellParams(tcNodes, getColsGrid, row_idx, col_idx, thisTb
 }
 
 async function genChart(node, warpObj, groupContext) {
+  const chartID = warpObj.deck.nextChart++;
 
   var order = node["attrs"]["order"];
   var xfrmNode = getTextByPathList(node, ["p:xfrm"]);
@@ -10643,7 +9609,7 @@ async function genChart(node, warpObj, groupContext) {
     var legacyData = primary.chartType === 'scatterChart'
       ? [primary.series[0]?.values.map(point => point.x) || [], primary.series[0]?.values.map(point => point.y) || []]
       : primary.series;
-    Charts.MsgQueue.push({
+    warpObj.charts.push({
       type: "createChart",
       data: {
         chartID: "chart" + chartID,
@@ -10656,60 +9622,27 @@ async function genChart(node, warpObj, groupContext) {
     });
   }
 
-  chartID++;
   return result;
 }
 
 async function genDiagram(node, warpObj, source, sType, groupContext) {
-  //console.log(warpObj)
-  //readXmlFile(zip, sldFileName)
-  /**files define the diagram:
-   * 1-colors#.xml,
-   * 2-data#.xml,
-   * 3-layout#.xml,
-   * 4-quickStyle#.xml.
-   * 5-drawing#.xml, which Microsoft added as an extension for persisting diagram layout information.
-   */
-    ///get colors#.xml, data#.xml , layout#.xml , quickStyle#.xml
-  var order = node["attrs"]["order"];
-  var zip = warpObj["zip"];
-  var xfrmNode = getTextByPathList(node, ["p:xfrm"]);
-  var dgmRelIds = getTextByPathList(node, ["a:graphic", "a:graphicData", "dgm:relIds", "attrs"]);
-  //console.log(dgmRelIds)
-  var dgmClrFileId = dgmRelIds["r:cs"];
-  var dgmDataFileId = dgmRelIds["r:dm"];
-  var dgmLayoutFileId = dgmRelIds["r:lo"];
-  var dgmQuickStyleFileId = dgmRelIds["r:qs"];
-  var dgmClrFileName = warpObj["slideResObj"][dgmClrFileId].target,
-    dgmDataFileName = warpObj["slideResObj"][dgmDataFileId].target,
-    dgmLayoutFileName = warpObj["slideResObj"][dgmLayoutFileId].target,
-    dgmQuickStyleFileName = warpObj["slideResObj"][dgmQuickStyleFileId].target;
-  //console.log("dgmClrFileName: " , dgmClrFileName,", dgmDataFileName: ",dgmDataFileName,", dgmLayoutFileName: ",dgmLayoutFileName,", dgmQuickStyleFileName: ",dgmQuickStyleFileName);
-  var dgmClr = await readXmlFile(zip, dgmClrFileName);
-  var dgmData = await readXmlFile(zip, dgmDataFileName);
-  var dgmLayout = await readXmlFile(zip, dgmLayoutFileName);
-  var dgmQuickStyle = await readXmlFile(zip, dgmQuickStyleFileName);
-  //console.log(dgmClr,dgmData,dgmLayout,dgmQuickStyle)
-  ///get drawing#.xml
-  // var dgmDrwFileName = "";
-  // var dataModelExt = getTextByPathList(dgmData, ["dgm:dataModel", "dgm:extLst", "a:ext", "dsp:dataModelExt", "attrs"]);
-  // if (dataModelExt !== undefined) {
-  //     var dgmDrwFileId = dataModelExt["relId"];
-  //     dgmDrwFileName = warpObj["slideResObj"][dgmDrwFileId]["target"];
-  // }
-  // var dgmDrwFile = "";
-  // if (dgmDrwFileName != "") {
-  //     dgmDrwFile = await readXmlFile(zip, dgmDrwFileName);
-  // }
-  // var dgmDrwSpArray = getTextByPathList(dgmDrwFile, ["dsp:drawing", "dsp:spTree", "dsp:sp"]);
-  //var dgmDrwSpArray = getTextByPathList(warpObj["digramFileContent"], ["dsp:drawing", "dsp:spTree", "dsp:sp"]);
+  const order = node.attrs.order;
+  const xfrmNode = node['p:xfrm'];
+  const ids = node['a:graphic']?.['a:graphicData']?.['dgm:relIds']?.attrs;
+  const diagramPart = key => {
+    const resource = warpObj.slideResObj[ids?.[key]];
+    return resource && !resource.external ? readXmlFile(warpObj.zip, resource.target) : null;
+  };
+  const [dgmData, dgmLayout] = await Promise.all([diagramPart('r:dm'), diagramPart('r:lo')]);
   var dgmDrwSpArray = asArray(getTextByPathList(warpObj["digramFileContent"], ["p:drawing", "p:spTree", "p:sp"]));
   const frames = resolveDiagramTextFrames(dgmDrwSpArray, dgmData, dgmLayout);
+  const diagramContext = source === 'slide' && warpObj.playbackTargets?.has(timingId(getDrawingNonVisualAttrs(node).id))
+    ? { ...warpObj, diagramIds: diagramPlaybackIds(dgmData) } : warpObj;
   var rslt = "";
   for (const original of dgmDrwSpArray) {
     const frame = frames.get(original.attrs?.modelId);
     const dspSp = frame ? { ...original, "p:txXfrm": frame } : original;
-    rslt += await processSpNode(dspSp, node, warpObj, "diagramBg", sType, groupContext);
+    rslt += await processSpNode(dspSp, node, diagramContext, "diagramBg", sType, groupContext);
   }
 
   return "<div class='block diagram-content' style='" +
@@ -10920,7 +9853,7 @@ function getVerticalMargins(pNode, textBodyNode, type, idx, warpObj) {
   }
 
 
-  return marginTopBottomStr;
+  return { css: marginTopBottomStr, fontSize };
 }
 
 function getHorizontalAlign(node, textBodyNode, idx, type, prg_dir, warpObj) {
@@ -11236,7 +10169,11 @@ function getCssFontFamilies(fontName) {
 
   var normalized = String(fontName).toLowerCase();
   var fallbacks = [];
-  if (normalized === "calibri" || normalized === "calibri light" || normalized === "aptos" ||
+  if (normalized === "arial narrow") {
+    // Keep Latin runs condensed when the host lacks the authored face. A
+    // full-width fallback from the East Asian slot can add a line on iOS.
+    fallbacks = [ "Liberation Sans Narrow", "Avenir Next Condensed", "Roboto Condensed", "Arial" ];
+  } else if (normalized === "calibri" || normalized === "calibri light" || normalized === "aptos" ||
       normalized === "aptos display" || normalized === "aptos narrow" || normalized === "aptos body") {
     fallbacks = [ "Helvetica Neue", "Arial", "sans-serif" ];
   } else if (normalized === "aharoni") {
@@ -11852,7 +10789,7 @@ function getBorder(node, pNode, isSvgMode, bType, warpObj) {
   //var is_noFill = getTextByPathList(node, ["p:spPr", "a:noFill"]);
   var is_noFill = getTextByPathList(lineNode, ["a:noFill"]);
   if (is_noFill !== undefined) {
-    return "hidden";
+    return isSvgMode ? { color: 'none', width: 0, type: 'none', strokeDasharray: 'none' } : 'hidden';
   }
 
   //console.log("lineNode: ", lineNode)
@@ -11991,79 +10928,32 @@ function getBorder(node, pNode, isSvgMode, bType, warpObj) {
   cssText += " " + borderColor + " ";//wrong if not solid fill - TODO
 
   if (isSvgMode) {
-    return { "color": borderColor, "width": borderWidth, "type": borderType, "strokeDasharray": strokeDasharray };
+    // SVG defaults an omitted line width to one user unit. Keep explicit
+    // zeroes but never serialize "NaN" into a subsequently animated stroke.
+    return { color: borderColor, width: Number.isFinite(borderWidth) ? borderWidth : 1,
+      type: borderType, strokeDasharray };
   } else {
     return cssText + ";";
   }
-  // } else {
-  //     if (isSvgMode) {
-  //         return { "color": 'none', "width": '0', "type": 'none', "strokeDasharray": '0' };
-  //     } else {
-  //         return "hidden";
-  //     }
-  // }
 }
-async function getBackground(warpObj, slideSize, index) {
-  //var rslt = "";
-  var slideContent = warpObj["slideContent"];
-  var slideLayoutContent = warpObj["slideLayoutContent"];
-  var slideMasterContent = warpObj["slideMasterContent"];
-
-  var nodesSldLayout = getTextByPathList(slideLayoutContent, [ "p:sldLayout", "p:cSld", "p:spTree" ]);
-  var nodesSldMaster = getTextByPathList(slideMasterContent, [ "p:sldMaster", "p:cSld", "p:spTree" ]);
-  // console.log("slideContent : ", slideContent)
-  // console.log("slideLayoutContent : ", slideLayoutContent)
-  // console.log("slideMasterContent : ", slideMasterContent)
-  //console.log("warpObj : ", warpObj)
-  var slideShowMasterSp = getTextByPathList(slideContent, [ "p:sld", "attrs", "showMasterSp" ]);
-  var layoutShowMasterSp = getTextByPathList(slideLayoutContent, [ "p:sldLayout", "attrs", "showMasterSp" ]);
-  var showMasterSp = slideShowMasterSp !== undefined ? slideShowMasterSp : layoutShowMasterSp;
-  var shouldShowMasterSp = !(showMasterSp === "0" || showMasterSp === "false");
-  //console.log("slideLayoutContent : ", slideLayoutContent, ", showMasterSp: ", showMasterSp)
-  var bgColor = await getSlideBackgroundFill(warpObj, index) || "";
-  var result = "<div class='slide-background slide-background-" + index + "' style='position:absolute;top:0;left:0;overflow:hidden;z-index:0;width:" + slideSize.width + "px; height:" + slideSize.height + "px;" + bgColor + "'>"
-
-  if (nodesSldMaster !== undefined && shouldShowMasterSp) {
-    result += "<div class='pptx-master-layer' style='position:absolute;inset:0;z-index:0;'>";
-    for (var nodeKey in nodesSldMaster) {
-      if (nodesSldMaster[nodeKey].constructor === Array) {
-        for (var i = 0; i < nodesSldMaster[nodeKey].length; i++) {
-          var ph_type = getTextByPathList(nodesSldMaster[nodeKey][i], [ "p:nvSpPr", "p:nvPr", "p:ph", "attrs", "type" ]);
-          //if (node_ph_type_ary.indexOf(ph_type) > -1) {
-          result += await processNodesInSlide(nodeKey, nodesSldMaster[nodeKey][i], nodesSldMaster, warpObj, "slideMasterBg"); //slideLayoutBg , slideMasterBg
-          //}
-        }
-      } else {
-        var ph_type = getTextByPathList(nodesSldMaster[nodeKey], [ "p:nvSpPr", "p:nvPr", "p:ph", "attrs", "type" ]);
-        //if (node_ph_type_ary.indexOf(ph_type) > -1) {
-        result += await processNodesInSlide(nodeKey, nodesSldMaster[nodeKey], nodesSldMaster, warpObj, "slideMasterBg"); //slideLayoutBg, slideMasterBg
-        //}
-      }
-    }
-    result += "</div>";
+async function getBackground(slide, size, index) {
+  const layout = slide.slideLayoutContent?.['p:sldLayout'];
+  const masterTree = slide.slideMasterContent?.['p:sldMaster']?.['p:cSld']?.['p:spTree'];
+  const layoutTree = layout?.['p:cSld']?.['p:spTree'];
+  const showMaster = slide.slideContent?.['p:sld']?.attrs?.showMasterSp ?? layout?.attrs?.showMasterSp;
+  const fill = await getSlideBackgroundFill(slide, index) || '';
+  let html = `<div class='slide-background slide-background-${index}' style='position:absolute;top:0;left:0;overflow:hidden;z-index:0;width:${size.width}px; height:${size.height}px;${fill}'>`;
+  if (masterTree && showMaster !== '0' && showMaster !== 'false') {
+    html += "<div class='pptx-master-layer' style='position:absolute;inset:0;z-index:0;'>";
+    html += await renderTree(masterTree, slide, 'slideMasterBg');
+    html += '</div>';
   }
-  if (nodesSldLayout !== undefined) {
-    result += "<div class='pptx-layout-layer' style='position:absolute;inset:0;z-index:1;'>";
-    for (var nodeKey in nodesSldLayout) {
-      if (nodesSldLayout[nodeKey].constructor === Array) {
-        for (var i = 0; i < nodesSldLayout[nodeKey].length; i++) {
-          var ph_type = getTextByPathList(nodesSldLayout[nodeKey][i], [ "p:nvSpPr", "p:nvPr", "p:ph", "attrs", "type" ]);
-          if (ph_type != "pic") {
-            result += await processNodesInSlide(nodeKey, nodesSldLayout[nodeKey][i], nodesSldLayout, warpObj, "slideLayoutBg"); //slideLayoutBg , slideMasterBg
-          }
-        }
-      } else {
-        var ph_type = getTextByPathList(nodesSldLayout[nodeKey], [ "p:nvSpPr", "p:nvPr", "p:ph", "attrs", "type" ]);
-        if (ph_type != "pic") {
-          result += await processNodesInSlide(nodeKey, nodesSldLayout[nodeKey], nodesSldLayout, warpObj, "slideLayoutBg"); //slideLayoutBg, slideMasterBg
-        }
-      }
-    }
-    result += "</div>";
+  if (layoutTree) {
+    html += "<div class='pptx-layout-layer' style='position:absolute;inset:0;z-index:1;'>";
+    html += await renderTree(layoutTree, slide, 'slideLayoutBg');
+    html += '</div>';
   }
-
-  return result + "</div>";
-
+  return html + '</div>';
 }
 
 function getOrderedThemeFillStyles(fillList) {
@@ -12550,75 +11440,7 @@ async function getBgPicFill(bgPr, sorce, warpObj, phClr, index) {
   if (picFillBase64 === undefined) {
     return undefined;
   }
-  var ordr = getTextByPathList(bgPr, ["attrs", "order"]);
   var aBlipNode = getTextByPathList(bgPr, ["a:blipFill", "a:blip"]);
-  //a:duotone
-  var duotone = getTextByPathList(aBlipNode, ["a:duotone"]);
-  if (duotone !== undefined) {
-    //console.log("pic duotone: ", duotone)
-    var clr_ary = [];
-    // duotone.forEach(function (clr) {
-    //     console.log("pic duotone clr: ", clr)
-    // })
-    Object.keys(duotone).forEach(function (clr_type) {
-      //console.log("pic duotone clr: clr_type: ", clr_type, duotone[clr_type])
-      if (clr_type != "attrs") {
-        var obj = {};
-        obj[clr_type] = duotone[clr_type];
-        clr_ary.push(getSolidFill(obj, undefined, phClr, warpObj));
-      }
-      // Object.keys(duotone[clr_type]).forEach(function (clr) {
-      //     if (clr != "order") {
-      //         var obj = {};
-      //         obj[clr_type] = duotone[clr_type][clr];
-      //         clr_ary.push(getSolidFill(obj, undefined, phClr, warpObj));
-      //     }
-      // })
-    })
-    //console.log("pic duotone clr_ary: ", clr_ary);
-    //filter: url(file.svg#filter-element-id)
-    //https://codepen.io/bhenbe/pen/QEZOvd
-    //https://www.w3schools.com/cssref/css3_pr_filter.asp
-
-    // var color1 = clr_ary[0];
-    // var color2 = clr_ary[1];
-    // var cssName = "";
-
-    // var styleText_before_after = "content: '';" +
-    //     "display: block;" +
-    //     "width: 100%;" +
-    //     "height: 100%;" +
-    //     // "z-index: 1;" +
-    //     "position: absolute;" +
-    //     "top: 0;" +
-    //     "left: 0;";
-
-    // var cssName = "slide-background-" + index + "::before," + " .slide-background-" + index + "::after";
-    // styleTable[styleText_before_after] = {
-    //     "name": cssName,
-    //     "text": styleText_before_after
-    // };
-
-
-    // var styleText_after = "background-color: #" + clr_ary[1] + ";" +
-    //     "mix-blend-mode: darken;";
-
-    // cssName = "slide-background-" + index + "::after";
-    // styleTable[styleText_after] = {
-    //     "name": cssName,
-    //     "text": styleText_after
-    // };
-
-    // var styleText_before = "background-color: #" + clr_ary[0] + ";" +
-    //     "mix-blend-mode: lighten;";
-
-    // cssName = "slide-background-" + index + "::before";
-    // styleTable[styleText_before] = {
-    //     "name": cssName,
-    //     "text": styleText_before
-    // };
-
-  }
   //a:alphaModFix
   var aphaModFixNode = getTextByPathList(aBlipNode, ["a:alphaModFix", "attrs"])
   var imgOpacity = "";
@@ -12655,7 +11477,9 @@ async function getBgPicFill(bgPr, sorce, warpObj, phClr, index) {
     // a:stretch fills the target rectangle; fillRect only adjusts source cropping.
     prop_style += "background-size: 100% 100%;";
   }
-  bgcolor = "background: url(" + picFillBase64 + ");" + (ordr !== undefined ? " z-index: " + ordr + ";" : "") + prop_style + imgOpacity;
+  // A fill is paint, not a shape. Its XML order is local to the master or
+  // layout and must never raise that entire layer above the slide's objects.
+  bgcolor = "background: url(" + picFillBase64 + ");" + prop_style + imgOpacity;
 
   return bgcolor;
 }
@@ -12843,8 +11667,8 @@ function normalizeDegrees(degrees) {
 
 function applyShapeFlipToGradientAngle(angle, ownerNode) {
   var xfrmAttrs = getTextByPathList(ownerNode, [ "p:spPr", "a:xfrm", "attrs" ]) || {};
-  var flipH = xfrmAttrs["flipH"] === "1";
-  var flipV = xfrmAttrs["flipV"] === "1";
+  var flipH = getTransformBool(xfrmAttrs["flipH"]);
+  var flipV = getTransformBool(xfrmAttrs["flipV"]);
   var result = angle;
 
   if (flipH) {
@@ -12901,42 +11725,18 @@ function getGradientFill(node, warpObj, ownerNode) {
     "rot": rot
   }
 }
+const fillResources = {
+  slideBg: 'slideResObj', slide: 'slideResObj', slideLayoutBg: 'layoutResObj',
+  slideMasterBg: 'masterResObj', themeBg: 'themeResObj', diagramBg: 'diagramResObj',
+};
+
 async function getPicFill(type, node, warpObj) {
-  //Need to test/////////////////////////////////////////////
-  //rId
-  //TODO - Image Properties - Tile, Stretch, or Display Portion of Image
-  //(http://officeopenxml.com/drwPic-tile.php)
-  var img;
-  var rId = node["a:blip"]["attrs"]["r:embed"];
-  var imgPath;
-  //console.log("getPicFill(...) rId: ", rId, ", warpObj: ", warpObj, ", type: ", type)
-  if (type == "slideBg" || type == "slide") {
-    imgPath = getTextByPathList(warpObj, [ "slideResObj", rId, "target" ]);
-  } else if (type == "slideLayoutBg") {
-    imgPath = getTextByPathList(warpObj, [ "layoutResObj", rId, "target" ]);
-  } else if (type == "slideMasterBg") {
-    imgPath = getTextByPathList(warpObj, [ "masterResObj", rId, "target" ]);
-  } else if (type == "themeBg") {
-    imgPath = getTextByPathList(warpObj, [ "themeResObj", rId, "target" ]);
-  } else if (type == "diagramBg") {
-    imgPath = getTextByPathList(warpObj, [ "diagramResObj", rId, "target" ]);
-  }
-  if (imgPath === undefined) {
-    return undefined;
-  }
-  img = getTextByPathList(warpObj, [ "loaded-images", imgPath ]); //, type, rId
-  if (img === undefined) {
-    var imgExt = imgPath.split(".").pop();
-    if (imgExt == "xml") {
-      return undefined;
-    }
-    var imgArrayBuffer = await warpObj["zip"].file(imgPath).async('arraybuffer');
-    img = await getImageDataUrl(warpObj["zip"], imgPath, imgArrayBuffer);
-    //warpObj["loaded-images"][imgPath] = img; //"defaultTextStyle": defaultTextStyle,
-    setTextByPathList(warpObj, [ "loaded-images", imgPath ], img); //, type, rId
-  }
-  return img;
+  const id = node?.['a:blip']?.attrs?.['r:embed'];
+  const part = warpObj[fillResources[type]]?.[id];
+  if (!part?.target || part.external || part.target.endsWith('.xml')) return;
+  return loadImage(warpObj.deck, part.target);
 }
+
 function getPatternFill(node, warpObj) {
   //https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Images/Using_CSS_gradients
   //https://cssgradient.io/blog/css-gradient-text/
@@ -13771,15 +12571,6 @@ function getSchemeColorFromTheme(schemeClr, clrMap, phClr, warpObj) {
 
 // ===== Node functions =====
 /**
- * getTextByPathStr
- * @param {Object} node
- * @param {string} pathStr
- */
-function getTextByPathStr(node, pathStr) {
-  return getTextByPathList(node, pathStr.trim().split(/\s+/));
-}
-
-/**
  * getTextByPathList
  * @param {Object} node
  * @param {string Array} path
@@ -13803,49 +12594,6 @@ function getTextByPathList(node, path) {
   }
 
   return node;
-}
-/**
- * setTextByPathList
- * @param {Object} node
- * @param {string Array} path
- * @param {string} value
- */
-export function setTextByPathList(node, path, value) {
-
-  if (path.constructor !== Array) {
-    throw Error("Error of path type! path is not array.");
-  }
-
-  if (node === undefined || node === null || typeof node !== "object") {
-    return undefined;
-  }
-
-  var obj = node;
-  for (var i = 0; i < path.length; i++) {
-    var p = path[i];
-    if (i === path.length - 1) {
-      Object.defineProperty(obj, p, {
-        value: value,
-        writable: true,
-        enumerable: true,
-        configurable: true
-      });
-      return value;
-    }
-
-    var next = Object.prototype.hasOwnProperty.call(obj, p) ? obj[p] : undefined;
-    if (next === null || typeof next !== "object") {
-      next = Object.create(null);
-      Object.defineProperty(obj, p, {
-        value: next,
-        writable: true,
-        enumerable: true,
-        configurable: true
-      });
-    }
-    obj = next;
-  }
-  return obj;
 }
 
 /**
@@ -13947,47 +12695,12 @@ function applyLumMod(rgbStr, multiplier, isAlpha) {
 }
 
 
-// /**
-//  * applyHueMod
-//  * @param {string} rgbStr
-//  * @param {number} multiplier
-//  */
 function applyHueMod(rgbStr, multiplier, isAlpha) {
-  var color = tinycolor(rgbStr).toHsl();
-  //console.log("applyLumMod  color.h: ", color.h, ", multiplier: ", multiplier, ", color.h * multiplier : ", color.h * multiplier)
-
-  var cacl_h = color.h * multiplier;
-  if (cacl_h >= 360) {
-    cacl_h = cacl_h - 360;
-  }
-  if (isAlpha)
-    return tinycolor({ h: cocacl_h, s: color.s, l: color.l, a: color.a }).toHex8();
-  return tinycolor({ h: cacl_h, s: color.s, l: color.l, a: color.a }).toHex();
+  const color = tinycolor(rgbStr).toHsl();
+  const adjusted = tinycolor({ ...color, h: (color.h * multiplier) % 360 });
+  return isAlpha ? adjusted.toHex8() : adjusted.toHex();
 }
 
-
-// /**
-//  * applyHueOff
-//  * @param {string} rgbStr
-//  * @param {number} offset
-//  */
-// function applyHueOff(rgbStr, offset, isAlpha) {
-//     var color = tinycolor(rgbStr).toHsl();
-//     //console.log("applyLumMod  color.h: ", color.h, ", offset: ", offset, ", color.h * offset : ", color.h * offset)
-
-//     var cacl_h = color.h * offset;
-//     if (cacl_h >= 360) {
-//         cacl_h = cacl_h - 360;
-//     }
-//     if (isAlpha)
-//         return tinycolor({ h: cocacl_h, s: color.s, l: color.l, a: color.a }).toHex8();
-//     return tinycolor({ h: cacl_h, s: color.s, l: color.l, a: color.a }).toHex();
-// }
-// /**
-//  * applySatMod
-//  * @param {string} rgbStr
-//  * @param {number} multiplier
-//  */
 function applySatMod(rgbStr, multiplier, isAlpha) {
   var color = tinycolor(rgbStr).toHsl();
   //console.log("applySatMod  color.s: ", color.s, ", multiplier: ", multiplier, ", color.s * multiplier : ", color.s * multiplier)
@@ -14043,62 +12756,6 @@ function angleToDegrees(angle) {
 //     }
 //     return degrees * (Math.PI / 180);
 // }
-function getMimeType(imgFileExt) {
-  var mimeType = "";
-  //console.log(imgFileExt)
-  switch (imgFileExt.toLowerCase()) {
-    case "jpg":
-    case "jpeg":
-    case "jpe":
-    case "jfif":
-      mimeType = "image/jpeg";
-      break;
-    case "png":
-      mimeType = "image/png";
-      break;
-    case "gif":
-      mimeType = "image/gif";
-      break;
-    case "emf": // Not native support
-      mimeType = "image/x-emf";
-      break;
-    case "wmf": // Not native support
-      mimeType = "image/x-wmf";
-      break;
-    case "svg":
-      mimeType = "image/svg+xml";
-      break;
-    case "mp4":
-      mimeType = "video/mp4";
-      break;
-    case "webm":
-      mimeType = "video/webm";
-      break;
-    case "ogg":
-      mimeType = "video/ogg";
-      break;
-    case "avi":
-      mimeType = "video/avi";
-      break;
-    case "mpg":
-      mimeType = "video/mpg";
-      break;
-    case "wmv":
-      mimeType = "video/wmv";
-      break;
-    case "mp3":
-      mimeType = "audio/mpeg";
-      break;
-    case "wav":
-      mimeType = "audio/wav";
-      break;
-    case "tif":
-    case "tiff":
-      mimeType = "image/tiff";
-      break;
-  }
-  return mimeType;
-}
 function getSvgGradient(w, h, angl, color_arry, shpId) {
   var stopsArray = getMiddleStops(color_arry.length - 2);
 
@@ -14207,12 +12864,13 @@ function SVGangle(deg, svgHeight, svgWidth) {
   return [x1, y1, x2, y2];
 }
 async function getSvgImagePattern(blipFillNode, fill, shpId, warpObj, sharedFillContext) {
-  const [ width, height ] = await getBase64ImageDimensions(fill);
   blipFillNode = blipFillNode || {};
-  var tileNode = getTextByPathList(blipFillNode, ["a:tile", "attrs"])
-  if (tileNode !== undefined && tileNode["sx"] !== undefined) {
-    var sx = (parseInt(tileNode["sx"]) / 100000) * width;
-    var sy = (parseInt(tileNode["sy"]) / 100000) * height;
+  const tile = blipFillNode['a:tile']?.attrs;
+  let sx, sy;
+  if (sharedFillContext === undefined && tile?.sx !== undefined) {
+    const [width, height] = await imageDimensions(fill);
+    sx = parseInt(tile.sx, 10) / 100000 * width;
+    sy = parseInt(tile.sy, 10) / 100000 * height;
   }
 
   const blipNode = blipFillNode["a:blip"] || {};
@@ -14247,49 +12905,12 @@ async function getSvgImagePattern(blipFillNode, fill, shpId, warpObj, sharedFill
   } else {
     var ptrn = '<pattern id="imgPtrn_' + shpId + '"  patternContentUnits="objectBoundingBox"  width="1" height="1">';
   }
-  var duotoneNode = getTextByPathList(blipNode, ["a:duotone"])
-  var fillterNode = "";
-  var filterUrl = "";
-  if (duotoneNode !== undefined) {
-    //console.log("pic duotoneNode: ", duotoneNode)
-    var clr_ary = [];
-    Object.keys(duotoneNode).forEach(function (clr_type) {
-      //Object.keys(duotoneNode[clr_type]).forEach(function (clr) {
-      //console.log("blip pic duotone clr: ", duotoneNode[clr_type][clr], clr)
-      if (clr_type != "attrs") {
-        var obj = {};
-        obj[clr_type] = duotoneNode[clr_type];
-        //console.log("blip pic duotone obj: ", obj)
-        var hexClr = getSolidFill(obj, undefined, undefined, warpObj)
-        //clr_ary.push();
-
-        var color = tinycolor("#" + hexClr);
-        clr_ary.push(color.toRgb()); // { r: 255, g: 0, b: 0, a: 1 }
-      }
-      // })
-    })
-
-    if (clr_ary.length == 2) {
-
-      fillterNode = '<filter id="svg_image_duotone"> ' +
-        '<feColorMatrix type="matrix" values=".33 .33 .33 0 0' +
-        '.33 .33 .33 0 0' +
-        '.33 .33 .33 0 0' +
-        '0 0 0 1 0">' +
-        '</feColorMatrix>' +
-        '<feComponentTransfer color-interpolation-filters="sRGB">' +
-        //clr_ary.forEach(function(clr){
-        '<feFuncR type="table" tableValues="' + clr_ary[0].r / 255 + ' ' + clr_ary[1].r / 255 + '"></feFuncR>' +
-        '<feFuncG type="table" tableValues="' + clr_ary[0].g / 255 + ' ' + clr_ary[1].g / 255 + '"></feFuncG>' +
-        '<feFuncB type="table" tableValues="' + clr_ary[0].b / 255 + ' ' + clr_ary[1].b / 255 + '"></feFuncB>' +
-        //});
-        '</feComponentTransfer>' +
-        ' </filter>';
-    }
-
-    filterUrl = 'filter="url(#svg_image_duotone)"';
-
-    ptrn += fillterNode;
+  const transfer = duotoneTransfer(blipNode['a:duotone'], stop => getSolidFill(stop, undefined, undefined, warpObj));
+  let filterUrl = '';
+  if (transfer) {
+    const id = 'svg_image_duotone_' + shpId;
+    ptrn += `<filter id="${id}" color-interpolation-filters="sRGB">${transfer}</filter>`;
+    filterUrl = `filter="url(#${id})"`;
   }
 
   fill = escapeHtml(fill);
@@ -14306,80 +12927,7 @@ async function getSvgImagePattern(blipFillNode, fill, shpId, warpObj, sharedFill
   }
   ptrn += '</pattern>';
 
-  //console.log("getSvgImagePattern(...) pic_dim:", pic_dim, ", fillColor: ", fill, ", blipNode: ", blipNode, ",sx: ", sx, ", sy: ", sy, ", clr_ary: ", clr_ary, ", ptrn: ", ptrn)
-
   return ptrn;
-}
-
-async function getBase64ImageDimensions(imgSrc) {
-  try {
-    const image = await self.createImageBitmap(dataURLtoBlob(imgSrc));
-    return [image.width, image.height];
-  } catch (e) {
-    return [1, 1];
-  }
-}
-
-function dataURLtoBlob(dataurl) {
-  let arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1],
-    bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
-  while(n--){
-    u8arr[n] = bstr.charCodeAt(n);
-  }
-  return new Blob([u8arr], {type:mime});
-}
-
-function base64ArrayBuffer(arrayBuffer) {
-  var base64 = '';
-  var encodings = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  var bytes = new Uint8Array(arrayBuffer);
-  var byteLength = bytes.byteLength;
-  var byteRemainder = byteLength % 3;
-  var mainLength = byteLength - byteRemainder;
-
-  var a, b, c, d;
-  var chunk;
-
-  for (var i = 0; i < mainLength; i = i + 3) {
-    chunk = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-    a = (chunk & 16515072) >> 18;
-    b = (chunk & 258048) >> 12;
-    c = (chunk & 4032) >> 6;
-    d = chunk & 63;
-    base64 += encodings[a] + encodings[b] + encodings[c] + encodings[d];
-  }
-
-  if (byteRemainder == 1) {
-    chunk = bytes[mainLength];
-    a = (chunk & 252) >> 2;
-    b = (chunk & 3) << 4;
-    base64 += encodings[a] + encodings[b] + '==';
-  } else if (byteRemainder == 2) {
-    chunk = (bytes[mainLength] << 8) | bytes[mainLength + 1];
-    a = (chunk & 64512) >> 10;
-    b = (chunk & 1008) >> 4;
-    c = (chunk & 15) << 2;
-    base64 += encodings[a] + encodings[b] + encodings[c] + '=';
-  }
-
-  return base64;
-}
-
-function IsVideoLink(vdoFile) {
-  /*
-            var ext = extractFileExtension(vdoFile);
-            if (ext.length == 3){
-                return false;
-            }else{
-                return true;
-            }
-            */
-  var urlregex = /^(https?|ftp):\/\/([a-zA-Z0-9.-]+(:[a-zA-Z0-9.&%$-]+)*@)*((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}|([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]+\.(com|edu|gov|int|mil|net|org|biz|arpa|info|name|pro|aero|coop|museum|[a-zA-Z]{2}))(:[0-9]+)*(\/($|[a-zA-Z0-9.,?'\\+&%$#=~_-]+))*$/;
-  return urlregex.test(vdoFile);
-}
-
-function extractFileExtension(filename) {
-  return filename.substr((~-filename.lastIndexOf(".") >>> 0) + 2);
 }
 
 export function sanitizePptxHyperlinkTarget(value) {

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash, generateKeyPairSync } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { existsSync } from 'node:fs'
 import {
   validateManifest,
@@ -481,9 +481,9 @@ test('DICOM source, built Viewer and packed owners retain distinct exact Worker-
     sha256: 'bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc'
   }
   const packed = {
-    path: 'served/ef5da53607a79ea252996bd65920e00b7c21e7dcc58d96664d6105dd4e55ceca.js',
-    bytes: 8245792,
-    sha256: 'ef5da53607a79ea252996bd65920e00b7c21e7dcc58d96664d6105dd4e55ceca'
+    path: 'served/41b56acac50a311d310102d1cfcd158cadfb73a07b8464b9b30b156554c5ab2e.js',
+    bytes: 2962625,
+    sha256: '41b56acac50a311d310102d1cfcd158cadfb73a07b8464b9b30b156554c5ab2e'
   }
   const viewer = {
     path: 'served/5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88.js',
@@ -580,9 +580,9 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     )
   )
   const asset = {
-    path: 'served/1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310.js',
-    bytes: 794250,
-    sha256: '1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310'
+    path: 'served/2f8c06545f3ec83f0f34d7f65b5069a324f2a215ab84dcfa1d1009186df5451c.js',
+    bytes: 732776,
+    sha256: '2f8c06545f3ec83f0f34d7f65b5069a324f2a215ab84dcfa1d1009186df5451c'
   }
   for (const [runId, count] of [
     ['issue-211-spreadsheet-table-styles', 9],
@@ -620,6 +620,61 @@ test('all spreadsheet owners require the Worker built from the actual current Co
       }),
     /Independent required product bytes/
   )
+})
+
+test('the browser plan matches the tracked PPTX and spreadsheet Workers', async () => {
+  const plan = JSON.parse(
+    await readFile(
+      join(workspaceRoot, 'packages/build-support/browser-gates/prepack-browser-manifest.json')
+    )
+  )
+  // The public export moves the tracked Web assets to the Demo's vendor directory.
+  const vendor =
+    import.meta.dirname === join(workspaceRoot, '.github/scripts')
+      ? 'apps/viewer-demo/public/vendor'
+      : 'packages/components/web/viewer/vendor'
+  for (const [runId, count, worker] of [
+    ['issue-200-pptx-layout', 12, 'pptx/pptx.worker.js'],
+    ['web-full-258', 72, 'pptx/pptx.worker.js'],
+    ['issue-211-spreadsheet-table-styles', 9, 'xlsx/sheet.worker.js'],
+    ['spreadsheet-414', 4, 'xlsx/sheet.worker.js'],
+    ['url-source-feedback', 32, 'xlsx/sheet.worker.js']
+  ]) {
+    const bytes = await readFile(join(workspaceRoot, vendor, worker))
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    const asset = { path: `served/${digest}.js`, bytes: bytes.length, sha256: digest }
+    const rows = plan.requiredCases.filter((row) => row.runId === runId)
+    assert.equal(rows.length, count)
+    for (const row of rows) assert.deepEqual(row.servedAssets, [asset])
+  }
+})
+
+test('all default Demo samples bind their tracked bytes in all three engines', async () => {
+  const gates = join(workspaceRoot, 'packages/build-support/browser-gates')
+  const { collectDemoSampleFiles } = await import(
+    pathToFileURL(join(gates, 'lib/demo-sample-files.mjs'))
+  )
+  const plan = JSON.parse(await readFile(join(gates, 'prepack-browser-manifest.json')))
+  const demo = plan.runs.find((run) => run.id === 'demo-browser-smoke')
+  const directory = 'apps/viewer-demo/public/example'
+  const samples = collectDemoSampleFiles(join(workspaceRoot, directory))
+    // The original gate exercises this expected rejection outside its ready-only matrix.
+    .filter((file) => file !== 'animate-uncompressed-folder.xfl')
+    .sort()
+  const ids = samples.map((file) => `sample:${file}`)
+  assert.deepEqual(
+    demo.caseIds.filter((id) => id.startsWith('sample:')),
+    ids
+  )
+  assert.deepEqual(demo.engines, ['chromium', 'firefox', 'webkit'])
+  const rows = plan.requiredCases.filter((row) => row.runId === demo.id)
+  for (const file of samples) {
+    const path = `${directory}/${file}`
+    const fixture = fileRecord(path, await readFile(join(workspaceRoot, path)))
+    const cases = rows.filter((row) => row.id === `sample:${file}`)
+    assert.deepEqual(cases.map((row) => row.engine).sort(), demo.engines)
+    for (const row of cases) assert.deepEqual(row.fixtures, [fixture])
+  }
 })
 
 test('the current profile rejects superseded Playwright and independently measured prior product bytes', async () => {
@@ -717,6 +772,21 @@ test('the current profile rejects superseded Playwright and independently measur
       'issue-211-spreadsheet-table-styles',
       794149,
       '7173172aff854c273ec04ac0a2d172c47ef9707005f82d3a6c36a54219b6ab33'
+    ],
+    [
+      'dicom-packed-browser',
+      8245792,
+      'ef5da53607a79ea252996bd65920e00b7c21e7dcc58d96664d6105dd4e55ceca'
+    ],
+    [
+      'issue-211-spreadsheet-table-styles',
+      794250,
+      '1a0f613250b7e63ab44d5c523e2e4c9751c61dbceb462d04e20f6956719d3310'
+    ],
+    [
+      'issue-200-pptx-layout',
+      496192,
+      'fa041259ee3ffa697b97459b3305be1e630a5c5d9b7e7f0edfaf690208b5469d'
     ],
     ['issue-208-tiff', 83504, '84587f5b6f559e2efead4dbb63dfa399e716c347db61d6199172f52e6bf082d4']
   ]) {
@@ -1251,14 +1321,14 @@ test('the independent static manifest retains the whole original default matrix 
   const manifest = JSON.parse(manifestBytes)
   validateManifest(manifest)
   assert.equal(manifest.runs.length, 22)
-  assert.equal(manifest.requiredCases.length, 1389)
+  assert.equal(manifest.requiredCases.length, 1398)
   assert.equal(manifest.requiredCases.filter((row) => row.runId === 'issue-208-tiff').length, 3)
   assert.equal(
     manifest.requiredCases.filter((row) => row.runId === 'signature-panel-suite').length,
     324
   )
   const demo = manifest.runs.find((row) => row.id === 'demo-browser-smoke')
-  assert.equal(demo.caseIds.length, 224)
+  assert.equal(demo.caseIds.length, 227)
   assert.ok(demo.caseIds.includes('sample:file-viewer-product-intro.pptx'))
   assert.ok(demo.caseIds.includes('sample:file-viewer-agent-60s.mp4'))
   assert(
@@ -1354,7 +1424,7 @@ test('only the two original DICOM-bearing gates receive headed Firefox after amb
   )
   validateManifest(manifest)
   assert.equal(manifest.runs.length, 22)
-  assert.equal(manifest.requiredCases.length, 1389)
+  assert.equal(manifest.requiredCases.length, 1398)
   const headedIds = ['dicom-renderer', 'unified-specialist-demo']
   for (const id of headedIds) {
     const gate = manifest.runs.find((run) => run.id === id)

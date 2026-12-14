@@ -15,11 +15,14 @@ const isElement = (node: any, name: string, namespace: string) =>
   node?.nodeType === 1 && local(node) === name && node.namespaceURI === namespace
 // Only certify the paths we use. Same-local-name foreign/duplicate children are
 // ambiguous, not alternate supported spellings. Prefixes themselves are irrelevant.
-const soleChild = (parent: any, node: any, name: string, namespace: string) => {
-  let count = 0
-  for (let current = parent?.firstChild; current; current = current.nextSibling)
-    if (current.nodeType === 1 && local(current) === name) count++
-  return count === 1 && node?.parentNode === parent && isElement(node, name, namespace)
+const soleChild = (parent: any, name: string, namespace: string) => {
+  let found
+  for (let current = parent?.firstChild; current; current = current.nextSibling) {
+    if (current.nodeType !== 1 || local(current) !== name) continue
+    if (found || current.parentNode !== parent || current.namespaceURI !== namespace) return undefined
+    found = current
+  }
+  return found
 }
 const plainAttribute = (element: any, name: string) => {
   let count = 0, value: string | undefined
@@ -34,41 +37,46 @@ const plainAttribute = (element: any, name: string) => {
 const validMarkerSource = (anchor: any, name: string) => {
   const point = child(anchor, name)
   if (!point) return true // Endpoint presence is checked separately.
-  if (!soleChild(anchor, point, name, XDR)) return false
+  if (soleChild(anchor, name, XDR) !== point) return false
   return ['row', 'col', 'rowOff', 'colOff'].every(key => {
-    const field = child(point, key)
-    if (!soleChild(point, field, key, XDR)) return false
+    const field = soleChild(point, key, XDR)
+    if (!field) return false
     for (let current = field.firstChild; current; current = current.nextSibling)
       if (current.nodeType === 1) return false
     return true
   })
 }
-/** Certify the actual reference selected by the legacy reader without changing
- * that reader's display fallback or doing any new relationship/ZIP retrieval. */
-export const validSourceReference = (anchor: any, reference: any, kind: 'image' | 'chart') => {
-  const path: [string, string][] = kind === 'image'
-    ? [['blip', MAIN], ['blipFill', XDR], ['pic', XDR]]
-    : [['chart', CHART], ['graphicData', MAIN], ['graphic', MAIN], ['graphicFrame', XDR]]
-  let current = reference
-  for (const [name, namespace] of path) {
-    if (!soleChild(current?.parentNode, current, name, namespace)) return false
+const referencePaths = {
+  image: [['pic', XDR], ['blipFill', XDR], ['blip', MAIN]],
+  chart: [['graphicFrame', XDR], ['graphic', MAIN], ['graphicData', MAIN], ['chart', CHART]]
+} as const
+
+// Each anchor has at most one certifiable path. Resolve it from the root
+// once, so a drawing with many sibling blips never rescans them per blip.
+const sourceReference = (anchor: any, kind: 'image' | 'chart') => {
+  let current = anchor
+  for (const [name, namespace] of referencePaths[kind]) {
+    current = soleChild(current, name, namespace)
+    if (!current) return undefined
     if (name === 'graphicData') {
       const uri = plainAttribute(current, 'uri')
-      if (!uri.valid || uri.value !== CHART) return false
+      if (!uri.valid || uri.value !== CHART) return undefined
     }
-    current = current.parentNode
   }
-  if (current !== anchor) return false
   const name = kind === 'image' ? 'embed' : 'id'
   let matches = 0
-  for (let index = 0; index < (reference?.attributes?.length || 0); index++) {
-    const attribute = reference.attributes.item(index)
+  for (let index = 0; index < (current.attributes?.length || 0); index++) {
+    const attribute = current.attributes.item(index)
     if (local(attribute) !== name) continue
-    if (attribute.namespaceURI !== REL || !attribute.value) return false
+    if (attribute.namespaceURI !== REL || !attribute.value) return undefined
     matches++
   }
-  return matches === 1
+  return matches === 1 ? current : undefined
 }
+/** Certify the actual reference selected by the legacy reader without changing
+ * that reader's display fallback or doing any new relationship/ZIP retrieval. */
+export const validSourceReference = (anchor: any, reference: any, kind: 'image' | 'chart') =>
+  !!reference && sourceReference(anchor, kind) === reference
 const marker = (node: any) => {
   if (!node) return undefined
   const raw = Object.fromEntries(['row', 'col', 'rowOff', 'colOff'].map(key => [key, child(node, key)?.textContent ?? null])) as NonNullable<SheetSourceAnchor['fromRaw']>
@@ -174,6 +182,7 @@ export const readImageSourceProvenance = (raw: unknown, images: DrawingImage[], 
     if (++anchors > 8192) return fail('source-anchor-budget')
     const source = readSourceAnchor(anchor)
     if (source.status !== 'valid') incomplete('unknown-anchor-source', false)
+    const trustedReference = sourceReference(anchor, 'image')
     let current: any = anchor.firstChild
     while (current) {
       if (++nodes > 65536) return fail('source-node-budget')
@@ -184,7 +193,7 @@ export const readImageSourceProvenance = (raw: unknown, images: DrawingImage[], 
       if (current.nodeType === 1 && local(current) === 'blip') {
         if (entries >= 8192) return fail('source-reference-budget')
         entries++; summary.observedReferences++
-        const trusted = validSourceReference(anchor, current, 'image')
+        const trusted = current === trustedReference
         if (!trusted) incomplete('unknown-image-reference', false)
         const id = current.getAttributeNS(REL, 'embed')
         if (!id) incomplete('missing-image-relationship', false)
@@ -207,7 +216,7 @@ export const readImageSourceProvenance = (raw: unknown, images: DrawingImage[], 
     vendorCounts.set(key, (vendorCounts.get(key) || 0) + 1)
   }
   for (let index = 0; index < images.length; index++) {
-    const image = images[index], key = keyFor(image.id, image.anchor?.type, image.anchor?.from, image.anchor?.to), match = candidates.get(keyFor(image.id, image.anchor?.type, image.anchor?.from, image.anchor?.to))
+    const image = images[index], key = keyFor(image.id, image.anchor?.type, image.anchor?.from, image.anchor?.to), match = candidates.get(key)
     const relationship = (image as DrawingImage & { rel?: { TargetMode?: string } }).rel
     if (relationship?.TargetMode?.toLowerCase() === 'external') { incomplete('external-image-relationship'); result.set(image, unknownSourceAnchor('external-relationship')); continue }
     if (relationship && !(relationship as { Target?: string }).Target) incomplete('unresolved-image-relationship')

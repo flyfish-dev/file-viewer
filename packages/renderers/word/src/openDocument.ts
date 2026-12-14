@@ -50,11 +50,9 @@ const nodeText = (node: Element) => {
 };
 
 const parseOdf = async (
-  buffer: ArrayBuffer,
-  type: string,
+  zip: JSZip,
   t: OpenDocumentTranslator
 ): Promise<OpenDocumentPage[]> => {
-  const zip = await JSZip.loadAsync(buffer);
   const content = await zip.file('content.xml')?.async('text');
   if (!content) {
     throw t.error('word.error.missingOdfContent');
@@ -63,17 +61,6 @@ const parseOdf = async (
   const parseError = doc.querySelector('parsererror');
   if (parseError) {
     throw t.error('word.error.odfXmlParseFailed');
-  }
-  if (type === 'odp') {
-    const slides = Array.from(doc.getElementsByTagName('draw:page'));
-    return slides.map(slide => {
-      const blocks = Array.from(slide.getElementsByTagName('text:p'))
-        .map(nodeText)
-        .filter(Boolean);
-      return {
-        blocks,
-      };
-    });
   }
   const blocks = [
     ...Array.from(doc.getElementsByTagName('text:h')).map(nodeText),
@@ -155,7 +142,14 @@ export default async function renderOpenDocument(
   if (normalizedType === 'rtf') {
     return renderRtf(buffer, target, context);
   }
-  const pages = await parseOdf(buffer, normalizedType, t);
+  const zip = await JSZip.loadAsync(buffer);
+  if (normalizedType === 'odp') {
+    const { renderOdp } = await import('./odp.js');
+    const instance = await renderOdp(zip, target, context);
+    target.prepend(createStyle(target.ownerDocument));
+    return instance;
+  }
+  const pages = await parseOdf(zip, t);
   target.replaceChildren(createStyle(), renderOdfPages(pages));
   context?.registerThumbnailAdapter?.({
     getTarget: () => target.querySelector('.odf-page') || target

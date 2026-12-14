@@ -28,7 +28,7 @@ describe('Word content dispatch for mislabeled DOCX', () => {
   it('keeps genuine OOXML on the unchanged OpenXML parser', async () => {
     const buffer = Uint8Array.from([0x50, 0x4b, 3, 4, 0, 0, 0, 0]).buffer;
     await renderFileViewerWordDocx(buffer, target, 'docx', undefined);
-    expect(handlers.openxml).toHaveBeenCalledWith(buffer, target, undefined);
+    expect(handlers.openxml).toHaveBeenCalledWith(buffer, target, undefined, 'docx');
     expect(handlers.binary).not.toHaveBeenCalled();
   });
 });

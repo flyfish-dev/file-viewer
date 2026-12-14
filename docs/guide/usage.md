@@ -92,6 +92,8 @@ if (!result.previewable) {
 | `pdf`, `docx`, `spreadsheet`, `cad`, `typst`, `drawing`, `data`, `binary` | Renderer-specific asset URLs and behavior knobs. |
 | `cad.showImageExport` | Show the renderer-local PNG/JPEG buttons, default `true`. Hiding them does not change the shared original-file download button; download and HTML-export permission gates still apply. |
 | `presentation.workerUrl` | Optional explicit PPTX Worker URL. Otherwise the renderer discovers the standard copied asset manifest under the application asset base, then retains the package's development fallback. See [Angular integration](/guide/quickstart-web). |
+| `presentation.pptxPlayback` | `animations` controls on-slide effects, including model motion and embedded GLB clips set to play automatically. `transitions` controls slide changes, including Morph. Set `autoAdvance` to `true` to follow slide timings. Adjust `speed` from 0.25 to 4 without changing audio or video speed. |
+| `presentation.pptxMedia` | Defaults to `true`. Background music can continue across slides and stops when you leave the specified range or exit the slideshow. Set to `false` to use saved pictures for video and 3D models and mute embedded audio, including transition sounds. |
 | `hooks` | Load start, load complete, unload start, unload complete, errors, and renderer context callbacks. |
 | `beforeOperation` | Global pre-action guard for download, print, export HTML, zoom, and custom operations. |
 

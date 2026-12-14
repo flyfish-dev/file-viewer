@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -5,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { stageInstalledPptRuntime } from '../../../components/web-full/scripts/stage-ppt-runtime.mjs'
 import { stagePreparedDesignRuntime } from '../../../build-support/stage-design-runtime.mjs'
 import { stageInstalledCadRuntime } from '../../../build-support/stage-cad-runtime.mjs'
-import { publicGeneratedCadWasmAliases } from '../../../build-support/public-asset-mirror.mjs'
+import { cadCompatibilityAssets, withCurrentCadManifest } from './cad-compatibility.mjs'
 import { sanitizeOfflineViewerAssetTree } from '../../../components/web-full/scripts/offline-asset-sanitize.mjs'
 import { stageBuiltRetainedWorkers, stageRetainedAssetNotices, withRetainedAssetNoticeManifests } from '../../../build-support/retained-asset-notices.mjs'
 import { stableAssetManifest } from '../../../build-support/stable-asset-manifest.mjs'
@@ -32,26 +33,19 @@ const sourceDir = process.env.FILE_VIEWER_ASSET_SOURCE_DIR
       : demoPublicDir
 
 const manifestPath = resolve(sourceDir, manifestFilename)
-let rendererAssetManifests
-if (existsSync(manifestPath)) {
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
-  rendererAssetManifests = manifest.rendererAssetManifests
-} else {
-  const coreAssetsEntry = resolve(workspaceRoot, 'packages/core/dist/assets.js')
-  if (!existsSync(coreAssetsEntry)) {
-    throw new Error(
-      `Missing ${manifestFilename} in ${sourceDir} and ${coreAssetsEntry}. Build @file-viewer/core first.`
-    )
-  }
-  const coreAssets = await import(pathToFileURL(coreAssetsEntry).href)
-  rendererAssetManifests = coreAssets.listFileViewerRendererAssetManifests()
-}
+const coreAssetsEntry = resolve(workspaceRoot, 'packages/core/dist/assets.js')
+if (!existsSync(coreAssetsEntry)) throw new Error('Build @file-viewer/core before staging viewer assets.')
+const coreAssets = await import(pathToFileURL(coreAssetsEntry).href)
+const current = coreAssets.listFileViewerRendererAssetManifests()
+const sourceGroups = existsSync(manifestPath)
+  ? JSON.parse(await readFile(manifestPath, 'utf8')).rendererAssetManifests
+  : current
+let rendererAssetManifests = withCurrentCadManifest(sourceGroups, current)
 
 const declaredAssets = rendererAssetManifests
   .flatMap((renderer) => renderer.assets)
   .filter((asset) => asset.target === 'public' && asset.defaultPath)
 const relativePaths = new Set(declaredAssets.map((asset) => asset.defaultPath))
-const generatedCadWasmPaths = new Set(publicGeneratedCadWasmAliases.map(alias => `wasm/cad/${alias}`))
 
 await rm(targetDir, { recursive: true, force: true })
 await mkdir(targetDir, { recursive: true })
@@ -62,12 +56,9 @@ for (const asset of declaredAssets) {
   const relativePath = asset.defaultPath
   const declaredSourcePath = resolve(sourceDir, relativePath)
   const targetPath = resolve(targetDir, relativePath)
-  // A public source checkout leaves these exact duplicates to the CAD stager above.
-  const useStagedCad = asset.rendererId === 'cad' && (
-    !asset.id.startsWith('cad-compat-') ||
-    (generatedCadWasmPaths.has(relativePath) && !existsSync(declaredSourcePath))
-  )
-  const sourcePath = useStagedCad ? targetPath : declaredSourcePath
+  // Never overwrite a verified CAD runtime or its source offers with
+  // compatibility files from a previous deployment.
+  const sourcePath = asset.rendererId === 'cad' ? targetPath : declaredSourcePath
   if (!existsSync(sourcePath)) {
     validationAssets.push({
       id: asset.id,
@@ -111,6 +102,36 @@ rendererAssetManifests = withRetainedAssetNoticeManifests(rendererAssetManifests
 await stageInstalledPptRuntime(resolve(targetDir, 'vendor/ppt'))
 await stagePreparedDesignRuntime(targetDir)
 await sanitizeOfflineViewerAssetTree(targetDir)
+
+// Earlier Vite plugins copy viewer/ directly, without running the installer.
+// Keep every declared route on disk as well as verifying shared runtime hashes.
+async function stageCompatibilityRoots() {
+  const contract = JSON.parse(await readFile(resolve(workspaceRoot, 'ecosystem/copy-assets-backward-compat.json'), 'utf8'))
+  const cad = rendererAssetManifests.find(group => group.rendererId === 'cad')
+  const ppt = rendererAssetManifests.find(group => group.rendererId === 'office-presentation-binary')
+  const add = async (group, { id, defaultPath, kind, ...extra }) => {
+    const info = await stat(resolve(targetDir, defaultPath))
+    assert.ok(group && (kind === 'directory' ? info.isDirectory() : info.isFile()), 'Missing compatibility asset: ' + defaultPath)
+    const asset = {
+      id, rendererId: group.rendererId, kind, target: 'public', required: true,
+      defaultPath, description: kind === 'directory' ? 'Compatibility directory for existing offline installations.' : 'CAD redistribution notice.',
+      ...extra
+    }
+    group.assets.push(asset)
+    validationAssets.push({
+      id, rendererId: group.rendererId, kind: asset.kind, target: asset.target, required: true,
+      relativePath: defaultPath, exists: true, description: asset.description
+    })
+  }
+  if (!relativePaths.has('vendor/ppt/')) {
+    await add(ppt, { id: 'ppt-compat-directory', defaultPath: 'vendor/ppt/', kind: 'directory' })
+  }
+  const cadDir = resolve(targetDir, 'wasm/cad')
+  const assets = await cadCompatibilityAssets(cadDir, cad, contract.legacyFullAssetRoots)
+  for (const asset of assets) await add(cad, asset)
+}
+await stageCompatibilityRoots()
+
 const missingRequired = validationAssets.filter((asset) => asset.required && !asset.exists)
 const missingOptional = validationAssets.filter((asset) => !asset.required && !asset.exists)
 const generatedAt = new Date().toISOString()

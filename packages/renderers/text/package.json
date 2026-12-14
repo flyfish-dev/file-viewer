@@ -70,23 +70,24 @@
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.json && node --test test/*.test.mjs",
-    "type-check": "tsc -b tsconfig.json",
+    "build": "tsc -b tsconfig.json && node scripts/build-syntax.mjs && node --test test/*.test.mjs",
+    "type-check": "node ../../build-support/check-bundled-types.mjs",
     "test:xml-profiles:browser": "node test/issue-305-xml-profiles.browser.mjs"
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",
     "@types/pako": "^2.0.4",
-    "@prettier/plugin-xml": "3.4.2",
-    "dompurify": "3.5.0",
-    "highlight.js": "^11.11.1",
-    "marked": "^18.3.0",
-    "prettier": "3.10.1"
+    "dompurify": "3.5.1",
+    "marked": "^18.4.0"
   },
   "devDependencies": {
-    "diff2html": "^3.4.56",
-    "mermaid": "12.3.0",
+    "@prettier/plugin-xml": "3.4.2",
+    "diff2html": "^3.8.16",
+    "esbuild": "0.28.2",
+    "highlight.js": "^11.11.1",
+    "mermaid": "12.4.1",
     "pako": "^2.2.0",
+    "prettier": "3.10.2",
     "jsdom": "^31.0.1",
     "typescript": "^6.0.3",
     "xmllint-wasm": "5.3.0",

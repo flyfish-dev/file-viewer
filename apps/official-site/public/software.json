@@ -5,7 +5,7 @@
   "@id": "https://file-viewer.app/#software",
   "name": "File Viewer",
   "alternateName": ["File Viewer by Flyfish", "Flyfish File Viewer", "Flyfish Viewer"],
-  "description": "Browser file preview with 89 npm targets, 275 registered extensions (225 stable, 50 experimental), and 47 preview pipelines.",
+  "description": "Browser file preview with 89 npm targets, 306 registered extensions (256 stable, 50 experimental), and 47 preview pipelines.",
   "version": "3.4.0",
   "codeRepository": "https://github.com/flyfish-dev/file-viewer",
   "issueTracker": "https://github.com/flyfish-dev/file-viewer/issues",

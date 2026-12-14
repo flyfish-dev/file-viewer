@@ -18,7 +18,7 @@ export interface FileViewerDicomLimits {
 
 export interface FileViewerDicomRendererOptions {
   limits?: FileViewerDicomLimits;
-  /** Number of codec workers initialized after a DICOM file is selected. Defaults to at most 2. */
+  /** Number of codec workers initialized after a DICOM file is selected. Defaults to 1, up to 4. An existing host pool is reused. */
   maxWebWorkers?: number;
 }
 

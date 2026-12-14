@@ -54,17 +54,23 @@ const viteManifest = await manifestResponse.json()
 const implementationUrls = new Map(
   [
     ['dicom', '/packages/renderers/dicom/src/dicom.ts'],
-    ['signature', '/packages/renderers/signature/src/signature.ts'],
+    // The Demo uses the built signature entry so Vite can resolve its Worker and WASM.
+    ['signature', '/packages/renderers/signature/dist/signature.js'],
     ['binary', '/packages/renderers/binary/src/binary.ts'],
     ['ifc', '/packages/renderers/3d/src/ifcRuntime.ts']
   ].map(([renderer, suffix]) => {
-    const key = Object.keys(viteManifest).find((candidate) =>
+    const keys = Object.keys(viteManifest).filter((candidate) =>
       candidate.replace(/\\/gu, '/').endsWith(suffix)
     )
-    assert(key, `Vite manifest is missing the lazy ${renderer} implementation chunk`)
-    return [renderer, new URL(viteManifest[key].file, normalizedBase).href]
+    assert.equal(keys.length, 1, `Expected one Vite implementation chunk for ${renderer} (${suffix})`)
+    const entry = viteManifest[keys[0]]
+    assert.equal(entry.isDynamicEntry, true, `${renderer} must remain a dynamic entry`)
+    const url = new URL(entry.file, normalizedBase)
+    assert.equal(url.origin, baseOrigin, `${renderer} implementation must be served by the Demo`)
+    return [renderer, url.href]
   })
 )
+assert.equal(new Set(implementationUrls.values()).size, implementationUrls.size)
 
 const playwrightModule = await importPlaywright()
 const playwright = playwrightModule.chromium ? playwrightModule : playwrightModule.default

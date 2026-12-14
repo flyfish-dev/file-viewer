@@ -18,16 +18,19 @@ function asUint8Array(input: BinaryInput): Uint8Array {
 }
 
 export function bytesToBase64(bytes: BinaryInput): string {
-  const view = asUint8Array(bytes);
+  const view = asUint8Array(bytes) as Uint8Array & { toBase64?: () => string };
+  if (typeof view.toBase64 === 'function') return view.toBase64();
   if (globalBuffer) {
     return globalBuffer.from(view).toString('base64');
   }
-  let binary = '';
-  const chunk = 0x8000;
+  // Encode whole triples so only the final chunk can introduce padding.
+  // Avoid a second image-sized binary string on older browsers.
+  const encoded: string[] = [];
+  const chunk = 3 * 8192;
   for (let i = 0; i < view.length; i += chunk) {
-    binary += String.fromCharCode(...view.subarray(i, Math.min(i + chunk, view.length)));
+    encoded.push(btoa(String.fromCharCode(...view.subarray(i, i + chunk))));
   }
-  return btoa(binary);
+  return encoded.join('');
 }
 
 export function dataUrlFromBytes(bytes: BinaryInput, mime = 'application/octet-stream'): string {

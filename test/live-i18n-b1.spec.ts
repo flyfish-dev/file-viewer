@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFileViewerI18n, type FileViewerRenderedInstance } from '@file-viewer/core'
 import renderCode from '../packages/renderers/text/src/code'
@@ -41,6 +43,11 @@ describe('B1 owned UI live bindings', () => {
 
 import renderXml from '../packages/renderers/text/src/xml'
 import renderPatch from '../packages/renderers/text/src/patch'
+import {
+  getFileViewerDiffToHtml,
+  registerFileViewerDiffToHtml,
+  type FileViewerDiffToHtml
+} from '../packages/renderers/text/src/optionalCapabilities'
 import renderArchive from '../packages/renderers/archive/src/archive'
 import { buildArchiveNestedRenderContext } from '../packages/renderers/archive/src/archiveShared'
 import { createFileViewerNestedI18n, translateFileViewerMessage } from '@file-viewer/core'
@@ -60,9 +67,34 @@ describe('B1 defaults, ownership and late mounting', () => {
     const all=host.querySelectorAll('button'), summary=host.querySelector('summary')!, body=host.querySelector('code')!, diagnostic=host.querySelector('.xml-profile-diagnostics div')!;const raw=diagnostic.textContent, content=body.textContent
     for(const locale of locales) {c.update({locale});expect(all[0].textContent).toBe(labels?.viewRendered??c.t('xml.viewRendered'));expect(all[1].textContent).toBe(labels?.viewSource??c.t('xml.viewSource'));expect(summary.textContent).toBe(labels?.diagnostics??c.t('xml.diagnostics'));expect(host.querySelector('code')).toBe(body);expect(body.textContent).toBe(content);expect(diagnostic.textContent).toBe(raw)}
   })
-  it('retains patch source/content and updates only owned summary', async()=> {
-    const c=scope(),host=root(),raw='--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+原文\n';instances.push(await renderPatch(bytes(raw),host,'patch',{i18n:c}))
-    const body=host.querySelector('.patch-body')!,content=body.innerHTML;for(const locale of locales){c.update({locale});expect(host.querySelector('.patch-toolbar strong')?.textContent).toBe(c.t('text.patch.summary',{count:1}));expect(host.querySelector('.patch-body')).toBe(body);expect(body.innerHTML).toBe(content)}
+  it.each(['side-by-side', 'source'])('retains patch source/content and updates only owned summary (%s)', async mode => {
+    const c = scope(), host = root()
+    const raw = '--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+原文\n'
+    const previous = getFileViewerDiffToHtml()
+    const requireText = createRequire(join(process.cwd(), 'packages/renderers/text/package.json'))
+    const { html }: { html: FileViewerDiffToHtml } = requireText('diff2html')
+    try {
+      registerFileViewerDiffToHtml(mode === 'side-by-side' ? html : null)
+      instances.push(await renderPatch(bytes(raw), host, 'patch', { i18n: c }))
+      const body = host.querySelector('.patch-body')!, content = body.innerHTML
+      if (mode === 'side-by-side') {
+        expect(body.querySelectorAll('.d2h-file-side-diff')).toHaveLength(2)
+        expect(body.textContent).toContain('原文')
+      } else {
+        expect(body.querySelector('.patch-fallback')?.textContent).toBe(raw)
+      }
+      for (const locale of locales) {
+        c.update({ locale })
+        const summary = mode === 'side-by-side'
+          ? c.t('text.patch.summary', { count: 1 })
+          : c.t('text.code.lineCount', { count: 6 })
+        expect(host.querySelector('.patch-toolbar strong')?.textContent).toBe(summary)
+        expect(host.querySelector('.patch-body')).toBe(body)
+        expect(body.innerHTML).toBe(content)
+      }
+    } finally {
+      registerFileViewerDiffToHtml(previous)
+    }
   })
   it('keeps archive input focus/draft and callback counts during owned error/title updates',async()=>{
     const c=scope(),host=root(),download=vi.fn(()=>true);instances.push(await renderArchive(bytes('too big'),host,'zip',{i18n:c,filename:'原文.zip',options:{archive:{maxArchiveSize:0,entryActions:{download}}}}))

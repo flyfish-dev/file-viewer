@@ -8,34 +8,15 @@ import {
   type FileViewerRenderedInstance,
   type FileViewerZoomState
 } from '@file-viewer/core'
-import { getFileViewerPakoLoader } from './optionalCapabilities.js'
+import {
+  readGitPack,
+  toHex,
+  type BundleHeader,
+  type PackObject,
+  type PackObjectKind
+} from './gitPack.js'
 
-type InflateConstructor = typeof import('pako').Inflate
-let Inflate: InflateConstructor | null = null
-
-type BundleRef = { oid: string; name: string }
-type BundlePrerequisite = { oid: string; subject: string }
-type PackObjectKind = 'commit' | 'tree' | 'blob' | 'tag' | 'ofs-delta' | 'ref-delta' | 'unknown'
-
-interface BundleHeader {
-  signature: string
-  capabilities: string[]
-  refs: BundleRef[]
-  prerequisites: BundlePrerequisite[]
-  packOffset: number
-  objectFormat: 'sha1' | 'sha256' | 'unknown'
-}
-
-interface PackObject {
-  oid?: string
-  kind: PackObjectKind
-  size: number
-  offset: number
-  content?: Uint8Array
-  baseOffset?: number
-  baseOid?: string
-  deltaKind?: Extract<PackObjectKind, 'ofs-delta' | 'ref-delta'>
-}
+type FileViewerTranslator = ReturnType<typeof createFileViewerTranslator>
 
 interface CommitInfo {
   oid: string
@@ -47,30 +28,15 @@ interface CommitInfo {
   refs: string[]
 }
 
-interface TreeEntry {
-  mode: string
-  name: string
-  oid: string
-}
-
 interface FileEntry {
   path: string
   oid: string
-  size: number
-  preview: string
+  blob: Uint8Array
 }
 
-interface BundleModel {
-  header: BundleHeader
-  objects: PackObject[]
-  commits: CommitInfo[]
-  files: FileEntry[]
-  treeEntries: Array<{ path: string; entry: TreeEntry }>
-  deltaCount: number
-}
+type BundleModel = Awaited<ReturnType<typeof parseBundleModel>>
 
-const textDecoder = new TextDecoder('utf-8')
-const asciiDecoder = new TextDecoder('latin1')
+const textDecoder = new TextDecoder()
 
 const bundleStyle = `
 .git-bundle-viewer{display:grid;height:100%;min-height:420px;grid-template-rows:auto minmax(0,1fr);--bundle-bg:#f6f8fa;--bundle-surface:#fff;--bundle-border:rgba(31,35,40,.12);--bundle-text:#24292f;--bundle-muted:#57606a;--bundle-accent:#0f766e;--bundle-code:#0d1117;--bundle-code-text:#e6edf3;--bundle-font-size:13px;background:var(--bundle-bg);color:var(--bundle-text);box-sizing:border-box}
@@ -122,304 +88,6 @@ const createStyle = (documentRef: Document) => {
   return style
 }
 
-const toHex = (bytes: Uint8Array) => {
-  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
-}
-
-const readUInt32 = (bytes: Uint8Array, offset: number) => {
-  return ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0
-}
-
-const concatBytes = (items: Uint8Array[]) => {
-  const total = items.reduce((sum, item) => sum + item.byteLength, 0)
-  const merged = new Uint8Array(total)
-  let offset = 0
-  for (const item of items) {
-    merged.set(item, offset)
-    offset += item.byteLength
-  }
-  return merged
-}
-
-type FileViewerTranslator = ReturnType<typeof createFileViewerTranslator>
-
-const parseHeader = (bytes: Uint8Array, t: FileViewerTranslator): BundleHeader => {
-  const lines: string[] = []
-  let offset = 0
-  while (offset < bytes.length) {
-    const next = bytes.indexOf(10, offset)
-    if (next < 0) {
-      throw new Error('Git bundle header is incomplete.')
-    }
-    const rawLine = bytes.subarray(offset, next)
-    const line = asciiDecoder.decode(rawLine).replace(/\r$/, '')
-    offset = next + 1
-    if (line === '') {
-      break
-    }
-    lines.push(line)
-  }
-
-  const signature = lines.shift() || ''
-  if (!signature.startsWith('# v') || !signature.includes('git bundle')) {
-    throw t.error('gitBundle.error.invalid')
-  }
-
-  const capabilities: string[] = []
-  const refs: BundleRef[] = []
-  const prerequisites: BundlePrerequisite[] = []
-  let objectFormat: BundleHeader['objectFormat'] = 'sha1'
-
-  for (const line of lines) {
-    if (line.startsWith('@')) {
-      capabilities.push(line.slice(1))
-      const objectFormatMatch = line.match(/^@object-format=(sha1|sha256)$/)
-      if (objectFormatMatch) {
-        objectFormat = objectFormatMatch[1] as 'sha1' | 'sha256'
-      }
-      continue
-    }
-    if (line.startsWith('-')) {
-      const [oid = '', ...subject] = line.slice(1).split(/\s+/)
-      prerequisites.push({ oid, subject: subject.join(' ') })
-      continue
-    }
-    const [oid = '', ...name] = line.split(/\s+/)
-    if (oid) {
-      refs.push({ oid, name: name.join(' ') || oid })
-    }
-  }
-
-  return {
-    signature,
-    capabilities,
-    refs,
-    prerequisites,
-    packOffset: offset,
-    objectFormat
-  }
-}
-
-const readPackObjectHeader = (bytes: Uint8Array, start: number) => {
-  let offset = start
-  let byte = bytes[offset++]
-  const typeCode = (byte >> 4) & 0x07
-  let size = byte & 0x0f
-  let shift = 4
-  while (byte & 0x80) {
-    byte = bytes[offset++]
-    size |= (byte & 0x7f) << shift
-    shift += 7
-  }
-  return { typeCode, size, offset }
-}
-
-const readOfsDeltaBase = (bytes: Uint8Array, start: number) => {
-  let offset = start
-  let value = bytes[offset++] & 0x7f
-  while (bytes[offset - 1] & 0x80) {
-    value += 1
-    value = (value << 7) + (bytes[offset++] & 0x7f)
-  }
-  return { value, offset }
-}
-
-const inflateObject = (bytes: Uint8Array, start: number) => {
-  if (!Inflate) throw new Error('Git bundle support is opt-in. Run `npx file-viewer-cli add text-tools --write`, then `npx file-viewer-cli install --yes`.')
-  const inflator = new Inflate()
-  let offset = start
-  while (!inflator.ended && offset < bytes.length) {
-    inflator.push(bytes.subarray(offset, offset + 1), false)
-    offset += 1
-    if (inflator.err) {
-      throw new Error(inflator.msg || 'Git pack object inflate failed.')
-    }
-  }
-  if (!inflator.ended || !(inflator.result instanceof Uint8Array)) {
-    throw new Error('Git pack object is incomplete.')
-  }
-  return {
-    content: inflator.result,
-    nextOffset: offset
-  }
-}
-
-const kindName = (typeCode: number): PackObjectKind => {
-  if (typeCode === 1) return 'commit'
-  if (typeCode === 2) return 'tree'
-  if (typeCode === 3) return 'blob'
-  if (typeCode === 4) return 'tag'
-  if (typeCode === 6) return 'ofs-delta'
-  if (typeCode === 7) return 'ref-delta'
-  return 'unknown'
-}
-
-const hashObjectId = async (
-  format: BundleHeader['objectFormat'],
-  kind: PackObjectKind,
-  content: Uint8Array
-) => {
-  if (format === 'unknown') {
-    return undefined
-  }
-  const header = new TextEncoder().encode(`${kind} ${content.byteLength}\0`)
-  const digest = await globalThis.crypto.subtle.digest(format === 'sha256' ? 'SHA-256' : 'SHA-1', concatBytes([header, content]))
-  return toHex(new Uint8Array(digest))
-}
-
-const readDeltaSize = (bytes: Uint8Array, start: number) => {
-  let offset = start
-  let size = 0
-  let shift = 0
-  let byte = 0
-  do {
-    byte = bytes[offset++]
-    size |= (byte & 0x7f) << shift
-    shift += 7
-  } while (byte & 0x80)
-  return { size, offset }
-}
-
-const applyPackDelta = (base: Uint8Array, delta: Uint8Array) => {
-  const baseSize = readDeltaSize(delta, 0)
-  const targetSize = readDeltaSize(delta, baseSize.offset)
-  let offset = targetSize.offset
-  const chunks: Uint8Array[] = []
-
-  if (baseSize.size !== base.byteLength) {
-    throw new Error('Git delta base size does not match the resolved object.')
-  }
-
-  while (offset < delta.byteLength) {
-    const opcode = delta[offset++]
-    if (opcode & 0x80) {
-      let copyOffset = 0
-      let copySize = 0
-      if (opcode & 0x01) copyOffset = delta[offset++]
-      if (opcode & 0x02) copyOffset |= delta[offset++] << 8
-      if (opcode & 0x04) copyOffset |= delta[offset++] << 16
-      if (opcode & 0x08) copyOffset |= delta[offset++] << 24
-      if (opcode & 0x10) copySize = delta[offset++]
-      if (opcode & 0x20) copySize |= delta[offset++] << 8
-      if (opcode & 0x40) copySize |= delta[offset++] << 16
-      if (copySize === 0) copySize = 0x10000
-      chunks.push(base.subarray(copyOffset, copyOffset + copySize))
-    } else if (opcode) {
-      chunks.push(delta.subarray(offset, offset + opcode))
-      offset += opcode
-    } else {
-      throw new Error('Git delta contains a reserved opcode.')
-    }
-  }
-
-  const result = concatBytes(chunks)
-  if (result.byteLength !== targetSize.size) {
-    throw new Error('Git delta target size does not match decoded content.')
-  }
-  return result
-}
-
-const resolvePackDeltas = async (
-  objects: PackObject[],
-  format: BundleHeader['objectFormat']
-) => {
-  const byOffset = new Map<number, PackObject>()
-  const byOid = new Map<string, PackObject>()
-  objects.forEach(object => {
-    byOffset.set(object.offset, object)
-    if (object.oid) {
-      byOid.set(object.oid, object)
-    }
-  })
-
-  for (let pass = 0; pass < objects.length; pass += 1) {
-    let resolvedThisPass = 0
-    for (const object of objects) {
-      if (!object.deltaKind || object.oid || !object.content) {
-        continue
-      }
-      const base = typeof object.baseOffset === 'number'
-        ? byOffset.get(object.baseOffset)
-        : object.baseOid
-          ? byOid.get(object.baseOid)
-          : undefined
-      if (!base?.content || base.deltaKind || base.kind === 'ofs-delta' || base.kind === 'ref-delta') {
-        continue
-      }
-      object.content = applyPackDelta(base.content, object.content)
-      object.kind = base.kind
-      object.oid = await hashObjectId(format, object.kind, object.content)
-      if (object.oid) {
-        byOid.set(object.oid, object)
-      }
-      resolvedThisPass += 1
-    }
-    if (!resolvedThisPass) {
-      break
-    }
-  }
-}
-
-const parsePack = async (
-  bytes: Uint8Array,
-  header: BundleHeader,
-  t: FileViewerTranslator
-) => {
-  const offset = header.packOffset
-  if (asciiDecoder.decode(bytes.subarray(offset, offset + 4)) !== 'PACK') {
-    throw t.error('gitBundle.error.missingPack')
-  }
-  const version = readUInt32(bytes, offset + 4)
-  const count = readUInt32(bytes, offset + 8)
-  const objects: PackObject[] = []
-  let cursor = offset + 12
-  const maxObjects = Math.min(count, 2500)
-
-  for (let index = 0; index < maxObjects && cursor < bytes.length; index += 1) {
-    const objectOffset = cursor
-    const parsedHeader = readPackObjectHeader(bytes, cursor)
-    cursor = parsedHeader.offset
-    const kind = kindName(parsedHeader.typeCode)
-    let baseOffset: number | undefined
-    let baseOid: string | undefined
-
-    if (kind === 'ofs-delta') {
-      const parsedBase = readOfsDeltaBase(bytes, cursor)
-      baseOffset = objectOffset - parsedBase.value
-      cursor = parsedBase.offset
-    } else if (kind === 'ref-delta') {
-      const oidLength = header.objectFormat === 'sha256' ? 32 : 20
-      baseOid = toHex(bytes.subarray(cursor, cursor + oidLength))
-      cursor += oidLength
-    }
-
-    const inflated = inflateObject(bytes, cursor)
-    cursor = inflated.nextOffset
-    const item: PackObject = {
-      kind,
-      size: parsedHeader.size,
-      offset: objectOffset,
-      content: inflated.content,
-      baseOffset,
-      baseOid,
-      deltaKind: kind === 'ofs-delta' || kind === 'ref-delta' ? kind : undefined
-    }
-
-    if (kind !== 'ofs-delta' && kind !== 'ref-delta' && kind !== 'unknown') {
-      item.oid = await hashObjectId(header.objectFormat, kind, inflated.content)
-    }
-    objects.push(item)
-  }
-  await resolvePackDeltas(objects, header.objectFormat)
-
-  return {
-    version,
-    declaredCount: count,
-    objects,
-    parsedCount: objects.length
-  }
-}
-
 const parseCommit = (object: PackObject, refsByOid: Map<string, string[]>): CommitInfo | null => {
   if (object.kind !== 'commit' || !object.oid || !object.content) {
     return null
@@ -454,22 +122,19 @@ const parseCommit = (object: PackObject, refsByOid: Map<string, string[]>): Comm
   }
 }
 
-const parseTree = (content: Uint8Array): TreeEntry[] => {
-  const entries: TreeEntry[] = []
+function* parseTree(content: Uint8Array, oidBytes: number) {
   let offset = 0
   while (offset < content.byteLength) {
     const modeEnd = content.indexOf(32, offset)
     if (modeEnd < 0) break
     const nameEnd = content.indexOf(0, modeEnd + 1)
-    if (nameEnd < 0 || nameEnd + 21 > content.byteLength) break
-    entries.push({
-      mode: asciiDecoder.decode(content.subarray(offset, modeEnd)),
+    if (nameEnd < 0 || nameEnd + 1 + oidBytes > content.byteLength) break
+    yield {
       name: textDecoder.decode(content.subarray(modeEnd + 1, nameEnd)),
-      oid: toHex(content.subarray(nameEnd + 1, nameEnd + 21))
-    })
-    offset = nameEnd + 21
+      oid: toHex(content.subarray(nameEnd + 1, nameEnd + 1 + oidBytes))
+    }
+    offset = nameEnd + 1 + oidBytes
   }
-  return entries
 }
 
 const isMostlyText = (bytes: Uint8Array) => {
@@ -493,68 +158,47 @@ const previewBlob = (content: Uint8Array) => {
   return textDecoder.decode(content.subarray(0, Math.min(content.byteLength, 12000)))
 }
 
-const collectTree = (
-  objectMap: Map<string, PackObject>,
-  treeOid: string | undefined,
-  basePath = '',
-  depth = 0
-): { treeEntries: Array<{ path: string; entry: TreeEntry }>; files: FileEntry[] } => {
-  if (!treeOid || depth > 24) {
-    return { treeEntries: [], files: [] }
-  }
-  const treeObject = objectMap.get(treeOid)
-  if (treeObject?.kind !== 'tree' || !treeObject.content) {
-    return { treeEntries: [], files: [] }
-  }
-
-  const treeEntries: Array<{ path: string; entry: TreeEntry }> = []
+function collectFiles(pack: Awaited<ReturnType<typeof readGitPack>>, treeOid?: string) {
   const files: FileEntry[] = []
-  for (const entry of parseTree(treeObject.content)) {
-    const path = basePath ? `${basePath}/${entry.name}` : entry.name
-    treeEntries.push({ path, entry })
-    const object = objectMap.get(entry.oid)
-    if (object?.kind === 'tree') {
-      const child = collectTree(objectMap, entry.oid, path, depth + 1)
-      treeEntries.push(...child.treeEntries)
-      files.push(...child.files)
-    } else if (object?.kind === 'blob' && object.content) {
-      files.push({
-        path,
-        oid: entry.oid,
-        size: object.content.byteLength,
-        preview: previewBlob(object.content)
-      })
+  let remaining = 2500
+  const visit = (id: string, base: string, depth: number) => {
+    const tree = pack.byId.get(id)
+    if (tree?.kind !== 'tree' || depth > 24) return
+    for (const entry of parseTree(tree.content, pack.oidBytes)) {
+      if (--remaining < 0) return
+      const path = base + entry.name
+      const object = pack.byId.get(entry.oid)
+      if (object?.kind === 'tree') visit(entry.oid, path + '/', depth + 1)
+      if (object?.kind === 'blob') files.push({ path, oid: entry.oid, blob: object.content })
     }
   }
-
-  return { treeEntries, files }
+  if (treeOid) visit(treeOid, '', 0)
+  return files
 }
 
 const parseBundleModel = async (
   buffer: ArrayBuffer,
-  t: FileViewerTranslator
-): Promise<BundleModel> => {
-  const bytes = new Uint8Array(buffer)
-  const header = parseHeader(bytes, t)
-  const pack = await parsePack(bytes, header, t)
-  const objectMap = new Map(pack.objects.flatMap(object => object.oid ? [[object.oid, object] as const] : []))
+  t: FileViewerTranslator,
+  signal?: AbortSignal
+) => {
+  const pack = await readGitPack(buffer, t, signal)
   const refsByOid = new Map<string, string[]>()
-  header.refs.forEach(ref => {
-    refsByOid.set(ref.oid, [...(refsByOid.get(ref.oid) || []), ref.name])
-  })
+  for (const { oid, name } of pack.header.refs) {
+    if (!refsByOid.has(oid)) refsByOid.set(oid, [])
+    refsByOid.get(oid)!.push(name)
+  }
   const commits = pack.objects
     .map(object => parseCommit(object, refsByOid))
     .filter((commit): commit is CommitInfo => Boolean(commit))
-  const selectedCommit = header.refs.map(ref => refsByOid.has(ref.oid) ? commits.find(commit => commit.oid === ref.oid) : null)
-    .find(Boolean) || commits[0]
-  const tree = collectTree(objectMap, selectedCommit?.tree)
-
+  const byId = new Map(commits.map(commit => [commit.oid, commit]))
+  const selected = pack.header.refs.find(ref => ref.name === 'HEAD' && byId.has(ref.oid))
+    || pack.header.refs.find(ref => byId.has(ref.oid))
+  const initialCommit = selected ? byId.get(selected.oid) : commits[0]
   return {
-    header,
-    objects: pack.objects,
+    ...pack,
     commits,
-    files: tree.files,
-    treeEntries: tree.treeEntries,
+    initialCommit,
+    files: collectFiles(pack, initialCommit?.tree),
     deltaCount: pack.objects.filter(object => object.deltaKind).length
   }
 }
@@ -583,7 +227,9 @@ const renderMeta = (
     ['gitBundle.meta.bundle', model.header.signature],
     ['gitBundle.meta.refs', String(model.header.refs.length)],
     ['gitBundle.meta.commits', String(model.commits.length)],
-    ['gitBundle.meta.objects', String(model.objects.length)],
+    ['gitBundle.meta.objects', model.objects.length < model.declaredCount
+      ? `${model.objects.length} / ${model.declaredCount}`
+      : String(model.objects.length)],
     ['gitBundle.meta.deltas', String(model.deltaCount)],
     ['gitBundle.meta.objectFormat', model.header.objectFormat],
     ['gitBundle.meta.objectTypes', Array.from(counts).map(([kind, count]) => `${kind}:${count}`).join(' · ') || '-']
@@ -609,14 +255,9 @@ export default async function renderGitBundle(
   type = 'bundle',
   context?: FileRenderContext
 ): Promise<FileViewerRenderedInstance> {
-  const loadPako = getFileViewerPakoLoader()
-  if (!loadPako) {
-    throw new Error('Git bundle support is opt-in. Run `npx file-viewer-cli add text-tools --write`, then `npx file-viewer-cli install --yes`.')
-  }
-  ;({ Inflate } = await loadPako())
   const documentRef = target.ownerDocument || document
   const t = createFileViewerTranslator(context?.i18n || context?.options)
-  const model = await parseBundleModel(buffer, t)
+  const model = await parseBundleModel(buffer, t, context?.signal)
   const bindings = createFileViewerI18nBindings(context?.i18n)
   const label = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string | undefined, value: () => string) => {
     const node = createElement(documentRef, tag, className)
@@ -669,13 +310,13 @@ export default async function renderGitBundle(
     files.forEach((file, index) => {
       const button = createElement(documentRef, 'button')
       button.type = 'button'
-      t.bind(button, node => { node.textContent = `${file.path} · ${t.formatBytes(file.size)}` })
+      t.bind(button, node => { node.textContent = `${file.path} · ${t.formatBytes(file.blob.byteLength)}` })
       button.addEventListener('click', () => {
         tree.querySelectorAll('button').forEach(item => item.classList.remove('active'))
         button.classList.add('active')
         bindings.release(fileHeader)
         fileHeader.textContent = `${file.path} · ${shortOid(file.oid)}`
-        fileCode.textContent = file.preview
+        fileCode.textContent = previewBlob(file.blob)
       })
       tree.appendChild(button)
       if (index === 0) {
@@ -684,7 +325,7 @@ export default async function renderGitBundle(
     })
   }
 
-  model.commits.forEach((commit, index) => {
+  model.commits.forEach(commit => {
     const button = createElement(documentRef, 'button')
     button.type = 'button'
     button.innerHTML = ''
@@ -695,12 +336,10 @@ export default async function renderGitBundle(
     button.addEventListener('click', () => {
       historyList.querySelectorAll('button').forEach(item => item.classList.remove('active'))
       button.classList.add('active')
-      const objectMap = new Map(model.objects.flatMap(object => object.oid ? [[object.oid, object] as const] : []))
-      const commitTree = collectTree(objectMap, commit.tree)
-      renderFiles(commitTree.files)
+      renderFiles(commit === model.initialCommit ? model.files : collectFiles(model, commit.tree))
     })
     historyList.appendChild(button)
-    if (index === 0) {
+    if (commit === model.initialCommit) {
       button.click()
     }
   })

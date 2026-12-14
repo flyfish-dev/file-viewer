@@ -276,11 +276,14 @@
       "category": "eda",
       "packageName": "@file-viewer/renderer-eda",
       "preset": ["engineering", "all"],
-      "extensions": ["olb", "dra", "gds", "oas", "oasis"],
+      "extensions": ["olb", "dra", "gds", "oas", "oasis",
+        "gbr", "ger", "gerber", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "gtp", "gbp", "gm1", "gml", "gko", "gta", "gba", "gdl", "gdd",
+        "drl", "xln", "exc", "ncd", "xnc", "excellon",
+        "gcode", "nc", "ngc", "tap", "cnc", "gco", "ncl"],
       "supportLevel": "structured",
       "status": "stable",
-      "containerVersions": ["OrCAD", "GDSII", "OASIS"],
-      "knownLimits": [],
+      "containerVersions": ["OrCAD", "GDSII", "OASIS", "Gerber RS-274X/X2", "Excellon/XNC", "G-code"],
+      "knownLimits": ["Visual inspection only. No controller emulation or fabrication checks."],
       "capabilities": { "download": true, "print": true, "exportHtml": true, "zoom": false, "search": true }
     },
     {

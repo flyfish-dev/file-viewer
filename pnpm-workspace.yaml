@@ -29,7 +29,7 @@ allowBuilds:
   fsevents: true
 
 minimumReleaseAgeExclude:
-  - '@file-viewer/docx@0.3.44'
+  - '@file-viewer/docx@0.3.45'
   - '@file-viewer/ppt@0.3.5'
   - '@file-viewer/ppt@0.3.6'
   - '@file-viewer/ppt@1.0.1'
@@ -38,7 +38,15 @@ minimumReleaseAgeExclude:
   - 'dwf-viewer@0.6.8'
   - 'styled-exceljs@0.21.6'
 
+# Build Giro3D with its supported Three.js, independently of IFC.
+# Keep this direct pin paired with the scoped peer replacement below.
+packageExtensions:
+  '@giro3d/giro3d@2.0.7':
+    dependencies:
+      three: npm:three@0.180.0
+
 overrides:
+  '@giro3d/giro3d@2.0.7>three@^0.180.0': '-'
   '@thatopen/components>jszip': 3.10.2
   # GHSA-474x-hrwr-fgx4 and GHSA-7cfw-w2rf-f3jc: retain the v5 API while
   # fixing stop-node scanning and the quadratic attribute validator.
@@ -53,31 +61,37 @@ overrides:
   # Use the patched versions already selected elsewhere in this lockfile.
   # GHSA-w3gc-668g-rf8f affects ESLint's Windows child process launcher.
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.2
+  # Keep the linkedom test hosts on the selector fix for GHSA-4x64-245j-54h4.
+  'css-what@>=8.0.0 <8.1.0': 8.1.0
   # GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 affect modern glob consumers.
   'minimatch@>=7.0.0 <11.0.8': 11.0.10
   'adm-zip@<0.6.1': 0.6.1
   'acorn@>=7.0.0 <7.1.1': 7.4.1
+  # pnpm also applies the 7.x override to intersecting peer ranges. Both
+  # JSX tools explicitly support 8.x, the only Acorn line in this workspace.
+  'acorn-jsx@5.3.2>acorn': ^8.0.0
+  'recma-jsx@1.0.1>acorn': ^8.0.0
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
-  'sharp@<0.35.5': 0.35.5
+  'sharp@<0.35.6': 0.35.6
   vitest: 5.1.2
   'epubjs>@xmldom/xmldom': 0.9.12
   # issue #246: @xmldom/xmldom <0.9.12 has six GHSA advisories and the XMind
   # parser reaches it through an open range, so keep the security release pinned.
   '@ljheee/xmind-parser>@xmldom/xmldom': 0.9.12
   'ansi-regex@>=4.0.0 <4.1.1': 4.1.1
-  '@babel/core@7.29.0': 7.29.7
+  '@babel/core@7.29.0': 7.29.19
   browserslist: 4.28.7
   'brace-expansion@1.1.14': 1.1.21
   'brace-expansion@>=2.0.0 <2.1.7': 2.1.7
   'brace-expansion@>=4.0.0 <5.0.12': 5.0.12
   devalue: 5.9.3
-  dompurify: 3.5.0
+  dompurify: 3.5.1
   '@file-viewer/docx>jszip': 3.10.2
   'immutable@5.1.6': 5.1.9
   'ini@<1.3.6': 1.3.8
-  mermaid: 12.3.0
+  mermaid: 12.4.1
   nanoid: 3.3.18
-  postcss: 8.5.33
+  postcss: 8.5.34
   style-to-js: 1.1.21
   'postcss-selector-parser': 7.1.6
   'undici@>=6.0.0 <6.29.1': 6.29.1

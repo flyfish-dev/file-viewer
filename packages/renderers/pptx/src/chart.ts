@@ -1,9 +1,6 @@
-import { createPptxCartesianChart } from './chart-config';
-import { createPptxChartTextPlugin, mergePptxChartFonts, stylePptxChartText } from './chart-text';
-import { createPptxChartLegend } from './chart-legend';
 import type { PptxChartMessage as ChartMessage, PptxChartRenderer } from './chart-types';
 
-type BillboardChart = {
+type ChartHandle = {
   destroy?: () => void;
 };
 
@@ -36,15 +33,29 @@ const asChartQueue = (charts: any): ChartMessage[] => {
   return Array.isArray(charts?.MsgQueue) ? charts.MsgQueue : [];
 };
 
-export const findPptxChartTarget = (root: ParentNode, chartID: string) => {
-  const rootElement = root as ParentNode & { id?: string };
-  if (rootElement.id === chartID) {
-    return rootElement as unknown as HTMLElement;
-  }
-
-  return Array.from(root.querySelectorAll<HTMLElement>('[id]'))
-    .find(element => element.id === chartID) || null;
+// A windowed slide sees the whole deck's queue. Traverse only its own subtree
+// once, keeping the first match even for duplicate or selector-unsafe IDs.
+const indexChartTargets = (root: ParentNode) => {
+  const targets = new Map<string, HTMLElement>();
+  if ('id' in root && typeof root.id === 'string') targets.set(root.id, root as HTMLElement);
+  root.querySelectorAll<HTMLElement>('[id]').forEach(element => {
+    if (!targets.has(element.id)) targets.set(element.id, element);
+  });
+  return targets;
 };
+
+export const findPptxChartTarget = (root: ParentNode, chartID: string) =>
+  indexChartTargets(root).get(chartID) ?? null;
+
+function notifyChartReady(target: HTMLElement) {
+  if (!target.hasAttribute('data-pptx-playback-id')) return;
+  const doc = target.ownerDocument;
+  const view = doc.defaultView;
+  // Detached HTML documents have no window. Use their own DOM realm even then.
+  const event = view ? new view.Event('pptxchartready') : doc.createEvent('Event');
+  if (!view) event.initEvent('pptxchartready', false, false);
+  target.dispatchEvent(event);
+}
 
 const formatEastAsianNumber = (index: number): string => {
   const digits = '零一二三四五六七八九';
@@ -290,22 +301,23 @@ const fitOverflowingTextBlocks = (root: ParentNode) => {
     .forEach(block => fitOverflowingTextBlock(block, false));
 };
 
-const renderChart = async (message: ChartMessage, root: ParentNode) => {
+type ChartRuntime = [PptxChartLibraries, typeof import('./chart-runtime.js')];
+
+const renderChart = async (
+  message: ChartMessage, root: ParentNode, chartTarget: HTMLElement, load: (() => Promise<ChartRuntime>) | null,
+) => {
   const payload = message.data;
   if (!payload?.chartID || !payload.chartType || !payload.chartData) {
     return;
   }
 
-  const chartTarget = findPptxChartTarget(root, payload.chartID);
-  if (!chartTarget) {
-    return;
-  }
-
   if (chartRenderer && payload.chartModel) {
-    return await chartRenderer(payload.chartModel, chartTarget);
+    const handle = await chartRenderer(payload.chartModel, chartTarget);
+    if (root.contains(chartTarget)) notifyChartReady(chartTarget);
+    return handle;
   }
 
-  if (!chartLibraryLoader) {
+  if (!load) {
     chartTarget.dataset.fileViewerMissingCapability = 'pptx-charts';
     chartTarget.setAttribute(
       'title',
@@ -316,246 +328,10 @@ const renderChart = async (message: ChartMessage, root: ParentNode) => {
     );
     return;
   }
-  const { billboard, d3Format } = await chartLibraryLoader();
-  const bb = billboard.default || billboard;
-  const { area, bar, line, pie, donut, scatter } = billboard;
-  // Billboard 4 exposes grid focus as a separately registered ESM module.
-  // Bundled or custom loaders may already provide it without this export.
-  if (typeof billboard.grid === 'function') {
-    billboard.grid();
-  }
-  const chart: Record<string, any> = {
-    // A selector makes Billboard query the main document. That misses chart
-    // placeholders inside the viewer Shadow DOM and makes it fall back to body.
-    bindto: chartTarget,
-  };
-  const chartData = payload.chartData;
-  const axis = {
-    x: {
-      tick: {
-        format(index: number) {
-          return chartData[0]?.xlabels?.[index] ?? index;
-        },
-      },
-    },
-  };
-
-  const cartesian = payload.chartModel ? createPptxCartesianChart(payload.chartModel, billboard) : null;
-  if (cartesian) Object.assign(chart, cartesian);
-  else switch (payload.chartType) {
-    case 'doughnutChart': {
-      const series = chartData[0];
-      const columns: Array<[string, number]> = [];
-      const names: Record<string, string> = {};
-      const colors: Record<string, string> = {};
-      for (const [index, point] of (series?.values || []).entries()) {
-        // Keep one library id per indexed point, not per label. Duplicate/empty
-        // labels are valid and must never merge sectors. Null is not zero.
-        if (typeof point.y !== 'number' || !Number.isFinite(point.y) || point.y === 0) continue;
-        const id = `point-${index}`;
-        columns.push([id, Math.abs(point.y)]);
-        names[id] = String(series.xlabels?.[index] ?? point.x ?? index);
-        const fill = payload.chartOptions?.series?.[0]?.points?.[point.x] ?? payload.chartOptions?.series?.[0]?.color;
-        if (fill && /^(?:#[\da-f]{6}(?:[\da-f]{2})?|transparent)$/i.test(fill)) colors[id] = fill;
-      }
-      const hole = payload.chartOptions?.holeSize;
-      const holeRatio = (typeof hole === 'number' && Number.isFinite(hole) && hole >= 10 && hole <= 90 ? hole : 50) / 100;
-      const angle = payload.chartOptions?.firstSliceAngle;
-      let adjustingWidth = false;
-      Object.assign(chart, {
-        data: { columns, names, colors, type: donut(), order: null },
-        donut: {
-          startingAngle: typeof angle === 'number' && Number.isFinite(angle) ? angle * Math.PI / 180 : 0,
-          expand: false,
-          label: { show: false },
-        },
-        transition: { duration: 0 },
-        onrendered(this: any) {
-          // Billboard accepts an absolute ring width, while DrawingML specifies
-          // a ratio. Read its finished SVG geometry and update through the public
-          // config API. This also tracks library resize without private state or
-          // assumptions about legend/font layout. The re-entrancy guard bounds
-          // the corrective redraw to one pass per changed radius.
-          if (adjustingWidth || typeof this.config !== 'function') return;
-          let radius = 0;
-          for (const arc of chartTarget.querySelectorAll<SVGPathElement>('.bb-arc')) {
-            const match = /[Aa]([\d.+eE-]+)[ ,]+([\d.+eE-]+)/.exec(arc.getAttribute('d') || '');
-            if (match) radius = Math.max(radius, Number(match[1]));
-          }
-          if (!(radius > 0) || !Number.isFinite(radius)) return;
-          const width = radius * (1 - holeRatio);
-          if (Math.abs(Number(this.config('donut.width')) - width) <= 0.01) return;
-          adjustingWidth = true;
-          try { this.config('donut.width', width, true); } finally { adjustingWidth = false; }
-        },
-      });
-      break;
-    }
-    case 'lineChart':
-      Object.assign(chart, {
-        data: {
-          columns: chartData.map((item: any) => [item.key, ...item.values.map(({ y }: any) => y)]),
-          type: line(),
-        },
-        axis,
-        interaction: { enabled: true },
-      });
-      break;
-    case 'barChart':
-      Object.assign(chart, {
-        data: {
-          columns: chartData.map((item: any) => [item.key, ...item.values.map(({ y }: any) => y)]),
-          type: bar(),
-        },
-        axis: {
-          rotated: payload.barDirection === 'bar',
-          x: {
-            tick: {
-              multiline: true,
-              format(index: number) {
-                return chartData[0]?.xlabels?.[index] ?? index;
-              },
-            },
-          },
-        },
-      });
-      break;
-    case 'pieChart':
-    case 'pie3DChart':
-      Object.assign(chart, {
-        data: {
-          columns: Object.values(chartData[0]?.xlabels || {}).map((value, index) => [
-            value,
-            chartData[0]?.values?.[index]?.y,
-          ]),
-          type: pie(),
-        },
-      });
-      break;
-    case 'areaChart':
-      Object.assign(chart, {
-        data: {
-          columns: chartData.map((item: any) => [item.key, ...item.values.map(({ y }: any) => y)]),
-          type: area(),
-        },
-        axis,
-        interaction: { enabled: true },
-      });
-      break;
-    case 'scatterChart':
-      Object.assign(chart, {
-        data: {
-          xs: { y: 'x' },
-          columns: chartData.map((item: any, index: number) => [index ? 'y' : 'x', ...item]),
-          type: scatter(),
-        },
-        axis: {
-          x: {
-            label: 'X',
-            showDist: true,
-            tick: {
-              format: d3Format.format('.02f'),
-            },
-          },
-          y: {
-            label: 'Y',
-            showDist: true,
-            tick: {
-              format: d3Format.format('.02f'),
-            },
-          },
-        },
-      });
-      break;
-    default:
-      return;
-  }
-
-  if (chart.data) {
-    const options = payload.chartOptions;
-    if (options?.legend) {
-      chart.legend = {
-        show: options.legend.show !== false,
-        position: options.legend.position === 'b' ? 'bottom' : 'right',
-        // The chart library cannot measure an empty SVG text node. Use an
-        // invisible measuring character only in legend presentation; names and
-        // tooltip data still retain the document's actual empty string.
-        format: (label: string) => label === '' ? '\u200b' : label,
-      };
-    }
-    if (!cartesian && ['barChart', 'areaChart', 'lineChart'].includes(payload.chartType)) {
-      // Distinct series can legitimately share a display name. Billboard groups
-      // by id, so disambiguate only duplicate ids and preserve authored labels.
-      const used = new Set<string>();
-      const reserved = new Set<string>(chart.data.columns.map((column: any[]) => String(column[0])));
-      const names: Record<string, string> = {};
-      chart.data.columns.forEach((column: any[], index: number) => {
-        const label = String(column[0]);
-        let id = label;
-        if (used.has(id)) {
-          id = `pptx-series-${index}`;
-          while (reserved.has(id) || used.has(id)) id += '-';
-          column[0] = id;
-        }
-        used.add(id);
-        Object.defineProperty(names, id, { value: label, enumerable: true });
-      });
-      chart.data.names = names;
-      if (options?.grouping === 'stacked' || options?.grouping === 'percentStacked') {
-        chart.data.groups = [chart.data.columns.map((column: any[]) => column[0])];
-        if (options.grouping === 'percentStacked') chart.data.stack = { normalize: true };
-        chart.data.order = null;
-      }
-      const colors: Record<string, string> = {};
-      chartData.forEach((item: any, index: number) => {
-        const fill = options?.series?.[index]?.color;
-        if (fill && /^(?:#[\da-f]{6}(?:[\da-f]{2})?|transparent)$/i.test(fill)) Object.defineProperty(colors, String(chart.data.columns[index][0]), { value: fill, enumerable: true });
-      });
-      if (Object.keys(colors).length) chart.data.colors = colors;
-    }
-    // Billboard resets the bind target's position to relative. Keep DrawingML
-    // placement on the outer frame; only let the library own its inner surface.
-    const surface = chartTarget.ownerDocument.createElement('div');
-    surface.className = 'pptx-chart-surface';
-    surface.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto';
-    chartTarget.replaceChildren(surface);
-    chart.bindto = surface;
-    const legend = createPptxChartLegend(surface, chart, options?.legend,
-      mergePptxChartFonts(payload.chartModel?.font, options?.legend?.font));
-    const fontStyle = stylePptxChartText(surface, payload.chartModel, chart, payload.chartOptions?.legend?.font);
-    const textPlugin = createPptxChartTextPlugin(surface);
-    if (textPlugin) {
-      chart.plugins = [...(chart.plugins || []), textPlugin];
-      // Billboard's maximum-tick layout otherwise reads viewport rectangles.
-      // Supply logical glyph sizes before it computes axis margins.
-      if (chart.axis) chart.axis.evalTextSize = textPlugin.evalTextSize;
-    }
-    // DrawingML fixes the chart's size in slide coordinates. Billboard's
-    // automatic measurement uses transformed screen rectangles (or a visible
-    // ancestor for hidden slides), which applies presentation scaling twice.
-    // Keep fractional authored dimensions; the viewer scales the whole slide.
-    const logicalSize = [chartTarget.style?.width || '', chartTarget.style?.height || '']
-      .map(value => /^\d+(?:\.\d+)?px$/.test(value) ? Number.parseFloat(value) : NaN);
-    if (logicalSize.every(value => Number.isFinite(value) && value > 0)) {
-      const plotSize = legend?.size();
-      chart.size = plotSize && plotSize.width > 0 && plotSize.height > 0 ? plotSize : { width: logicalSize[0], height: logicalSize[1] };
-      chart.resize = { auto: false };
-    }
-    try {
-      const instance = bb.generate(chart) as BillboardChart;
-      legend?.bind(instance);
-      return {
-        destroy() {
-          try { legend?.destroy(); instance.destroy?.(); } finally { surface.remove(); fontStyle?.remove(); }
-        },
-      };
-    } catch (error) {
-      surface.remove();
-      fontStyle?.remove();
-      legend?.destroy();
-      throw error;
-    }
-  }
+  const [libraries, { renderBillboardChart }] = await load();
+  // A slide may have been recycled while the optional capability loaded.
+  if (!root.contains(chartTarget)) return;
+  return renderBillboardChart(payload, chartTarget, libraries, notifyChartReady);
 };
 
 export const renderPptxPostProcessing = async (
@@ -566,12 +342,21 @@ export const renderPptxPostProcessing = async (
   fitOverflowingTextBlocks(root);
 
   const queue = asChartQueue(charts);
-  const chartInstances: BillboardChart[] = [];
+  const chartInstances: ChartHandle[] = [];
 
   if (queue.length) {
-    const results = await Promise.allSettled(
-      queue.map(message => renderChart(message, root)),
-    );
+    const targets = indexChartTargets(root);
+    const loader = chartLibraryLoader;
+    // Start the adapter and libraries together, once, on the first matching target.
+    let runtime: Promise<ChartRuntime> | undefined;
+    const load = loader && (() => runtime ??= Promise.all([loader(), import('./chart-runtime.js')]));
+    const pending = [];
+    for (const message of queue) {
+      const id = message?.data?.chartID;
+      const target = id && targets.get(id);
+      if (target) pending.push(renderChart(message, root, target, load));
+    }
+    const results = await Promise.allSettled(pending);
     for (const result of results) {
       if (result.status === 'fulfilled') {
         if (result.value) {

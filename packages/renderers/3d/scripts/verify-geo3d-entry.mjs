@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { copyGeo3dAssets } from '../bin/copy-geo3d-assets.mjs'
+import { hosts, producerVersion, verifyGeo3dHost } from '../bin/geo3d-hosts.mjs'
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRendererRegistry, installFileViewerRendererPlugins, resolveFileViewerRendererDefinition } from '@file-viewer/core'
 import { createGeo3dRenderer, inspectGeoTiffBuffer, isCityJsonBuffer, isCopcRangeSource, resolveGeo3dSourceType } from '../dist/geo3d.js'
@@ -67,7 +69,31 @@ for(const pattern of[/boundedExtract/,/CRC32 mismatch/,/path traversal/i,/duplic
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'))
 assert.equal(pkg.exports['./geo3d'].import,'./dist/geo3d.js');assert.ok(pkg.files.includes('GEO3D.md'))
 assert.ok(!pkg.dependencies['@giro3d/giro3d']);assert.ok(!pkg.dependencies.jszip)
-assert.equal(pkg.peerDependencies['@giro3d/giro3d'],'2.0.7');assert.equal(pkg.peerDependenciesMeta['@giro3d/giro3d']?.optional,true)
+assert.equal(producerVersion, '2.0.7')
+assert.equal(pkg.devDependencies['@giro3d/giro3d'], producerVersion)
+assert.deepEqual(Object.keys(hosts), ['2.0.7', '3.0.0'])
+const engineRoot = fileURLToPath(new URL('../', import.meta.resolve('@giro3d/giro3d/core/Instance.js')))
+await verifyGeo3dHost(engineRoot, producerVersion, producerVersion)
+
+// Resolve from each actual importer. A single top-level version cannot meet
+// both SDKs' peer ranges, and a clean pnpm report alone cannot prove this.
+const threeRoot = entry => join(dirname(createRequire(entry).resolve('three')), '..')
+const threeVersion = entry => createRequire(entry)(join(threeRoot(entry), 'package.json')).version
+const engineManifest = join(engineRoot, 'package.json')
+const engine = JSON.parse(await readFile(engineManifest, 'utf8'))
+assert.equal(engine.peerDependencies.three, '^0.180.0')
+assert.equal(threeVersion(engineManifest), '0.180.0', 'Giro3D must resolve its own supported Three.js')
+assert.equal(threeRoot(import.meta.resolve('@thatopen/fragments')), threeRoot(import.meta.url))
+assert.match(threeVersion(import.meta.url), /^0\.187\./, 'IFC must retain the renderer Three.js version')
+assert.equal(decoderManifest.packages.find(p => p.name === 'three')?.version, threeVersion(engineManifest))
+assert.deepEqual(
+  await readFile(new URL('../dist/geo3d-workers/licenses/three-LICENSE', import.meta.url)),
+  await readFile(join(threeRoot(engineManifest), 'LICENSE'))
+)
+await assert.rejects(verifyGeo3dHost(engineRoot, '2.0.9', producerVersion), /Unsupported/)
+await assert.rejects(verifyGeo3dHost(engineRoot, producerVersion, '3.0.0'), /Unsupported/)
+await assert.rejects(verifyGeo3dHost(engineRoot, '3.0.0', producerVersion), /Unreviewed|ENOENT/)
+assert.equal(pkg.peerDependencies['@giro3d/giro3d'],'2.0.7 || 3.0.0');assert.equal(pkg.peerDependenciesMeta['@giro3d/giro3d']?.optional,true)
 assert.equal(pkg.peerDependencies.jszip,'3.10.2');assert.equal(pkg.peerDependenciesMeta.jszip?.optional,true)
 assert.equal(pkg.bin['file-viewer-geo3d-assets'],'./bin/copy-geo3d-assets.mjs')
 const cli=fileURLToPath(new URL('../bin/copy-geo3d-assets.mjs',import.meta.url)),temp=await mkdtemp(join(tmpdir(),'file-viewer-geo3d-cli-'))

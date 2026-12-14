@@ -29,7 +29,7 @@ export interface FileViewerPrecheckOptions {
   type?: string;
   /** Restricts the result to the renderers installed by the host application. */
   supportedExtensions?: Iterable<string>;
-  /** Maximum ZIP central-directory bytes read from a Blob. Defaults to 8 MiB. */
+  /** Maximum ZIP central-directory bytes inspected. Defaults to 8 MiB. */
   maxPackageMetadataBytes?: number;
 }
 
@@ -51,8 +51,8 @@ type FileViewerPrecheckInput = FileViewerSource | FileViewerFileRef;
 
 interface ZipInspection {
   signatureValid: boolean;
-  complete: boolean;
-  entries: Set<string>;
+  entries?: string[];
+  encrypted?: boolean;
 }
 
 interface ContentInspection {
@@ -130,115 +130,119 @@ const startsWithBytes = (bytes: Uint8Array, expected: readonly number[]) => (
   expected.every((value, index) => bytes[index] === value)
 );
 
-const findEndOfCentralDirectory = (bytes: Uint8Array) => {
-  for (let offset = bytes.byteLength - 22; offset >= 0; offset -= 1) {
+const ZIP_TAIL_BYTES = 22 + 0xffff;
+
+const findEndOfCentralDirectory = (tail: DataView) => {
+  for (let offset = tail.byteLength - 22; offset >= 0; offset--) {
     if (
-      bytes[offset] === 0x50 &&
-      bytes[offset + 1] === 0x4b &&
-      bytes[offset + 2] === 0x05 &&
-      bytes[offset + 3] === 0x06
-    ) {
-      return offset;
-    }
+      tail.getUint32(offset, true) === ZIP_END_SIGNATURE &&
+      offset + 22 + tail.getUint16(offset + 20, true) === tail.byteLength
+    ) return offset;
   }
   return -1;
 };
 
-const collectCentralDirectoryEntries = (bytes: Uint8Array) => {
-  const entries = new Set<string>();
+// Use the directory as a routing hint only. Never open a member or resolve
+// its path. An incomplete directory cannot be used to make a positive match.
+const collectCentralDirectoryEntries = (
+  bytes: Uint8Array,
+  count: number,
+  directoryStart: number
+): ZipInspection => {
+  const entries: string[] = [];
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;
-  while (offset + 46 <= bytes.byteLength) {
-    if (view.getUint32(offset, true) !== ZIP_CENTRAL_SIGNATURE) {
-      break;
-    }
+  let encrypted = false;
+  while (offset + 46 <= bytes.byteLength && entries.length < count) {
+    if (
+      view.getUint32(offset, true) !== ZIP_CENTRAL_SIGNATURE ||
+      view.getUint16(offset + 34, true) !== 0
+    ) break;
+    // We only support one disk and ordinary 32-bit offsets. Fail closed
+    // before offering a name from a directory pointing outside the file.
+    const compressedSize = view.getUint32(offset + 20, true);
+    const headerOffset = view.getUint32(offset + 42, true);
+    if (
+      compressedSize === ZIP64_SENTINEL ||
+      view.getUint32(offset + 24, true) === ZIP64_SENTINEL ||
+      headerOffset + 30 + compressedSize > directoryStart
+    ) break;
+    const flags = view.getUint16(offset + 8, true);
     const filenameLength = view.getUint16(offset + 28, true);
     const extraLength = view.getUint16(offset + 30, true);
     const commentLength = view.getUint16(offset + 32, true);
     const end = offset + 46 + filenameLength;
-    if (end > bytes.byteLength) {
-      return { entries, complete: false };
-    }
-    entries.add(TEXT_DECODER.decode(bytes.subarray(offset + 46, end)).replace(/^\/+/, '').toLowerCase());
-    offset = end + extraLength + commentLength;
+    const next = end + extraLength + commentLength;
+    if (!filenameLength || next > bytes.byteLength) break;
+    encrypted ||= (flags & 1) !== 0;
+    entries.push(TEXT_DECODER.decode(bytes.subarray(offset + 46, end)));
+    offset = next;
   }
-  return { entries, complete: offset === bytes.byteLength };
-};
-
-const inspectZipBuffer = (buffer: ArrayBuffer): ZipInspection => {
-  const bytes = new Uint8Array(buffer);
-  if (bytes.byteLength < 22) {
-    return { signatureValid: false, complete: true, entries: new Set() };
-  }
-  const view = new DataView(buffer);
-  const firstSignature = view.getUint32(0, true);
-  if (firstSignature !== ZIP_LOCAL_SIGNATURE && firstSignature !== ZIP_END_SIGNATURE) {
-    return { signatureValid: false, complete: true, entries: new Set() };
-  }
-  const endOffset = findEndOfCentralDirectory(bytes);
-  if (endOffset < 0) {
-    return { signatureValid: true, complete: false, entries: new Set() };
-  }
-  const centralSize = view.getUint32(endOffset + 12, true);
-  const centralOffset = view.getUint32(endOffset + 16, true);
-  if (centralSize === ZIP64_SENTINEL || centralOffset === ZIP64_SENTINEL) {
-    return { signatureValid: true, complete: false, entries: new Set() };
-  }
-  if (centralOffset + centralSize > bytes.byteLength) {
-    return { signatureValid: true, complete: false, entries: new Set() };
-  }
-  const result = collectCentralDirectoryEntries(bytes.subarray(centralOffset, centralOffset + centralSize));
-  return { signatureValid: true, complete: result.complete, entries: result.entries };
-};
-
-const inspectZipBlob = async (
-  blob: Blob,
-  maxPackageMetadataBytes: number
-): Promise<ZipInspection> => {
-  if (blob.size < 22) {
-    return { signatureValid: false, complete: true, entries: new Set() };
-  }
-  const prefix = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
-  const prefixView = new DataView(prefix.buffer, prefix.byteOffset, prefix.byteLength);
-  const firstSignature = prefixView.getUint32(0, true);
-  if (firstSignature !== ZIP_LOCAL_SIGNATURE && firstSignature !== ZIP_END_SIGNATURE) {
-    return { signatureValid: false, complete: true, entries: new Set() };
-  }
-
-  const tailStart = Math.max(0, blob.size - 65_557);
-  const tail = new Uint8Array(await blob.slice(tailStart).arrayBuffer());
-  const endOffset = findEndOfCentralDirectory(tail);
-  if (endOffset < 0) {
-    return { signatureValid: true, complete: false, entries: new Set() };
-  }
-  const tailView = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
-  const centralSize = tailView.getUint32(endOffset + 12, true);
-  const centralOffset = tailView.getUint32(endOffset + 16, true);
-  if (
-    centralSize === ZIP64_SENTINEL ||
-    centralOffset === ZIP64_SENTINEL ||
-    centralSize > maxPackageMetadataBytes ||
-    centralOffset + centralSize > blob.size
-  ) {
-    return { signatureValid: true, complete: false, entries: new Set() };
-  }
-  const central = new Uint8Array(await blob.slice(centralOffset, centralOffset + centralSize).arrayBuffer());
-  const result = collectCentralDirectoryEntries(central);
-  return { signatureValid: true, complete: result.complete, entries: result.entries };
+  return offset === bytes.byteLength && entries.length === count
+    ? { signatureValid: true, entries, encrypted }
+    : { signatureValid: true };
 };
 
 const inspectZip = async (
   source: FileViewerSource,
-  maxPackageMetadataBytes: number
+  maxPackageMetadataBytes: number,
+  signal?: AbortSignal
 ): Promise<ZipInspection | null> => {
-  if (source.buffer) {
-    return inspectZipBuffer(source.buffer);
-  }
-  if (source.file) {
-    return inspectZipBlob(source.file, maxPackageMetadataBytes);
-  }
-  return null;
+  const input = source.buffer ?? source.file;
+  if (!input) return null;
+  signal?.throwIfAborted();
+  const size = isArrayBuffer(input) ? input.byteLength : input.size;
+  if (size < 22) return { signatureValid: false };
+  const read = async (start: number, length: number) => {
+    if (isArrayBuffer(input)) return new Uint8Array(input, start, length);
+    const data = await input.slice(start, start + length).arrayBuffer();
+    signal?.throwIfAborted();
+    return new Uint8Array(data);
+  };
+  const prefix = await read(0, 4);
+  const first = new DataView(prefix.buffer, prefix.byteOffset, prefix.byteLength).getUint32(0, true);
+  if (first !== ZIP_LOCAL_SIGNATURE && first !== ZIP_END_SIGNATURE) return { signatureValid: false };
+
+  const tailStart = Math.max(0, size - ZIP_TAIL_BYTES);
+  const bytes = await read(tailStart, size - tailStart);
+  const tail = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const end = findEndOfCentralDirectory(tail);
+  if (end < 0) return { signatureValid: true };
+  const count = tail.getUint16(end + 10, true);
+  const length = tail.getUint32(end + 12, true);
+  const start = tail.getUint32(end + 16, true);
+  if (
+    tail.getUint32(end + 4, true) !== 0 ||
+    tail.getUint16(end + 8, true) !== count ||
+    count === 0xffff ||
+    length === ZIP64_SENTINEL ||
+    start === ZIP64_SENTINEL ||
+    length > maxPackageMetadataBytes ||
+    start + length !== tailStart + end
+  ) return { signatureValid: true };
+  const central = start >= tailStart
+    ? bytes.subarray(start - tailStart, end)
+    : await read(start, length);
+  signal?.throwIfAborted();
+  return collectCentralDirectoryEntries(central, count, start);
 };
+
+/** Read UTF-8 ZIP names in directory order, without fetching a URL or decompressing files.
+ * Returns undefined when a safe, complete listing is unavailable. Treat all names as untrusted.
+ */
+export async function listFileViewerZipEntries(
+  input: FileViewerPrecheckInput,
+  { signal, maxPackageMetadataBytes = DEFAULT_MAX_PACKAGE_METADATA_BYTES }: {
+    signal?: AbortSignal;
+    maxPackageMetadataBytes?: number;
+  } = {}
+): Promise<readonly string[] | undefined> {
+  signal?.throwIfAborted();
+  if (!Number.isSafeInteger(maxPackageMetadataBytes) || maxPackageMetadataBytes < 0) return undefined;
+  const zip = await inspectZip(toSource(input, {}), maxPackageMetadataBytes, signal);
+  signal?.throwIfAborted();
+  return zip?.encrypted ? undefined : zip?.entries;
+}
 
 const readPrefix = async (source: FileViewerSource, byteLength = 1024) => {
   if (source.buffer) {
@@ -268,11 +272,13 @@ const inspectStructuredContent = async (
     if (!zip.signatureValid) {
       return { inspected: true, valid: false, reason: 'signature-mismatch' };
     }
-    const required = OPEN_XML_REQUIRED_PARTS[extension] || [];
-    if (!zip.complete) {
+    const required = OPEN_XML_REQUIRED_PARTS[extension];
+    if (!zip.entries) {
       return { inspected: true, valid: null, reason: 'content-inconclusive' };
     }
-    const missingParts = required.filter(part => !zip.entries.has(part));
+    if (!required) return { inspected: true, valid: true, reason: 'content-valid' };
+    const names = new Set(zip.entries.map(entry => entry.replace(/^\/+/, '').toLowerCase()));
+    const missingParts = required.filter(part => !names.has(part));
     if (missingParts.length) {
       return { inspected: true, valid: false, reason: 'missing-package-part', missingParts };
     }

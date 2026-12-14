@@ -100,7 +100,10 @@
   "files": [
     "dist",
     "runtime",
-    "source/postscript",
+    "source/postscript/Cargo.lock",
+    "source/postscript/license-overrides",
+    "source/postscript/rust-licenses",
+    "source/postscript/upstream.json",
     "README.md",
     "README.en.md",
     "POSTSCRIPT-WASM.md",
@@ -120,12 +123,12 @@
     "@paged-media/introspect-wasm": "0.73.4",
     "@webtoon/psd": "0.4.0",
     "@xmldom/xmldom": "0.9.12",
-    "ag-psd": "34.2.1",
     "fzstd": "0.1.1",
     "illustrator-pgf": "0.1.0",
     "saxes": "6.0.0"
   },
   "devDependencies": {
+    "ag-psd": "34.2.4",
     "esbuild": "^0.28.1",
     "typescript": "^6.0.3"
   },

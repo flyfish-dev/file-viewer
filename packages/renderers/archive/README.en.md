@@ -40,6 +40,8 @@ const options = {
 - Falls back to ZIP / TAR / GZIP parsing when the Worker cannot be started, which helps mobile WebViews, local static servers, and private intranet deployments. Encrypted archives never use the fallback path and require the libarchive Worker/WASM assets.
 - Extracts internal files on demand, then delegates nested previews through `renderNestedBuffer` or the core dispatcher.
 - Includes archive size limits, entry preview limits, worker timeout, IndexedDB cache, and configurable nested-entry download.
+- The file count follows your registered renderers and entry size limit. Select a file to preview it with the same renderer settings as a standalone file.
+- The viewer caches entries in IndexedDB only for archives up to 24 MiB that the decoder confirms are unencrypted. The cache holds at most 256 files and 96 MiB in total. The viewer checks the archive contents with SHA-256 before reusing an entry. Larger archives and browsers without Web Crypto still work. Set `archive.cache` to `false` to skip persistent caching.
 
 ## Offline Assets
 

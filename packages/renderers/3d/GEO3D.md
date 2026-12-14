@@ -35,7 +35,7 @@ glTF resources and textures remain relative to the dataset.
 Giro3D is an optional peer, matching the IFC specialist entry:
 
 ```sh
-npm install @file-viewer/renderer-3d @giro3d/giro3d@2.0.5
+npm install @file-viewer/renderer-3d @giro3d/giro3d@3.0.0
 # Only required when 3TZ archives are enabled:
 npm install jszip@3.10.2
 
@@ -49,12 +49,15 @@ Three type host as an ordinary development dependency:
 npm install --save-dev @types/three@0.185.0
 ```
 
-The NodeNext and Bundler consumer checks keep `strict: true` and
-`skipLibCheck: false`, and exercise the real Giro3D classes and format-narrowed
-hooks. Giro3D 2.0.5 requires the Three 0.180 runtime; the renderer retains its own
-Three 0.186 dependency. Three type host 0.186 adds a `dispose` event that conflicts
-with Giro3D's published `LayerNodeEventMap` and `TileMeshEventMap` declarations.
-That upstream combination is not supported by the strict optional-entry check.
+Use Giro3D 3.0.0 with OpenLayers 10.10.0 for strict TypeScript 6 projects.
+The NodeNext and Bundler checks exercise the real classes and hooks with
+`skipLibCheck: false`. Existing installations of Giro3D 2.0.7 can keep their
+runtime. That version requires OpenLayers 10.8.0, whose declarations use
+extensionless relative imports that fail strict NodeNext compilation.
+
+Both hosts use Three 0.180. The ordinary 3D renderer retains Three 0.187.
+Keep the type host at 0.185.0 for this optional entry. A `dispose` event added
+in 0.186 conflicts with Giro3D's `LayerNodeEventMap` and `TileMeshEventMap`.
 
 The asset command copies the static module Workers `workers/las-worker.js`,
 `workers/geotiff-worker.js` and `workers/texture-worker.js`, laz-perf WASM,
@@ -302,7 +305,9 @@ cases run against both workspace output and physical installed tarballs.
 
 ### Pinned engine maintenance boundary
 
-The ownership adapters deliberately depend on reviewed Giro3D 2.0.5 source.
+The factories and Workers use reviewed Giro3D 2.0.7 source. Both supported
+hosts use that same build. The asset command checks the installed SDK against
+the reviewed files for its version, including the 3.0.0 InstanceBase lifecycle.
 Besides source-local pool injection, the PointCloud subclass overrides the
 engine's internal loading method to link node and viewer cancellation. Source
 initialization uses protected readiness fields. These are not an assertion of

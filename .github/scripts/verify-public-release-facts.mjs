@@ -238,6 +238,14 @@ async function assertStaticPageFacts(sourceRoot, facts) {
   assertIncludes(llmsFull, `v${facts.version} Full package`, 'official-site extended LLM facts')
 }
 
+function extensionSummary(facts) {
+  return `(${facts.stableExtensionCount} stable, ${facts.experimentalExtensionCount} experimental)`
+}
+
+function registrySummary(facts) {
+  return `${facts.uniqueExtensionCount} registered extensions ${extensionSummary(facts)} to ${facts.rendererCount} preview pipelines`
+}
+
 async function assertDemoFacts(sourceRoot, facts) {
   const demoRoot = join(sourceRoot, 'apps', 'viewer-demo', 'public')
   const data = await readJson(join(demoRoot, 'example', 'data.json'))
@@ -255,11 +263,7 @@ async function assertDemoFacts(sourceRoot, facts) {
   )
   const llms = await readText(join(demoRoot, 'llms.txt'))
   assertSourceVersion(llms, `Build version: ${facts.version}`, 'demo LLM build facts')
-  assertIncludes(
-    llms,
-    `${facts.uniqueExtensionCount} registered extensions (${facts.stableExtensionCount} stable, ${facts.experimentalExtensionCount} experimental) to ${facts.rendererCount} preview pipelines`,
-    'demo LLM facts'
-  )
+  assertIncludes(llms, registrySummary(facts), 'demo LLM facts')
   const [xml, sources] = await Promise.all([
     readText(join(demoRoot, 'example', 'data.xml')),
     readText(join(demoRoot, 'example', 'SOURCES.md'))
@@ -276,11 +280,12 @@ async function assertDocsFacts(sourceRoot, facts) {
     assertSourceVersion(content, `Documentation version: ${facts.version}`, 'docs LLM build facts')
   }
   assertIncludes(docsLlms, `${facts.npmTargetCount} File Viewer npm targets`, 'docs LLM overview')
+  assertIncludes(docsLlms, registrySummary(facts), 'docs LLM overview')
   for (const expected of [
     `Version: ${facts.version}`,
     `Documentation version: ${facts.version}`,
     `Source matrix npm targets: ${facts.npmTargetCount}`,
-    `Registered extension mappings: ${facts.uniqueExtensionCount}`,
+    `Registered extension mappings: ${facts.uniqueExtensionCount} ${extensionSummary(facts)}`,
     `Preview pipelines: ${facts.rendererCount}`,
     `Release reference for this documentation: ${facts.releaseUrl}`
   ]) {

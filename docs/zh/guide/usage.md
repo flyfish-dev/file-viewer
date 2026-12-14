@@ -265,6 +265,8 @@ const options = {
 | `presentation.workerUrl` | 自定义 `@file-viewer/pptx` Worker 地址，显式配置优先。未配置时先识别打包器已输出或应用资产基址下的标准复制清单；未知路径不会猜测应用相对 URL。Angular 子路径部署应使用标准 `file-viewer-copy-assets`，参见 [Web 接入](/zh/guide/quickstart-web) |
 | `cad.showImageExport` | 是否显示 CAD 渲染器内的 PNG/JPEG 按钮，默认 `true`。隐藏它们不影响共享工具栏的原文件下载；操作仍同时受下载和 HTML 导出权限约束 |
 | `presentation.workerType` | PPTX Worker 类型，通常保持默认 `module`；只有旧 WebView、特殊 CSP 或构建系统要求 classic Worker 时再覆盖 |
+| `presentation.pptxPlayback` | `animations` 控制页内动画，包括三维模型运动和设为自动播放的 GLB 动画片段。`transitions` 控制转场，包括平滑切换。开启 `autoAdvance` 后按文稿设置定时翻页。`speed` 支持 0.25 至 4 倍速，不改变音视频播放速度 |
+| `presentation.pptxMedia` | 默认开启。可播放跨页背景音乐，离开指定页段或退出放映时停止。设为 `false` 后，视频和三维模型只显示文稿保存的图片，内嵌音频和转场音效也会关闭 |
 | `presentation.pptModuleUrl` / `presentation.pptWorkerUrl` | PowerPoint 97–2003 `.ppt` 1.0.2 的 TypeScript 模块和解析 Worker 高级路径覆盖，无需 WASM 或内置字体；Demo、Vite/full、copy-assets 与 CDN/IIFE 的标准布局无需配置 |
 | `presentation.pptWorker` / `presentation.pptCache` | 控制二进制 PPT 的 Worker 模式和有界 IndexedDB 帧缓存；默认均自动启用可用能力 |
 | `pdf.streaming` | 标准框架组件统一使用 PDF URL 策略，默认 `same-origin`；`true` 允许 CORS 跨域直读，`false` 完整下载一次后预览。签名 URL 可用 filename/type 标明 PDF；显式字节与自定义 fetchFile 优先。 |
@@ -669,7 +671,7 @@ async function useLocal(blob: Blob) {
 
 `.zip`、`.7z`、`.rar`、`.tar`、`.gz`、`.xz`、`.cab`、`.iso`、`.jar`、`.apk`、`.cbz`、`.cbr` 等压缩包会使用 `libarchive.js` Worker 读取目录。内部文件在点击后按需解压，并继续交给对应格式预览器。`archive.entryActions.download` 可以隐藏内部文件预览栏里的单文件下载按钮，或用回调按 `entry.path`、`entry.extension`、`entry.size` 等信息做权限判断；顶层 viewer 工具栏里的原始压缩包下载仍由 `toolbar` / `beforeOperation` 控制。私有化部署一般不需要手动配置 `archive.workerUrl`；如果静态目录或资源前缀特殊，可把 `worker-bundle.js` 与同目录的 `libarchive.wasm` 发布出来后配置 `options.archive.workerUrl`。当手机 WebView、本地临时服务器、MIME 或 CSP 导致 Worker 初始化失败时，组件会自动切换到 ZIP/TAR/GZIP 兼容模式，避免停留在 loading。
 
-`.eml` 使用 `postal-mime`，`.msg` 使用 `@kenjiuno/msgreader`。邮件正文会在隔离沙箱文档中展示，附件可以下载，也可以继续在线预览。React、React Legacy、Vanilla JS 和 Web Component 会复用父预览器已经解析好的 renderer registry，不需要再写框架专用的嵌套预览桥接。使用轻量组件时，需要为希望在线预览的附件类型安装并注入相应 preset 或 renderer（例如 PDF 附件需要 PDF renderer）；Full 包已包含完整的标准 registry，无需额外配置。附件文件名始终按文本显示，不作为 HTML 解析。
+`.eml` 使用 `postal-mime`，`.msg` 按需加载内置 MAPI 读取器。邮件正文会在隔离沙箱文档中展示，附件可以下载，也可以继续在线预览。React、React Legacy、Vanilla JS 和 Web Component 会复用父预览器已经解析好的 renderer registry，不需要再写框架专用的嵌套预览桥接。使用轻量组件时，需要为希望在线预览的附件类型安装并注入相应 preset 或 renderer（例如 PDF 附件需要 PDF renderer）；Full 包已包含完整的标准 registry，无需额外配置。附件文件名始终按文本显示，不作为 HTML 解析。
 
 `.olb` 与 `.dra` 使用 `@file-viewer/renderer-eda` + `cfb` 做 OrCAD / Allegro 常见复合文档结构预览。标准 `.gds` 会读取 GDSII 记录流，提取库名、structure、boundary、path、文本和引用，并生成可滚动 SVG 版图预览；项目内可读 `.oas` / `.oasis` 文本夹具会输出 SVG 版图，真实 SEMI 二进制 OASIS 当前做安全结构索引、可读字符串和诊断信息。EDA 链路适合附件初筛和内容确认，不替代专业 EDA 软件里的封装编辑、版图编辑、DRC/LVS、规则校核和电气验证；完整 OASIS / Cadence 几何预览后续更适合拆成独立 WASM 按需包持续维护。
 

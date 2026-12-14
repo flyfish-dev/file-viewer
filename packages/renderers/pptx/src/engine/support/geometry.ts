@@ -24,6 +24,43 @@ const formatSvgNumber = (value: number) => {
   return String(Math.round(normalizeNearZero(value) * 1_000_000) / 1_000_000)
 }
 
+type ArrowCallout = 'rightArrowCallout' | 'downArrowCallout' | 'leftArrowCallout' | 'upArrowCallout'
+
+// DrawingML uses the short side for the shaft and the head, but the full
+// longitudinal extent for the text box. Construct one clockwise outline in
+// the direction of travel and rotate it without changing the stroke origin.
+export function getArrowCalloutPath(
+  shape: ArrowCallout,
+  width: number,
+  height: number,
+  { adj1, adj2, adj3, adj4 }: { adj1: number; adj2: number; adj3: number; adj4: number },
+) {
+  const vertical = shape === 'upArrowCallout' || shape === 'downArrowCallout'
+  const length = Math.max(0, vertical ? height : width)
+  const span = Math.max(0, vertical ? width : height)
+  const unit = Math.min(length, span) / 100_000
+  const middle = span / 2
+  const head = clamp(unit * adj2, 0, middle)
+  const shaft = clamp(unit * adj1 / 2, 0, head)
+  const neck = length - clamp(unit * adj3, 0, length)
+  const box = clamp(length * adj4 / 100_000, 0, neck)
+  const outline = [
+    [0, 0], [box, 0], [box, middle - shaft], [neck, middle - shaft],
+    [neck, middle - head], [length, middle], [neck, middle + head],
+    [neck, middle + shaft], [box, middle + shaft], [box, span], [0, span],
+  ]
+  const start = { rightArrowCallout: 0, downArrowCallout: 10, leftArrowCallout: 5, upArrowCallout: 1 }[shape]
+  const points = outline.map((_, i) => {
+    const [along, across] = outline[(i + start) % outline.length]
+    const [x, y] = shape === 'downArrowCallout' ? [span - across, along]
+      : shape === 'leftArrowCallout' ? [length - along, span - across]
+        : shape === 'upArrowCallout' ? [across, length - along]
+          : [along, across]
+    return `${formatSvgNumber(x)},${formatSvgNumber(y)}`
+  })
+  return 'M' + points.join(' L') + ' z'
+}
+
 export const getTrapezoidPoints = (
   width: number,
   height: number,

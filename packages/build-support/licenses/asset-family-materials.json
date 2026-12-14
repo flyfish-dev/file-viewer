@@ -14,12 +14,12 @@
     },
     {
       "sourcePath": "packages/components/web/viewer/wasm/cad/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "5214c1b628236657128341b5c52bbee3ee84fed9b0f3560307640a4a1ce3dd57",
+      "sha256": "06d35f4613283eb94a12d930c5ca7dbbc99a3e0e83757731356e1a2086b926ca",
       "bytes": 3677,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.4",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/2911c5bf7a5e9c14a586a4a9e3f71742a0005cef (SHA-256 94eedeb20f79fc0f0369fb38dfd130990cc074b6a22206e426d974d05d44ffdb). All 125 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/7b677b2ea3474f646b6359526092c6556da5ad9f (SHA-256 a622d1e8443e89a4757aa5837cb5a943694a113dc90bc4e52c84d805eea57a14). All 128 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "initialOccurrences": 10
     },
     {
@@ -307,9 +307,9 @@
       "sha256": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
       "bytes": 4314,
       "kind": "original-license-grant",
-      "component": "Noto Sans SC@5.3.0",
+      "component": "Noto Sans SC@5.3.1",
       "declaredLicense": "OFL-1.1",
-      "source": "https://www.npmjs.com/package/@fontsource-variable/noto-sans-sc/v/5.3.0",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/noto-sans-sc/v/5.3.1",
       "initialOccurrences": 4
     },
     {
@@ -374,8 +374,8 @@
     },
     {
       "sourcePath": "packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt",
-      "sha256": "1057055b5a6e2ddf29549a57eeb1e8c9de8c74de43701439694fa0ca8c248f47",
-      "bytes": 76319,
+      "sha256": "8977265b334cfc5e17458a7ee28567ea3215b5992983cbb2cbd1fd4d340a3da0",
+      "bytes": 48055,
       "kind": "generated-original-bundle-grants",
       "component": "Physical Worker dependency inputs",
       "declaredLicense": null,
@@ -472,8 +472,8 @@
     },
     {
       "sourcePath": "packages/renderers/dicom/THIRD_PARTY_NOTICES.md",
-      "sha256": "daa572a08b69669d50b16eeb6248ce6ff5007a41cc25a813219b9c4dcd719000",
-      "bytes": 15645,
+      "sha256": "06bb3707ea19328c4017bc31515df0752b7a763018c8343a7d6cbb8dae79720b",
+      "bytes": 15537,
       "kind": "generated-attribution-inventory",
       "component": "DICOM source inventory",
       "declaredLicense": null,

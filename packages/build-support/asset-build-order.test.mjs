@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
+import { resolveWorkspaceAsset } from './public-asset-mirror.mjs'
 import { loadEcosystemReleaseContext } from './workspace-packages.mjs'
 import { canonicalRuntimePath } from './shared-asset-attribution.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
-const readJson = async path => JSON.parse(await readFile(join(root, path)))
+const readJson = async path => JSON.parse(await readFile(resolveWorkspaceAsset(root, path)))
 
 test('standard asset staging waits for every canonical workspace producer without adding runtime dependencies', async () => {
   const assets = await readJson('packages/tools/assets-standard/package.json')

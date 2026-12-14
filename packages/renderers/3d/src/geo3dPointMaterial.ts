@@ -12,6 +12,28 @@ interface ReviewedMaterial {
   needsUpdate:boolean
 }
 const prepared=new WeakSet<object>()
+
+// Some WebGL 2 drivers fail to link when a struct-array element containing
+// a nested sampler is passed by value. Access each slot at its constant index,
+// keeping the original weight check and the upstream color-map function.
+function inlineScalarLookups(source: string) {
+  let count = 0
+  const shader = source.replace(
+    /addScalarContribution\(float\((scalar(?:_[12])?)\), scalarProperties\[(\d)\], vColor\);/g,
+    (_, attribute, index) => {
+      if (Number(index) !== count || attribute !== (count ? 'scalar_' + count : 'scalar')) {
+        throw new Error('Unreviewed Giro3D scalar shader slot order.')
+      }
+      count++
+      const slot = 'scalarProperties[' + index + ']'
+      return 'if (' + slot + '.weight > 0.0) {\n' +
+        '  vColor += computeColorFromScalar(float(' + attribute + '), ' + slot + '.colorMap) * ' +
+        slot + '.weight;\n}'
+    }
+  )
+  if (count !== 3) throw new Error('Unreviewed Giro3D scalar shader layout.')
+  return shader
+}
 /** Flatten sampler-containing uniform structs without changing texel lookup,
  * class IDs, weights, visibility or color arithmetic. The pinned shader crashes
  * the tested ANGLE/SwiftShader compiler with the original struct-array layout.
@@ -46,7 +68,7 @@ export function repairGeo3dPointMaterial(value:unknown):void {
   }
   const uniforms=material.uniforms?.classificationProperties?.value
   if(!Array.isArray(uniforms)||uniforms.length!==3||uniforms.some(uniform=>!uniform||!('lut' in uniform)||typeof uniform.weight!=='number'))throw new Error('Unreviewed Giro3D classification uniform layout.')
-  const shader=prepareGeo3dClassificationShader(material.vertexShader)
+  const shader=inlineScalarLookups(prepareGeo3dClassificationShader(material.vertexShader))
   for(let index=0;index<3;index++) {
     if(Object.hasOwn(material.uniforms,`fvClassLut${index}`)||Object.hasOwn(material.uniforms,`fvClassWeight${index}`))throw new Error('Giro3D compatibility uniform name collision.')
   }

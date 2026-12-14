@@ -201,8 +201,8 @@ const ZH_CN_MESSAGES: Record<FileViewerBaseMessageKey, string> = {
   'archive.password.confirm': '解锁预览',
   'archive.error.passwordRequired': '已取消输入密码，无法预览加密压缩包。',
   'archive.error.encryptedRequiresWorker': '该压缩包包含加密内容，需要发布 libarchive Worker/WASM 后才能在线解密预览。',
-  'archive.empty.title': '选择左侧文件即可预览',
-  'archive.empty.message': '压缩包只读取目录；文件内容会在点击后按需解压，并在体积允许时缓存到 IndexedDB。',
+  'archive.empty.title': '选择文件预览',
+  'archive.empty.message': '打开文件时才会解压所选内容。',
   'archive.loading.initializingCandidate': '正在初始化 {label}...',
   'archive.loading.initializingCandidateHint': '如果当前服务器没有正确发布 Worker/WASM，会自动切换兼容模式。',
   'archive.error.candidateInitTimeout': '{label} 初始化超时',
@@ -700,8 +700,8 @@ const EN_US_MESSAGES: Record<FileViewerBaseMessageKey, string> = {
   'archive.password.confirm': 'Unlock preview',
   'archive.error.passwordRequired': 'Password entry was cancelled, so the encrypted archive cannot be previewed.',
   'archive.error.encryptedRequiresWorker': 'This archive contains encrypted content and requires the libarchive Worker/WASM assets for online decryption.',
-  'archive.empty.title': 'Choose a file from the left to preview',
-  'archive.empty.message': 'The archive directory is read first. File contents are extracted on demand and cached in IndexedDB when size allows.',
+  'archive.empty.title': 'Choose a file to preview',
+  'archive.empty.message': 'Only the file you open will be extracted.',
   'archive.loading.initializingCandidate': 'Initializing {label}...',
   'archive.loading.initializingCandidateHint': 'If the server does not publish Worker/WASM assets correctly, the viewer falls back automatically.',
   'archive.error.candidateInitTimeout': '{label} initialization timed out',
@@ -1004,7 +1004,10 @@ const EN_US_MESSAGES: Record<FileViewerBaseMessageKey, string> = {
   'loading.audio.hint': 'Preparing audio resource and playback controls.',
 };
 
-export const FILE_VIEWER_BUILTIN_MESSAGES = /* @__PURE__ */ (() => (Object.freeze({
+// Keep the same complete key contract in declarations instead of expanding
+// the whole dictionary once per locale.
+export const FILE_VIEWER_BUILTIN_MESSAGES: Readonly<Record<FileViewerResolvedLocale,
+  Record<FileViewerMessageKey, string>>> = /* @__PURE__ */ (() => (Object.freeze({
   'zh-CN': { ...ZH_CN_MESSAGES, ...FILE_VIEWER_DOMAIN_MESSAGES['zh-CN'] },
   'en-US': { ...EN_US_MESSAGES, ...FILE_VIEWER_DOMAIN_MESSAGES['en-US'] },
   'ja-JP': { ...JA_JP_MESSAGES, ...FILE_VIEWER_DOMAIN_MESSAGES['ja-JP'] },

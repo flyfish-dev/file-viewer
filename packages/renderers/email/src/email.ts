@@ -625,7 +625,8 @@ export default async function renderEmail(
         const attachmentBuffer = await attachment.load();
         if (stale()) return;
         const sizeLabel = attachmentButtons.find(item => item.id === attachment.id)?.button.querySelector('em');
-        if (sizeLabel) bindings.text(sizeLabel, () => formatBytes(attachmentBuffer.byteLength));
+        const byteLength = attachmentBuffer.byteLength;
+        if (sizeLabel) bindings.text(sizeLabel, () => formatBytes(byteLength));
         const child = createElement('div', 'email-attachment-render') as HTMLDivElement;
         attachmentTarget.append(child);
         const extension = getAttachmentExtension(attachment.name);
@@ -666,7 +667,8 @@ export default async function renderEmail(
       button.type = 'button';
       const icon = createElement('span', undefined, getAttachmentExtension(attachment.name).toUpperCase() || 'FILE');
       const name = createElement('strong', undefined, attachment.name);
-      const size = createLabel('em', () => formatBytes(attachment.size));
+      // An embedded MSG has no standalone byte count until it is extracted.
+      const size = createLabel('em', () => attachment.size < 0 ? '—' : formatBytes(attachment.size));
       button.append(icon, name, size);
       listen(button, 'click', () => {
         void previewAttachment(attachment);

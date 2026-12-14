@@ -23,7 +23,11 @@ npm install @file-viewer/web-full
 
 `@file-viewer/web-full` 会自动启用完整格式矩阵，仍然暴露 `<flyfish-file-viewer>`、`mountViewer` 和同一套 controller API。它的 CDN / IIFE 首包只包含组件壳和 lazy full preset，PDF、Word、Excel、CAD、Typst、压缩包等重型 renderer 会在命中文件类型时异步加载对应 `dist/renderers/*.iife.js`。
 
-Full 已内置 `preset-all`，不要再安装或传入其它 preset。直接使用 CDN，或原样部署完整 `dist/` 目录时，renderer chunk 与 Worker/WASM/字体/vendor 资产都在目录内，无需复制。包管理器构建只输出业务入口时，Vite 使用 `copyAssets:true`；非 Vite 项目使用下文随包提供的同版本 CLI。
+自托管时，请把同一版本的整个 `renderers/` 目录放在入口脚本旁。预览 PPTX 不加载放映引擎。播放带动画或转场的幻灯片时才请求 `pptx-show.js`，播放三维模型或模型平滑切换时再请求 `pptx-model.js`。
+
+打开 `.mmd`、`.mermaid` 文件或含 Mermaid 代码块的 Markdown 时，才会加载 `renderers/mermaid.js`。同一页面只需加载一次。
+
+Full 已内置 `preset-all`。使用 CDN 或完整离线发行物时，资源已就绪。从 npm 自托管时，运行 `npx --no-install file-viewer-copy-assets ./public/file-viewer`，再把入口脚本和整个 `dist/renderers/` 复制到同一输出目录。使用 Vite 构建时可设置 `copyAssets: true`。
 
 历史包名仍同步维护:
 

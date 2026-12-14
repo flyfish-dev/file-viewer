@@ -2,12 +2,19 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { browserOutput } from './geo3d-browser-package.mjs'
 
 // Keep the exact installed engine source next to a failing lifecycle report.
 // Reading these files does not import or modify the engine or its dependencies.
 const here = dirname(fileURLToPath(import.meta.url))
-const output = resolve(here, '../../../../output/geo3d-validation')
+const output = process.env.GEO3D_TEST_OUTPUT
+  ? join(browserOutput, 'validation')
+  : resolve(here, '../../../../output/geo3d-validation')
+const reportPath = join(browserOutput, 'report.json')
+const priorReport = await stat(reportPath, { bigint: true }).catch(error => {
+  if (error.code !== 'ENOENT') throw error
+})
 const resolver = createRequire(resolve(here, '../package.json'))
 const evidence = { packages: [], files: {}, errors: [] }
 
@@ -124,17 +131,25 @@ try {
   await import('./verify-geo3d-host-browser.mjs')
   await import('./verify-geo3d-archive-browser.mjs')
   await import('./verify-geo3d-installed.mjs')
+  await import('./verify-geo3d-installed.mjs?host=3.0.0')
 } finally {
   try {
-    const report = JSON.parse(
-      await readFile(resolve(output, '../geo3d-browser/report.json'), 'utf8')
-    )
+    const current = await stat(reportPath, { bigint: true })
+    if (priorReport?.ino === current.ino && priorReport.mtimeNs === current.mtimeNs) {
+      throw new Error('This run did not produce a new Geo3D report')
+    }
+    const report = JSON.parse(await readFile(reportPath, 'utf8'))
     summarize('datasets', report)
     if (report.concurrency) summarize('concurrency', report.concurrency)
     if (report.installedConsumer?.browser) {
       summarize('installed-datasets', report.installedConsumer.browser)
       if (report.installedConsumer.browser.concurrency)
         summarize('installed-concurrency', report.installedConsumer.browser.concurrency)
+    }
+    if (report.installedConsumerV3?.browser) {
+      summarize('installed-v3-datasets', report.installedConsumerV3.browser)
+      if (report.installedConsumerV3.browser.concurrency)
+        summarize('installed-v3-concurrency', report.installedConsumerV3.browser.concurrency)
     }
     if (report.status === 'failed' && !report.installedConsumer) {
       for (const [name, file] of Object.entries(evidence.files)) {

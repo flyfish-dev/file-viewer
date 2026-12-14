@@ -1,11 +1,50 @@
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
+import { buildBrowserRuntime } from './build-browser-runtime.mjs'
 import { browserCoreAliases, browserCorePlugin, browserLibraryDefines, browserRuntimeOptions } from './browser-runtime-options.mjs'
+
+test('aborted browser builds clean just their own package-local Vite output', async t => {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'fv-runtime-')))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const scratch = join(dir, '.build')
+  await mkdir(scratch)
+  await writeFile(join(scratch, 'retained'), 'keep')
+  await writeFile(join(dir, 'package.json'), JSON.stringify({ name: '@fixture/runtime', version: '1.0.0' }))
+  const vite = await realpath(resolve(import.meta.dirname, '../capabilities/mermaid/node_modules/vite'))
+  const dirLink = process.platform === 'win32' ? 'junction' : 'dir'
+  await mkdir(join(dir, 'node_modules'))
+  await symlink(vite, join(dir, 'node_modules/vite'), dirLink)
+  const outputs = new Set()
+  const attempt = () => buildBrowserRuntime({
+    packageDir: dir, entries: ['index'], requiredVersions: {},
+    pluginsFor: () => [{
+      name: 'interrupt-after-config',
+      async configResolved(config) {
+        const path = config.build.outDir
+        outputs.add(path)
+        assert.equal(dirname(path), scratch)
+        await writeFile(join(path, 'partial'), 'discard')
+        throw new Error('deliberately interrupted')
+      }
+    }]
+  })
+  await Promise.all([assert.rejects(attempt(), /deliberately interrupted/),
+    assert.rejects(attempt(), /deliberately interrupted/)])
+  assert.equal(outputs.size, 2)
+  assert.deepEqual(await readdir(scratch), ['retained'])
+  const retained = join(dir, 'evidence')
+  await rename(scratch, retained)
+  await symlink(retained, scratch, dirLink)
+  await assert.rejects(attempt(), /Expected a local runtime build directory/)
+  assert.equal(outputs.size, 2)
+  assert.deepEqual(await readdir(retained), ['retained'])
+  assert.equal(await readFile(join(retained, 'retained'), 'utf8'), 'keep')
+})
 
 const customLocaleEntries = {
   './custom-locales': 'custom-locales',

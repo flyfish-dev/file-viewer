@@ -2,8 +2,8 @@
 
 # 自动生成的格式目录
 
-- 已注册扩展名：**275**
-- 稳定扩展名：**225**
+- 已注册扩展名：**306**
+- 稳定扩展名：**256**
 - 实验扩展名：**50**
 - 预览链路：**47**
 
@@ -27,7 +27,7 @@
 | `archive` | Archive | `.zip`, `.zipx`, `.7z`, `.rar`, `.tar`, `.gz`, `.gzip`, `.tgz`, `.bz2`, `.bzip2`, `.tbz`, `.tbz2`, `.xz`, `.txz`, `.lzma`, `.zst`, `.tzst`, `.cab`, `.ar`, `.cpio`, `.iso`, `.xar`, `.lha`, `.lzh`, `.jar`, `.war`, `.ear`, `.apk`, `.cbz`, `.cbr` | structured | stable | libarchive-supported containers | - |
 | `chm` | Compiled HTML Help | `.chm` | structured | stable | Microsoft HTML Help ITSF v2/v3<br>LZX MSCompressed and uncompressed content | ActiveX, Shortcut/WinHelp commands, scripts and external network resources are intentionally blocked<br>Merged help collections require each referenced CHM file to be opened separately |
 | `email` | Email | `.eml`, `.msg`, `.mbox` | structured | stable | MIME<br>Outlook MSG<br>mbox | - |
-| `eda` | EDA | `.olb`, `.dra`, `.gds`, `.oas`, `.oasis` | structured | stable | OrCAD<br>GDSII<br>OASIS | - |
+| `eda` | EDA | `.olb`, `.dra`, `.gds`, `.oas`, `.oasis`, `.gbr`, `.ger`, `.gerber`, `.gtl`, `.gbl`, `.gts`, `.gbs`, `.gto`, `.gbo`, `.gtp`, `.gbp`, `.gm1`, `.gml`, `.gko`, `.gta`, `.gba`, `.gdl`, `.gdd`, `.drl`, `.xln`, `.exc`, `.ncd`, `.xnc`, `.excellon`, `.gcode`, `.nc`, `.ngc`, `.tap`, `.cnc`, `.gco`, `.ncl` | structured | stable | OrCAD<br>GDSII<br>OASIS<br>Gerber RS-274X/X2<br>Excellon/XNC<br>G-code | Visual inspection only. No controller emulation or fabrication checks. |
 | `cad` | CAD | `.dxf`, `.dwg`, `.dwf`, `.dwfx`, `.xps` | high-fidelity | stable | DWG<br>DXF<br>DWF<br>DWFX/XPS | - |
 | `model` | 3D Model | `.glb`, `.gltf`, `.obj`, `.stl`, `.ply`, `.fbx`, `.dae`, `.3ds`, `.3mf`, `.amf`, `.usd`, `.usda`, `.usdc`, `.usdz`, `.kmz`, `.step`, `.stp`, `.iges`, `.igs`, `.ifc`, `.3dm`, `.brep`, `.pcd`, `.wrl`, `.vrml`, `.xyz`, `.vtk`, `.vtp` | structured | stable | Mesh<br>CAD exchange<br>scene | - |
 | `geo` | Geospatial | `.geojson`, `.kml`, `.gpx`, `.shp` | structured | stable | GeoJSON<br>KML<br>GPX<br>Shapefile | - |

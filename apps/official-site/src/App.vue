@@ -445,7 +445,7 @@ const scenarios = computed<Scenario[]>(() =>
         },
         {
           title: '工程图纸审核',
-          summary: '工程和制造团队可以在网页上核对 DWG、DXF、DWF 等 CAD 图纸，也能查看 EDA 文件和三维模型。',
+          summary: '在网页里核对 CAD 图纸和三维模型，查看 Gerber 图层、钻孔位置和 G-code 刀路。',
           icon: Radar
         },
         {
@@ -480,7 +480,7 @@ const scenarios = computed<Scenario[]>(() =>
         {
           title: 'Drawing reviews',
           summary:
-            'Review DWG, DXF, and DWF drawings, EDA files, and 3D models in the browser.',
+            'Inspect CAD drawings, 3D models, Gerber layers, drill holes and G-code toolpaths in the browser.',
           icon: Radar
         },
         {

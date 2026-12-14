@@ -4,6 +4,7 @@ import {
   createFileViewerZoomChangeEmitter,
   normalizeFileViewerErrorMessage,
   registerFileViewerZoomProvider,
+  replaceFileViewerCanvasWithImages,
   unregisterFileViewerZoomProvider,
 } from '@file-viewer/core';
 import type {
@@ -489,8 +490,9 @@ export default async function renderOfd(
 
   const renderWithOfdJs = async (width: number) => {
     const ofd = await loadOfdModule();
+    if (disposed || context?.signal?.aborted) return [];
     const ofdDocument = await getOfdDocument(ofd);
-    if (disposed) {
+    if (disposed || context?.signal?.aborted) {
       return [];
     }
     return Promise.resolve(ofd.renderOfd(width, ofdDocument));
@@ -505,6 +507,7 @@ export default async function renderOfd(
       return;
     }
     if (context?.signal?.aborted) {
+      if (!options.rejectOnError) return;
       throw context.signal.reason || new DOMException('OFD rendering aborted.', 'AbortError');
     }
 
@@ -583,6 +586,7 @@ export default async function renderOfd(
     }
 
     resizeObserver = new targetWindow.ResizeObserver(() => {
+      if (disposed || context?.signal?.aborted) return;
       targetWindow.clearTimeout(resizeTimer);
       resizeTimer = targetWindow.setTimeout(() => {
         void render({ showLoading: false });
@@ -613,6 +617,33 @@ export default async function renderOfd(
     }
   });
 
+  const dispose = (keepError = false) => {
+    disposed = true;
+    renderVersion += 1;
+    bindings.destroy();
+    targetWindow?.clearTimeout(resizeTimer);
+    if (scrollFrame) {
+      if (targetWindow?.cancelAnimationFrame) targetWindow.cancelAnimationFrame(scrollFrame);
+      else targetWindow?.clearTimeout(scrollFrame);
+    }
+    scrollFrame = 0;
+    trackedEvents.forEach(([source, type]) => source.removeEventListener(type, scheduleCurrentPageDetection));
+    trackedEvents.length = 0;
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    unregisterFileViewerZoomProvider(viewer);
+    ofdDocumentPromise = null;
+    clearStage();
+    if (keepError && state === 'error') {
+      // Standalone consumers keep the translated failure label. Release
+      // interactive elements and their listeners along with the document.
+      viewer.replaceChildren(stateNode);
+    } else {
+      viewer.remove();
+      style.remove();
+    }
+  };
+
   try {
     // Do not report the renderer as loaded until page surfaces exist. This
     // keeps immediate print/mask operations page-aware and propagates initial
@@ -623,8 +654,7 @@ export default async function renderOfd(
       startResizeObserver();
     }
   } catch (error) {
-    bindings.destroy();
-    unregisterFileViewerZoomProvider(viewer);
+    dispose(!context?.signal?.aborted);
     throw error;
   }
   context?.registerThumbnailAdapter?.({
@@ -653,6 +683,7 @@ export default async function renderOfd(
     ),
     toHtml: () => {
       const clone = stage.cloneNode(true) as HTMLElement;
+      replaceFileViewerCanvasWithImages(stage, clone);
       clone.querySelectorAll<HTMLElement>('.ofd-page-frame').forEach((page, index) => {
         page.dataset.viewerPrintPageIndex = String(index);
       });
@@ -663,21 +694,8 @@ export default async function renderOfd(
   return {
     $el: viewer,
     unmount() {
-      disposed = true;
-      bindings.destroy();
-      renderVersion += 1;
-      targetWindow?.clearTimeout(resizeTimer);
-      if (scrollFrame) {
-        if (targetWindow?.cancelAnimationFrame) targetWindow.cancelAnimationFrame(scrollFrame);
-        else targetWindow?.clearTimeout(scrollFrame);
-      }
-      scrollFrame = 0;
-      trackedEvents.forEach(([source, type]) => source.removeEventListener(type, scheduleCurrentPageDetection));
-      trackedEvents.length = 0;
-      resizeObserver?.disconnect();
-      resizeObserver = null;
-      unregisterFileViewerZoomProvider(viewer);
-      clearStage();
+      if (disposed) return;
+      dispose();
       context?.registerExportAdapter?.(null);
       context?.registerThumbnailAdapter?.(null);
     },

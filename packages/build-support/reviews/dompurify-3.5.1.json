@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "package": "dompurify",
+  "transition": {
+    "from": "3.5.0",
+    "to": "3.5.1"
+  },
+  "verification": {
+    "source": "Official npm registry tarballs",
+    "tarballIntegrity": "Both fetched tarballs match the recorded SHA-512 integrity values.",
+    "originalGrants": "Both LICENSE and LICENSE-MPL are byte-identical across the two versions and retained as dompurify-LICENSE and dompurify-LICENSE-MPL.",
+    "dependencyMetadata": "License, dependencies, optionalDependencies, peerDependencies and engines are unchanged.",
+    "scope": "Only the exact reviewed standalone DOMPurify transition; no native source or runtime/public-source qualification is changed."
+  },
+  "spreadsheetWorkerNotice": {
+    "path": "packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt",
+    "previous": {
+      "sha256": "1057055b5a6e2ddf29549a57eeb1e8c9de8c74de43701439694fa0ca8c248f47",
+      "bytes": 76319
+    },
+    "current": {
+      "sha256": "e998ca7019fb7f6ffdf16de3f70075de053129b32251dc7840bc612fed3c5f6c",
+      "bytes": 76319
+    },
+    "change": "Only the dompurify@3.5.0 heading changes to dompurify@3.5.1; every original grant and all other dependency entries are byte-identical.",
+    "verification": "Replacing the single dompurify@3.5.1 heading with dompurify@3.5.0 reproduces the exact previous SHA-256 and byte count."
+  },
+  "packages": [
+    {
+      "version": "3.5.0",
+      "resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz",
+      "integrity": "sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==",
+      "tarballBytes": 337941,
+      "license": "(MPL-2.0 OR Apache-2.0)",
+      "dependencies": {},
+      "optionalDependencies": {
+        "@types/trusted-types": "^2.0.7"
+      },
+      "peerDependencies": {},
+      "engines": null,
+      "grants": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "bytes": 11358
+        },
+        {
+          "path": "LICENSE-MPL",
+          "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+          "bytes": 16726
+        }
+      ]
+    },
+    {
+      "version": "3.5.1",
+      "resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz",
+      "integrity": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==",
+      "tarballBytes": 341709,
+      "license": "(MPL-2.0 OR Apache-2.0)",
+      "dependencies": {},
+      "optionalDependencies": {
+        "@types/trusted-types": "^2.0.7"
+      },
+      "peerDependencies": {},
+      "engines": null,
+      "grants": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "bytes": 11358
+        },
+        {
+          "path": "LICENSE-MPL",
+          "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+          "bytes": 16726
+        }
+      ]
+    }
+  ]
+}

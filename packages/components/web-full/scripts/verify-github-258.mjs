@@ -113,6 +113,21 @@ try {
           await window.viewerController.load({ url: '/files/' + sample, name: sample, options: { theme: 'light' } })
         }, sample)
         await page.locator(selector).first().waitFor({ timeout: 45000 })
+        if (sample.endsWith('.pptx')) {
+          phase = 'pptx-slideshow'
+          assert.ok(!requests.some(r => /\/pptx-(show|model)\.js(?:[?#]|$)/.test(r.url)),
+            'Static PPTX previews must not download animation code')
+          const start = page.locator('.pptx-slideshow-button').first()
+          const counter = page.locator('.flyfish-pptx-presentation-counter')
+          await start.evaluate(button => button.click())
+          await counter.filter({ hasText: /^1 \/ / }).waitFor()
+          await page.keyboard.press('ArrowRight')
+          await counter.filter({ hasText: /^2 \/ / }).waitFor()
+          await page.keyboard.press('Escape')
+          await counter.waitFor({ state: 'detached' })
+          assert.deepEqual(requests.filter(r => /\/pptx-show\.js(?:[?#]|$)/.test(r.url)).map(r => r.url),
+            [`${origin}/tenant/app/viewer/renderers/pptx-show.js`])
+        }
         // Loading a host module also flushes stray anonymous definitions made by
         // lazy vendor scripts. Checking just the viewer callback misses those.
         assert.equal(await page.evaluate(sample => new Promise((resolve, reject) => amdRequire(['after-' + sample.replace(/\W/g, '')], resolve, reject)), sample), 'host-module-ok')
@@ -153,6 +168,9 @@ try {
       }
       assert.deepEqual(errors, [])
       assert.ok(requests.some(r => r.url.includes('pptx.worker.js')), 'Actual PPTX Worker request is required')
+      assert.equal(requests.filter(r => /\/pptx-show\.js(?:[?#]|$)/.test(r.url)).length, 1)
+      assert.ok(!requests.some(r => /\/pptx-model\.js(?:[?#]|$)/.test(r.url)),
+        'A regular slide show and renderer preloading must not download the 3D engine')
       for (const request of requests) {
         assert.equal(request.status, 200, request.url)
         assert.match(request.mime, request.url.split('?')[0].endsWith('.wasm') ? /application\/wasm/ : /javascript/, request.url)

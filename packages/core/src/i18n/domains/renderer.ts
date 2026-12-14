@@ -1,7 +1,7 @@
-import type { FileViewerResolvedLocale } from '../locales'
+import { defineRows } from './rows'
 
 /** Renderer-owned UI messages, keyed explicitly at their presentation sites. */
-export const FILE_VIEWER_RENDERER_MESSAGE_ROWS = {
+export const FILE_VIEWER_RENDERER_MESSAGE_ROWS = defineRows({
   'eda.ui.role.root': {
     'zh-CN': '根',
     'en-US': 'Root',
@@ -163,6 +163,78 @@ export const FILE_VIEWER_RENDERER_MESSAGE_ROWS = {
     'ru-RU': 'Предпросмотр топологии',
     'zh-HK': '版圖預覽',
     'zh-TW': '版圖預覽'
+  },
+  'eda.ui.plot.single': {
+    'zh-CN': '当前层',
+    'en-US': 'Single layer',
+    'ja-JP': '単層',
+    'de-DE': 'Einzellage',
+    'ru-RU': 'Один слой',
+    'zh-HK': '目前圖層',
+    'zh-TW': '目前圖層'
+  },
+  'eda.ui.plot.top': {
+    'zh-CN': '顶面',
+    'en-US': 'Top',
+    'ja-JP': '表面',
+    'de-DE': 'Oberseite',
+    'ru-RU': 'Сверху',
+    'zh-HK': '頂面',
+    'zh-TW': '頂面'
+  },
+  'eda.ui.plot.bottom': {
+    'zh-CN': '底面',
+    'en-US': 'Bottom',
+    'ja-JP': '裏面',
+    'de-DE': 'Unterseite',
+    'ru-RU': 'Снизу',
+    'zh-HK': '底面',
+    'zh-TW': '底面'
+  },
+  'eda.ui.plot.board': {
+    'zh-CN': '叠层预览',
+    'en-US': 'Board view',
+    'ja-JP': '基板プレビュー',
+    'de-DE': 'Platinenansicht',
+    'ru-RU': 'Плата',
+    'zh-HK': '疊層預覽',
+    'zh-TW': '疊層預覽'
+  },
+  'eda.ui.plot.partial': {
+    'zh-CN': '部分指令无法还原，仅供预览',
+    'en-US': 'Some commands could not be reproduced. Preview only.',
+    'ja-JP': '一部の命令を再現できません。プレビュー専用です。',
+    'de-DE': 'Einige Befehle sind nicht darstellbar. Nur zur Vorschau.',
+    'ru-RU': 'Некоторые команды не отображаются. Только для просмотра.',
+    'zh-HK': '部分指令無法還原，僅供預覽',
+    'zh-TW': '部分指令無法還原，僅供預覽'
+  },
+  'eda.ui.plot.travel': {
+    'zh-CN': '空移',
+    'en-US': 'Travel',
+    'ja-JP': '空移動',
+    'de-DE': 'Leerfahrten',
+    'ru-RU': 'Холостые ходы',
+    'zh-HK': '空移',
+    'zh-TW': '空移'
+  },
+  'eda.ui.plot.toolpath': {
+    'zh-CN': '刀路',
+    'en-US': 'Toolpath',
+    'ja-JP': '工具経路',
+    'de-DE': 'Werkzeugweg',
+    'ru-RU': 'Траектория',
+    'zh-HK': '刀路',
+    'zh-TW': '刀路'
+  },
+  'eda.ui.plot.boardFailed': {
+    'zh-CN': '无法合并图层，仍可查看单层',
+    'en-US': 'Could not combine layers. Single layers are still available.',
+    'ja-JP': 'レイヤーを重ねられません。単層で表示できます。',
+    'de-DE': 'Zusammenführen fehlgeschlagen. Einzellagen bleiben verfügbar.',
+    'ru-RU': 'Не удалось объединить слои. Доступен просмотр по одному.',
+    'zh-HK': '無法合併圖層，仍可查看單層',
+    'zh-TW': '無法合併圖層，仍可查看單層'
   },
   'eda.ui.empty.noGeometry.title': {
     'zh-CN': '没有可绘制几何',
@@ -1196,4 +1268,4 @@ export const FILE_VIEWER_RENDERER_MESSAGE_ROWS = {
     'zh-HK': '此郵件包含加密或簽名內容，本預覽器不會進行解密或簽名驗證。',
     'zh-TW': '此郵件包含加密或簽章內容，本預覽器不會進行解密或簽章驗證。'
   }
-} satisfies Record<string, Record<FileViewerResolvedLocale, string>>
+})

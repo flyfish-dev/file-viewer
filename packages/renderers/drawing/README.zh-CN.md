@@ -80,4 +80,4 @@ await instance.unmount();
 
 **许可证：** bpmn-js 的许可证要求保留并完整显示 bpmn.io 水印，不可删除、遮挡或裁切；并非 MIT。详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。包自身 Apache-2.0 不覆盖上游附加条款。
 
-公开演示可复用独立构造的 [simple-process.bpmn](./test/fixtures/simple-process.bpmn)，许可证 CC0-1.0。GitHub #297 的 pizza 附件仅作本地验证输入，不随包或公开演示分发。
+公开演示可复用独立构造的 [simple-process.bpmn](https://github.com/flyfish-dev/file-viewer/blob/main/packages/renderers/drawing/test/fixtures/simple-process.bpmn)，许可证 CC0-1.0。GitHub #297 的 pizza 附件仅作本地验证输入，不随包或公开演示分发。

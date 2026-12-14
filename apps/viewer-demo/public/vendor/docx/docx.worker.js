@@ -9068,7 +9068,7 @@
       const result = runtime.parse(trustedXmlForParsing(xmlString));
       const errorText = hasXmlParserError(result);
       if (errorText)
-        throw new Error(errorText);
+        throw new SyntaxError(errorText);
       return result;
     }
     function hasXmlParserError(doc) {
@@ -9227,7 +9227,8 @@
       async load() {
         this.rels = await this._package.loadRelationships(this.path);
         const xmlText = await this._package.load(this.path);
-        const xmlDoc = this._package.parseXmlDocument(xmlText);
+        const xmlDoc = this.readXmlDocument(xmlText);
+        if (!xmlDoc) return;
         if (this._package.options.keepOrigin) {
           this._xmlDocument = xmlDoc;
         }
@@ -9236,7 +9237,21 @@
       save() {
         this._package.update(this.path, serializeXmlString(this._xmlDocument));
       }
+      readXmlDocument(xmlText) {
+        return this._package.parseXmlDocument(xmlText);
+      }
       parseXml(root) {
+      }
+    };
+    var OptionalPropertiesPart = class extends Part {
+      readXmlDocument(xmlText) {
+        if (!xmlText) return null;
+        try {
+          return super.readXmlDocument(xmlText);
+        } catch (error) {
+          if (error instanceof SyntaxError || error?.name === "ParseError") return null;
+          throw error;
+        }
       }
     };
 
@@ -9905,14 +9920,16 @@
       return result;
     }
     function safeParseToInt(value) {
-      if (typeof value === "undefined")
-        return;
-      return parseInt(value);
+      const text = value?.trim();
+      if (!text || !/^\+?\d+$/.test(text)) return;
+      const count = Number(text);
+      return Number.isSafeInteger(count) ? count : void 0;
     }
 
     // src/document-props/extended-props-part.ts
-    var ExtendedPropsPart = class extends Part {
+    var ExtendedPropsPart = class extends OptionalPropertiesPart {
       parseXml(root) {
+        if (root?.localName !== "Properties") return;
         this.props = parseExtendedProps(root, this._package.xmlParser);
       }
     };
@@ -9943,6 +9960,11 @@
           case "lastModifiedBy":
             result.lastModifiedBy = el.textContent;
             break;
+          case "created":
+          case "modified":
+            if (el.namespaceURI === "http://purl.org/dc/terms/" && el.textContent?.trim())
+              result[el.localName] = el.textContent.trim();
+            break;
           case "revision":
             el.textContent && (result.revision = parseInt(el.textContent));
             break;
@@ -9952,8 +9974,9 @@
     }
 
     // src/document-props/core-props-part.ts
-    var CorePropsPart = class extends Part {
+    var CorePropsPart = class extends OptionalPropertiesPart {
       parseXml(root) {
+        if (root?.localName !== "coreProperties") return;
         this.props = parseCoreProps(root, this._package.xmlParser);
       }
     };
@@ -10190,8 +10213,9 @@
     }
 
     // src/document-props/custom-props-part.ts
-    var CustomPropsPart = class extends Part {
+    var CustomPropsPart = class extends OptionalPropertiesPart {
       parseXml(root) {
+        if (root?.localName !== "Properties") return;
         this.props = parseCustomProps(root, this._package.xmlParser);
       }
     };
@@ -14999,7 +15023,6 @@
               style["$lang-eastAsia"] = xml_parser_default.attr(c, "eastAsia");
               style["$lang-bidi"] = xml_parser_default.attr(c, "bidi");
               break;
-            case "rtl":
             case "bidi":
               if (xml_parser_default.boolAttr(c, "val", true))
                 style["direction"] = "rtl";

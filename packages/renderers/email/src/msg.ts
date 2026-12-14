@@ -1,13 +1,15 @@
 import type { ParsedEmailView } from './email.js';
 import type { MsgNotice } from './msgMessages.js';
-import { inspectMsgContainer, MAX_MSG_BYTES } from './msgCfb.js';
+import { openMsgContainer, MAX_MSG_BYTES, MAX_ATTACHMENTS, MAX_RECIPIENTS, type MsgStream } from './msgCfb.js';
 import { createEmailImageResource, normalizeEmailResourceId } from './emailHtml.js';
 import { decompressMsgRtf, extractMsgRtf } from './msgRtf.js';
 import { decodeEmailHtmlBytes, msgCodepageLabel } from './msgEncoding.js';
 
-/** Structural view of @kenjiuno/msgreader 1.28's documented API. Keep it local:
- * consumers continue to use the shared File Viewer contract, not MAPI types.
- */
+// Keep the reader and the single-byte tables as separate browser entries.
+// Native code pages never need to fetch the tables.
+const loadCodepages = () => import('./msgLegacy.js');
+
+/** Internal MAPI fields shared by the reader and the preview normalizer. */
 export interface MsgFields {
   dataType?: string;
   error?: unknown;
@@ -52,13 +54,9 @@ export interface MsgFields {
   [key: string]: unknown;
 }
 export interface MsgReaderLike {
-  parserConfig?: { ansiEncoding?: string; propertyObserver?: (fields: MsgFields, tag: number, raw: Uint8Array | null) => void };
   getFileData(): MsgFields;
   getAttachment(attachment: MsgFields): { fileName: string; content: Uint8Array };
 }
-export type MsgReaderConstructor = new (buffer: ArrayBuffer) => MsgReaderLike;
-const MAX_ATTACHMENTS = 1024;
-const MAX_RECIPIENTS = 4096;
 const MAX_BODY_CHARS = 32 * 1024 * 1024;
 const MAX_INLINE_BYTES = 32 * 1024 * 1024;
 const MAX_NESTED_MESSAGES = 24;
@@ -79,8 +77,11 @@ const string = (value: unknown, max = MAX_BODY_CHARS): string => {
   if (value.length > max) throw new Error('Outlook MSG text exceeds the safety limit.');
   return value.replace(/\0+$/, '');
 };
+const control = (char: string) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127;
 export function safeMsgAttachmentName(value: unknown, fallback: string): string {
-  const name = string(value, 32768).split(/[\\/]/).pop()!.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[<>:"|?*]/g, '_').replace(/[. ]+$/, '').trim();
+  const leaf = string(value, 32768).split(/[\\/]/).pop()!;
+  const name = Array.from(leaf).filter(char => !control(char)).join('')
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[<>:"|?*]/g, '_').replace(/[. ]+$/, '').trim();
   return !name || name === '.' || name === '..' ? fallback : name;
 }
 const recipient = (item: MsgFields) => ({ name: string(item.name, 32768), address: string(item.smtpAddress || item.email, 32768) });
@@ -140,13 +141,14 @@ export async function normalizeMsg(
   if (!cc.length && fields.displayCc) cc.push({ name: string(fields.displayCc, 32768) });
   if (!bcc.length && fields.displayBcc) bcc.push({ name: string(fields.displayBcc, 32768) });
   let html = string(fields.bodyHtml);
-  if (!html && fields.html) html = decodeEmailHtmlBytes(fields.html, fields.internetCodepage, fields.messageCodepage);
+  if (!html && fields.html) html = await decodeEmailHtmlBytes(fields.html, fields.internetCodepage, fields.messageCodepage, loadCodepages);
+  signal?.throwIfAborted();
   let text = string(fields.body);
   let rtf: ArrayBuffer | undefined;
   if (fields.compressedRtf?.length) {
     try {
       const uncompressed = decompressMsgRtf(fields.compressedRtf);
-      const extracted = extractMsgRtf(uncompressed, fields.messageCodepage);
+      const extracted = await extractMsgRtf(uncompressed, fields.messageCodepage, loadCodepages);
       text ||= extracted.text;
       html ||= extracted.html || '';
       rtf = copy(uncompressed);
@@ -231,17 +233,22 @@ export async function normalizeMsg(
 }
 
 /** Capture standard MAPI strings not named by the reader's default map. */
-export function captureMsgProperty(fields: MsgFields, tag: number, raw: Uint8Array | null, codepage?: number): void {
+export function captureMsgProperty(
+  fields: MsgFields, tag: number, input: MsgStream | Uint8Array | null, decodeAnsi?: (bytes: Uint8Array) => string
+): void {
   const name = ({ 0x0042: 'sentRepresentingName', 0x0065: 'sentRepresentingEmail',
     0x0e04: 'displayTo', 0x0e03: 'displayCc', 0x0e02: 'displayBcc',
     0x3713: 'contentLocation' } as Record<number, string>)[tag >>> 16];
   const type = tag & 0xffff;
-  if (!name || !raw || (type !== 0x001f && type !== 0x001e)) return;
-  if (raw.length > 65536) throw new Error('Outlook MSG metadata exceeds the safety limit.');
-  const value = decodeEmailHtmlBytes(raw, type === 0x001f ? 1200 : codepage || 1252);
-  // MsgReader also observes inline property-table references, whose 8-byte
-  // length/flags record is not the variable-length string stored in the CFB.
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) return;
+  if (!name || !input || (type !== 0x001f && type !== 0x001e)) return;
+  if (('read' in input ? input.size : input.length) > 65536) throw new Error('Outlook MSG metadata exceeds the safety limit.');
+  const raw = 'read' in input ? input.read() : input;
+  const value = (type === 0x001e && decodeAnsi
+    ? decodeAnsi(raw)
+    : new TextDecoder(type === 0x001f ? 'utf-16le' : 'windows-1252').decode(raw)
+  ).replace(/\0+$/, '');
+  // Reject control characters and inline length/flags records.
+  for (const char of value) if (control(char) && !'\t\n\r'.includes(char)) return;
   fields[name] = value;
 }
 
@@ -253,21 +260,16 @@ export async function parseMsg(
   signal?: AbortSignal
 ): Promise<ParsedEmailView> {
   signal?.throwIfAborted();
-  const { messageCodepage } = inspectMsgContainer(buffer);
-  const module: unknown = await import('@kenjiuno/msgreader');
-  signal?.throwIfAborted();
-  // CJS interop varies between native ESM, Vite and Webpack.
-  const exported = (module as { default?: unknown }).default;
-  const constructor = typeof exported === 'function' ? exported : (exported as { default?: unknown } | undefined)?.default;
-  if (typeof constructor !== 'function') throw new Error('Outlook MSG parser failed to load.');
-  const localBuffer = buffer instanceof ArrayBuffer ? buffer : new Uint8Array(buffer).slice().buffer;
-  const reader = new (constructor as MsgReaderConstructor)(localBuffer);
+  const { message, info: { messageCodepage } } = openMsgContainer(buffer);
+  const module = await import('./msgReader.js');
   const label = msgCodepageLabel(messageCodepage);
-  reader.parserConfig = {
-    // iconv-lite's names differ from WHATWG for Korean/Chinese codepages.
-    ...(messageCodepage ? { ansiEncoding: ({ 949: 'cp949', 936: 'cp936', 932: 'cp932', 950: 'cp950' } as Record<number, string>)[messageCodepage] || label || `cp${messageCodepage}` } : {}),
-    propertyObserver: (fields, tag, raw) => captureMsgProperty(fields, tag, raw, messageCodepage),
-  };
+  const ansiEncoding = messageCodepage
+    ? await module.resolveEncoding(label, `cp${messageCodepage}`, loadCodepages)
+    : undefined;
+  signal?.throwIfAborted();
+  const decodeAnsi = ansiEncoding ? (bytes: Uint8Array) => module.decode(bytes, ansiEncoding) : undefined;
+  const reader = new module.default(message, MAX_MSG_BYTES, ansiEncoding,
+    (fields, tag, stream) => captureMsgProperty(fields, tag, stream, decodeAnsi));
   const initialUrls = objectUrls.length;
   const initialCids = new Map(cidUrls);
   try {

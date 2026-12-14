@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -177,4 +178,102 @@ test('Full asset copy merges only exact declared split owners without relaxing r
     process.chdir(originalCwd)
     await rm(temporary, { recursive: true, force: true })
   }
+})
+
+test('compact and physical CLI payloads validate CAD aliases before merging into existing outputs', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'compact-full-'))
+  const cwd = process.cwd()
+  t.after(async () => {
+    process.chdir(cwd)
+    await rm(root, { recursive: true, force: true })
+  })
+  const write = async (path, body) => {
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, typeof body === 'string' ? body : JSON.stringify(body))
+  }
+  const version = '3.4.0'
+  const owner = '@file-viewer/vue3-full'
+  const name = 'file-viewer-copy-assets'
+  const carrier = join(root, 'node_modules', name)
+  const viewer = join(carrier, 'viewer')
+  const asset = {
+    id: 'cad-compat-directory',
+    rendererId: 'cad',
+    defaultPath: 'wasm/cad/0.8.1/',
+    target: 'public',
+    kind: 'directory',
+    required: true,
+    compatibilityFiles: {}
+  }
+  const writeManifest = () => write(join(viewer, 'flyfish-viewer-assets.json'), {
+    schemaVersion: 1,
+    rendererAssetManifests: [{ rendererId: 'cad', assets: [asset] }]
+  })
+  await write(join(root, 'package.json'), { type: 'module', dependencies: { [owner]: version } })
+  await write(join(root, 'node_modules', owner, 'package.json'), {
+    name: owner, version, dependencies: { [name]: version }
+  })
+  await write(join(carrier, 'package.json'), { name, version })
+  await write(join(viewer, 'flyfish-viewer-manifest.json'), { version })
+  await write(join(viewer, asset.defaultPath, 'NOTICE'), 'original notice')
+  for (const file of ['dwfv-render.wasm', 'dwg-worker.js', 'libredwg-web.js', 'libredwg-web.wasm']) {
+    await write(join(viewer, 'wasm/cad', file), file)
+    asset.compatibilityFiles[file] = createHash('sha256').update(file).digest('hex')
+  }
+  await writeManifest()
+  const entry = join(root, 'plugin.mjs')
+  await copyFile(new URL('../dist/index.js', import.meta.url), entry)
+  process.chdir(root)
+  const { fileViewerRenderers } = await import(pathToFileURL(entry).href)
+  const plugin = fileViewerRenderers({
+    preset: false, formats: ['cad'], scan: false, autoPresets: false,
+    copyAssets: { mode: 'build', baseDir: 'viewer' }
+  })
+  plugin.configResolved({ root, publicDir: join(root, 'public'), base: '/', build: { outDir: 'dist' } })
+  const target = join(root, 'dist/viewer', asset.defaultPath)
+  await plugin.closeBundle()
+  await plugin.closeBundle()
+  assert.equal(await readFile(join(target, 'NOTICE'), 'utf8'), 'original notice')
+  for (const file of Object.keys(asset.compatibilityFiles))
+    assert.equal(await readFile(join(target, file), 'utf8'), file)
+  await write(join(target, 'dwfv-render.wasm'), 'local change')
+  await assert.rejects(plugin.closeBundle(), /Conflicting CAD/)
+  assert.equal(await readFile(join(target, 'dwfv-render.wasm'), 'utf8'), 'local change')
+
+  // Older plugins copy the physical files without interpreting the descriptor.
+  // Their presence must not let the directory merge overwrite a local edit.
+  const alias = join(viewer, asset.defaultPath)
+  for (const name of Object.keys(asset.compatibilityFiles))
+    await write(join(alias, name), name)
+  await write(join(alias, 'NOTICE'), 'new notice')
+  await assert.rejects(plugin.closeBundle(), /Conflicting CAD/)
+  assert.equal(await readFile(join(target, 'dwfv-render.wasm'), 'utf8'), 'local change')
+  assert.equal(await readFile(join(target, 'NOTICE'), 'utf8'), 'original notice')
+  await rm(join(target, 'dwfv-render.wasm'))
+  const binary = join(target, 'libredwg-web.wasm')
+  const unchanged = (await stat(binary)).mtimeMs
+  await plugin.closeBundle()
+  assert.equal(await readFile(join(target, 'dwfv-render.wasm'), 'utf8'), 'dwfv-render.wasm')
+  assert.equal(await readFile(join(target, 'NOTICE'), 'utf8'), 'new notice')
+  assert.equal((await stat(binary)).mtimeMs, unchanged)
+
+  await write(join(alias, 'libredwg-web.wasm'), 'damaged alias')
+  await assert.rejects(plugin.closeBundle(), /digest mismatch/)
+  assert.equal(await readFile(binary, 'utf8'), 'libredwg-web.wasm')
+  await write(join(alias, 'libredwg-web.wasm'), 'libredwg-web.wasm')
+  if (process.platform !== 'win32') {
+    await rm(binary)
+    await symlink(join(alias, 'libredwg-web.wasm'), binary)
+    await assert.rejects(plugin.closeBundle(), /Conflicting CAD|symbolic link/)
+    await rm(binary)
+    await rm(join(alias, 'dwg-worker.js'))
+    await symlink(join(viewer, 'wasm/cad/dwg-worker.js'), join(alias, 'dwg-worker.js'))
+    await assert.rejects(plugin.closeBundle(), /symbolic link/)
+    await rm(join(alias, 'dwg-worker.js'))
+  }
+  await write(join(viewer, 'wasm/cad/dwfv-render.wasm'), 'wrong source')
+  await assert.rejects(plugin.closeBundle(), /digest mismatch/)
+  asset.defaultPath = '../outside/'
+  await writeManifest()
+  await assert.rejects(plugin.closeBundle(), /Invalid CAD/)
 })

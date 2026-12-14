@@ -1,11 +1,42 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fullWorkspaceLicensePackages, verifyFullWorkspaceNotices } from './full-workspace-notices.mjs'
 import { writeBundleNotices } from './bundle-notices.mjs'
+
+// A normal npm pack must not depend on the release pipeline stripping build inputs.
+// Keep the actual notices, provenance and dependency records in both distributions.
+for (const [renderer, directory] of [
+  ['wordperfect', 'vendor/libwpd-src'],
+  ['chm', 'rust'],
+  ['design', 'source/postscript']
+]) {
+  test(`${renderer} packs its native notices without compiler inputs or tests`, async () => {
+    const cwd = join(import.meta.dirname, '../renderers', renderer)
+    const [pack] = JSON.parse(execFileSync('npm', [
+      'pack', '--dry-run', '--offline', '--ignore-scripts', '--json', '--loglevel=error'
+    ], { cwd, encoding: 'utf8', shell: process.platform === 'win32' }))
+    assert.equal(pack.name, '@file-viewer/renderer-' + renderer)
+    const files = pack.files.map(file => file.path)
+    assert.ok(files.includes('THIRD_PARTY_NOTICES.md'))
+    const prefix = directory + '/'
+    const retained = files.filter(path => path.startsWith(prefix))
+    assert.ok(retained.length)
+    assert.deepEqual(retained.filter(path => /\.(?:cpp|rs|tar\.gz)$|\/tests?\//.test(path)), [])
+    const roots = renderer === 'design' ? ['', 'license-overrides/', 'rust-licenses/'] : ['']
+    for (const root of roots) {
+      for (const name of await readdir(join(cwd, directory, root))) {
+        if (root || /^(?:LICENSE|NOTICE|THIRD_PARTY|(?:NATIVE_)?PROVENANCE|upstream\.json|Cargo\.)/.test(name)) {
+          assert.ok(files.includes(prefix + root + name), prefix + root + name)
+        }
+      }
+    }
+  })
+}
 
 test('HEIC image notice retains every fixed original byte and complete source/recombination references', async () => {
   const notice = await readFile(new URL('../renderers/image/THIRD_PARTY_NOTICES.md', import.meta.url))

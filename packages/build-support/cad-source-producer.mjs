@@ -8,7 +8,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import JSZip from 'jszip'
 import { CAD_INTEGRATION_SOURCE, CAD_NATIVE_CORRESPONDING_SOURCES } from './cad-source-offer.mjs'
 import { readCadCorrespondingSource, verifyCadPreferredSourceInputs } from './cad-corresponding-source.mjs'
-import { cadPreferredSourceDigest, cadPreferredSourceHashMode, cadSourceSnapshotIdentifier, listCadPreferredSourcePaths } from './cad-preferred-source.mjs'
+import { cadLocaleGenerator, cadPreferredSourceDigest, cadPreferredSourceHashMode, cadSourceSnapshotIdentifier, listCadPreferredSourcePaths } from './cad-preferred-source.mjs'
 import { readCadBuildToolchain } from './cad-rebuild-toolchain.mjs'
 
 export const CAD_SOURCE_PRODUCER_TOOLCHAIN = Object.freeze({ node: '24.20.0', npm: '11.19.0' })
@@ -135,11 +135,12 @@ function refreshCoreSanitizer(files, manifest, prior) {
   const before = prior.dependencies?.[name]
   const after = manifest.dependencies?.[name]
   if (before === after) return
-  assert.ok(before === '3.4.17' && after === '3.4.18' || before === '3.4.18' && after === '3.5.0',
+  assert.ok(before === '3.4.17' && after === '3.4.18' || before === '3.4.18' && after === '3.5.0' ||
+    before === '3.5.0' && after === '3.5.1',
     'CAD external dependencies changed; review a new standalone lock before generating: packages/core/package.json dependencies')
 
-  // Exact reviewed transitions only. The 3.5.0 registry/grant evidence is
-  // retained in reviews/dompurify-3.5.0.json and its complete license fixtures.
+  // Each accepted transition has a pinned npm tarball. See reviews/dompurify-*.json
+  // for registry metadata, original license bytes and worker notice comparisons.
   const reviewed = {
     '3.4.17': {
       resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz',
@@ -152,6 +153,10 @@ function refreshCoreSanitizer(files, manifest, prior) {
     '3.5.0': {
       resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz',
       integrity: 'sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw=='
+    },
+    '3.5.1': {
+      resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz',
+      integrity: 'sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg=='
     }
   }
   const packageJson = JSON.parse(files.get('package.json'))
@@ -235,7 +240,26 @@ async function safeOutputAncestors(root, target) {
   }
 }
 
-/** Adapt only npm workspace metadata; every original input digest is retained separately. */
+// Older snapshots bundled the intermediate translation tables. The normal
+// Core build now converts those tables to independent dictionaries before Vite.
+// Keep every other byte of the reviewed standalone recipe unchanged.
+function prepareCadRecipe(files, transformations) {
+  const current = files.get('build.mjs')
+  const previous = hash(current)
+  const reviewed = '6eb545485cbc3c92e97e7d775cc4862fc558506941a63b04291a3efe639498b9'
+  if (previous === reviewed) return
+  assert.equal(previous, 'b05944ca7aaf72f07b8b692b4b094df88c5fe111a30aac4ac4abff859ac3dc38',
+    'Unreviewed CAD build recipe. Review it before generating a new source offer.')
+  const anchor = "const generated = join(root,'.generated/cad.ts')"
+  const next = Buffer.from(current.toString('utf8').replace(anchor, `const { buildLocaleExports } = await import('./packages/core/scripts/build-locale-exports.mjs')
+await buildLocaleExports(join(root, 'packages/core/dist'))
+` + anchor))
+  assert.equal(hash(next), reviewed, 'Unexpected CAD locale build step')
+  files.set('build.mjs', next)
+  transformations.push({ path: 'build.mjs', kind: 'core-locale-exports', previous, sha256: reviewed })
+}
+
+/** Retain the reviewed recipe and npm metadata changes separately from original input digests. */
 export async function prepareCadSourcePayload(root, version, prior) {
   const preferred = await captureCadPreferredSource(root)
   const files = new Map(prior.files)
@@ -243,6 +267,7 @@ export async function prepareCadSourcePayload(root, version, prior) {
   for (const input of prior.manifest.preferredSourceInputs) files.delete(input.path)
   for (const input of preferred) files.set(input.path, input.bytes)
   const transformations = []
+  prepareCadRecipe(files, transformations)
   const manifests = {}
   const coreVersion = JSON.parse(files.get('packages/core/package.json')).version
   for (const directory of ['packages/core', 'packages/renderers/cad']) {
@@ -318,6 +343,7 @@ export async function planCadSourceSnapshot({ sourceRoot, version, sourceRevisio
   const payload = await prepareCadSourcePayload(root, version, prior)
   const identity = sourceIdentity(root), toolchain = await producerToolchain()
   const blockers = []
+  if (!payload.files.has(cadLocaleGenerator)) blockers.push('Missing required Core build input: ' + cadLocaleGenerator)
   if (identity.gitRoot !== root || !identity.commit || !identity.clean) blockers.push('Source must be a clean committed Git worktree root')
   const committed = await captureCadCommittedInputs(root, [...controlInputs, ...payload.preferred.map(input => input.path)])
   blockers.push(...committed.blockers)

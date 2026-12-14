@@ -14,6 +14,7 @@ export declare function sanitizeOfflineAssetText(original: string, file: string)
 
 export interface OfflineAssetSanitizerPluginOptions {
   label?: string
+  preserveProductNavigation?: boolean
   log?: boolean
 }
 

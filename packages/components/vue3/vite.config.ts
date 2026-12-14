@@ -27,11 +27,15 @@ export default defineConfig(ctx => {
   }
 
   if (ctx.mode === 'lib') {
+    // Filled with Vite's scoped output after CSS extraction. Source consumers
+    // continue to use their own Vue plugin's scope IDs and HMR styles.
+    config.define = { __FILE_VIEWER_VUE3_CSS__: JSON.stringify('__FV_VUE3_SCOPED_CSS__') }
     // TypeScript 6 no longer gives declaration plugins the old implicit root.
     // Keep the published 2.x type entry stable at dist/src/package/index.d.ts
     // instead of silently flattening it to dist/index.d.ts.
     config.plugins?.push(dts({
       entryRoot: fileURLToPath(new URL('.', import.meta.url)),
+      exclude: ['src/package/componentStyles.ts'],
       rollupTypes: true
     }))
     config.build = {

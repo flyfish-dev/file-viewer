@@ -1,11 +1,12 @@
 import {
-  DEFAULT_RENDERER_DEFINITIONS,
   renderWithFileViewerDocumentInspection,
   type FileRenderHandler,
   type FileViewerRenderedInstance,
   type FileViewerRendererPlugin,
-  type RendererDefinition,
 } from '@file-viewer/core';
+import { pdfRendererDefinition } from './definition.js';
+
+export { pdfRendererDefinition };
 
 export {
   getFileViewerPdfIdentityFontRepair,
@@ -13,19 +14,6 @@ export {
 } from './optionalCapabilities.js';
 export type { FileViewerPdfIdentityFontRepair } from './optionalCapabilities.js';
 export type { PdfIdentityFontRepairResult } from './pdfIdentityFontRepair.js';
-
-const pdfDefinition = DEFAULT_RENDERER_DEFINITIONS.find(
-  definition => definition.id === 'pdf'
-) as RendererDefinition | undefined;
-
-if (!pdfDefinition) {
-  throw new Error('@file-viewer/renderer-pdf could not locate the core PDF renderer definition.');
-}
-
-export const pdfRendererDefinition: RendererDefinition = {
-  ...pdfDefinition,
-  sourceAccess: 'stream-preferred',
-};
 
 export const renderFileViewerPdf: FileRenderHandler<FileViewerRenderedInstance, HTMLDivElement> = (
   buffer,

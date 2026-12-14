@@ -1,6 +1,6 @@
-import type { FileViewerResolvedLocale } from '../locales'
+import { defineRows } from './rows'
 
-export const FILE_VIEWER_DESIGN_MESSAGE_ROWS = {
+export const FILE_VIEWER_DESIGN_MESSAGE_ROWS = defineRows({
   'design.designResources.ase': {
     'zh-CN': 'Adobe 交换色板',
     'en-US': 'Adobe Swatch Exchange',
@@ -621,4 +621,4 @@ export const FILE_VIEWER_DESIGN_MESSAGE_ROWS = {
     'zh-TW': '該面板已達到安全 DOM 上限，僅顯示前部內容；上方統計仍代表完整解析結果。',
     'zh-HK': '該面板已達到安全 DOM 上限，僅顯示前部內容；上方統計仍代表完整解析結果。'
   }
-} satisfies Record<string, Record<FileViewerResolvedLocale, string>>
+})

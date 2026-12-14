@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  genGlobalCSS,
-  setTextByPathList,
-} from '../packages/renderers/pptx/src/engine/support/vendor'
+import { ImageCache, SlideStyles } from '../packages/renderers/pptx/src/engine/support/render-context'
 import { resolveDrawingMlTableGridWidth } from '../packages/renderers/pptx/src/engine/support/layout'
 import { convertMetafileToSvg } from '../packages/renderers/pptx/src/engine/support/metafile/vector'
 
@@ -14,14 +11,12 @@ describe('PPTX DrawingML table geometry', () => {
 })
 
 describe('PPTX generated style registry', () => {
-  it('caches nested resources without extending Object.prototype', () => {
+  it('caches nested resources without extending Object.prototype', async () => {
     const prototypeDescriptor = Object.getOwnPropertyDescriptor(Object.prototype, 'set')
-    const target: Record<string, unknown> = {}
+    const cache = new ImageCache()
     const image = 'data:image/png;base64,AA=='
-
-    setTextByPathList(target, ['loaded-images', 'ppt/media/image1.png'], image)
-
-    expect((target['loaded-images'] as Record<string, unknown>)['ppt/media/image1.png']).toBe(image)
+    await cache.load('ppt/media/image1.png', () => image)
+    expect(await cache.load('ppt/media/image1.png', () => 'second decode')).toBe(image)
     expect(Object.getOwnPropertyDescriptor(Object.prototype, 'set')).toEqual(prototypeDescriptor)
   })
 
@@ -35,22 +30,38 @@ describe('PPTX generated style registry', () => {
     })
 
     try {
-      expect(genGlobalCSS()).not.toContain('_css_inherited')
-      expect(genGlobalCSS()).not.toContain('undefined')
+      const styles = new SlideStyles()
+      const name = styles.intern('color:red;')
+      expect(styles.intern('color:red;')).toBe(name)
+      expect(styles.css()).toBe(' .' + name + '{color:red;}\n')
+      expect(styles.css()).not.toContain('_css_inherited')
+      expect(styles.css()).not.toContain('undefined')
     } finally {
       delete (Object.prototype as Record<string, unknown>)[inheritedKey]
     }
   })
 
-  it('stores prototype-like resource names as ordinary own keys', () => {
-    const target: Record<string, unknown> = {}
+  it('stores prototype-like resource names without affecting inheritance', async () => {
+    const cache = new ImageCache()
+    await cache.load('__proto__', () => 'cached')
+    expect(await cache.load('__proto__', () => 'wrong')).toBe('cached')
+    expect(Object.getPrototypeOf(cache)).toBe(ImageCache.prototype)
+  })
 
-    setTextByPathList(target, ['loaded-images', '__proto__'], 'cached')
-
-    const cache = target['loaded-images'] as Record<string, unknown>
-    expect(Object.getPrototypeOf(cache)).toBeNull()
-    expect(Object.prototype.hasOwnProperty.call(cache, '__proto__')).toBe(true)
-    expect(cache['__proto__']).toBe('cached')
+  it('evicts least recently used data within both limits and retries unsuccessful decodes', async () => {
+    const cache = new ImageCache(6, 2)
+    const load = (key: string, value: string) => cache.load(key, () => value)
+    await load('a', 'aa')
+    await load('b', 'bb')
+    expect(await load('a', 'wrong')).toBe('aa')
+    await load('c', 'c')
+    expect(await load('b', 'new')).toBe('new')
+    await load('d', 'dddd')
+    expect(await load('b', 'now')).toBe('now')
+    expect(await load('e', 'oversized')).toBe('oversized')
+    expect(await load('e', 'ok')).toBe('ok')
+    await expect(cache.load('f', () => Promise.reject(new Error('bad image')))).rejects.toThrow('bad image')
+    expect(await load('f', 'retry')).toBe('retry')
   })
 })
 

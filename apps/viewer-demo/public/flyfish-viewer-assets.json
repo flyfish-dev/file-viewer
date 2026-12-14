@@ -1369,7 +1369,7 @@
           "target": "public",
           "required": false,
           "defaultPath": "wasm/data/sql-wasm.wasm",
-          "packagePath": "sql.js/dist/sql-wasm.wasm",
+          "packagePath": "@file-viewer/assets-data/viewer/wasm/data/sql-wasm.wasm",
           "optionPath": "data.sqlWasmUrl",
           "description": "sql.js WebAssembly module copied to the public assets directory for SQLite previews."
         },

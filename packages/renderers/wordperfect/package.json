@@ -53,7 +53,9 @@
   },
   "files": [
     "dist",
-    "vendor/libwpd-src",
+    "vendor/libwpd-src/LICENSE.*.txt",
+    "vendor/libwpd-src/NATIVE_PROVENANCE.json",
+    "vendor/libwpd-src/PROVENANCE.md",
     "README.md",
     "README.en.md",
     "LICENSE",

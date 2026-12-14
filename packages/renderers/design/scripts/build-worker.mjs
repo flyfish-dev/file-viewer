@@ -29,6 +29,9 @@ for (const worker of workers) {
     bundle: true,
     format: 'esm',
     platform: 'browser',
+    // Use the same ES module input as renderer-data. Each standalone
+    // Worker can drop unused exports and still record its own dependencies.
+    alias: { '@file-viewer/renderer-data/dist/vendor/psd.js': 'ag-psd/src/index.ts' },
     target: 'es2022',
     minify: true,
     legalComments: 'eof',

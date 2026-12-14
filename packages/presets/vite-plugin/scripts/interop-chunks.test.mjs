@@ -30,6 +30,30 @@ test('default Rollup groups keep Pako and shared helpers out of application chun
   assert.equal(chunks(unrelated), undefined)
 })
 
+for (const major of [7, 8]) {
+  test(`Vite ${major} names renderer entries without flattening their dynamic imports`, async () => {
+    const config = await configuration(major, { formats: ['sqlite', 'pptx', 'msg'] })
+    const chunks = major === 7 ? config.build.rollupOptions.output.manualChunks
+      : config.build.rolldownOptions.output.codeSplitting.groups.find(group => typeof group.name === 'function').name
+    const root = '/app/node_modules/.pnpm/@file-viewer+renderer-data@3.4.1/node_modules/'
+    const data = root + '@file-viewer/renderer-data/dist/'
+    assert.equal(chunks(data + 'index.js'), 'file-viewer-data')
+    assert.equal(chunks((data + 'index.js?v=1').replaceAll('/', '\\')), 'file-viewer-data')
+    for (const module of [
+      data + 'vendor/sql-wasm.cjs?commonjs-proxy',
+      data + 'avro.js',
+      data + 'vendor/parquet.js',
+      data + 'vendor/psd.js',
+      data + 'psd.js',
+      root + 'hyparquet/dist/index.js',
+      '/app/node_modules/@file-viewer/pptx/dist/model/playback-model-clip.js',
+      '/app/node_modules/@file-viewer/renderer-email/dist/msgReader.js',
+      '/app/node_modules/@file-viewer/renderer-email/dist/msgLegacy.js',
+      '/app/node_modules/@file-viewer/renderer-email/dist/msg-codecs/msgLegacy.js'
+    ]) assert.equal(chunks(module) ?? null, null, module)
+  })
+}
+
 test('host manualChunks retain unrelated groups and explicit opt-out', async () => {
   const host = (id) => id.includes('/node_modules/') ? 'host-vendor' : undefined
   const input = { build: { rollupOptions: { output: { manualChunks: host } } } }

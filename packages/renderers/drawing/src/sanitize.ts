@@ -31,6 +31,7 @@ const sanitizeSvg = (
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', ...(mathLabels ? [] : ['foreignObject'])],
     FORBID_ATTR: ['srcdoc'],
   })
+  if (!fragment) throw new Error(invalidMessage)
   sanitizeFileViewerSvgResources(fragment)
   const root = fragment.querySelector('svg')
   if (!root) throw new Error(invalidMessage)

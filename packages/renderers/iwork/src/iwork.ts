@@ -262,7 +262,8 @@ export default async function renderIwork(
   type?: string,
   context?: FileRenderContext
 ): Promise<FileViewerRenderedInstance> {
-  const model = await parseIworkWithWorker(buffer.slice(0), type, context?.options?.iwork, context?.signal);
+  const model = await parseIworkWithWorker(buffer, type, context?.options?.iwork, context?.signal);
+  if (context?.signal?.aborted) throw new DOMException('iWork parsing was aborted.', 'AbortError');
   let scale = 1;
   let activeScene = model.scenes[0]?.id || '';
   const previewUrl = createPreviewUrl(model);

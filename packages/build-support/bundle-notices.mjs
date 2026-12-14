@@ -4,7 +4,18 @@ import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { declaredSpdxNotice } from './declared-spdx-notices.mjs'
 import { correspondingSourceNotice } from './corresponding-source-notices.mjs'
-import { readPrebundledNoticeReceipt } from './prebundled-notices.mjs'
+import { assertNoUnclaimedRuntime, readPrebundledNoticeReceipt } from './prebundled-notices.mjs'
+
+export const reviewedAgPsd = Object.freeze({
+  name: 'ag-psd', version: '34.2.4', license: 'MIT', file: 'ag-psd-MIT.txt',
+  sha256: '3907e1664a7d749644e33d1936ccad8c3d23df35277fca9ecec61146b46dc8fd'
+})
+
+export function assertAgPsdApacheLicense(bytes) {
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),
+    '281755c6f4d045a464a29eb720c3e7586175c621352675dce144ca74bd1228cb',
+    'Original inherited ag-psd Apache license drift')
+}
 
 export async function readReviewedSourceLicense(metadata, reviewedSourceLicenses = []) {
   const matches = reviewedSourceLicenses.filter((entry) => entry.name === metadata.name)
@@ -94,6 +105,7 @@ export async function writeBundleNotices(metafile, output, { readmeLicensePackag
   const packages = new Map()
   const prebundled = new Map()
   const producerNotices = new Map()
+  const unclaimed = new Map()
   for (const input of Object.keys(metafile.inputs)) {
     const installedPackage = input.includes('node_modules/')
     let directory = dirname(resolve(input))
@@ -102,8 +114,13 @@ export async function writeBundleNotices(metafile, output, { readmeLicensePackag
         const metadata = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'))
         if (metadata.name && metadata.version) {
           const ownerInput = relative(directory, resolve(input)).replaceAll('\\', '/')
-          for (const configuration of includePrebundledRuntimeNotices.filter(item => item.packageName === metadata.name)) {
-            if (!configuration.runtimePaths.includes(ownerInput)) continue
+          const claims = includePrebundledRuntimeNotices.filter(item =>
+            item.packageName === metadata.name && item.runtimePaths.includes(ownerInput))
+          if (!claims.length && !installedPackage && /^dist\/.*\.[cm]?js$/.test(ownerInput)) {
+            if (!unclaimed.has(directory)) unclaimed.set(directory, new Set())
+            unclaimed.get(directory).add(ownerInput)
+          }
+          for (const configuration of claims) {
             const id = `${metadata.name}@${metadata.version}:${configuration.receiptPath}`
             const found = producerNotices.get(id)
             const ownerDirectory = await realpath(directory)
@@ -131,6 +148,7 @@ export async function writeBundleNotices(metafile, output, { readmeLicensePackag
       directory = dirname(directory)
     }
   }
+  for (const [directory, inputs] of unclaimed) await assertNoUnclaimedRuntime(directory, inputs)
   const notices = []
   for (const [id, { directory, metadata }] of [...packages].sort(([a], [b]) =>
     a.localeCompare(b)
@@ -144,6 +162,17 @@ export async function writeBundleNotices(metafile, output, { readmeLicensePackag
       sections.push(`Source: ${metadata.repository.url || metadata.repository}`)
     for (const filename of filenames) {
       sections.push(`--- ${filename} ---\n${await readFile(join(directory, filename), 'utf8')}`)
+    }
+    if (metadata.name === reviewedAgPsd.name) {
+      assert.equal(metadata.version, reviewedAgPsd.version, 'Unreviewed ag-psd version')
+      assert.equal(metadata.license, reviewedAgPsd.license, 'Unexpected ag-psd license')
+      const original = await readFile(join(directory, 'LICENSE'))
+      assert.equal(createHash('sha256').update(original).digest('hex'), reviewedAgPsd.sha256, 'Original ag-psd license drift')
+      // The MIT grant also credits PDF.js for its CMYK conversion. A decoder
+      // can ship separately from renderer-design, so keep the full grant here.
+      const apache = await readFile(new URL('./licenses/native/crates__stet-pdf-reader__LICENSE-APACHE', import.meta.url))
+      assertAgPsdApacheLicense(apache)
+      sections.push('--- PDF.js CMYK conversion (Apache-2.0) ---\n' + apache.toString('utf8'))
     }
     const corresponding = await correspondingSourceNotice(metadata)
     if (corresponding) sections.push(corresponding.text)

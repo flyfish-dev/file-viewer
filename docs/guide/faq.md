@@ -28,9 +28,9 @@ If a Worker or WASM still fails, inspect its URL: the response must be the real 
 
 ## How can I verify the DOCX 0.3.31 fixes are active?
 
-The current Word renderer uses `@file-viewer/docx@0.3.44` in both the main thread and the offline Worker. It applies the document's East Asian font to East Asian text, including mixed-script headings. It includes the Japanese text, VML text box, Apache POI `w:hMerge`, multi-section floating-shape, complex frame, section, positioned-page, revision, paragraph-mark, and soft-break fixes, and blocks external document resources by default.
+The current Word renderer uses `@file-viewer/docx@0.3.45` in both the main thread and the offline Worker. It applies the document's East Asian font to East Asian text, including mixed-script headings. It includes the Japanese text, VML text box, Apache POI `w:hMerge`, multi-section floating-shape, complex frame, section, positioned-page, revision, paragraph-mark, and soft-break fixes, and blocks external document resources by default.
 
-After upgrading, redeploy the matching viewer assets and confirm the browser requests `vendor/docx/docx.worker.js?file-viewer-docx=0.3.44` (possibly below your `file-viewer/` base) as JavaScript. Do not reuse a Worker from an older package version. If the old layout remains, purge the CDN or service-worker cache and reload the document.
+After upgrading, redeploy the matching viewer assets and confirm the browser requests `vendor/docx/docx.worker.js?file-viewer-docx=0.3.45` (possibly below your `file-viewer/` base) as JavaScript. Do not reuse a Worker from an older package version. If the old layout remains, purge the CDN or service-worker cache and reload the document.
 
 ## Why does a full package still say the libarchive Worker did not load?
 
@@ -73,6 +73,12 @@ pnpm install
 For offline tgz installs, the top-level tgz still needs all runtime dependencies to resolve from npm, a private registry, or sibling local tarballs. In intranet environments, publish the same-version `@file-viewer/vue3`, the selected preset, its renderer packages, and `@file-viewer/core` to a private registry, or declare the local tgz dependency closure together.
 
 After reinstalling, run your application's build to check its dependency graph. The repository's [cold-consumer workflow](https://github.com/flyfish-dev/file-viewer/blob/main/.github/workflows/public-ci.yml) tests the fixed release archives separately.
+
+## What plays in a PowerPoint slide show?
+
+Open a PPTX file and start the slide show. Click or press the right arrow to advance one animation step. Click a shape to play its trigger. Embedded audio and video use the browser’s codecs and may need a click to start.
+
+The player supports motion paths, chart builds, transitions and Morph between matching objects, words or characters. GLB models use WebGL 2. Browsers without WebGL 2 show the saved picture. Lighting, particle effects and complex transitions can differ from PowerPoint. Test your deck on the devices you’ll use.
 
 ## Can I deploy without public CDNs?
 

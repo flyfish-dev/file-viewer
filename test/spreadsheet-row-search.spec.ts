@@ -30,6 +30,8 @@ vi.doMock(tableModulePath, async () => {
       columns: any[]
       ctx: any
       scrolls: number[][] = []
+      private frame?: number
+      private onPaint?: () => void
       constructor(host: HTMLElement, options: any) {
         this.data = options.data
         this.config = options.config
@@ -40,18 +42,31 @@ vi.doMock(tableModulePath, async () => {
         }
         captured.tables.push(this)
       }
-      on() {}
+      on(event: string, listener: () => void) {
+        if (event === 'overlayerChange') this.onPaint = listener
+      }
       loadConfig(config: any) { this.config = config }
       loadColumns(columns: any[]) { this.columns = columns }
       loadData(rows: any[]) { this.data = rows }
-      draw() {}
+      // Like e-virt-table, coalesce superseded draws and publish the
+      // committed viewport before notifying the overlay listener.
+      draw() {
+        if (this.frame !== undefined) cancelAnimationFrame(this.frame)
+        this.frame = requestAnimationFrame(() => {
+          this.frame = undefined
+          const scroll = this.scrolls.at(-1)
+          if (scroll) [this.ctx.scrollX, this.ctx.scrollY] = scroll
+          this.onPaint?.()
+        })
+      }
       doLayout() {}
-      destroy() {}
+      destroy() {
+        if (this.frame !== undefined) cancelAnimationFrame(this.frame)
+      }
       setCustomHeader() {}
       scrollTo(x: number, y: number) {
-        this.ctx.scrollX = x
-        this.ctx.scrollY = y
         this.scrolls.push([x, y])
+        this.draw()
       }
     },
   }

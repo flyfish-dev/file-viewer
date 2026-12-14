@@ -8,7 +8,7 @@
   "rendererIds": ["code"],
   "formats": ["diff", "patch", "bundle", "bdl"],
   "assets": { "rendererIds": [] },
-  "license": { "spdx": "Apache-2.0", "policy": "permissive", "notices": [{ "packageName": "diff2html", "spdx": "MIT" }, { "packageName": "pako", "spdx": "MIT" }] },
+  "license": { "spdx": "Apache-2.0", "policy": "permissive", "notices": [{ "packageName": "diff2html", "spdx": "MIT" }, { "packageName": "pako", "spdx": "(MIT AND Zlib)" }] },
   "weight": "standard",
   "profiles": ["all"]
 }

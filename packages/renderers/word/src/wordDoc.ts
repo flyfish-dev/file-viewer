@@ -16,8 +16,6 @@ import {
   type FileViewerZoomState,
 } from '@file-viewer/core'
 
-const PAGE_BREAK_MARKER = '<span class="msdoc-page-break"></span>'
-const EMPTY_PAGE_HTML = '<p class="msdoc-paragraph"><br></p>'
 const MSDOC_PAGE_SIZE = {
   width: 794,
   height: 1123
@@ -185,29 +183,60 @@ const getTargetWindow = (target: HTMLDivElement) => {
   return target.ownerDocument.defaultView
 }
 
-function injectPageBreakMarkers(html: string): string {
-  return html.replace(
-    /<(p|table|section)([^>]*?)style="([^"]*?\bbreak-before\s*:\s*page;?[^"]*?)"([^>]*)>/gi,
-    (match) => `${PAGE_BREAK_MARKER}${match}`
-  )
-}
-
 type WordLayoutPages = Array<{ width: number; height: number; html: string }>
 
-function wrapAsWordPages(html: string, layoutPages?: WordLayoutPages): string {
-  if (layoutPages?.length && layoutPages.every(page => isPositiveFinite(page.width) && isPositiveFinite(page.height))) {
-    // The DOC renderer owns authored page geometry and nested textbox markup.
-    // String page-break splitting belongs only to the older continuous path.
-    return `<div class="msdoc-stage">${layoutPages.map(page =>
-      `<section class="msdoc-page" data-msdoc-page-width="${page.width}" data-msdoc-page-height="${page.height}"><div class="msdoc-root" style="width:${page.width}px;min-height:${page.height}px;padding:0">${page.html}</div></section>`
-    ).join('')}</div>`
+function wrapAsWordPages(targetWindow: Window, html: string, layoutPages?: WordLayoutPages) {
+  const doc = targetWindow.document
+  const stage = doc.createElement('div')
+  stage.className = 'msdoc-stage'
+  const newPage = (size?: WordLayoutPages[number]) => {
+    const page = doc.createElement('section')
+    page.className = 'msdoc-page'
+    const root = doc.createElement('div')
+    root.className = 'msdoc-root'
+    if (size) {
+      page.dataset.msdocPageWidth = String(size.width)
+      page.dataset.msdocPageHeight = String(size.height)
+      root.style.width = `${size.width}px`
+      root.style.minHeight = `${size.height}px`
+      root.style.padding = '0'
+    }
+    page.append(root)
+    stage.append(page)
+    return root
   }
-  const normalizedHtml = injectPageBreakMarkers(html)
-  const pages = normalizedHtml.split(PAGE_BREAK_MARKER)
+  if (layoutPages?.length && layoutPages.every(page => isPositiveFinite(page.width) && isPositiveFinite(page.height))) {
+    for (const page of layoutPages) newPage(page).append(sanitizeMsDocHtml(page.html, targetWindow))
+    return stage
+  }
 
-  return `<div class="msdoc-stage">${pages.map(page => (
-    `<section class="msdoc-page"><div class="msdoc-root">${page || EMPTY_PAGE_HTML}</div></section>`
-  )).join('')}</div>`
+  // Work on sanitized blocks. Splitting an HTML string at an in-cell mark
+  // closes the wrong element and can put an entire page inside the cell.
+  let root = newPage()
+  const content = sanitizeMsDocHtml(html, targetWindow)
+  for (const node of Array.from(content.childNodes)) {
+    if (node.nodeType !== 1) {
+      root.append(node)
+      continue
+    }
+    const block = node as HTMLElement
+    if (block.style.breakBefore === 'page' && root.hasChildNodes()) root = newPage()
+    if (block.classList.contains('msdoc-paragraph')) {
+      for (const marker of Array.from(block.querySelectorAll('.msdoc-page-break'))) {
+        const range = doc.createRange()
+        range.setStart(block, 0)
+        range.setEndBefore(marker)
+        const prefix = block.cloneNode(false) as HTMLElement
+        prefix.append(range.extractContents())
+        if (prefix.hasChildNodes()) root.append(prefix)
+        marker.remove()
+        root = newPage()
+      }
+      if (!block.hasChildNodes()) continue
+    }
+    root.append(block)
+  }
+  return stage
 }
 
 function authoredPageSize(page: HTMLElement) {
@@ -480,9 +509,7 @@ export function mountWordDocument(
   const style = target.ownerDocument.createElement('style')
   style.dataset.msdoc = ''
   style.textContent = `${rendered.css}\n${WORD_PAGE_CSS}`
-  const content = target.ownerDocument.createElement('div')
-  content.append(sanitizeMsDocHtml(wrapAsWordPages(rendered.html, rendered.layoutPages), targetWindow))
-  target.replaceChildren(style, ...Array.from(content.childNodes))
+  target.replaceChildren(style, wrapAsWordPages(targetWindow, rendered.html, rendered.layoutPages))
   const disposeResponsive = makeMsDocResponsive(target)
   context?.registerExportAdapter?.({
     includeDocumentStyles: false,

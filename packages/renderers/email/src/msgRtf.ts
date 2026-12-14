@@ -1,4 +1,4 @@
-import { msgCodepageLabel } from './msgEncoding.js';
+import { byteLabel, nativeDecoder, type LoadMsgCodepages, type MsgCodepages } from './msgEncoding.js';
 
 /** MS-OXRTFCP decompression and MS-OXRTFEX body extraction.
  * Rich RTF layout is delegated to the installed RTF renderer; this tokenizer
@@ -84,17 +84,47 @@ interface GroupState {
   htmlTag: boolean;
   htmlRtf: boolean;
   uc: number;
-  encoding: string;
+  decode: (bytes: Uint8Array) => string;
   starred: boolean;
 }
 
-export function extractMsgRtf(bytes: Uint8Array, codepage?: number): { text: string; html?: string } {
+export function extractMsgRtf(bytes: Uint8Array, page?: number, load?: LoadMsgCodepages) {
   if (bytes.length > MAX_MSG_RTF_BYTES) throw new Error('Outlook RTF exceeds the body limit.');
   // Latin-1 byte identity, NOT TextDecoder("latin1") (which maps to Windows-1252).
   let source = '';
   for (let offset = 0; offset < bytes.length; offset += 8192) source += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
   if (!/^\{\\rtf[1-9]/.test(source)) throw new Error('Invalid Outlook RTF document.');
-  let state: GroupState = { skip: false, htmlTag: false, htmlRtf: false, uc: 1, encoding: msgCodepageLabel(codepage) || 'windows-1252', starred: false };
+  // A group can switch away from the message code page and back. Only
+  // retain working decoders for the duration of this document.
+  const decoders = new Map<number, GroupState['decode']>();
+  const decoderFor = (value?: number, legacy?: MsgCodepages): GroupState['decode'] | undefined => {
+    if (!value) return;
+    const cached = decoders.get(value);
+    if (cached) return cached;
+    const label = byteLabel(value);
+    if (!label) return;
+    const decoder = label.startsWith('cp') ? undefined : nativeDecoder(label);
+    if (decoder) decoders.set(value, bytes => decoder.decode(bytes));
+    else if (legacy?.supports(label)) decoders.set(value, bytes => legacy.decodeSingleByte(bytes, label));
+    return decoders.get(value);
+  };
+  if (load) {
+    const withTables = () => load().then(legacy => extractRtfText(source, page, value => decoderFor(value, legacy)));
+    if (page && !decoderFor(page)) return withTables();
+    for (const match of source.matchAll(/\\ansicpg(\d{1,5})(?!\d)/g)) {
+      if (!decoderFor(Number(match[1]))) return withTables();
+    }
+  }
+  return extractRtfText(source, page, decoderFor);
+}
+
+function extractRtfText(
+  source: string, page: number | undefined, decoderFor: (page?: number) => GroupState['decode'] | undefined
+): { text: string; html?: string } {
+  let state: GroupState = {
+    skip: false, htmlTag: false, htmlRtf: false, uc: 1, starred: false,
+    decode: decoderFor(page) || decoderFor(1252) || (bytes => new TextDecoder().decode(bytes))
+  };
   const stack: GroupState[] = [];
   const text: string[] = [];
   const html: string[] = [];
@@ -108,13 +138,12 @@ export function extractMsgRtf(bytes: Uint8Array, codepage?: number): { text: str
   };
   const flush = () => {
     if (!pending.length) return;
-    emit(new TextDecoder(state.encoding).decode(new Uint8Array(pending)));
+    emit(state.decode(new Uint8Array(pending)));
     pending.length = 0;
   };
   const byte = (value: number) => {
     if (fallback > 0) { fallback--; return; }
     pending.push(value);
-
   };
   let rootClosed = false;
   for (let cursor = 0; cursor < source.length;) {
@@ -172,7 +201,7 @@ export function extractMsgRtf(bytes: Uint8Array, codepage?: number): { text: str
     if (word === 'htmlrtf') state.htmlRtf = value !== 0;
     if (word === 'fromhtml' && value === 1) fromHtml = true;
     if (word === 'ansicpg' && value !== undefined) {
-      state.encoding = msgCodepageLabel(value) || state.encoding;
+      state.decode = decoderFor(value) || state.decode;
     }
     if (word === 'uc' && value !== undefined) state.uc = Math.max(0, Math.min(16, value));
     if (word === 'u' && value !== undefined) {

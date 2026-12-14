@@ -1,5 +1,6 @@
 import type { PptxPresentationLabels, PptxPresentationState } from './presentation';
 import type { PptxChartCollection } from './chart-types';
+import type { PptxPlaybackOptions, PptxSlidePlayback } from './playback-types';
 
 export type PptxFitMode = 'contain' | 'none';
 
@@ -73,7 +74,9 @@ export interface PptxViewerOptions extends PptxWorkerFactoryOptions {
   zipLimits?: PptxZipLimits;
   engineOptions?: Partial<NativePptxEngineOptions>;
   lazySlides?: boolean;
+  /** Defer browser loading of embedded media until playback is requested. */
   lazyMedia?: boolean;
+  playback?: PptxPlaybackOptions;
   listOptions?: PptxListOptions;
   onProgress?: (progress: number, message: unknown) => void;
   onThumbnail?: (base64Jpeg: string) => void;
@@ -94,4 +97,5 @@ export interface PptxWorkerMessage {
   slide_num?: number;
   file_name?: string;
   charts?: PptxChartCollection;
+  playback?: PptxSlidePlayback;
 }

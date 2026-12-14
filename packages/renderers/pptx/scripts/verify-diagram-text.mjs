@@ -1,5 +1,6 @@
 /** Check source-defined diagram text rectangles; optional originals remain read-only. */
 import assert from 'node:assert/strict';
+import { addGraphicBuilds } from './graphic-build-fixture.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -50,6 +51,15 @@ for(let page=1;page<=3;page++){
  z.file(`ppt/diagrams/layout${page}.xml`,`<dgm:layoutDef xmlns:dgm="${D}"><dgm:layoutNode name="parent"><dgm:alg type="composite"/><dgm:choose><dgm:if axis="ch" ptType="node" func="cnt" op="equ" val="2"><dgm:constrLst>${[0,1].map(i=>cs('visual'+i,'l',.04)+cs('visual'+i,'t',.08)+cs('visual'+i,'w',.8)+cs('visual'+i,'h',.8)+cs('words'+i,'l',.08+i*.44)+cs('words'+i,'t',.24)+cs('words'+i,'w',.28)+cs('words'+i,'h',.3)).join('')}</dgm:constrLst></dgm:if></dgm:choose>${[0,1].map(i=>`<dgm:layoutNode name="words${i}" moveWith="visual${i}"><dgm:alg type="tx"/><dgm:shape type="rect" hideGeom="1"/></dgm:layoutNode>`).join('')}</dgm:layoutNode></dgm:layoutDef>`);
 }
 const fixture=await z.generateAsync({type:'nodebuffer'});await fs.writeFile(path.join(out,'generated.pptx'),fixture);
+const dataId = '{80000000-0000-0000-0000-000000000123}';
+const visualId = '{80000000-0000-0000-0000-000000000456}';
+for (const part of ['data1', 'drawing1']) {
+  const file = 'ppt/diagrams/' + part + '.xml';
+  const xml = await z.file(file).async('string');
+  z.file(file, xml.replaceAll('"real0"', '"' + dataId + '"').replaceAll('"v0"', '"' + visualId + '"'));
+}
+await addGraphicBuilds(z, 1, 2, ['<a:dgm id="' + dataId + '" bldStep="sp"/>']);
+const animatedDiagram = await z.generateAsync({type:'nodebuffer'});
 const bundle=await build({stdin:{resolveDir:pkg,contents:`import {PptxViewer} from './src/viewer.ts';window.review={PptxViewer};`},bundle:true,platform:'browser',format:'iife',write:false,logLevel:'warning'});
 const worker=await fs.readFile(process.env.PPTX_DIAGRAM_WORKER||path.join(pkg,'dist/worker/pptx.worker.js'),'utf8');
 const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:['--no-sandbox']});
@@ -62,6 +72,21 @@ try{for(const dpr of [1,2]){
  await check(`DPR ${dpr}: single cached shape and explicit text viewport remain visible`,()=>{for(const idx of [1,2]){assert.equal(generated[idx].length,1);const b=generated[idx][0];near(b.x,60);near(b.y,80);near(b.w,120);near(b.h,45)}});
  await check(`DPR ${dpr}: paragraph wrapping uses the text viewport instead of painted shape size`,()=>{for(const row of generated)for(const b of row){assert.ok(b.th<=b.h+.1);assert.ok(b.ty>=-.1)}});
  if(dpr===1)await page.locator('.slide').first().screenshot({path:path.join(out,'generated.png')});
+ await check(`DPR ${dpr}: SmartArt follows the presOf relation and restores both siblings on exit`, async () => {
+   await mount(animatedDiagram);
+   const result = await page.evaluate(async () => {
+     const blocks = [...root.querySelectorAll('.slide:first-of-type .diagram-content .block')].filter(b=>b.querySelector('.text-block'));
+     const states = () => blocks.map(el => !!el.closest('[data-pptx-playback-hidden]'));
+     await viewer.enterPresentation(1);
+     const before = states();
+     document.dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowRight', bubbles:true }));
+     const after = states();
+     const page = viewer.presentationSlideNumber;
+     viewer.exitPresentation();
+     return {before, after, page, restored:states()};
+   });
+   assert.deepEqual(result, {before:[true,false], after:[false,false], page:1, restored:[false,false]});
+ });
  if(process.env.PPTX_DIAGRAM_ORIGINAL){
   const bytes=await fs.readFile(process.env.PPTX_DIAGRAM_ORIGINAL),sha=createHash('sha256').update(bytes).digest('hex');assert.equal(sha,'ff4ac0df803b5d07603e8b44c7759e275d1502506f72e2ef33e1f4de4b9ee5c3');
   const oz=await JSZip.loadAsync(bytes),xmls=await Promise.all(['drawing2','data2','layout2'].map(n=>oz.file(`ppt/diagrams/${n}.xml`).async('string')));await mount(bytes);

@@ -129,9 +129,9 @@ export function assertRuntimeOnlySourceNotices(ts, sourceFiles, legalDocuments) 
   return { checkedComments }
 }
 
-// Vue's ordinary declaration generator retains source namespaces. Normalize its
-// generated declarations during the owning build, before any package is packed.
-export async function normalizeRuntimeOnlyDeclarations({ ts, directory, legalDocumentPaths }) {
+// Vue emits extensionless imports in both build modes. Keep API documentation
+// in a source build while applying the same NodeNext resolution to both.
+export async function normalizeRuntimeOnlyDeclarations({ ts, directory, legalDocumentPaths, preserveComments = false }) {
   if (!Array.isArray(legalDocumentPaths) || !legalDocumentPaths.length) throw new Error('A runtime-only declaration build requires legal documents')
   const paths = []
   const walk = async folder => {
@@ -149,7 +149,7 @@ export async function normalizeRuntimeOnlyDeclarations({ ts, directory, legalDoc
   const legal = await Promise.all(legalDocumentPaths.map(path => readFile(path, 'utf8')))
   const noticeAudit = assertRuntimeOnlySourceNotices(ts, sourceFiles, legal)
   const transformer = runtimeOnlyEsmTransformer(ts, { moduleResolution: ts.ModuleResolutionKind.Bundler })
-  const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed })
+  const printer = ts.createPrinter({ removeComments: !preserveComments, newLine: ts.NewLineKind.LineFeed })
   const outputs = sourceFiles.map(file => {
     const result = ts.transform(file, [transformer])
     try { return { path: file.fileName, content: printer.printFile(result.transformed[0]) } }

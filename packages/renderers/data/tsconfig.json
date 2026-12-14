@@ -9,6 +9,7 @@
       "DOM.Iterable"
     ],
     "declaration": true,
+    "stripInternal": true,
     "declarationMap": false,
     "sourceMap": false,
     "outDir": "dist",

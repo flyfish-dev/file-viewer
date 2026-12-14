@@ -1,4 +1,4 @@
-declare module 'sql.js' {
+declare module '*vendor/sql-wasm.cjs' {
   export interface SqlJsStatic {
     Database: new (data?: Uint8Array) => {
       exec(sql: string): Array<{ columns: string[]; values: unknown[][] }>;
@@ -10,12 +10,10 @@ declare module 'sql.js' {
   export default initSqlJs;
 }
 
-declare module '*vendor/avsc.cjs' {
-  const avsc: any;
-  export = avsc;
+declare module '*vendor/parquet.js' {
+  export { parquetMetadataAsync, parquetReadObjects } from 'hyparquet';
 }
 
-declare module 'ag-psd/dist/bundle.js' {
-  const api: typeof import('ag-psd');
-  export = api;
+declare module '*vendor/psd.js' {
+  export { readPsd } from 'ag-psd';
 }

@@ -30,7 +30,7 @@ const options = {
 
 ## Offline Assets
 
-SQLite preview depends on the `sql.js` WASM file. The default URL is still resolved through `@file-viewer/core/assets` as `wasm/data/sql-wasm.wasm`, and applications can override it through `options.data.sqlWasmUrl`.
+The `sql.js` browser runtime loads when you open a SQLite file. Its WASM and licenses ship in the `@file-viewer/assets-data` dependency. Select `sqlite` when copying assets with the Vite plugin, or copy the pack’s `viewer/wasm/data/` directory, including `licenses/`, to `wasm/data/` on your site. The default URL is `wasm/data/sql-wasm.wasm`. Set `options.data.sqlWasmUrl` to use another self-hosted URL.
 
 ## Migration Notes
 
@@ -42,6 +42,6 @@ SQLite preview depends on the `sql.js` WASM file. The default URL is still resol
 - The legacy PSD path limits decoded buffers to 128 MiB by default, honors a positive integer `options.design.maxDecodedBytes`, and skips unused thumbnails and linked-file payloads.
 - SQLite uses `sql.js` for table metadata and sample rows.
 - Parquet uses `hyparquet` for column metadata and sample rows.
-- Avro uses `avsc` for object container schema and sample data.
+- Avro previews show the writer schema and up to 30 records from uncompressed or DEFLATE object containers. Decoded blocks are limited to 32 MiB in total. The reader does not require `unsafe-eval`.
 - WASM uses browser `WebAssembly.Module` to inspect imports and exports safely.
 - AI/EPS/WebArchive fall back to safe summaries and readable text snippets without executing scripts.

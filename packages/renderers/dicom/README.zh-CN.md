@@ -67,7 +67,7 @@ const viewer = createViewer(container, {
 
 接受 Implicit/Explicit/Deflated Explicit VR Little Endian、JPEG Lossless Process 14 SV1、JPEG-LS Lossless 和 JPEG 2000 Lossless Part 10 文件（单帧或多帧）。当前候选在 Chromium 与 WebKit 中检查这些语法，支持帧切换、窗宽/窗位、缩放、平移、左右 90° 旋转、适合视图及 File Viewer 统一 view-state 恢复。其他传输语法、PACS/DICOMweb、多文件序列组装、标注、MPR、分割和 hanging protocol 不在本包范围内。
 
-只有选中 DICOM 文件后才初始化解码 worker。默认限制为源文件 64 MiB、256 帧、单帧 1600 万解码采样点、累计 4800 万解码采样点，均可通过 renderer options 向下调整。销毁预览时会移除本实例的 file-manager 条目、viewport、rendering engine、事件监听、metadata 与图像缓存；Cornerstone 的共享 worker 池由宿主管理，不会因销毁某个 File Viewer 实例而被终止。
+选中 DICOM 文件后才加载解码器。默认启动一个 Worker，同时预览多个文件时可通过 `createDicomRenderer({ maxWebWorkers: 2 })` 设置并发数，最多四个。宿主已有的 Worker 池会直接复用。默认限制为源文件 64 MiB、256 帧、单帧 1600 万解码采样点、累计 4800 万解码采样点，均可通过 renderer options 向下调整。销毁预览时会移除本实例的 file-manager 条目、viewport、rendering engine、事件监听、metadata 与图像缓存；Cornerstone 的共享 worker 池由宿主管理，不会因销毁某个 File Viewer 实例而被终止。
 
 本地 Part 10 路径只注册 `dicomfile:` loader，不注册 `wadors`/DICOMweb loader。影像数据直接来自传入的文件字节，不通过 `fetch` 或 XHR 获取；首次预览仍会从部署路径加载本包的 Worker 和 JavaScript 模块。`THIRD_PARTY_LICENSES.json` 和 `THIRD_PARTY_NOTICES.md` 记录构建使用的 SDK 依赖与原生 WASM codec 许可快照；其中实际打入产物的模块另由 `dist/bundled-runtime.json` 记录。依赖审计与这份许可清单回答的是不同问题，二者都需要核验。
 

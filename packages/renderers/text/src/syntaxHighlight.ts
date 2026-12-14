@@ -1,4 +1,5 @@
 import type { HLJSApi, LanguageFn } from 'highlight.js'
+import { grammars, loadCore } from './syntaxImports.js'
 
 const languageMap: Record<string, string> = {
   xhtml: 'xml',
@@ -111,44 +112,42 @@ type GrammarFamily = {
 const grammarFamilies: GrammarFamily[] = [
   {
     names: ['c', 'cpp', 'objectivec', 'rust', 'swift', 'go', 'wasm'],
-    load: () => import('./syntaxGrammars/native.js')
+    load: grammars.native
   },
   {
     names: ['java', 'kotlin', 'csharp', 'vbnet'],
-    load: () => import('./syntaxGrammars/managed.js')
+    load: grammars.managed
   },
   {
     names: ['javascript', 'typescript', 'css', 'less', 'scss'],
-    load: () => import('./syntaxGrammars/web.js')
+    load: grammars.web
   },
   {
     names: ['python', 'python-repl', 'ruby', 'perl', 'lua', 'r'],
-    load: () => import('./syntaxGrammars/scripting.js')
+    load: grammars.scripting
   },
   {
     names: ['bash', 'shell', 'makefile', 'ini', 'diff'],
-    load: () => import('./syntaxGrammars/tooling.js')
+    load: grammars.tooling
   },
   {
     names: ['json', 'yaml', 'xml', 'http', 'protobuf', 'graphql', 'sql'],
-    load: () => import('./syntaxGrammars/data.js')
+    load: grammars.data
   },
-  { names: ['php', 'php-template'], load: () => import('./syntaxGrammars/php.js') },
-  { names: ['markdown', 'latex'], load: () => import('./syntaxGrammars/documents.js') }
+  { names: ['php', 'php-template'], load: grammars.php },
+  { names: ['markdown', 'latex'], load: grammars.documents }
 ]
 
-const languageLoaders: Record<string, () => Promise<{ default: LanguageFn }>> = Object.fromEntries(
-  grammarFamilies.flatMap(({ names, load }) =>
-    names.map((name) => [name, async () => ({ default: (await load()).default[name] })])
-  )
+const languageLoaders = new Map(
+  grammarFamilies.flatMap(({ names, load }) => names.map((name) => [name, load] as const))
 )
 
-let highlighterPromise: Promise<HLJSApi> | null = null
-const registeredLanguages = new Set<string>()
+let highlighterPromise: Promise<HLJSApi> | undefined
 
 export const resolveLanguage = (type: string) => {
   const normalized = type.trim().toLowerCase()
-  return languageMap[normalized] || (languageLoaders[normalized] ? normalized : 'plaintext')
+  if (Object.prototype.hasOwnProperty.call(languageMap, normalized)) return languageMap[normalized]
+  return languageLoaders.has(normalized) ? normalized : 'plaintext'
 }
 
 export const escapeHtml = (value: string) => {
@@ -164,23 +163,22 @@ export const escapeHtml = (value: string) => {
   })
 }
 
-export const loadHighlighter = async () => {
-  if (!highlighterPromise) {
-    highlighterPromise = import('highlight.js/lib/core').then((module) => module.default)
-  }
-  return highlighterPromise
+export const loadHighlighter = () => {
+  // Keep preview grammars and plugins separate from a host's highlighter.
+  return (highlighterPromise ??= loadCore()
+    .then(({ default: core }) => core.newInstance())
+    .catch((error) => {
+      highlighterPromise = undefined
+      throw error
+    }))
 }
 
 export const registerLanguageOnce = async (hljs: HLJSApi, name: string) => {
-  if (registeredLanguages.has(name)) {
-    return true
-  }
-  const loader = languageLoaders[name]
-  if (!loader) {
-    return false
-  }
-  const { default: language } = await loader()
-  hljs.registerLanguage(name, language)
-  registeredLanguages.add(name)
+  const load = languageLoaders.get(name)
+  if (!load) return false
+  if (hljs.getLanguage(name)) return true
+  const { default: family } = await load()
+  // Another document may have registered the grammar during the import.
+  if (!hljs.getLanguage(name)) hljs.registerLanguage(name, family[name])
   return true
 }

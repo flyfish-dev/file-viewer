@@ -60,7 +60,7 @@ import {
 import { createFileViewerCoreRendererRegistry } from '../renderers/index';
 import { createFileViewerRequestScope } from '../source/loading';
 import { normalizeSource } from '../source';
-import { selectFileViewerRenderer } from '../registry/selection';
+import { selectFileViewerRendererAsync } from '../registry/selection';
 import { buildFileViewerWatermarkInlineStyle } from '../features/watermark';
 import { createFileViewerSnapshotDownload } from '../output/snapshotDownload';
 import { createFileViewerRenderStatusController } from '../rendering/status';
@@ -111,6 +111,8 @@ export interface CreateViewerOptions {
   renderPurpose?: FileViewerRenderPurpose;
   /** Associates embedded-document notifications with their owning load. */
   parentRenderStatus?: FileViewerRenderStatusReporter;
+  /** Files supplied for this document, e.g. additional layers of a circuit board. */
+  relatedFiles?: FileRenderContext['relatedFiles'];
   /** Immediate outer document for embedded renderer selection. */
   parentRendererSelection?: FileViewerRendererSelectionParent;
 }
@@ -153,6 +155,18 @@ const createBaseRendererRegistry = (
   return createFileViewerCoreRendererRegistry({
     builtinRenderers: options.builtinRenderers,
   }).registry;
+};
+
+// An archive can contain thousands of entries. Reuse the regular resolver
+// and index filename rules once, without re-installing plugins or loading them.
+const nestedPreviewLookup = (registry: RendererRegistry) => {
+  let patterns: ReturnType<RendererRegistry['list']> | undefined;
+  const routes = {
+    list: () => patterns ??= registry.list().filter(item => item.filenamePatterns?.length),
+    getByExtension: (extension: string) => registry.getByExtension(extension),
+  };
+  return (filename: string, extension: string) =>
+    !!resolveFileViewerRendererDefinition(routes, { filename, extension })?.load;
 };
 
 const resolveAutoRenderersEnabled = (options: FileViewerOptions) => {
@@ -582,6 +596,7 @@ export const createViewer = (
         if (event.type === 'render-status' && parentRenderStatus.isCurrent()) createOptions.onEvent?.(event);
       },
       parentRendererSelection: context?.rendererSelection ?? parentRendererSelection,
+      relatedFiles: context?.relatedFiles,
       options: {
         ...inheritedOptions,
         ...languageScope.options,
@@ -843,17 +858,19 @@ export const createViewer = (
       const routedSource = resolvedExtension === normalized.extension
         ? normalized
         : { ...normalized, extension: resolvedExtension };
-      let selected: ReturnType<typeof selectFileViewerRenderer>;
+      let selected: Awaited<ReturnType<typeof selectFileViewerRendererAsync>>;
       try {
-        selected = selectFileViewerRenderer({
+        selected = await selectFileViewerRendererAsync({
           registry,
           source: routedSource,
           options,
+          signal: loadSignal,
           rendererId: loadOptions.rendererId,
           parent: createOptions.parentRendererSelection,
         });
       } catch (error) {
         requestScope.requestController.clearAbortController(requestAbortController);
+        if (destroyed || !requestScope.isCurrentRequest(version) || loadSignal?.aborted) return null;
         throw error;
       }
       const { renderer, selection } = selected;
@@ -947,7 +964,9 @@ export const createViewer = (
             renderStatus: renderStatus.reporter,
             rendererSelection: selection,
             renderPurpose: createOptions.renderPurpose || 'preview',
+            relatedFiles: createOptions.relatedFiles,
             i18n: languageScope,
+            canPreviewNested: nestedPreviewLookup(registry),
             renderNestedBuffer: (buffer, type, target, context) => renderNestedBuffer(buffer, type, target, context, languageScope, renderStatus.reporter, selection),
             requestSnapshotDownload: createFileViewerSnapshotDownload({
               getOptions: () => options,

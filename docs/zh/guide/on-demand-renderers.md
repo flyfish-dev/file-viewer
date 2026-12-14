@@ -68,7 +68,7 @@
 流式地理数据可显式装配 `@file-viewer/renderer-3d/geo3d`，支持 LAS/LAZ/COPC、GeoTIFF/COG、CityJSON、3D Tiles 和 3TZ；默认 3D renderer 和 Full preset 不会加载它。普通 TIFF 继续走图片链路，检测到地理标签后才切换。URL 或本地 File 输入保留随机读取；3TZ 解压有大小、数量和路径边界。
 
 ```bash
-npm install @file-viewer/renderer-3d @giro3d/giro3d@2.0.5
+npm install @file-viewer/renderer-3d @giro3d/giro3d@3.0.0
 # 需要 3TZ 时再安装
 npm install jszip@3.10.2
 npx file-viewer-geo3d-assets public/file-viewer/vendor/geo3d
@@ -549,7 +549,7 @@ fileViewerRenderers({
 | XMind | `.xmind` 按 ZIP 容器读取，现代文件优先解析 `content.json`，经典文件解析 `content.xml`；Panzoom 交互由 `@file-viewer/renderer-mindmap` 维护。 | 继续补多结构布局、更多 marker 图标和复杂图片资源还原，交互回归覆盖 Pointer、真实鼠标、触摸和移动端双指缩放。 |
 | Archive | `@file-viewer/renderer-archive` 使用 `libarchive.js` Worker + WASM，Worker 不可用时降级 ZIP/TAR/GZIP。 | 保持 Worker 超时、IndexedDB 缓存和体积上限，不把压缩包依赖带回 core。 |
 | CHM | `@file-viewer/renderer-chm` 使用自托管 Rust/WASM Worker 解析目录、索引、LZX 主题和包内资源。 | 保持 `vendor/chm/` 离线资产、解压预算与无脚本 sandbox/CSP；不实现 ActiveX 或任意脚本执行。 |
-| Email | `@file-viewer/renderer-email` 使用 `postal-mime` 和 `@kenjiuno/msgreader`，邮件附件复用统一嵌套预览。 | 增强 MSG 边界样例和附件安全策略。 |
+| Email | `@file-viewer/renderer-email` 使用 `postal-mime` 和内置 MAPI 读取器，邮件附件复用统一嵌套预览。 | 增强 MSG 边界样例和附件安全策略。 |
 | EPUB/UMD | EPUB 使用 `@file-viewer/renderer-epub` 与按需加载的包内本地引擎；UMD 同样由 `@file-viewer/renderer-epub` 维护结构解析和 `pako` 解压。 | 电子书能力统一在 ebook renderer 中维护，core 保持零运行时依赖；v2.3.0 的 EPUB vendor 不从公网加载，也不向业务生产依赖树暴露内部 XML 解析器。 |
 | OLB/DRA | `@file-viewer/renderer-eda` 当前基于 CFB 和二进制线索做安全结构树、实体候选、属性、字符串和诊断展示。 | OrCAD/Allegro 属于专业私有工程格式，完整几何/电气语义会像 PPTX 一样拆独立引擎长期维护，必要时引入自研 WASM。 |
 | GDS/OASIS | GDSII 已做记录级解析，小图输出 SVG，大元素集输出 WebGL canvas；OASIS 文本夹具可输出 SVG，真实二进制 OASIS 先做安全结构索引和诊断。 | OASIS 完整几何继续走独立 WASM/增量渲染路线，不进入 core 首屏链路。 |

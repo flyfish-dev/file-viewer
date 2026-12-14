@@ -358,9 +358,13 @@ export const renderImageObject = function (pageWidth, pageHeight, multiMediaResO
         const img = imageResource.img;
         const width = imageResource.width;
         const height = imageResource.height;
-        element = renderImageOnCanvas(img, width, height, boundary, imageObject['pfIndex']);
+        element = renderImageOnCanvas(img, width, height);
+        if (matrix) return applyImageMatrix(element, matrix, imageObject['pfIndex']);
+        element.setAttribute('style', `position:absolute;left:${boundary.x}px;top:${boundary.y}px;width:${boundary.w}px;height:${boundary.h}px;z-index:${imageObject['pfIndex']}`);
     } else if (matrix) {
-        return renderImageWithMatrix(imageResource.img, matrix, imageObject['pfIndex']);
+        element = document.createElement('img');
+        element.src = imageResource.img;
+        return applyImageMatrix(element, matrix, imageObject['pfIndex']);
     } else {
         element = renderImageOnDiv(pageWidth, pageHeight, imageResource.img, boundary, false, false, null, null, imageObject['pfIndex']);
     }
@@ -369,15 +373,12 @@ export const renderImageObject = function (pageWidth, pageHeight, multiMediaResO
     return element;
 }
 
-const renderImageWithMatrix = function (imgSrc, ctmValues, oid) {
+// CSS preserves fractional scales and leaves the decoded canvas bitmap intact.
+const applyImageMatrix = function (element, ctmValues, oid) {
     const [a, b, c, d, e, f] = ctmValues;
     const unit = converterDpi(1);
-    let img = document.createElement('img');
-    img.src = imgSrc;
-    img.setAttribute('width', `${unit}`);
-    img.setAttribute('height', `${unit}`);
-    img.setAttribute('style', `position:absolute;left:0;top:0;transform-origin:0 0;transform:matrix(${a}, ${b}, ${c}, ${d}, ${converterDpi(e)}, ${converterDpi(f)});z-index:${oid}`);
-    return img;
+    element.setAttribute('style', `position:absolute;left:0;top:0;width:${unit}px;height:${unit}px;transform-origin:0 0;transform:matrix(${a}, ${b}, ${c}, ${d}, ${converterDpi(e)}, ${converterDpi(f)});z-index:${oid}`);
+    return element;
 }
 
 const renderMissingImageObject = function (boundary, oid){
@@ -386,7 +387,7 @@ const renderMissingImageObject = function (boundary, oid){
     return div;
 }
 
-const renderImageOnCanvas = function (img, imgWidth, imgHeight, boundary, oid){
+const renderImageOnCanvas = function (img, imgWidth, imgHeight){
     const arr = new Uint8ClampedArray(4 * imgWidth * imgHeight);
     for (var i = 0; i < img.length; i++) {
         arr[4 * i] = img[i];
@@ -400,8 +401,6 @@ const renderImageOnCanvas = function (img, imgWidth, imgHeight, boundary, oid){
     canvas.height = imgHeight;
     let context = canvas.getContext('2d');
     context.putImageData(imageData, 0, 0);
-    canvas.setAttribute('style', `left: ${boundary.x}px; top: ${boundary.y}px; width: ${boundary.w}px; height: ${boundary.h}px;z-index: ${oid}`)
-    canvas.style.position = 'absolute';
     return canvas;
 }
 

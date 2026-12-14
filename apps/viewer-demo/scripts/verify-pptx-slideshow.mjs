@@ -120,19 +120,62 @@ const DEEP = `
 const readState = () => page.evaluate(`(() => {
   ${DEEP}
   const root = deepOne('.flyfish-pptx-presentation')
-  const content = deepOne('.flyfish-pptx-content')
+  const content = root ? root.querySelector('.flyfish-pptx-content') : deepOne('.flyfish-pptx-content')
   const slots = Array.from(content?.querySelectorAll(':scope > .flyfish-pptx-slide-slot') || [])
   const visible = slots.filter(s => getComputedStyle(s).display !== 'none')
+  const active = visible.filter(s => s.classList.contains('is-active-slide'))
   return {
     overlay: Boolean(root),
     counter: root?.querySelector('.flyfish-pptx-presentation-counter')?.textContent || '',
     visibleSlides: visible.length,
-    activeNumber: visible[0]?.dataset.slideNumber || '',
+    activeNumber: active.length === 1 ? active[0].dataset.slideNumber : '',
+    interactive: visible.filter(s => s.getAttribute('aria-hidden') !== 'true' &&
+      getComputedStyle(s).pointerEvents !== 'none').map(s => s.dataset.slideNumber),
+    outgoing: visible.filter(s => s.classList.contains('is-transition-outgoing')).map(s => ({
+      number: s.dataset.slideNumber,
+      hidden: s.getAttribute('aria-hidden'),
+      pointerEvents: getComputedStyle(s).pointerEvents,
+    })),
     presenting: content?.classList.contains('is-presenting') || false,
-    transform: content instanceof HTMLElement ? content.style.transform : '',
     inOverlay: Boolean(root && content && root.contains(content)),
   }
 })()`)
+
+// Fullscreen starts in the user gesture, before the lazy playback code is ready.
+// During a fade the outgoing slot still paints behind the active slide.
+const settledSlide = async () => {
+  await page.waitForFunction(`(() => {
+    ${DEEP}
+    const root = deepOne('.flyfish-pptx-presentation')
+    const slot = root?.querySelector('.flyfish-pptx-slide-slot.is-active-slide')
+    return slot?.querySelector(':scope > .slide') &&
+      getComputedStyle(slot).opacity === '1' && !root.querySelector('.is-transition-outgoing')
+  })()`, null, { timeout: 10_000 })
+  const state = await readState()
+  assert.equal(state.visibleSlides, 1, `exactly one slide should be visible, got ${state.visibleSlides}`)
+  assert.ok(state.activeNumber, 'the visible slot must be active')
+  assert.deepEqual(state.interactive, [state.activeNumber])
+
+  // Windowed decks scale the slide itself. Verify the displayed size and
+  // centering independently of which ancestor carries the transform.
+  const fit = await page.locator('.flyfish-pptx-presentation .is-active-slide > .slide').evaluate(slide => {
+    const overlay = slide.closest('.flyfish-pptx-presentation').getBoundingClientRect()
+    const rect = slide.getBoundingClientRect()
+    const scale = Math.min(overlay.width / slide.offsetWidth, overlay.height / slide.offsetHeight)
+    return {
+      width: rect.width, height: rect.height,
+      expectedWidth: slide.offsetWidth * scale, expectedHeight: slide.offsetHeight * scale,
+      centerX: rect.left + rect.width / 2 - (overlay.left + overlay.width / 2),
+      centerY: rect.top + rect.height / 2 - (overlay.top + overlay.height / 2),
+      visible: getComputedStyle(slide).visibility === 'visible' && slide.childElementCount > 0,
+    }
+  })
+  assert.ok(fit.visible && fit.width > 0 && fit.height > 0, 'the active slide must have visible content')
+  assert.ok(Math.abs(fit.width - fit.expectedWidth) < 1 && Math.abs(fit.height - fit.expectedHeight) < 1,
+    `the active slide should be scaled to fit: ${JSON.stringify(fit)}`)
+  assert.ok(Math.abs(fit.centerX) < 1 && Math.abs(fit.centerY) < 1, 'the active slide should be centered')
+  return state
+}
 
 // ---------------------------------------------------------------------------
 // Part 1: the demo app (renderer wrapper integration)
@@ -152,19 +195,24 @@ await page.keyboard.press('F5')
 await deep('.flyfish-pptx-presentation').waitFor({ state: 'visible', timeout: 10_000 })
 console.log('2) F5 opened the slideshow overlay')
 
-let state = await readState()
+let state = await settledSlide()
 assert.equal(state.presenting, true, 'content should carry is-presenting')
-assert.equal(state.visibleSlides, 1, `exactly one slide should be visible, got ${state.visibleSlides}`)
+assert.equal(state.activeNumber, '1', 'F5 should start at the first slide')
 assert.equal(state.inOverlay, true, 'the scale box should have moved into the overlay')
 assert.match(state.counter, /^1 \/ \d+$/, `unexpected counter ${state.counter}`)
-assert.match(state.transform, /scale\(/, 'the active slide should be scaled to fit')
-console.log(`3) one slide shown, counter "${state.counter}", scaled: ${state.transform}`)
+console.log(`3) one slide shown, counter "${state.counter}", fitted and centered`)
 
 await page.keyboard.press('ArrowRight')
 await page.waitForTimeout(250)
 state = await readState()
 assert.equal(state.activeNumber, '2', `ArrowRight should advance, active=${state.activeNumber}`)
-assert.equal(state.visibleSlides, 1, 'still exactly one slide after advancing')
+assert.deepEqual(state.interactive, ['2'], 'only slide 2 may accept input during the fade')
+assert.equal(state.visibleSlides, 1 + state.outgoing.length, 'only the active slide and its fade may paint')
+if (state.outgoing.length) {
+  assert.deepEqual(state.outgoing, [{ number: '1', hidden: 'true', pointerEvents: 'none' }])
+}
+state = await settledSlide()
+assert.equal(state.activeNumber, '2', 'slide 2 must remain visible after the fade')
 console.log(`4) ArrowRight advanced to slide ${state.activeNumber} (${state.counter})`)
 
 await page.keyboard.press('ArrowLeft')
@@ -211,8 +259,7 @@ console.log(`8) Escape restored the scroll view (${restored.visible} slides visi
 
 await page.keyboard.press('KeyP')
 await deep('.flyfish-pptx-presentation').waitFor({ state: 'visible', timeout: 10_000 })
-state = await readState()
-assert.equal(state.visibleSlides, 1, 'second entry should show one slide')
+state = await settledSlide()
 console.log(`9) P re-entered the slideshow (${state.counter})`)
 await page.keyboard.press('Escape')
 await page.waitForTimeout(300)
@@ -265,6 +312,7 @@ await page.setViewportSize({ width: 1000, height: 700 })
 await page.waitForTimeout(400)
 assert.equal(await call('activeNumber', 'windowed'), 20, 'active slide should survive a resize')
 assert.equal(await call('activeSlideHasContent', 'windowed'), true, 'active slide should keep content after a resize')
+assert.equal((await settledSlide()).activeNumber, '20', 'the resized deck should fit slide 20')
 await call('exit', 'windowed')
 await waitOverlay(0, 5_000)
 await page.setViewportSize({ width: 1280, height: 800 })

@@ -63,6 +63,42 @@ try{
   await p.waitForTimeout(100);
   assert.equal(await p.evaluate(()=>document.querySelectorAll('.pdf-shell').length),0);assert.deepEqual(h.errors,[]);
  });
+ if(process.env.PDF_REVIEW_IN_MEMORY!=='1') await check('Report readiness only on a real page paint, and ignore cancelled loads', async () => {
+  const events = await p.evaluate(async assets => {
+   const target = document.getElementById('host');
+   target.style.cssText = 'width:620px;height:520px';
+   const bytes = await (await fetch('/fixtures/synthetic.pdf')).arrayBuffer();
+   const open = async (data, cancel = false) => {
+    const events = [];
+    let resolve;
+    const finished = new Promise(done => { resolve = done; });
+    const rendered = await pdfReview.renderPdf(data, target, {
+     filename: 'synthetic.pdf', options: { pdf: { ...assets, navigation: false } },
+     renderStatus: {
+      deferReady() { events.push('deferred'); },
+      ready() {
+       const canvas = target.querySelector('.pdfViewer .page canvas');
+       events.push(canvas?.width && canvas?.height ? 'painted' : 'empty');
+       resolve();
+      },
+      error() { events.push('error'); resolve(); },
+      isCurrent() { return true; },
+     },
+    });
+    if (!cancel && events.length) {
+     await Promise.race([finished, new Promise((_, reject) => setTimeout(() => reject(Error('PDF status timed out')), 8000))]);
+    }
+    rendered.unmount();
+    return events;
+   };
+   const cancelled = await open(bytes.slice(0), true);
+   const valid = await open(bytes);
+   const invalid = await open(new Uint8Array([0, 1, 2]).buffer);
+   return { valid, invalid, cancelled };
+  }, h.assets);
+  assert.deepEqual(events, { valid: ['deferred', 'painted'], invalid: ['deferred', 'error'], cancelled: ['deferred'] });
+  assert.deepEqual(h.errors, []);
+ });
  if(process.env.PDF_REVIEW_IN_MEMORY!=='1')await check('Server mode uses a real PDF Worker without external requests',()=>{
   assert.ok(h.workers.some(u=>u.endsWith('pdf.worker.mjs')));assert.deepEqual(h.external,[]);
  });

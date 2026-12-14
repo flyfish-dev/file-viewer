@@ -2,11 +2,14 @@ import { renderPptxPostProcessing } from './chart';
 import type { PptxPostProcessingHandle } from './chart';
 import { resolvePptxEngineOptions, RECOMMENDED_ZIP_LIMITS } from './options';
 import { PptxPresentation } from './presentation';
+import { pausePptxMedia } from './playback-media';
+import type { PptxSlidePlayback } from './playback-types';
 import type { PptxPresentationState } from './presentation';
-import { sanitizePptxCss, sanitizePptxMarkup } from './sanitize';
+import { hasInlinePicturePayload, preparePptxSlide, sanitizePptxCss, sanitizePptxMarkup } from './sanitize';
 import { ensurePptxViewerStyles, pptxViewerCss } from './styles';
 import type { PptxDiagnosticError, PptxSlideSize, PptxViewerOptions, PptxWorkerMessage } from './types';
 import { createPptxWorker } from './worker';
+import { selectSlideWindow, type SlideWindowOptions } from './slide-window';
 
 const clamp = (value: number, min: number, max: number) => {
   return Math.min(max, Math.max(min, value));
@@ -95,12 +98,6 @@ const DEFAULT_OVERSCAN_VIEWPORTS = 1.5;
 const DEFAULT_SLIDE_HEIGHT = 540;
 const DEFAULT_SLIDE_GAP = 50;
 
-type SlideWindowOptions = {
-  initialSlides: number;
-  batchSize: number;
-  overscanViewport: number;
-};
-
 type SlideViewport = {
   top: number;
   bottom: number;
@@ -113,7 +110,6 @@ type WindowedSlideRecord = {
   slot: HTMLDivElement;
   element: Element | null;
   estimatedHeight: number;
-  rendered: boolean;
   notified: boolean;
   postProcessed: boolean;
   postProcessPromise: Promise<void> | null;
@@ -122,7 +118,7 @@ type WindowedSlideRecord = {
 };
 
 type PptxMediaRecord = {
-  buffer: ArrayBuffer;
+  buffer: ArrayBuffer | null;
   mimeType: string;
   objectUrl: string | null;
   revokeObjectUrl: (() => void) | null;
@@ -150,7 +146,11 @@ const toPositiveNumber = (
   return clamp(numeric, min, max);
 };
 
+let nextViewerInstance = 0;
+let tintMaster: typeof import('./drawing-duotone').previewDuotone | undefined;
+
 export class PptxViewer {
+  private readonly instance = ++nextViewerInstance;
   static async open(
     buffer: ArrayBuffer,
     target: HTMLElement,
@@ -176,6 +176,14 @@ export class PptxViewer {
   private previewThumbnailDataUrl: string | null = null;
   private slideSize: PptxSlideSize | null = null;
   private slideRecords: WindowedSlideRecord[] = [];
+  private readonly mountedSlides = new Set<WindowedSlideRecord>();
+  private preparing?: {
+    record: WindowedSlideRecord;
+    steps: ReturnType<typeof preparePptxSlide>;
+    cancel?: () => void;
+    ready?: Element | null;
+    resume?: () => void;
+  };
   // Total slides received from the worker. The windowed path mirrors this in
   // slideRecords, but the default (non-windowed) path appends slides straight
   // into the content node without creating records, so the deck size has to be
@@ -189,6 +197,7 @@ export class PptxViewer {
   private charts: unknown = null;
   private readonly chartHandles = new Set<PptxPostProcessingHandle>();
   private readonly mediaRecords = new Map<string, PptxMediaRecord>();
+  private readonly slidePlayback = new Map<number, PptxSlidePlayback>();
   private disposed = false;
   private completed = false;
   private presentation: PptxPresentation | null = null;
@@ -206,6 +215,7 @@ export class PptxViewer {
     this.scaleBox.className = 'flyfish-pptx-scale-box';
     this.content = documentRef.createElement('div');
     this.content.className = 'flyfish-pptx-content';
+    this.content.dataset.flyfishPptxInstance = String(this.instance);
     this.content.dataset.renderState = 'loading';
     this.scaleBox.append(this.content);
   }
@@ -238,6 +248,15 @@ export class PptxViewer {
     return this.presentation?.slideNumber ?? 1;
   }
 
+  getSlidePlayback(slideNumber: number) {
+    return this.slidePlayback.get(slideNumber);
+  }
+
+  get hasSlidePlayback() {
+    if (this.options.playback?.animations === false && this.options.playback.transitions === false) return false;
+    return this.slidePlayback.size > 0 || !this.completed;
+  }
+
   private get styleRoot(): Document | ShadowRoot {
     if (this.options.styleRoot) {
       return this.options.styleRoot;
@@ -263,20 +282,23 @@ export class PptxViewer {
     return documentRef.body || documentRef.documentElement;
   }
 
-  /** Force a slide out of the virtualized window so the slideshow can show it immediately. */
+  private slideIndex(number: number) {
+    return this.slideRecords[number - 1]?.slideNumber === number
+      ? number - 1
+      : this.slideRecords.findIndex(record => record.slideNumber === number);
+  }
+
+  /** Synchronously mount the target of a direct slideshow jump. */
   ensureSlideRendered(slideNumber: number) {
-    const record = this.slideRecords.find(item => item.slideNumber === slideNumber);
-    if (!record) {
-      return null;
-    }
-    if (!record.rendered) {
-      this.renderSlideRecord(record);
-    }
+    const record = this.slideRecords[this.slideIndex(slideNumber)];
+    if (!record) return null;
+    this.renderSlideRecord(record);
     return record.element;
   }
 
   refreshLayout() {
     this.scheduleResize();
+    this.scheduleSlideWindowUpdate();
   }
 
   /**
@@ -304,6 +326,7 @@ export class PptxViewer {
   }
 
   emitPresentationChange(state: PptxPresentationState) {
+    this.scheduleSlideWindowUpdate();
     this.options.onPresentationChange?.(state);
   }
 
@@ -352,11 +375,14 @@ export class PptxViewer {
 
   destroy() {
     this.disposed = true;
+    this.cancelPreparedSlide();
     this.presentation?.destroy();
     this.presentation = null;
     this.previewThumbnailDataUrl = null;
     this.releaseCharts();
+    pausePptxMedia(this.content);
     this.releaseMedia();
+    this.slidePlayback.clear();
     this.worker?.terminate();
     this.worker = null;
     this.resizeObserver?.disconnect();
@@ -368,18 +394,23 @@ export class PptxViewer {
       this.target.ownerDocument.defaultView?.cancelAnimationFrame(this.slideWindowFrame);
     }
     this.detachSlideWindowListeners();
+    this.mountedSlides.clear();
+    this.slideRecords = [];
     this.target.replaceChildren();
   }
 
   private startWorker() {
+    this.cancelPreparedSlide();
     this.worker?.terminate();
     this.releaseCharts();
     this.releaseMedia();
+    this.slidePlayback.clear();
     this.completed = false;
     this.charts = null;
     this.previewThumbnailDataUrl = null;
     this.slideSize = null;
     this.slideRecords = [];
+    this.mountedSlides.clear();
     this.totalSlides = 0;
     this.content.replaceChildren();
     this.content.dataset.renderState = 'loading';
@@ -407,7 +438,12 @@ export class PptxViewer {
         type: 'processPPTX',
         data: this.buffer,
         IE11: false,
-        options: resolvePptxEngineOptions(this.options.engineOptions),
+        options: {
+          ...resolvePptxEngineOptions(this.options.engineOptions),
+          instance: this.instance,
+          playback: this.options.playback,
+          lazyMedia: this.options.lazyMedia,
+        },
       });
     } catch (error) {
       throw createPptxDiagnosticError(
@@ -426,39 +462,31 @@ export class PptxViewer {
     }
 
     switch (message.type) {
-      case 'slide': {
+      case 'slide':
+      case 'slide-error': {
+        const slideNumber = Number(message.slide_num || 0);
+        const failed = message.type === 'slide-error';
+        const html = failed ? buildSlideErrorHtml(slideNumber, message.data) : String(message.data || '');
         this.clearThumbnail();
-        this.totalSlides += 1;
+        this.totalSlides++;
+        if (!failed && message.playback) this.slidePlayback.set(this.totalSlides, message.playback);
         if (this.shouldWindowSlides()) {
-          this.appendWindowedSlide(String(message.data || ''), Number(message.slide_num || 0));
+          this.appendWindowedSlide(html, slideNumber);
         } else {
-          const element = appendHtml(this.content, String(message.data || ''));
-          this.hydrateMedia(element);
+          const element = appendHtml(this.content, html);
+          if (!failed) this.hydrateMedia(element);
           this.scheduleResize();
-          this.options.onSlideRendered?.(Number(message.slide_num || 0), element);
+          this.options.onSlideRendered?.(slideNumber, element);
+        }
+        if (failed) {
+          this.options.onSlideError?.(slideNumber, message.data);
+          this.options.onWarning?.(message.data);
         }
         break;
       }
       case 'media':
         this.storeMedia(message.data);
         break;
-      case 'slide-error': {
-        const slideNumber = Number(message.slide_num || 0);
-        const error = message.data;
-        const html = buildSlideErrorHtml(slideNumber, error);
-        this.clearThumbnail();
-        this.totalSlides += 1;
-        if (this.shouldWindowSlides()) {
-          this.appendWindowedSlide(html, slideNumber);
-        } else {
-          const element = appendHtml(this.content, html);
-          this.scheduleResize();
-          this.options.onSlideRendered?.(slideNumber, element);
-        }
-        this.options.onSlideError?.(slideNumber, error);
-        this.options.onWarning?.(error);
-        break;
-      }
       case 'pptx-thumb':
         this.showThumbnail(String(message.data || ''));
         this.options.onThumbnail?.(String(message.data || ''));
@@ -495,7 +523,7 @@ export class PptxViewer {
   }
 
   private appendGlobalCss(css: string) {
-    const sanitized = sanitizePptxCss(this.target.ownerDocument, css);
+    const sanitized = sanitizePptxCss(this.target.ownerDocument, css, this.instance);
     if (!sanitized) {
       return;
     }
@@ -547,7 +575,7 @@ export class PptxViewer {
 
   private getEstimatedSlideHeight() {
     const sizeHeight = Number(this.slideSize?.height);
-    const measuredHeight = this.slideRecords.find(record => record.estimatedHeight > 0)?.estimatedHeight;
+    const measuredHeight = this.slideRecords[0]?.estimatedHeight;
     return Math.ceil(
       (Number.isFinite(sizeHeight) && sizeHeight > 0
         ? sizeHeight + DEFAULT_SLIDE_GAP
@@ -581,7 +609,6 @@ export class PptxViewer {
       slot,
       element: null,
       estimatedHeight,
-      rendered: false,
       notified: false,
       postProcessed: false,
       postProcessPromise: null,
@@ -597,16 +624,46 @@ export class PptxViewer {
   }
 
   private renderSlideRecord(record: WindowedSlideRecord) {
-    if (record.rendered || this.disposed) {
+    if (this.mountedSlides.has(record) || this.disposed) {
       return;
     }
+    let prepared: Element | null | undefined;
 
+    if (this.preparing?.record === record) {
+      const job = this.preparing;
+      job.cancel?.();
+      this.preparing = undefined;
+      prepared = job.ready;
+      if (prepared === undefined) {
+        let next = job.steps.next();
+        while (!next.done) next = job.steps.next();
+        prepared = next.value;
+      }
+    }
     const designerCanvases = this.getDesignerCanvases(record);
+    const view = record.slot.ownerDocument.defaultView;
+    const tinted = view && view.innerWidth <= 640 && view.matchMedia?.('(pointer: coarse)').matches
+      && view.CSS?.supports?.('-webkit-touch-callout', 'none')
+      && view.CSS.supports('selector(:has(*))') && view.CSS.supports('mix-blend-mode', 'plus-lighter')
+      && record.html.includes('svg_image_duotone_');
+    // Fetch the optional compositor only for a matching master. Reuse it
+    // synchronously on later mounts, before WebKit paints the SVG filter.
+    const pending = tinted && !tintMaster ? import('./drawing-duotone') : undefined;
     record.slot.replaceChildren();
-    record.element = appendHtml(record.slot, record.html);
+    if (prepared) record.slot.append(prepared);
+    record.element = prepared ?? appendHtml(record.slot, record.html);
+    const element = record.element;
+    if (pending) {
+      pending.then(({ previewDuotone }) => {
+        tintMaster = previewDuotone;
+        if (!this.disposed && element && record.element === element) previewDuotone(element);
+      }).catch(() => { /* Fall back to the original SVG. */ });
+    } else if (tinted && element) {
+      tintMaster?.(element);
+    }
     this.hydrateMedia(record.element);
     record.slot.append(...designerCanvases);
-    record.rendered = true;
+    this.mountedSlides.add(record);
     record.postProcessed = false;
     record.postProcessVersion += 1;
     this.updateMeasuredSlideHeight(record);
@@ -624,7 +681,8 @@ export class PptxViewer {
   }
 
   private unmountSlideRecord(record: WindowedSlideRecord) {
-    if (!record.rendered || this.getDesignerCanvases(record).length > 0) {
+    if (!this.mountedSlides.has(record) || record.slot.classList.contains('is-transition-outgoing') ||
+        this.getDesignerCanvases(record).length > 0) {
       return;
     }
 
@@ -632,14 +690,18 @@ export class PptxViewer {
     this.releaseChartHandle(record.chartHandle);
     record.chartHandle = null;
     record.postProcessVersion += 1;
+    pausePptxMedia(record.slot);
     record.slot.replaceChildren();
     record.element = null;
-    record.rendered = false;
+    this.mountedSlides.delete(record);
     record.postProcessed = false;
     record.postProcessPromise = null;
   }
 
   private updateMeasuredSlideHeight(record: WindowedSlideRecord) {
+    // Hidden presentation slots have no preview height. Avoid forcing layout
+    // between each DOM write while mounting or recycling neighbouring slides.
+    if (this.presenting) return;
     const HTMLElementCtor = this.target.ownerDocument.defaultView?.HTMLElement || HTMLElement;
     if (!(record.element instanceof HTMLElementCtor)) {
       return;
@@ -662,7 +724,7 @@ export class PptxViewer {
 
     const estimatedHeight = this.getEstimatedSlideHeight();
     for (const record of this.slideRecords) {
-      if (!record.rendered && record.estimatedHeight < estimatedHeight) {
+      if (!this.mountedSlides.has(record) && record.estimatedHeight < estimatedHeight) {
         record.estimatedHeight = estimatedHeight;
         record.slot.style.minHeight = `${estimatedHeight}px`;
       }
@@ -682,122 +744,116 @@ export class PptxViewer {
     this.slideWindowFrame = view.requestAnimationFrame(() => this.updateSlideWindow());
   }
 
+  private cancelPreparedSlide() {
+    this.preparing?.cancel?.();
+    this.preparing?.steps.return(null);
+    this.preparing = undefined;
+  }
+
+  private hasOutgoingSlide() {
+    for (const { slot } of this.mountedSlides) {
+      if (slot.classList.contains('is-transition-outgoing')) return true;
+    }
+    return false;
+  }
+
+  private prepareNeighbor(record: WindowedSlideRecord, fading: boolean) {
+    if (this.mountedSlides.has(record)) return;
+    if (this.preparing?.record === record) {
+      if (!fading && this.preparing.resume) {
+        const resume = this.preparing.resume;
+        this.preparing.resume = undefined;
+        resume();
+      }
+      return;
+    }
+    // A small adjacent slide is cheap to mount immediately and is available
+    // synchronously to slideshow controls and existing host integrations.
+    if (record.html.length <= 16384) {
+      this.renderSlideRecord(record);
+      return;
+    }
+    this.cancelPreparedSlide();
+    const view = this.target.ownerDocument.defaultView || window;
+    const job: NonNullable<typeof this.preparing> = {
+      record, steps: preparePptxSlide(this.target.ownerDocument, record.html),
+    };
+    this.preparing = job;
+    const run = () => {
+      if (this.preparing !== job) return;
+      if (!this.presenting || this.disposed || Math.abs(this.presentationSlideNumber - record.slideNumber) > 1) {
+        this.cancelPreparedSlide();
+        return;
+      }
+      if (job.ready === undefined) {
+        const start = view.performance.now();
+        let next = job.steps.next();
+        while (!next.done && view.performance.now() - start < 4) next = job.steps.next();
+        if (!next.done) {
+          schedule();
+          return;
+        }
+        job.ready = next.value;
+      }
+      if (this.hasOutgoingSlide()) job.resume = schedule;
+      else this.renderSlideRecord(record);
+    };
+    const schedule = () => {
+      const frame = view.requestAnimationFrame(() => {
+        const timer = view.setTimeout(run, 0);
+        job.cancel = () => view.clearTimeout(timer);
+      });
+      job.cancel = () => view.cancelAnimationFrame(frame);
+    };
+    schedule();
+  }
+
   private updateSlideWindow() {
     this.slideWindowFrame = 0;
     if (!this.shouldWindowSlides() || !this.slideRecords.length || this.disposed) {
       return;
     }
 
-    const windowOptions = this.getSlideWindowOptions();
-    const indexesToRender = this.getWindowedSlideIndexes(windowOptions);
+    // In presentation mode the invisible slots all measure at the origin.
+    // Measuring that scroll window would continually remount the first batch.
+    const active = this.presenting ? this.slideIndex(this.presentationSlideNumber) : -1;
+    // Keep a single detached preparation. On a backstep the next slide is
+    // already mounted (it's the outgoing one). Spend the same budget on
+    // the previous neighbour instead of parsing it on the last video frame.
+    let neighbor: WindowedSlideRecord | undefined;
+    if (active >= 0) {
+      const next = this.slideRecords[active + 1];
+      const previous = this.slideRecords[active - 1];
+      if (next && !this.mountedSlides.has(next)) neighbor = next;
+      else if (previous && !this.mountedSlides.has(previous)) neighbor = previous;
+    }
+    if (this.preparing && this.preparing.record !== neighbor) {
+      this.cancelPreparedSlide();
+    }
+    const indexes = active < 0
+      ? selectSlideWindow(this.slideRecords.length, this.getSlideWindowOptions(), this.getSlideViewport(),
+          index => this.slideRecords[index]!.slot.getBoundingClientRect())
+      : new Set([active - 1, active, active + 1]);
 
-    // While presenting, the active slide and its neighbour live inside the fixed
-    // overlay, outside the scroll-view geometry the windowing code measures. Keep
-    // them mounted so a resize cannot unmount the slide that is on screen.
-    const presentation = this.presentation;
-    if (presentation?.active) {
-      const activeIndex = this.slideRecords.findIndex(
-        record => record.slideNumber === presentation.slideNumber
-      );
-      if (activeIndex >= 0) {
-        indexesToRender.add(activeIndex);
-        if (activeIndex + 1 < this.slideRecords.length) {
-          indexesToRender.add(activeIndex + 1);
-        }
-      }
+    // A native opacity fade leaves time to prepare a large detached slide.
+    // Do not mount it, hydrate media or run charts before the fade finishes.
+    const transitioning = active >= 0 && this.hasOutgoingSlide();
+    const fading = transitioning && this.getSlidePlayback(this.presentationSlideNumber)?.transition?.effect === 'fade';
+    const keep = new Set<WindowedSlideRecord>();
+    for (const index of indexes) {
+      const record = this.slideRecords[index];
+      if (!record) continue;
+      keep.add(record);
+      if (transitioning && index !== active && !(fading && record === neighbor && hasInlinePicturePayload(record.html))) continue;
+      if (record === neighbor) this.prepareNeighbor(record, fading);
+      else this.renderSlideRecord(record);
     }
 
-    let changed = false;
-
-    this.slideRecords.forEach((record, index) => {
-      if (indexesToRender.has(index)) {
-        const wasRendered = record.rendered;
-        this.renderSlideRecord(record);
-        changed ||= !wasRendered;
-      } else if (record.rendered) {
-        this.unmountSlideRecord(record);
-        changed = true;
-      }
-    });
-
-    if (changed) {
-      this.scheduleResize();
+    const previousSize = this.mountedSlides.size;
+    for (const record of this.mountedSlides) {
+      if (!keep.has(record)) this.unmountSlideRecord(record);
     }
-  }
-
-  private getWindowedSlideIndexes(windowOptions: SlideWindowOptions) {
-    const viewport = this.getSlideViewport();
-    const maxMountedSlides = Math.max(
-      windowOptions.initialSlides,
-      windowOptions.initialSlides + windowOptions.batchSize * 4,
-      12,
-    );
-    const selected = new Set<number>();
-
-    for (let index = 0; index < Math.min(windowOptions.initialSlides, this.slideRecords.length); index += 1) {
-      selected.add(index);
-    }
-
-    const candidates = this.slideRecords
-      .map((record, index) => ({
-        index,
-        distance: this.getDistanceFromViewport(record, viewport, windowOptions.overscanViewport),
-      }))
-      .filter(candidate => candidate.distance !== Number.POSITIVE_INFINITY)
-      .sort((a, b) => a.distance - b.distance || a.index - b.index);
-
-    const closestFallback = candidates[0];
-    for (const candidate of candidates) {
-      if (candidate.distance > 0 && selected.size >= windowOptions.initialSlides) {
-        continue;
-      }
-      selected.add(candidate.index);
-    }
-
-    if (closestFallback) {
-      selected.add(closestFallback.index);
-    }
-
-    if (selected.size <= maxMountedSlides) {
-      return selected;
-    }
-
-    const capped = new Set<number>();
-    for (let index = 0; index < Math.min(windowOptions.initialSlides, this.slideRecords.length); index += 1) {
-      capped.add(index);
-    }
-    for (const candidate of candidates) {
-      if (capped.size >= maxMountedSlides) {
-        break;
-      }
-      capped.add(candidate.index);
-    }
-    return capped;
-  }
-
-  private getDistanceFromViewport(
-    record: WindowedSlideRecord,
-    viewport: SlideViewport,
-    overscanViewport: number,
-  ) {
-    const rect = record.slot.getBoundingClientRect();
-    const overscan = viewport.height * overscanViewport;
-    const top = viewport.top - overscan;
-    const bottom = viewport.bottom + overscan;
-
-    if (rect.bottom >= top && rect.top <= bottom) {
-      return 0;
-    }
-
-    if (rect.bottom < top) {
-      return top - rect.bottom;
-    }
-
-    if (rect.top > bottom) {
-      return rect.top - bottom;
-    }
-
-    return Number.POSITIVE_INFINITY;
+    if (this.mountedSlides.size !== previousSize) this.scheduleResize();
   }
 
   private getSlideViewport(): SlideViewport {
@@ -876,22 +932,18 @@ export class PptxViewer {
       return;
     }
 
-    await Promise.all(
-      this.slideRecords
-        .filter(record => record.rendered)
-        .map(record => this.postProcessSlideRecord(record)),
-    );
+    await Promise.all(Array.from(this.mountedSlides, record => this.postProcessSlideRecord(record)));
   }
 
   private async postProcessSlideRecord(record: WindowedSlideRecord) {
-    if (!record.rendered || record.postProcessed || this.disposed) {
+    if (!this.mountedSlides.has(record) || record.postProcessed || this.disposed) {
       return;
     }
     if (!record.postProcessPromise) {
       const version = record.postProcessVersion;
       const postProcessPromise = (async () => {
         const handle = await renderPptxPostProcessing(this.charts, record.slot);
-        if (this.disposed || !record.rendered || record.postProcessVersion !== version) {
+        if (this.disposed || !this.mountedSlides.has(record) || record.postProcessVersion !== version) {
           handle?.destroy();
           return;
         }
@@ -916,9 +968,7 @@ export class PptxViewer {
       return this.snapshot();
     }
 
-    const previouslyRendered = new Set(
-      this.slideRecords.filter(record => record.rendered)
-    );
+    const previouslyRendered = new Set(this.mountedSlides);
     try {
       this.slideRecords.forEach(record => this.renderSlideRecord(record));
       await Promise.all(this.slideRecords.map(record => this.postProcessSlideRecord(record)));
@@ -943,6 +993,16 @@ export class PptxViewer {
     const content = scaleBox.firstElementChild as HTMLElement;
     content.style.removeProperty('transform');
     content.classList.remove('is-presenting');
+    // A cloned canvas has no pixels. The authored SVG and model poster are
+    // already in this snapshot, so discard only the live rendering layers.
+    content.querySelectorAll('canvas[data-pptx-backdrop], canvas[data-pptx-model-scene], div[data-pptx-duotone]').forEach(element => element.remove());
+    content.querySelectorAll('[data-pptx-static-hidden]').forEach(element => element.remove());
+    content.querySelectorAll('[data-pptx-playback-text]').forEach(element => element.replaceWith(element.textContent ?? ''));
+    content.querySelectorAll('[data-pptx-playback-hidden], .is-transition-outgoing').forEach(element => {
+      element.removeAttribute('data-pptx-playback-hidden');
+      element.removeAttribute('aria-hidden');
+      element.classList.remove('is-transition-outgoing');
+    });
     // The viewer can install its stylesheet in a ShadowRoot outside the slide
     // tree. The standalone snapshot needs the renderer-owned rules explicitly.
     const style = clone.ownerDocument.createElement('style');
@@ -980,6 +1040,7 @@ export class PptxViewer {
     this.worker?.terminate();
     this.worker = null;
     this.releaseCharts();
+    pausePptxMedia(this.content);
     this.releaseMedia();
     this.content.dataset.renderState = 'error';
     this.options.onError?.(error);
@@ -1009,7 +1070,7 @@ export class PptxViewer {
       handle.destroy();
     }
     this.chartHandles.clear();
-    for (const record of this.slideRecords) {
+    for (const record of this.mountedSlides) {
       record.chartHandle = null;
     }
   }
@@ -1033,7 +1094,7 @@ export class PptxViewer {
       return;
     }
 
-    this.releaseMedia(media.id);
+    if (this.mediaRecords.has(media.id)) return;
     this.mediaRecords.set(media.id, {
       buffer: media.buffer,
       mimeType: media.mimeType,
@@ -1057,44 +1118,34 @@ export class PptxViewer {
 
     for (const element of elements) {
       const mediaId = element.dataset.pptxMediaId;
-      const record = mediaId ? this.mediaRecords.get(mediaId) : undefined;
-      if (!record) {
-        continue;
-      }
-
-      if (!record.objectUrl) {
-        const view = this.target.ownerDocument.defaultView;
-        const BlobCtor = view?.Blob || globalThis.Blob;
-        const UrlApi = view?.URL || globalThis.URL;
-        if (
-          typeof BlobCtor !== 'function' ||
-          typeof UrlApi?.createObjectURL !== 'function'
-        ) {
-          continue;
-        }
-        const objectUrl = UrlApi.createObjectURL(new BlobCtor(
-          [record.buffer],
-          { type: record.mimeType }
-        ));
-        record.objectUrl = objectUrl;
-        record.revokeObjectUrl = () => UrlApi.revokeObjectURL(objectUrl);
-      }
-
-      if (element.src !== record.objectUrl) {
-        element.src = record.objectUrl;
-        element.load?.();
-      }
+      const url = mediaId && this.getMediaUrl(mediaId);
+      if (url && element.src !== url) element.src = url;
     }
   }
 
-  private releaseMedia(mediaId?: string) {
-    if (mediaId) {
-      const record = this.mediaRecords.get(mediaId);
-      record?.revokeObjectUrl?.();
-      this.mediaRecords.delete(mediaId);
-      return;
+  getModelBuffer(id: string) {
+    const record = this.mediaRecords.get(id);
+    return record?.mimeType === 'model/gltf-binary' ? record.buffer : null;
+  }
+
+  getMediaUrl(id: string) {
+    const record = this.mediaRecords.get(id);
+    if (!record || !/^(?:audio|video)\//.test(record.mimeType)) return;
+    if (!record.objectUrl && record.buffer) {
+      const view = this.target.ownerDocument.defaultView;
+      const BlobCtor = view?.Blob || globalThis.Blob;
+      const UrlApi = view?.URL || globalThis.URL;
+      if (typeof BlobCtor !== 'function' || typeof UrlApi?.createObjectURL !== 'function') return;
+      const objectUrl = UrlApi.createObjectURL(new BlobCtor([record.buffer], { type: record.mimeType }));
+      record.objectUrl = objectUrl;
+      record.buffer = null;
+      record.revokeObjectUrl = () => UrlApi.revokeObjectURL(objectUrl);
     }
 
+    return record.objectUrl;
+  }
+
+  private releaseMedia() {
     for (const record of this.mediaRecords.values()) {
       record.revokeObjectUrl?.();
     }
@@ -1131,11 +1182,19 @@ export class PptxViewer {
       return;
     }
 
-    const slides = this.getMountedSlideElements();
-
     const sizeWidth = Number(this.slideSize?.width);
-    const fallbackWidth = Number.isFinite(sizeWidth) && sizeWidth > 0 ? sizeWidth : 0;
-    const slideWidth = Math.max(...slides.map(slide => slide.offsetWidth), fallbackWidth);
+    let slideWidth = Number.isFinite(sizeWidth) && sizeWidth > 0 ? sizeWidth : 0;
+    const HTMLElementCtor = this.target.ownerDocument.defaultView?.HTMLElement || HTMLElement;
+    const measure = (element: Element | null) => {
+      if (element instanceof HTMLElementCtor && this.isSlideElement(element)) {
+        slideWidth = Math.max(slideWidth, element.offsetWidth);
+      }
+    };
+    if (this.shouldWindowSlides()) {
+      for (const record of this.mountedSlides) measure(record.element);
+    } else {
+      for (let i = 0; i < this.content.children.length; i++) measure(this.content.children.item(i));
+    }
     if (!slideWidth) {
       return;
     }
@@ -1168,33 +1227,6 @@ export class PptxViewer {
         view.scrollTo(left, top);
       }
     }
-  }
-
-  private getMountedSlideElements() {
-    const HTMLElementCtor = this.target.ownerDocument.defaultView?.HTMLElement || HTMLElement;
-    const slides: HTMLElement[] = [];
-
-    for (const child of Array.from(this.content.children)) {
-      if (!(child instanceof HTMLElementCtor)) {
-        continue;
-      }
-
-      if (this.isSlideElement(child)) {
-        slides.push(child);
-        continue;
-      }
-
-      if (!child.classList.contains('flyfish-pptx-slide-slot')) {
-        continue;
-      }
-
-      const firstChild = child.firstElementChild;
-      if (firstChild instanceof HTMLElementCtor && this.isSlideElement(firstChild)) {
-        slides.push(firstChild);
-      }
-    }
-
-    return slides;
   }
 
   private isSlideElement(element: HTMLElement) {

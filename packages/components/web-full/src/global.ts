@@ -1,3 +1,4 @@
+import * as sharedCore from '@file-viewer/core'
 import {
   createViewerControllerHandle,
   defineFileViewerElement,
@@ -40,8 +41,15 @@ declare global {
   }
 }
 
+declare const __FILE_VIEWER_CORE_CHANNEL__: string
+
 if (typeof window !== 'undefined') {
   window.FlyfishFileViewerWebFull = FlyfishFileViewerWebFull
+  if (typeof __FILE_VIEWER_CORE_CHANNEL__ !== 'undefined') {
+    const channel = __FILE_VIEWER_CORE_CHANNEL__
+    Object.defineProperty(window, Symbol.for(channel), { configurable: true, value: sharedCore })
+    window.dispatchEvent(new Event(channel))
+  }
   defineFileViewerElement()
 }
 

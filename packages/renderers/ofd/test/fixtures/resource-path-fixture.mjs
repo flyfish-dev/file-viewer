@@ -7,6 +7,7 @@ export const pixelPng = Buffer.from(
 )
 export const resourcePathCases = [
   ['standard', {}],
+  ['legacy-namespace', { namespace: 'http://www.ofdspec.org', version: '1.1' }],
   ['nested-namespace-combination', { docRoot: 'Packets/Doc_0/Document.xml', resource: 'Catalog/DocumentRes.xml', baseLoc: '../Media', prefix: 'document', lowercaseEntries: true }],
   ['nested-document', { docRoot: 'Packets/Doc_0/Document.xml' }],
   ['root-document', { docRoot: 'Document.xml' }],
@@ -31,7 +32,10 @@ export async function createResourcePathFixture(options = {}) {
     resource = 'DocumentRes.xml',
     baseLoc = 'Res',
     media = 'pixel.png',
+    imageFormat = 'PNG',
     prefix = 'ofd',
+    namespace = 'http://www.ofdspec.org/2016',
+    version = '1.2',
     lowercaseEntries = false
   } = options
   const zip = new JSZip()
@@ -51,13 +55,14 @@ export async function createResourcePathFixture(options = {}) {
   const xml = (content) => {
     const qualified = prefix ? `${prefix}:` : ''
     return content
+      .replaceAll('xmlns:ofd="http://www.ofdspec.org/2016"', `xmlns:ofd="${namespace}"`)
       .replaceAll('ofd:', qualified)
       .replaceAll('xmlns:ofd=', prefix ? `xmlns:${prefix}=` : 'xmlns=')
   }
   file(
     'OFD.xml',
     xml(
-      `<ofd:OFD xmlns:ofd="http://www.ofdspec.org/2016" Version="1.2"><ofd:DocBody><ofd:DocInfo><ofd:DocID>resource-path-regression</ofd:DocID></ofd:DocInfo><ofd:DocRoot>${docRoot}</ofd:DocRoot></ofd:DocBody></ofd:OFD>`
+      `<ofd:OFD xmlns:ofd="http://www.ofdspec.org/2016" Version="${version}"><ofd:DocBody><ofd:DocInfo><ofd:DocID>resource-path-regression</ofd:DocID></ofd:DocInfo><ofd:DocRoot>${docRoot}</ofd:DocRoot></ofd:DocBody></ofd:OFD>`
     )
   )
   file(
@@ -77,14 +82,14 @@ export async function createResourcePathFixture(options = {}) {
     file(
       posix.join(docDirectory, 'Pages/Page_0/Content.xml'),
       xml(
-        '<ofd:Page xmlns:ofd="http://www.ofdspec.org/2016"><ofd:Content><ofd:Layer ID="2"><ofd:TextObject ID="3" Boundary="10 10 80 20" Font="7" Size="4"><ofd:TextCode X="0" Y="8">Invoice resource reference</ofd:TextCode></ofd:TextObject><ofd:ImageObject ID="4" ResourceID="20" Boundary="10 40 20 20"/></ofd:Layer></ofd:Content></ofd:Page>'
+        options.pageXml || '<ofd:Page xmlns:ofd="http://www.ofdspec.org/2016"><ofd:Content><ofd:Layer ID="2"><ofd:TextObject ID="3" Boundary="10 10 80 20" Font="7" Size="4"><ofd:TextCode X="0" Y="8">Invoice resource reference</ofd:TextCode></ofd:TextObject><ofd:ImageObject ID="4" ResourceID="20" Boundary="10 40 20 20"/></ofd:Layer></ofd:Content></ofd:Page>'
       )
     )
   if (!options.missingResource)
     file(
       resourcePath,
       xml(
-        `<ofd:Res xmlns:ofd="http://www.ofdspec.org/2016" BaseLoc="${baseLoc}"><ofd:MultiMedias><ofd:MultiMedia ID="20" Type="Image" Format="PNG"><ofd:MediaFile>${media}</ofd:MediaFile></ofd:MultiMedia></ofd:MultiMedias></ofd:Res>`
+        `<ofd:Res xmlns:ofd="http://www.ofdspec.org/2016" BaseLoc="${baseLoc}"><ofd:MultiMedias><ofd:MultiMedia ID="20" Type="Image" Format="${imageFormat}"><ofd:MediaFile>${media}</ofd:MediaFile></ofd:MultiMedia></ofd:MultiMedias></ofd:Res>`
       )
     )
   if (!options.missingImage) file(mediaPath, options.imageBytes || pixelPng)

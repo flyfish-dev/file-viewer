@@ -899,6 +899,16 @@ export interface FileViewerPresentationOptions {
   /** PPTX/OpenXML Worker URL. This is independent from the binary-PPT Worker. */
   workerUrl?: string | URL
   workerType?: WorkerType
+  /** Set false to show the saved posters of embedded audio or video. Defaults to true. */
+  pptxMedia?: boolean
+  /** Options for .pptx slideshow playback. */
+  pptxPlayback?: {
+    animations?: boolean
+    transitions?: boolean
+    autoAdvance?: boolean
+    /** Animation and transition speed (0.25–4). Does not change embedded media rates. */
+    speed?: number
+  }
   /** @deprecated Accepted for migration; the TypeScript PPT engine does not load WASM. */
   pptWasmUrl?: string | URL
   /** @deprecated Accepted for migration; PPT uses fonts provided by the host browser. */
@@ -1030,6 +1040,8 @@ export interface FileRenderExportAdapter {
 
 export interface FileRenderContext {
   filename?: string
+  /** Optional, explicitly grouped siblings. Read only on demand, never inherited by grandchildren. */
+  relatedFiles?: readonly Pick<File, 'name' | 'size' | 'arrayBuffer'>[]
   url?: string
   streamUrl?: string
   /** Original browser File or Blob retained for renderers with random access. */
@@ -1051,6 +1063,8 @@ export interface FileRenderContext {
   onProgressiveRender?: () => void
   /** Framework-independent notifications for this document's asynchronous content. */
   renderStatus?: FileViewerRenderStatusReporter
+  /** Check normal filename routing without opening the file or calling host selection hooks. */
+  canPreviewNested?: (filename: string, extension: string) => boolean
   renderNestedBuffer?: (
     buffer: ArrayBuffer,
     type: string,
@@ -1749,8 +1763,9 @@ export interface FileViewerOptions {
    */
   presets?: FileViewerRendererPresetInput
   renderers?: FileViewerRendererPluginInput
-  /** Select an installed compatible renderer for each root or embedded document. */
-  selectRenderer?: (context: FileViewerRendererSelectionContext) => string | undefined
+  /** Return a compatible installed ID, or undefined for the default route. May be asynchronous. */
+  selectRenderer?: (context: FileViewerRendererSelectionContext) =>
+    string | undefined | PromiseLike<string | undefined>
   /** Reports the selected engine for root and embedded documents before it is loaded. */
   onRendererSelected?: (selection: FileViewerRendererSelection) => void
   watermark?: boolean | FileViewerWatermarkOptions
@@ -1797,6 +1812,15 @@ export interface FileViewerOptions {
   onDiagnostic?: (diagnostic: FileViewerDiagnostic) => void
   /** Observes content readiness/failure separately from mount lifecycle hooks. */
   onRenderStatus?: (status: FileViewerRenderStatus) => void
+  /** Optional OOXML properties after a Word preview renders, including nested documents. */
+  onDocumentProperties?: (
+    properties: Record<string, string>,
+    document: {
+      readonly filename?: string
+      readonly type: 'docx' | 'docm' | 'dotx' | 'dotm'
+      readonly parentFilename?: string
+    }
+  ) => void
   typst?: FileViewerTypstOptions
   geo?: FileViewerGeoOptions
   data?: FileViewerDataOptions
@@ -2217,6 +2241,8 @@ export interface FileViewerRendererSelectionParent {
 
 export interface FileViewerRendererSelectionContext {
   readonly source: Readonly<NormalizedFileViewerSource>
+  /** Cancel pending inspection when this document is replaced or closed. */
+  readonly signal?: AbortSignal
   readonly defaultRendererId?: string
   /** Compatible definitions with an installed loader; no engines are loaded to build this list. */
   readonly availableRendererIds: readonly string[]

@@ -32,6 +32,8 @@ const legacyPptxCss = `
 .slide table tr,.slide table td{box-sizing:border-box;min-width:0;overflow:hidden}
 .slide .pptx-table-cell-content{box-sizing:border-box;min-height:0;overflow:hidden}
 .slide svg.drawing{position:absolute;overflow:visible}
+.slide-background [data-pptx-duotone] + svg.drawing,
+.slide-background [data-pptx-duotone]:has(+ canvas[data-pptx-backdrop]){display:none!important}
 /* Chart shapes need renderer-owned styling even in offline / Shadow DOM hosts.
    Without it SVG's default black fill closes line and axis paths into polygons. */
 .slide .pptx-chart-surface svg{font:10px sans-serif;overflow:hidden}
@@ -91,19 +93,52 @@ ${scopePptxContentStyleText(legacyPptxCss)}
 .flyfish-pptx-presentation-stage{position:absolute;inset:0;overflow:hidden}
 .flyfish-pptx-presentation .flyfish-pptx-scale-box{position:absolute;inset:0;width:100%;height:100%;margin:0}
 .flyfish-pptx-presentation .flyfish-pptx-thumbnail{display:none}
+.flyfish-pptx-content.is-presenting{will-change:auto}
+.flyfish-pptx-content.is-presenting.has-fitted-slots{height:var(--pptx-stage-height)}
 .flyfish-pptx-content.is-presenting > .flyfish-pptx-slide-slot{display:none;min-height:0}
 .flyfish-pptx-content.is-presenting > .flyfish-pptx-slide-slot.is-active-slide{display:flow-root}
+.flyfish-pptx-content.is-presenting.has-fitted-slots > .flyfish-pptx-slide-slot{height:var(--pptx-stage-height);min-height:0!important;overflow:hidden}
+/* A surface can be decoded before the first layout frame. Fit it with the slide, including after rotation. */
+.flyfish-pptx-content.is-presenting.has-fitted-slots > .flyfish-pptx-slide-slot > .slide,
+.flyfish-pptx-content.is-presenting.has-fitted-slots [data-pptx-surface]{transform:scale(var(--pptx-slide-scale));transform-origin:top left}
 .flyfish-pptx-content.is-presenting > .slide{display:none}
 .flyfish-pptx-content.is-presenting > .slide.is-active-slide{display:block}
 .flyfish-pptx-content.is-presenting .slide{margin:0!important;box-shadow:none}
+.flyfish-pptx-content.is-presenting .slide[data-pptx-floating-content]{background:transparent!important}
+.flyfish-pptx-content.is-presenting .slide[data-pptx-folding]{visibility:hidden!important}
+.flyfish-pptx-content.is-presenting [data-pptx-model-playing]{visibility:hidden!important}
+.flyfish-pptx-content.is-presenting .slide-background canvas[data-pptx-backdrop] + svg.drawing{display:none!important}
+.flyfish-pptx-content.is-presenting [data-pptx-model-active]{overflow:visible!important}
+.flyfish-pptx-content.is-presenting [data-pptx-model-active] > :is(img,svg){visibility:hidden!important}
+.flyfish-pptx-content.is-presenting [data-pptx-video-poster] + video{display:none!important}
+@supports (-webkit-touch-callout:none){
+  /* Siblings paint in slide order. Keep the video layer stable on forward
+     fades; on a reverse jump the earlier slot must still paint above its peer. */
+  .flyfish-pptx-content.is-presenting.has-fitted-slots > .flyfish-pptx-slide-slot:is(.is-active-slide,.is-transition-outgoing):has(video[data-pptx-media-id]){will-change:opacity}
+  .flyfish-pptx-content.is-presenting.has-fitted-slots > .is-active-slide:has(video[data-pptx-media-id]):not(:has(~ .is-transition-outgoing)){z-index:0}
+  /* Keep WebKit's native controls in the video box during poster handoff.
+     An inert, outgoing clip needs its last video frame, not the pause UI. */
+  .flyfish-pptx-content.is-presenting.has-fitted-slots .block:has(> video[data-pptx-media-id]){contain:strict}
+  .flyfish-pptx-content.is-presenting.has-fitted-slots .block > video[data-pptx-media-id]{
+    --media-scale:min(1,var(--pptx-slide-scale));width:calc(100% * var(--media-scale))!important;height:calc(100% * var(--media-scale))!important;
+    transform:scale(calc(1 / var(--media-scale)));transform-origin:top left
+  }
+  /* Keep the scaled video composited while WebKit pauses it. Release the
+     hint with the outgoing slide, including interrupted transitions. */
+  .flyfish-pptx-content.is-presenting.has-fitted-slots > .is-transition-outgoing video[data-pptx-media-id]{will-change:transform}
+  .flyfish-pptx-content.is-presenting .is-transition-outgoing video[data-pptx-media-id]::-webkit-media-controls{opacity:0!important;pointer-events:none!important}
+}
+.flyfish-pptx-content:not(.is-presenting) [data-pptx-static-hidden],.flyfish-pptx-content.is-presenting [data-pptx-playback-hidden]{visibility:hidden!important;pointer-events:none}
+.flyfish-pptx-content.is-presenting > .is-active-slide{position:relative;z-index:1}
+.flyfish-pptx-content.is-presenting > [data-pptx-gallery]{-webkit-box-reflect:below 1px linear-gradient(transparent 76%,rgba(0,0,0,.68))}
+.flyfish-pptx-content.is-presenting > :is(.slide,.flyfish-pptx-slide-slot).is-transition-outgoing{display:block;position:absolute;top:0;left:0;z-index:0;pointer-events:none}
+.flyfish-pptx-content.is-presenting.has-fitted-slots > .flyfish-pptx-slide-slot:is(.is-active-slide,.is-transition-outgoing){display:flow-root;position:absolute;top:0;left:0;isolation:isolate;contain:layout paint}
 .flyfish-pptx-presentation-counter{position:absolute;right:18px;bottom:14px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:13px/1.4 system-ui,sans-serif;letter-spacing:.02em;pointer-events:none}
 .flyfish-pptx-presentation-hint{position:absolute;left:18px;bottom:14px;color:rgba(255,255,255,.55);font:12px/1.4 system-ui,sans-serif;pointer-events:none}
 .flyfish-pptx-presentation-hint[hidden]{display:none}
 .flyfish-pptx-presentation-exit{position:absolute;top:14px;right:14px;width:34px;height:34px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .flyfish-pptx-presentation-exit:hover{background:rgba(255,255,255,.26)}
 .flyfish-pptx-presentation-exit:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media (prefers-reduced-motion:no-preference){.flyfish-pptx-content.is-presenting > .flyfish-pptx-slide-slot.is-active-slide,.flyfish-pptx-content.is-presenting > .slide.is-active-slide{animation:flyfish-pptx-slide-in 140ms ease-out}}
-@keyframes flyfish-pptx-slide-in{from{opacity:.35}to{opacity:1}}
 `;
 
 const PPTX_STYLE_ID = 'flyfish-pptx-native-style';

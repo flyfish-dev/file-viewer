@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { resolveWorkspaceAsset } from './public-asset-mirror.mjs'
 import { stageSharedAssetAttribution } from './shared-asset-attribution.mjs'
+import { CAD_INTEGRATION_SOURCE, CAD_NATIVE_CORRESPONDING_SOURCES } from './cad-source-offer.mjs'
 
 test('copied PDF CMap grants bind to the actual canonical payload; altered payload fails', async t => {
   const target = await mkdtemp(join(tmpdir(), 'file-viewer-material-binding-'))
@@ -18,6 +20,35 @@ test('copied PDF CMap grants bind to the actual canonical payload; altered paylo
   assert.deepEqual(receipt.materials[0].runtimePaths, ['vendor/pdf/cmaps/Adobe-GB1-UCS2.bcmap'])
   await writeFile(join(cmaps, 'Adobe-GB1-UCS2.bcmap'), 'Different code must not inherit an unrelated original grant')
   await assert.rejects(stageSharedAssetAttribution(target), /differs from its canonical owner/)
+})
+
+test('PDF CJK attribution follows the installed renderer dependency, not a stale grant version', async t => {
+  const renderer = resolve(import.meta.dirname, '../renderers/pdf/package.json')
+  const name = '@fontsource-variable/noto-sans-sc'
+  const installed = createRequire(renderer).resolve(name + '/package.json')
+  const pkg = JSON.parse(await readFile(installed))
+  assert.equal(pkg.name, name)
+  assert.equal(JSON.parse(await readFile(renderer)).dependencies[name], pkg.version)
+  const source = dirname(installed)
+  const target = await mkdtemp(join(tmpdir(), 'file-viewer-pdf-font-'))
+  t.after(() => rm(target, { recursive: true, force: true }))
+  const fonts = join(target, 'vendor/pdf/fonts')
+  const license = join(fonts, 'OFL-1.1.txt')
+  await mkdir(fonts, { recursive: true })
+  await cp(join(source, 'LICENSE'), license)
+  await cp(join(source, 'files'), join(fonts, 'files'), { recursive: true })
+  const files = (await readdir(join(source, 'files'))).filter(name => name.endsWith('.woff2')).sort()
+  assert.ok(files.length > 0)
+  const receipt = await stageSharedAssetAttribution(target)
+  const [grant] = receipt.materials
+  assert.equal(grant.component, 'Noto Sans SC@' + pkg.version)
+  assert.equal(grant.source, 'https://www.npmjs.com/package/' + name + '/v/' + pkg.version)
+  assert.equal(grant.declaredLicense, pkg.license)
+  assert.deepEqual(grant.runtimePaths, files.map(file => 'vendor/pdf/fonts/files/' + file))
+  await writeFile(license, 'Changed font license')
+  await assert.rejects(stageSharedAssetAttribution(target), /PDF CJK font grant/)
+  await rm(license)
+  await assert.rejects(stageSharedAssetAttribution(target), /PDF CJK font grant/)
 })
 
 test('generated provenance remains informational and the original Atlassian restrictions remain explicit', async () => {
@@ -51,6 +82,19 @@ test('the established Full asset split names exact owners without claiming their
   await assert.rejects(stageSharedAssetAttribution(target, { externalAssetOwners: [{ ...design, packageName: '@file-viewer/assets-drawing' }] }), /AssertionError/)
 })
 
+test('a modified CAD grant cannot silently disappear from the attribution receipt', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'file-viewer-cad-grant-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const cad = join(root, 'wasm/cad/0.8.1')
+  await mkdir(cad, { recursive: true })
+  for (const filename of ['LICENSE', 'NOTICE']) {
+    const file = join(cad, filename)
+    await writeFile(file, 'unexpected vendor file')
+    await assert.rejects(stageSharedAssetAttribution(root), /CAD (LICENSE|NOTICE) changed/)
+    await rm(file)
+  }
+})
+
 test('separate native CAD bindings retain their GPL text and independent AGPL owner grant', async t => {
   const target = await mkdtemp(join(tmpdir(), 'file-viewer-cad-materials-'))
   t.after(() => rm(target, { recursive: true, force: true }))
@@ -66,6 +110,11 @@ test('separate native CAD bindings retain their GPL text and independent AGPL ow
   const owner = receipt.materials.find(item => item.path.endsWith('/LICENSE'))
   assert.equal(owner.declaredLicense, 'AGPL-3.0-only')
   assert.ok(owner.runtimePaths.includes('wasm/cad/dwfv-render.wasm'))
+  const origin = CAD_NATIVE_CORRESPONDING_SOURCES.find(source => source.npm?.name === '@flyfish-dev/cad-viewer')
+  for (const record of [owner, receipt.materials.find(item => item.path.endsWith('/NOTICE'))]) {
+    assert.equal(record.component, '@flyfish-dev/cad-viewer@' + CAD_INTEGRATION_SOURCE.cadVersion)
+    assert.equal(record.source, 'https://github.com/flyfish-dev/cad-viewer/tree/' + origin.url.split('/').pop())
+  }
   const aliases = ['0.8.0', '0.8.1', '0.8.3']
   for (const version of aliases) {
     const aliasDir = join(cad, version)

@@ -7,14 +7,19 @@ export class XmlProfileError extends Error {
   }
 }
 
-const MiB = 1024 * 1024
-export const xmlHardLimits = Object.freeze({
-  maxXmlBytes: 4 * MiB,
-  maxResourceBytes: 2 * MiB,
-  maxOutputBytes: 8 * MiB,
-  maxProfiles: 32,
-  maxTotalResourceBytes: 16 * MiB
-})
+function createXmlHardLimits() {
+  const MiB = 1024 * 1024
+  return Object.freeze({
+    maxXmlBytes: 4 * MiB,
+    maxResourceBytes: 2 * MiB,
+    maxOutputBytes: 8 * MiB,
+    maxProfiles: 32,
+    maxTotalResourceBytes: 16 * MiB
+  })
+}
+
+// A formatter-only bundle needs the declaration check, not the profile engine.
+export const xmlHardLimits = /* @__PURE__ */ createXmlHardLimits()
 
 export function resolveXmlLimits(options: FileViewerXmlOptions) {
   const limits: Record<keyof typeof xmlHardLimits, number> = { ...xmlHardLimits }
@@ -92,9 +97,11 @@ export async function fetchXmlBytes(url: string, maxBytes: number, signal: Abort
 const XSD = 'http://www.w3.org/2001/XMLSchema'
 const XSL = 'http://www.w3.org/1999/XSL/Transform'
 
+// Apply the same declaration guard before parsing for display or for a profile.
+export const hasXmlDtdOrEntity = (source: string) => /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source)
+
 export function parseSafeXml(source: string, documentRef: Document, kind: 'xml' | 'xsd' | 'xslt'): XMLDocument {
-  // Reject declarations before invoking any XML parser, including entity expansion.
-  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source)) {
+  if (hasXmlDtdOrEntity(source)) {
     throw new XmlProfileError('unsafe-resource', 'DTD and entity declarations are disabled for XML profiles.')
   }
   const Parser = documentRef.defaultView?.DOMParser

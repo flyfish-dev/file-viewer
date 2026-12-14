@@ -52,6 +52,23 @@
   },
   "files": [
     "dist",
+    "!dist/docxExport.d.ts",
+    "!dist/docxExport.js",
+    "!dist/docxFrames.d.ts",
+    "!dist/docxFrames.js",
+    "!dist/docxProperties.d.ts",
+    "!dist/docxProperties.js",
+    "!dist/odp.d.ts",
+    "!dist/odpPackage.d.ts",
+    "!dist/odpPackage.js",
+    "!dist/odpStyles.d.ts",
+    "!dist/odpStyles.js",
+    "!dist/openDocument.d.ts",
+    "!dist/wordDoc.d.ts",
+    "!dist/wordDocx.d.ts",
+    "!dist/wordMl.d.ts",
+    "!dist/wordText.d.ts",
+    "!dist/wordViewport.d.ts",
     "file-viewer.capability.json",
     "README.md",
     "README.en.md",
@@ -59,15 +76,15 @@
     "README.zh-CN.md"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.json && node --test test/*.test.mjs",
-    "type-check": "tsc -b tsconfig.json",
+    "build": "tsc -b tsconfig.json --force && node ../../build-support/compact-renderer.mjs && node --test test/*.test.mjs",
+    "type-check": "node ../../build-support/check-bundled-types.mjs",
     "verify:table-headers": "node scripts/verify-table-header-repeat.mjs",
     "verify:rtf-security": "npm exec --yes --package playwright@1.61.1 -- node scripts/verify-rtf-link-policy.mjs"
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.0",
     "@file-viewer/doc": "workspace:3.4.0",
-    "@file-viewer/docx": "0.3.44",
+    "@file-viewer/docx": "0.3.45",
     "jszip": "3.10.2"
   },
   "devDependencies": {

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
-import { verifySourceRetention } from '../../packages/build-support/source-retention.mjs'
+import {
+  parseReviewedSourceRetention,
+  verifySourceRetention
+} from '../../packages/build-support/source-retention.mjs'
 import { verifyPublicDocumentation } from './lib/public-documentation.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -45,14 +47,7 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 
   .split('\0')
   .filter(Boolean)
 const inventory = readFileSync(join(root, 'ecosystem/source-retention.json'))
-assert.equal(
-  createHash('sha256').update(inventory).digest('hex'),
-  '54edb674957c6012d1f88a70177fc2dc54477ab708a46ef31e6514fa5f795b3b',
-  'Source retention policy changed; review the complete baseline and each removal'
-)
-const policy = JSON.parse(inventory)
-assert.equal(policy.schemaVersion, 1)
-assert.equal(policy.baselineCommit, '7bb5e683784735d5ff6b8eb5ebcd4b98ffed8db3')
+const policy = parseReviewedSourceRetention(inventory)
 const retention = await verifySourceRetention({ root, tracked, policy })
 const documentation = verifyPublicDocumentation(root, packageJson.scripts)
 for (const path of tracked) {

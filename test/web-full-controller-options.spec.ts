@@ -265,6 +265,32 @@ describe('Full configured asset directories', () => {
     expect(fresh.getFullRendererScriptUrl('xlsx')).toBe(initialRenderer)
   })
 
+  it.each([['error', 'email'], ['load', 'text']] as const)(
+    'recovers after a script %s without a registered plugin',
+    async (event, key) => {
+      iife.setDefaultFullAssetBaseUrl('/first/')
+      const selector = `script[data-file-viewer-full-renderer="${key}"]`
+      const first = iife.preloadFullRenderer(key)
+      const duplicate = iife.preloadFullRenderer(key)
+      const tags = document.querySelectorAll<HTMLScriptElement>(selector)
+      expect(tags).toHaveLength(1)
+      tags[0].dispatchEvent(new Event(event))
+      const failures = await Promise.allSettled([first, duplicate])
+      expect(failures.map(result => result.status)).toEqual(['rejected', 'rejected'])
+      expect(document.querySelector(selector)).toBeNull()
+
+      iife.setDefaultFullAssetBaseUrl('/recovered/')
+      const retry = iife.preloadFullRenderer(key)
+      const script = document.querySelector<HTMLScriptElement>(selector)!
+      script.dataset.fullBaseTest = 'true'
+      expect(script.src).toBe(`https://app.example/recovered/renderers/${key}.iife.js`)
+      const bucket = browserHost.FlyfishFileViewerWebFullRenderers as Record<string, unknown>
+      bucket[key] = { id: key, handlers: [] }
+      script.dispatchEvent(new Event('load'))
+      await expect(retry).resolves.toBe(bucket[key])
+    }
+  )
+
   it('loads the resolved renderer script once and keeps the existing renderer cache across setter calls', async () => {
     iife.setDefaultFullAssetBaseUrl('/full/')
     const plugin = { id: 'fixture-spreadsheet', handlers: [] }

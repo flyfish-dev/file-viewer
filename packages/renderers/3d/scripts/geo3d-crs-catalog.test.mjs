@@ -1,6 +1,35 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import test from 'node:test'
-import { offlineEpsgDefinition, resolveCitedCrs } from '../dist/geo3dCrsCatalog.js'
+import { offlineEpsgDefinition } from '../dist/geo3dCrsDefinition.js'
+import { resolveCitedCrs } from '../dist/geo3dCrsCatalog.js'
+
+test('the installed Geo3D viewer needs no source registry and preserves every authority entry', async () => {
+  const require = createRequire(import.meta.url)
+  const upstream = require('epsg-index/all.json')
+  const manifest = require('../package.json')
+  assert.equal(manifest.dependencies['epsg-index'], undefined)
+  assert.equal(manifest.devDependencies['epsg-index'], '2.0.0')
+  const { definitions } = await import('../dist/geo3dEpsgDefinitions.js')
+  const { authorities } = await import('../dist/geo3dEpsgAuthorities.js')
+  const codes = Object.keys(upstream)
+  assert.equal(codes.length, 8112)
+  assert.deepEqual(Object.keys(authorities), codes)
+  assert.deepEqual(Object.keys(definitions), codes)
+  for (const code of codes) {
+    const { name, kind, unit, proj4, wkt } = upstream[code]
+    assert.deepEqual(authorities[code], [name, kind, unit], code)
+    assert.equal(definitions[code], proj4 || wkt, code)
+    const id = 'EPSG:' + code
+    assert.equal(resolveCitedCrs(id), id)
+    if (/\+nadgrids=(?!@?null(?:\s|$))/.test(proj4 || wkt)) {
+      assert.throws(() => offlineEpsgDefinition(id), /offline datum grids/)
+    } else assert.equal(offlineEpsgDefinition(id), proj4 || wkt, code)
+  }
+  const included = await readFile(new URL('../licenses/epsg-index-license.md', import.meta.url))
+  assert.deepEqual(included, await readFile(require.resolve('epsg-index/license.md')))
+})
 
 test('authority aliases and canonical names resolve beyond one country or sample', () => {
   for (const name of ['ETRS89 / Poland CS2000 zone 6', 'ETRF2000-PL / CS2000/18', 'PL-2000/18'])

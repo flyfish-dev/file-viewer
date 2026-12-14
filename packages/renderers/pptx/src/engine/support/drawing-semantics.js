@@ -1,9 +1,9 @@
 const asArray = value => value == null ? [] : Array.isArray(value) ? value : [value];
 
-const timingId = value => /^(?:0|[0-9]+)$/.test(String(value ?? '')) && Number(value) <= 0xffffffff
+export const timingId = value => /^(?:0|[0-9]+)$/.test(String(value ?? '')) && Number(value) <= 0xffffffff
   ? String(Number(value)) : undefined;
 
-function timingChildren(node) {
+export function timingChildren(node) {
   return Object.entries(node || {}).filter(([name]) => name !== 'attrs')
     .flatMap(([name, value]) => asArray(value).filter(child => child && typeof child === 'object').map(child => [name, child]))
     .sort((a, b) => (Number(a[1].attrs?.order) || 0) - (Number(b[1].attrs?.order) || 0));
@@ -21,23 +21,28 @@ function walkTiming(node, visit) {
   return stack.length === 0;
 }
 
-/** Static previews show the held final visibility of the main click sequence.
- * This is not an animation player: retain content for partial-shape targets,
- * repeated timelines, non-held setters and conflicting simultaneous changes.
- * In particular, never infer replacement from geometry or equal-looking math.
- */
-export function getFinalSlideHiddenShapeIds(slide) {
+export function getMainTimeNode(slide) {
   const main = [];
   const complete = walkTiming(slide?.['p:sld']?.['p:timing']?.['p:tnLst'], (_name, node) => {
     if (node.attrs?.nodeType === 'mainSeq') { main.push(node); return false; }
   });
-  if (!complete || main.length !== 1) return new Set();
+  return complete && main.length === 1 ? main[0] : undefined;
+}
+
+export function hasShapeTimingAttrs(target) {
+  return Object.keys(target?.attrs || {}).every(key =>
+    key === 'spid' || key === 'order' || key === 'xmlns' || key.startsWith('xmlns:'));
+}
+
+/** Static previews show held final visibility for whole-shape setters. */
+export function getFinalSlideHiddenShapeIds(slide, main = getMainTimeNode(slide)) {
+  if (!main) return new Set();
   let repeated = false;
-  if (!walkTiming(main[0], (_name, node) => {
+  if (!walkTiming(main, (_name, node) => {
     if (node.attrs?.repeatCount != null || node.attrs?.repeatDur != null) repeated = true;
   }) || repeated) return new Set();
   const final = new Map();
-  for (const [, group] of timingChildren(main[0]['p:childTnLst'])) {
+  for (const [, group] of timingChildren(main['p:childTnLst'])) {
     const states = new Map();
     if (!walkTiming(group, (name, node) => {
       if (name !== 'p:set') return;
@@ -46,8 +51,7 @@ export function getFinalSlideHiddenShapeIds(slide) {
       const properties = asArray(behavior?.['p:attrNameLst']?.['p:attrName']);
       if (id === undefined || !properties.includes('style.visibility')) return;
       const value = node['p:to']?.['p:strVal']?.attrs?.val;
-      const wholeShape = Object.keys(target).every(key => key === 'attrs') &&
-        Object.keys(target.attrs || {}).every(key => key === 'spid' || key === 'order' || key === 'xmlns' || key.startsWith('xmlns:'));
+      const wholeShape = Object.keys(target).every(key => key === 'attrs') && hasShapeTimingAttrs(target);
       const state = wholeShape && ['hold', 'freeze'].includes(behavior?.['p:cTn']?.attrs?.fill) && ['visible', 'hidden'].includes(value) ? value : undefined;
       states.set(id, states.has(id) && states.get(id) !== state ? undefined : state);
     })) return new Set();
@@ -96,23 +100,43 @@ function percentage(value) {
   return Number.isFinite(result) ? result : undefined;
 }
 
+// The XML reader groups two stops of the same type (e.g. two scheme
+// colors) into an array. Preserve their order and all theme transformations.
+export function duotoneTransfer(duotone, resolve) {
+  if (!duotone || !resolve) return '';
+  const stops = timingChildren(duotone);
+  if (stops.length !== 2) return '';
+  const colors = stops.map(([key, value]) => resolve({ [key]: value }));
+  if (!colors.every(color => /^[a-f\d]{6}([a-f\d]{2})?$/i.test(color))) return '';
+  const channels = ['R', 'G', 'B'].map((channel, i) => {
+    const table = colors.map(c => parseInt(c.slice(i * 2, i * 2 + 2), 16) / 255);
+    return `<feFunc${channel} type="table" tableValues="${table.join(' ')}"/>`;
+  });
+  return '<feColorMatrix type="saturate" values="0"/><feComponentTransfer>' +
+    channels.join('') + '</feComponentTransfer>';
+}
+
 /** Apply picture alpha to the image, not to the shape's text or sibling paint.
  * Multipliers <= 1 are exactly expressible as CSS opacity. Amplification needs
  * SVG alpha transfer (opacity:2 would clamp the multiplier before the pixels).
  * Keep repeated effects as individual stages when amplification is involved.
  */
-export function getPictureEffects(blip, id) {
+export function getPictureEffects(blip, id, resolve) {
   const factors = asArray(blip?.['a:alphaModFix'])
     .map(effect => percentage(effect?.attrs?.amt)).filter(value => value !== undefined);
-  const filters = blip?.['a:duotone'] != null ? ['grayscale(1)'] : [];
+  const duotone = blip?.['a:duotone'];
+  const colors = duotoneTransfer(duotone, resolve);
+  const filters = duotone && !colors ? ['grayscale(1)'] : [];
+  const amplify = factors.some(value => value > 1);
   let style = '', definitions = '';
-  if (factors.some(value => value > 1)) {
+  if (colors || amplify) {
     // id is assembled from internal numeric/context values, never XML markup.
     const safeId = String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
     definitions = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none;"><defs><filter id="${safeId}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-      factors.map(slope => `<feComponentTransfer><feFuncA type="linear" slope="${slope}" intercept="0"/></feComponentTransfer>`).join('') + '</filter></defs></svg>';
+      colors + (amplify ? factors : []).map(slope => `<feComponentTransfer><feFuncA type="linear" slope="${slope}" intercept="0"/></feComponentTransfer>`).join('') + '</filter></defs></svg>';
     filters.unshift(`url(#${safeId})`);
-  } else if (factors.length) {
+  }
+  if (factors.length && !amplify) {
     style += `opacity:${factors.reduce((result, value) => result * value, 1)};`;
   }
   if (filters.length) style += `filter:${filters.join(' ')};`;

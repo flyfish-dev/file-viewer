@@ -91,7 +91,7 @@ try {
       pluginPath.startsWith(app + sep),
       "The tested plugin must be physically installed",
     );
-    const { fileViewerRenderers } = await import(
+    const { createFileViewerManualChunks, fileViewerRenderers } = await import(
       pathToFileURL(pluginPath).href
     );
     const vite = await import(
@@ -111,15 +111,31 @@ try {
       },
       { name: "host-manual-chunks", copyAssets: false, manual: true },
     ];
-    if (major === 7)
-      variants.push({
-        name: "opt-out-reproduces-cjs-cycle",
-        copyAssets: false,
-        optOut: true,
-      });
+    if (major === 7) {
+      variants.push(
+        { name: "entry-groups-without-interop", copyAssets: false, optOut: true },
+        { name: "host-package-groups", copyAssets: false, packageGroups: true },
+        {
+          name: "opt-out-reproduces-cjs-cycle",
+          copyAssets: false,
+          packageGroups: true,
+          optOut: true,
+          negativeControl: true,
+        },
+      );
+    }
     const previousCwd = process.cwd();
     process.chdir(app);
     try {
+      // Model the original host's package-wide groups. The plugin now names
+      // just the entries, which no longer triggers this cycle by itself.
+      const entryGroup = createFileViewerManualChunks();
+      const packageGroup = (id) => {
+        const path = id.replaceAll("\\", "/");
+        if (path.endsWith("/dist/vendor/pdfjs/legacy/build/pdf.worker.mjs")) return;
+        const owner = /\/node_modules\/(@file-viewer\/[^/]+)\//.exec(path);
+        if (owner) return entryGroup(`/node_modules/${owner[1]}/dist/index.js`);
+      };
       for (const variant of variants) {
         await writeFile(
           join(app, "main.tsx"),
@@ -144,11 +160,11 @@ createRoot(document.querySelector('#root')!).render(<FileViewer buffer={buffer} 
           ],
           build: {
             outDir: "dist-" + variant.name,
-            ...(variant.manual
+            ...(variant.manual || variant.packageGroups
               ? {
                   rollupOptions: {
                     output: {
-                      manualChunks: (id) =>
+                      manualChunks: variant.packageGroups ? packageGroup : (id) =>
                         id.includes("/node_modules/")
                           ? "host-vendor"
                           : undefined,
@@ -177,7 +193,7 @@ createRoot(document.querySelector('#root')!).render(<FileViewer buffer={buffer} 
               const errors = [];
               page.on("pageerror", (error) => errors.push(error.message));
               await page.goto(origin);
-              if (variant.optOut) {
+              if (variant.negativeControl) {
                 await page.waitForFunction(
                   () => document.readyState === "complete",
                 );
@@ -207,7 +223,7 @@ createRoot(document.querySelector('#root')!).render(<FileViewer buffer={buffer} 
                 browser: name,
                 errors,
                 passed: true,
-                negativeControl: !!variant.optOut,
+                negativeControl: !!variant.negativeControl,
               });
             } catch (error) {
               report.cases.push({

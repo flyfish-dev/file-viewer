@@ -1,7 +1,9 @@
 import { createRequire } from 'node:module'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseHTML } from 'linkedom'
-import { getContentTypes, getSlideSizeAndSetDefaultTextStyle, processSingleSlide } from '../packages/renderers/pptx/src/engine/support/vendor'
+import { PresentationParts } from '../packages/renderers/pptx/src/engine/support/package-parts'
+import { createRenderContext } from '../packages/renderers/pptx/src/engine/support/render-context'
+import { processSingleSlide } from '../packages/renderers/pptx/src/engine/support/vendor'
 import { readJpegExifOrientation } from '../packages/renderers/pptx/src/engine/support/image'
 
 const require = createRequire(new URL('../packages/renderers/pptx/package.json', import.meta.url))
@@ -40,14 +42,15 @@ async function fixture({ name = 'image.JFIF', declarations = '<Default Extension
   const target = (external ? 'https://invalid.example/image.jfif' : '../media/' + name).replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   zip.file('ppt/slides/_rels/slide1.xml.rels', `<Relationships><Relationship Id="rImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${target}"${external ? ' TargetMode="External"' : ''}/></Relationships>`)
   zip.file('ppt/media/' + name, bytes)
-  if (discover) await getContentTypes(zip)
-  return { zip, name, bytes }
+  const parts = new PresentationParts(zip)
+  if (discover) await parts.slideOrder()
+  return { parts, zip, name, bytes }
 }
 
 async function render(input: Awaited<ReturnType<typeof fixture>>) {
   vi.stubGlobal('self', { postMessage() {} })
-  const size = await getSlideSizeAndSetDefaultTextStyle(input.zip)
-  return processSingleSlide(input.zip, 'ppt/slides/slide1.xml', 0, size)
+  const deck = await createRenderContext(input.parts)
+  return (await processSingleSlide(deck, 'ppt/slides/slide1.xml', 0)).html
 }
 
 function dataImages(html: string) {
@@ -57,6 +60,15 @@ function dataImages(html: string) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('PPTX embedded image content types', () => {
+  it('preserves every byte of pictures that cross base64 chunk and padding boundaries', async () => {
+    for (const size of [24575, 24576, 24577, 49154]) {
+      const bytes = Uint8Array.from({ length: size }, (_, i) => (i * 17 + 41) % 256)
+      const input = await fixture({ name: 'chunk.png', declarations: '', bytes })
+      const [image] = dataImages(await render(input))
+      expect(Buffer.compare(Buffer.from(image.bytes), Buffer.from(bytes))).toBe(0)
+    }
+  })
+
   it.each([['picture', picture], ['shape fill', fill], ['picture bullet', bullet]])('uses the OPC JPEG declaration and normalizes EXIF for %s', async (_kind, nodes) => {
     const input = await fixture({ nodes })
     const before = await input.zip.file('ppt/media/' + input.name).async('uint8array')

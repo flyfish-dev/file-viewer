@@ -1,4 +1,4 @@
-import styleHref from './style.css?url'
+import { installLightDomStyles } from './componentStyles'
 import { vueRendererRegistry } from './vendors/renders'
 import {
   mountViewer,
@@ -18,17 +18,6 @@ export interface CreateFlyfishFileViewerOptions extends ViewerMountOptions {
 export type FlyfishFileViewerNativeController = ViewerController
 export type FlyfishFileViewerNativeSource = ViewerSourceInput
 
-const ensureNativeViewerStyles = () => {
-  if (typeof document === 'undefined') return
-  if (document.querySelector('link[data-file-viewer-style="true"]')) return
-
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = styleHref
-  link.dataset.fileViewerStyle = 'true'
-  document.head.appendChild(link)
-}
-
 /**
  * Mount the full Flyfish renderer stack directly into a DOM container.
  *
@@ -40,7 +29,7 @@ export const createFlyfishFileViewer = (
   container: HTMLElement,
   options: CreateFlyfishFileViewerOptions = {}
 ) => {
-  ensureNativeViewerStyles()
+  installLightDomStyles(container)
   const source = options.source || options
   const initialOptions: ViewerMountOptions = {
     ...(options.autoLoad === false

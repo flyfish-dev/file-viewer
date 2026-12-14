@@ -89,6 +89,35 @@ export async function createAssetFixture(root, profile) {
     sourceFile = join(owner, 'viewer/vendor/pdf/pdf.worker.mjs')
     await write(sourceFile, workerBytes)
     await write(join(owner, 'viewer/vendor/pdf/wasm/add.wasm'), wasmBytes)
+  } else if (profile === 'data' || profile === 'data-legacy') {
+    const legacy = profile === 'data-legacy'
+    const name = legacy ? 'sql.js' : '@file-viewer/assets-data'
+    const renderer = await pkg('@file-viewer/renderer-data', { dependencies: { [name]: version } })
+    const owner = join(renderer, 'node_modules', name)
+    await json(join(owner, 'package.json'), { name, version })
+    if (legacy) {
+      sourceFile = join(owner, 'dist/sql-wasm.wasm')
+      await write(join(owner, 'LICENSE'), 'Original SQLite license\n')
+    } else {
+      const rendererId = 'data-asset'
+      await json(join(owner, 'viewer/file-viewer-asset-pack.json'), {
+        schemaVersion: 1,
+        packageName: name,
+        packageVersion: version,
+        rendererAssetManifests: [{
+          rendererId,
+          assets: [
+            { rendererId, id: 'data-sql-wasm', target: 'public', defaultPath: 'wasm/data/sql-wasm.wasm' },
+            { rendererId, id: 'data-sql-wasm-licenses', target: 'public', defaultPath: 'wasm/data/licenses/' }
+          ]
+        }]
+      })
+      sourceFile = join(owner, 'viewer/wasm/data/sql-wasm.wasm')
+      await write(join(owner, 'viewer/wasm/data/licenses/LICENSE.sql-js.txt'), 'Original SQLite license\n')
+      // A hoisted SQL runtime must not override the renderer's own pack.
+      await write(join(await pkg('sql.js'), 'dist/sql-wasm.wasm'), 'conflicting SQL runtime')
+    }
+    await write(sourceFile, wasmBytes)
   } else if (profile === 'cad') {
     await pkg('@file-viewer/renderer-cad', { dependencies: { '@flyfish-dev/cad-viewer': '0.8.0' } })
     const owner = await pkg('@flyfish-dev/cad-viewer', { version: '0.8.0' })
@@ -125,7 +154,8 @@ export async function createAssetFixture(root, profile) {
     dependencies
   })
   await copyFile(new URL('../dist/index.js', import.meta.url), join(root, 'plugin.mjs'))
-  return { root, profile, sourceFile, formats: [profile === 'cad' ? 'dwg' : 'pdf'] }
+  const format = profile.startsWith('data') ? 'sqlite' : profile === 'cad' ? 'dwg' : 'pdf'
+  return { root, profile, sourceFile, formats: [format] }
 }
 
 export function configureCopyPlugin(module, fixture, mode) {

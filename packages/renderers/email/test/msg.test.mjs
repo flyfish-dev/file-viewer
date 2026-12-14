@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { createMsgFixture, writeCompoundFile, rtfEnvelope, PNG } from './fixtures/msg-fixture.mjs';
 
-// The default command exercises the real installed MsgReader. UNIT_ONLY is an
+// The default command exercises the emitted reader. UNIT_ONLY is an
 // explicitly reported offline subset, never a substitute for the integration gate.
 const dist = process.env.MSG_TEST_DIST ? pathToFileURL(resolve(process.env.MSG_TEST_DIST) + '/') : new URL('../dist/', import.meta.url);
 const { inspectMsgContainer } = await import(new URL('msgCfb.js', dist));
@@ -45,6 +46,22 @@ test('CFB rejects truncated sectors and empty input', () => {
 });
 test('invalid MSG fails before loading the parser dependency', async () => assert.rejects(parseMsg(new ArrayBuffer(12), 'invalid.msg', [], new Map()), /Invalid Outlook MSG/));
 
+test('the emitted single-byte tables preserve every iconv-lite alias and all 256 values', async () => {
+  const require = createRequire(import.meta.url);
+  const iconv = require('iconv-lite');
+  const sources = {
+    ...require('iconv-lite/encodings/sbcs-data-generated.js'),
+    ...require('iconv-lite/encodings/sbcs-data.js'),
+  };
+  const { supports, decodeSingleByte } = await import(new URL('msgLegacy.js', dist));
+  const bytes = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+  assert.equal(Object.keys(sources).length, 345);
+  for (const label of Object.keys(sources)) {
+    assert.ok(supports(label), label);
+    assert.equal(decodeSingleByte(bytes, label), iconv.decode(bytes, label), label);
+  }
+});
+
 test('HTML: Unicode string and UTF-8 bytes have identical bodies', () => {
   const html = '<h1>中文 日本語 😀</h1>';
   assert.equal(decodeEmailHtmlBytes(text.encode(html)), html);
@@ -66,6 +83,47 @@ test('HTML: Outlook codepage, HTML charset and legacy fallback decode', () => {
 test('HTML: oversized and invalid values are rejected', () => {
   assert.throws(() => decodeEmailHtmlBytes(new Uint8Array(32 * 1024 * 1024 + 1)), /oversized/);
   assert.throws(() => decodeEmailHtmlBytes({}), /Invalid/);
+});
+
+test('packed MSG legacy tables preserve every iconv-lite single-byte mapping and alias', async () => {
+  const { supports, decodeSingleByte } = await import(new URL('msgLegacy.js', dist));
+  const { default: generated } = await import('iconv-lite/encodings/sbcs-data-generated.js');
+  const { default: supplemental } = await import('iconv-lite/encodings/sbcs-data.js');
+  const original = { ...generated, ...supplemental };
+  const bytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+  const identity = String.fromCharCode(...bytes);
+  assert.equal(Object.keys(original).length, 345);
+  for (const label of Object.keys(original)) {
+    let data = original[label];
+    for (let i = 0; i < 8 && typeof data === 'string'; i++) data = original[data];
+    assert.equal(data.type, '_sbcs', label);
+    assert.ok(supports(label), label);
+    assert.equal(decodeSingleByte(bytes, label), identity.slice(0, 256 - data.chars.length) + data.chars, label);
+  }
+  assert.equal(decodeSingleByte(Uint8Array.of(130), 'CP-437'), 'é');
+  assert.equal(supports('unsupported'), false);
+  assert.throws(() => decodeSingleByte(bytes, 'unsupported'), RangeError);
+});
+
+test('native MSG bodies skip legacy data and preserve byte-order marks over conflicting headers', async () => {
+  const unexpected = () => assert.fail('unexpected legacy table load');
+  const utf8 = text.encode('\ufeff<p>中文</p>');
+  assert.equal(await decodeEmailHtmlBytes(utf8, 437, 437, unexpected), '<p>中文</p>');
+  assert.equal(await decodeEmailHtmlBytes(text.encode('native'), 65001, 437, unexpected), 'native');
+  const original = "{\\rtf1\\ansi\\ansicpg1252 A\\'80{\\ansicpg1251 \\'c0}\\'80}";
+  assert.equal((await extractMsgRtf(text.encode(original), 1252, unexpected)).text, 'A€А€');
+});
+
+test('each binary HTML body loads legacy tables at most once across code page and charset fallbacks', async () => {
+  let requests = 0;
+  const load = () => { requests++; return import(new URL('msgLegacy.js', dist)); };
+  const body = Uint8Array.from(Buffer.from('<meta charset="cp437">Caf\x82\0', 'latin1'));
+  assert.equal(await decodeEmailHtmlBytes(body, 99999, 1252, load), '<meta charset="cp437">Café');
+  assert.equal(requests, 1);
+  for (const page of [28591, 819]) assert.equal(await decodeEmailHtmlBytes(Uint8Array.of(130), page, 1252, load), '\x82');
+  assert.equal(await decodeEmailHtmlBytes(Uint8Array.of(130), undefined, 437, load), 'é');
+  assert.equal(await decodeEmailHtmlBytes(Uint8Array.of(130), 99999, 1252, load), '‚');
+  assert.equal(requests, 5);
 });
 
 test('RTF CRC uses the MS-OXRTFCP initialization and finalization', () => assert.equal(rtfCrc32(text.encode('123456789')), 0x2dfd2d88));
@@ -249,6 +307,51 @@ test('MSG: unknown attachment sizes are not falsely reported as zero', async t =
   assert.equal(parsed.attachments[0].size, -1); await parsed.attachments[0].load(); assert.equal(parsed.attachments[0].size, 3);
 });
 
+test('installed reader: binary HTML and ANSI properties honor their own encodings concurrently', {
+  skip: unitOnly && 'installed parser integration'
+}, async t => {
+  const cafe = Uint8Array.of(67, 97, 102, 130, 0);
+  const html = Uint8Array.from(Buffer.from('<p>Caf\x82</p>', 'latin1'));
+  const read = options => parseMsg(createMsgFixture({ attachments: false, ...options }), 'mail.msg', ...resources(t));
+  const [dos, unicode, mixed, bom] = await Promise.all([
+    read({ ansi: true, ansiCodepage: 437, ansiBytes: cafe, representedAnsi: cafe, internetCodepage: 437, html }),
+    read({ internetCodepage: 437, html }),
+    read({ ansi: true, ansiCodepage: 437, ansiBytes: cafe, internetCodepage: 1252, html }),
+    read({ internetCodepage: 437, html: text.encode('\ufeff<p>中文</p>') })
+  ]);
+  assert.equal(dos.subject, 'Café');
+  assert.equal(dos.html, '<p>Café</p>');
+  assert.equal(dos.from[0].name, 'Café');
+  assert.equal(unicode.html, '<p>Café</p>');
+  assert.equal(mixed.html, '<p>Caf‚</p>');
+  assert.equal(mixed.subject, 'Café');
+  assert.equal(bom.html, '<p>中文</p>');
+});
+
+test('installed reader: the RTF code page can differ from the Unicode message', {
+  skip: unitOnly && 'installed parser integration'
+}, async t => {
+  const rtf = "{\\rtf1\\ansi\\ansicpg437 Caf\\'82{\\ansicpg1252 \\'82}\\'82}";
+  const parsed = await parseMsg(createMsgFixture({ attachments: false, html: false, text: '', rtf }), 'mail.msg', ...resources(t));
+  assert.equal(parsed.text, 'Café‚é');
+});
+
+test('split ESM reader: DOS code pages, mixed encodings and embedded messages work without a Node global', {
+  skip: unitOnly && 'installed parser integration'
+}, async t => {
+  const read = async (options) => {
+    const [urls, cids] = resources(t);
+    const message = await parseMsg(createMsgFixture({ ...options, ansi: true, html: false }), 'mail.msg', urls, cids);
+    const nested = await parseMsg(await message.attachments[2].load(), 'nested.msg', urls, new Map());
+    assert.equal(nested.subject, 'Nested message');
+    return [message.subject, message.text];
+  };
+  const cp437 = { ansiCodepage: 437, ansiBytes: Uint8Array.of(67, 97, 102, 130, 0) };
+  assert.deepEqual(await Promise.all([read(cp437), read({}), read(cp437)]), [
+    ['Café','Café'], ['中文','中文'], ['Café','Café']
+  ]);
+});
+
 for (const [name, options] of [
   ['Unicode binary HTML', {}], ['Unicode string HTML', { unicodeHtml: true }],
   ['ANSI Chinese', { ansi: true, html: false }], ['CFB v4', { version: 4 }],
@@ -268,4 +371,118 @@ for (const [name, options] of [
   assert.equal(decode(await parsed.attachments[1].load()), 'Attachment bytes\n');
   const nested = await parseMsg(await parsed.attachments[2].load(), parsed.attachments[2].name, urls, new Map());
   assert.equal(nested.subject, 'Nested message'); assert.equal(nested.text, 'Nested Outlook body');
+});
+
+// Keep the former dependency as an independent consumer. A round trip through
+// only our own reader could hide a matching error in the two directions.
+async function referenceReader(buffer, ansiEncoding) {
+  const { default: { default: Reader } } = await import('@kenjiuno/msgreader');
+  const ref = new Reader(buffer);
+  ref.parserConfig = { ansiEncoding };
+  return ref;
+}
+
+for (const version of [3, 4]) test(`CFB v${version}: independent MSG reader agrees on recipients, time, ANSI and nested downloads`, async t => {
+  const buffer = createMsgFixture({ version, ansi: true });
+  const ref = await referenceReader(buffer, 'cp936');
+  const original = ref.getFileData();
+  const actual = await parseMsg(buffer, 'input.msg', ...resources(t));
+  assert.equal(actual.subject, original.subject);
+  assert.equal(actual.text, original.body);
+  assert.equal(actual.date, original.clientSubmitTime);
+  assert.equal(actual.headers, original.headers);
+  for (const row of original.recipients) {
+    assert.deepEqual(actual[row.recipType], [{ name: row.name, address: row.smtpAddress }]);
+  }
+  assert.deepEqual(actual.attachments.map(a => a.name), ['inline.png', 'report.txt', 'Nested message.msg']);
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(new Uint8Array(await actual.attachments[i].load()), ref.getAttachment(i).content);
+  }
+  const embedded = await actual.attachments[2].load();
+  const independent = (await referenceReader(embedded)).getFileData();
+  assert.equal(independent.subject, 'Nested message');
+  assert.equal(independent.body, 'Nested Outlook body');
+  assert.equal(independent.clientSubmitTime, original.clientSubmitTime);
+  const fromReference = ref.getAttachment(2).content;
+  const reparsed = await parseMsg(new Uint8Array(fromReference).buffer, 'nested.msg', ...resources(t));
+  assert.equal(reparsed.subject, independent.subject);
+  assert.equal(reparsed.text, independent.body);
+});
+
+const embeddedPath = '__attach_version1.0_#00000000/__substg1.0_3701000D/';
+const rootProps = '__properties_version1.0';
+const utf16 = value => Uint8Array.from(Buffer.from(value + '\0', 'utf16le'));
+
+test('control characters are stripped from names and only tab and line breaks survive in metadata', () => {
+  for (const code of [...Array.from({ length: 32 }, (_, i) => i), 127]) {
+    const value = `📨${String.fromCharCode(code)}a.txt`;
+    assert.equal(safeMsgAttachmentName(value, 'fallback'), '📨a.txt');
+    const row = {};
+    captureMsgProperty(row, 0x0042001f, utf16(value));
+    assert.equal(row.sentRepresentingName, [9, 10, 13].includes(code) ? value : undefined);
+  }
+});
+
+test('embedded MSG: mini, regular and DIFAT streams survive export without parent data', async t => {
+  const secret = 'Only in parent';
+  const streams = {
+    [rootProps]: new Uint8Array(32),
+    '__substg1.0_0037001F': utf16(secret),
+    '__nameid_version1.0/__substg1.0_00040102': utf16('shared property'),
+    // The eight extra header bytes promote this stream from MiniFAT to FAT.
+    [embeddedPath + rootProps]: new Uint8Array(4088),
+    [embeddedPath + '__substg1.0_0037001F']: utf16('Child 📨'),
+    [embeddedPath + embeddedPath + rootProps]: new Uint8Array(24),
+    [embeddedPath + embeddedPath + '__substg1.0_0037001F']: utf16('Grandchild'),
+  };
+  const payloads = [0, 63, 64, 65, 4095, 4096, 4097, 8 * 1024 * 1024 + 3].map((size, i) => {
+    const key = embeddedPath + '__attach_version1.0_#' + (i + 1).toString(16).padStart(8, '0') + '/';
+    const bytes = new Uint8Array(size).fill(i + 1);
+    if (size) bytes[size - 1] = 0xaa;
+    streams[key + '__substg1.0_3707001F'] = utf16(`${i}.bin`);
+    streams[key + '__substg1.0_37010102'] = bytes;
+    return bytes;
+  });
+  const read = data => parseMsg(data, 'embedded.msg', ...resources(t));
+  const parent = await read(writeCompoundFile(streams, 4));
+  assert.equal(parent.subject, secret);
+  const buffer = await parent.attachments[0].load();
+  assert.ok(view(buffer).getUint32(72, true) > 0);
+  assert.equal(Buffer.from(buffer).includes(utf16(secret)), false);
+  assert.ok(Buffer.from(buffer).includes(utf16('shared property')));
+  const child = await read(buffer);
+  assert.equal(child.subject, 'Child 📨');
+  assert.equal((await read(await child.attachments[0].load())).subject, 'Grandchild');
+  const ref = await referenceReader(buffer);
+  assert.equal(ref.getFileData().subject, child.subject);
+  for (const [i, bytes] of payloads.entries()) {
+    const item = child.attachments[i + 1];
+    assert.equal(item.name, `${i}.bin`);
+    assert.equal(item.size, bytes.length);
+    assert.deepEqual(new Uint8Array(await item.load()), bytes);
+    assert.deepEqual(ref.getAttachment(i + 1).content, bytes);
+  }
+});
+
+test('embedded MSG: an invalid property header cannot produce a download', async t => {
+  const buffer = writeCompoundFile({ [rootProps]: new Uint8Array(32), [embeddedPath + rootProps]: new Uint8Array(30) });
+  const msg = await parseMsg(buffer, 'parent.msg', ...resources(t));
+  await assert.rejects(msg.attachments[0].load(), /Invalid embedded MSG properties/);
+});
+
+test('embedded MSG: duplicate directory names are rejected case-insensitively', async t => {
+  const buffer = writeCompoundFile({
+    [rootProps]: new Uint8Array(32),
+    [embeddedPath + rootProps]: new Uint8Array(24),
+    [embeddedPath + '__substg1.0_0037001f']: utf16('one'),
+    [embeddedPath + '__substg1.0_0037001F']: utf16('two'),
+  });
+  const msg = await parseMsg(buffer, 'parent.msg', ...resources(t));
+  await assert.rejects(msg.attachments[0].load(), /Duplicate embedded MSG entry/);
+});
+
+test('embedded MSG: enforce attachment limits before opening the child', () => {
+  const streams = { [rootProps]: new Uint8Array(32), [embeddedPath + rootProps]: new Uint8Array(24) };
+  for (let i = 0; i <= 1024; i++) streams[embeddedPath + '__attach_version1.0_#' + i + '/' + rootProps] = new Uint8Array(8);
+  assert.throws(() => inspectMsgContainer(writeCompoundFile(streams)), /recipient\/attachment limit/);
 });

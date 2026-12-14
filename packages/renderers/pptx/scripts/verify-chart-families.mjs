@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 import { chromium, webkit } from 'playwright';
 import { extractChartOptions } from '../src/engine/support/chart-options.js';
 import { makePresentation } from './chart-fixture.mjs';
+import { addGraphicBuilds } from './graphic-build-fixture.mjs';
 import { launchBrowserForTest } from '../../../build-support/browser-test-launch.mjs';
 const root = path.resolve(import.meta.dirname, '../../../..');
 const packageDir = path.join(root, 'packages/renderers/pptx');
@@ -84,6 +85,11 @@ await check('Malformed chart metadata cannot create CSS or unbounded point alloc
   assert.equal(result.holeSize,50);assert.equal(result.firstSliceAngle,0);assert.equal(result.grouping,undefined);assert.deepEqual(result.series[0].points,{});assert.equal(result.legend.show,false);
 });
 const sourceCore = browserCorePlugin(root);
+// The same assertions exercise the in-workspace SDKs and a packed capability.
+const runtimePath=process.env.PPTX_CHART_RUNTIME_FILE;
+const chartImports=runtimePath
+  ? `import { libraries } from ${JSON.stringify(path.resolve(runtimePath))}; const {billboard,d3Format}=libraries;`
+  : "import * as billboard from 'billboard.js'; import * as d3Format from 'd3-format';";
 const compiled=await build({plugins:[sourceCore],stdin:{resolveDir:packageDir,contents:`
  import process from './src/engine/process.js';
  import {registerPptxChartLibraryLoader,registerPptxChartRenderer,renderPptxPostProcessing} from './src/chart.ts';
@@ -91,13 +97,14 @@ const compiled=await build({plugins:[sourceCore],stdin:{resolveDir:packageDir,co
  import {pptxViewerCss} from './src/styles.ts';
  import {sanitizePptxMarkup,sanitizePptxCss} from './src/sanitize.ts';
  import {PptxViewer} from './src/viewer.ts';
- import * as billboard from 'billboard.js'; import * as d3Format from 'd3-format';
+ import {PptxSlidePlayer} from './src/playback.ts';
+ ${chartImports}
  window.calls=[];
  registerPptxChartLibraryLoader(async()=>({billboard:{...billboard,default:{generate(options){
    const instance=(billboard.default||billboard).generate(options);
    calls.push({options,instance});return instance;
  }}},d3Format}));
- window.review={process,registerPptxChartRenderer,renderPptxPostProcessing,createDefaultPptxOptions,pptxViewerCss,sanitizePptxMarkup,sanitizePptxCss,PptxViewer};
+ window.review={process,registerPptxChartRenderer,renderPptxPostProcessing,createDefaultPptxOptions,pptxViewerCss,sanitizePptxMarkup,sanitizePptxCss,PptxViewer,PptxSlidePlayer};
 `},bundle:true,platform:'browser',format:'iife',write:false,logLevel:'warning'});
 const workerPath=process.env.PPTX_CHART_WORKER_FILE;
 const workerSource=workerPath?await readFile(path.resolve(workerPath),'utf8'):(await build({plugins:[sourceCore],entryPoints:[path.join(packageDir,'src/worker-entry.ts')],bundle:true,format:'iife',write:false,platform:'browser',logLevel:'warning'})).outputFiles[0].text;
@@ -123,7 +130,9 @@ try {
         } else {let receive;review.process(cb=>receive=cb,m=>messages.push(m));await receive(request);}
         const errors=messages.filter(m=>/error/i.test(m.type));if(errors.length)throw Error(JSON.stringify(errors));
         const style=document.createElement('style');style.dataset.runtime='true';style.textContent=review.pptxViewerCss+review.sanitizePptxCss(document,messages.find(m=>m.type==='globalCSS')?.data||'');document.head.append(style);
-        for(const m of messages.filter(m=>m.type==='slide'))root.append(review.sanitizePptxMarkup(document,m.data));
+        const slides = messages.filter(m=>m.type==='slide');
+        for(const m of slides)root.append(review.sanitizePptxMarkup(document,m.data));
+        window.timelines = slides.map(m=>m.playback);
         const queue=messages.find(m=>m.type==='ExecutionTime')?.charts;
         window.handle=await review.renderPptxPostProcessing(queue,root);await document.fonts.ready;await new Promise(r=>setTimeout(r,500));
         return queue.MsgQueue;
@@ -192,6 +201,84 @@ try {
     await page.waitForTimeout(100);const resized=await geometry();
     await check(`DPR ${dpr}: ring keeps its fractional hole after a narrow-container resize`,()=>{assert.equal(resized[0].arcs.length,3);for(const arc of resized[0].arcs)assert.ok(Math.abs(ratio(arc)-0.75)<0.0001);});
     if(dpr===1)await page.locator('.slide').first().screenshot({path:path.join(output,'generated.png')});
+    await check(`DPR ${dpr}: graphic builds select an individual sector and one of two identically named series`, async () => {
+      const animated = await JSZip.loadAsync(bytes);
+      await addGraphicBuilds(animated, 1, 2, ['<a:chart bldStep="category" categoryIdx="1"/>']);
+      await addGraphicBuilds(animated, 2, 2, [
+        '<a:chart bldStep="series" seriesIdx="1"/>',
+        '<a:chart bldStep="ptInSeries" seriesIdx="0" categoryIdx="1"/>',
+      ]);
+      const animatedQueue = await mount(await animated.generateAsync({type:'nodebuffer'}),true);
+      const counts = await page.evaluate(async () => {
+        root.classList.add('is-presenting');
+        const run = async (index, selector) => {
+          const slide = root.querySelectorAll('.slide')[index];
+          slide.classList.add('is-active-slide');
+          const player = new review.PptxSlidePlayer(slide, timelines[index]);
+          const count = async () => {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            if (!slide.getClientRects().length) throw Error('The chart slide must be active and laid out');
+            return [...slide.querySelectorAll(selector)].filter(el =>
+              el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility === 'visible').length;
+          };
+          try {
+            const states = [await count()];
+            while (player.hasNext) { player.next(); states.push(await count()); }
+            player.previous();
+            states.push(await count());
+            player.destroy();
+            states.push(await count());
+            return states;
+          } finally { slide.classList.remove('is-active-slide'); }
+        };
+        try { return [await run(0, '.bb-chart-arcs .bb-arc'), await run(1, '.bb-chart-bars .bb-bar')]; }
+        finally { root.classList.remove('is-presenting'); }
+      });
+      assert.deepEqual(counts, [[2, 3, 2, 3], [1, 3, 4, 3, 4]]);
+      // Simulate entering the second slide before an optional renderer has
+      // finished. Reuse its actual SVG and the parsed Worker timeline.
+      const late = await page.evaluate(async messages => {
+        const slide = root.querySelectorAll('.slide')[1];
+        const plot = slide.querySelector('.bb-chart-bars').closest('svg').cloneNode(true);
+        window.handle.destroy();
+        root.classList.add('is-presenting');
+        slide.classList.add('is-active-slide');
+        const player = new review.PptxSlidePlayer(slide, timelines[1]);
+        let handle;
+        let destroyed = 0;
+        const count = async () => {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          return [...plot.querySelectorAll('.bb-chart-bars .bb-bar')].filter(node =>
+            node.getBoundingClientRect().width > 0 && getComputedStyle(node).visibility === 'visible').length;
+        };
+        review.registerPptxChartRenderer(async (_model, frame) => {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          frame.append(plot);
+          return { destroy() { plot.remove(); destroyed++; } };
+        });
+        try {
+          const pending = review.renderPptxPostProcessing({ MsgQueue: messages }, slide);
+          player.next();
+          handle = await pending;
+          const states = [await count()];
+          player.next();
+          states.push(await count());
+          player.previous();
+          states.push(await count());
+          player.previous();
+          states.push(await count());
+          handle.destroy();
+          return { states, destroyed, attached: plot.isConnected };
+        } finally {
+          player.destroy();
+          handle?.destroy();
+          review.registerPptxChartRenderer(null);
+          slide.classList.remove('is-active-slide');
+          root.classList.remove('is-presenting');
+        }
+      }, animatedQueue);
+      assert.deepEqual(late, { states: [3, 4, 3, 1], destroyed: 1, attached: false });
+    });
     for(const [hole,values]of [[10,[7,0,0]],[90,[0,0,0]],[50,[-3,'#N/A',2]]]) {
       await mount(await fixture(values,hole,0));const current=(await geometry())[0];
       await check(`DPR ${dpr}: hole ${hole}, full circle, zero/error and negative-value boundaries`,()=>{

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### 3.4.1 preview
+
+- Step through PPTX animations in presentation mode, play embedded media and transition between slides. Load charts and 3D scenes only when a slide needs them. Some PowerPoint effects still differ, especially on mobile (#555).
+- Keep text upright on rotated and flipped PowerPoint shapes (#569, #570). Restore master layouts in ODP slides and keep DOC text between table rows (#568).
+- Read OFD elements with a default XML namespace as well as a prefix (#567). Open MSG previews in Vite and Webpack without a CommonJS global (#563).
+- Stop image fitting from oscillating when the container differs by one pixel (#554). Document a separate WebView entry for uni-app Android builds (#552).
+- Preview Gerber layers, Excellon drill files and G-code toolpaths in the EDA viewer. These previews are for visual inspection only (#571).
+- Let custom renderers inspect ZIP names before loading. Cancel pending choices when switching files or archive entries (#571).
+- Restore point clouds on Firefox when the GPU cannot link the scalar color lookup shader.
+- Defer PDF code in Web Full, share renderer helpers and let a failed lazy load retry. Keep existing CAD asset paths without packing duplicate binaries in the copy tool.
+- Load Mermaid only for diagrams that need it. The Web Full script now renders Mermaid blocks inside Markdown using the same engine as standalone diagrams.
+- Remove duplicate Typst compiler downloads at install time. Keep each preview on its own asset URLs and report readiness only after the pages appear.
+
+### Earlier changes
+
 - Set `pdf.printScale` for sharper PDF print images while preserving the paper layout (#500).
 - Open wide XLSX sheets without dropping columns by sizing requests to the existing cell budget (#503).
 - Keep the PPTX zoom readout in sync with the preview (#501).

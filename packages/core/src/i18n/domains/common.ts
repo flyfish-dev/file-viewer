@@ -1,6 +1,6 @@
-import type { FileViewerResolvedLocale } from '../locales'
+import { defineRows } from './rows'
 
-export const FILE_VIEWER_COMMON_MESSAGE_ROWS = {
+export const FILE_VIEWER_COMMON_MESSAGE_ROWS = defineRows({
   'geo.map': {
     'zh-CN': '地图', 'en-US': 'Map', 'ja-JP': '地図', 'zh-TW': '地圖', 'zh-HK': '地圖', 'de-DE': 'Karte', 'ru-RU': 'Карта'
   },
@@ -449,4 +449,4 @@ export const FILE_VIEWER_COMMON_MESSAGE_ROWS = {
     'de-DE': '; für eine strikt minimale Konfiguration installieren Sie nur {package}',
     'ru-RU': '; для минимальной конфигурации установите только {package}'
   }
-} satisfies Record<string, Record<FileViewerResolvedLocale, string>>
+})

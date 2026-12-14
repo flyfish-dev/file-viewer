@@ -11,7 +11,7 @@ import {
   renderFileViewerHandler,
   resolveFileViewerRendererPresetInputs,
   resolveFileViewerRendererDefinition,
-  selectFileViewerRenderer,
+  selectFileViewerRendererAsync,
   syncFileViewerRenderSurfaceBackground,
   type FileRenderContext,
   type FileRenderHandler,
@@ -117,12 +117,14 @@ export async function createVueRenderSession(
     type,
     url: context?.url
   })
-  const { renderer: selectedRenderer, selection } = selectFileViewerRenderer({
+  const { renderer: selectedRenderer, selection } = await selectFileViewerRendererAsync({
     registry,
     source,
+    signal: context?.signal,
     options: context?.options,
     parent: context?.rendererSelection
   })
+  context?.signal?.throwIfAborted()
   const renderer = selectedRenderer || resolveFileViewerRendererDefinition(vueRendererRegistry, {
     filename: context?.filename,
     extension: type

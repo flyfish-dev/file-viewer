@@ -9,7 +9,7 @@ import { createFileViewerRendererDispatcher } from './dispatcher';
 import { resolveFileViewerRendererRedirectId } from './dispatcher';
 import type { FileViewerRendererDispatcher } from './dispatcher';
 import { createRendererRegistry } from '../registry/registry';
-import { getExtension, normalizeFileExtension } from '../source';
+import { getExtension, normalizeFileExtension, readFileViewerBuffer } from '../source';
 import {
   applyFileViewerRenderReadinessState,
   type FileViewerMutableAccessor,
@@ -1060,11 +1060,20 @@ export const createFileRenderHandlerLoader = <
 }: CreateFileRenderHandlerLoaderOptions<Rendered, Target>): RendererLoader => {
   return async context => {
     const { source } = context;
-    if (!source.buffer && !(allowUrlSource && (source.url || source.file))) {
-      throw new Error('FileRenderHandler renderer requires an ArrayBuffer source.');
+    // Delay a local read until the selected handler actually needs the
+    // bytes. URL/stream handlers keep ownership of their original source.
+    let buffer = source.buffer;
+    if (!buffer && !allowUrlSource && source.file) {
+      context.signal?.throwIfAborted();
+      buffer = await readFileViewerBuffer(source.file);
+      context.signal?.throwIfAborted();
     }
-
-    const buffer = source.buffer || new ArrayBuffer(0);
+    if (!buffer) {
+      if (!allowUrlSource || !(source.url || source.file)) {
+        throw new Error('FileRenderHandler renderer requires an ArrayBuffer source.');
+      }
+      buffer = new ArrayBuffer(0);
+    }
     const target = getTarget(context);
     const renderContext = createContext(context);
     const rendered = await handler(

@@ -10,10 +10,81 @@ import { assertFullAssetDependencies, resolveFullAssetSources } from '../scripts
 import { PPT_RUNTIME_REQUIRED_FILES, PPT_RUNTIME_VERSION } from '../scripts/ppt-runtime-integrity.mjs'
 import { stagePptRuntimeFrom } from '../scripts/stage-ppt-runtime.mjs'
 import { fullAssetStagers, stageFullViewerAssets } from '../scripts/stage-full-assets.mjs'
+import { packagedWorkers } from '../scripts/packaged-workers.mjs'
+import { loadRendererModule } from '../scripts/renderer-imports.mjs'
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const pptPackageDir = dirname(createRequire(import.meta.url).resolve('@file-viewer/ppt/package.json'))
 const manifestFilename = 'flyfish-viewer-assets.json'
+
+test('Full renderers share in-flight modules by URL and version, and retry a failed script', async () => {
+  const scripts = []
+  const ownerDocument = {
+    createElement: () => ({ remove() { this.removed = true } }),
+    head: { appendChild: tag => scripts.push(tag) }
+  }
+  const owner = {
+    ownerDocument, src: 'https://viewer.invalid/dist/drawing.iife.js',
+    nonce: 'test-only', crossOrigin: 'anonymous', referrerPolicy: 'no-referrer'
+  }
+  const second = { ...owner, src: 'https://viewer.invalid/dist/text.iife.js' }
+  const load = (tag, channel = 'a/') => loadRendererModule(tag, channel, 'mermaid.js')
+  const first = load(owner)
+  assert.equal(load(second), first)
+  assert.equal(scripts.length, 1)
+  assert.equal(scripts[0].nonce, owner.nonce)
+  assert.equal(scripts[0].crossOrigin, owner.crossOrigin)
+  assert.equal(scripts[0].referrerPolicy, owner.referrerPolicy)
+  scripts[0].onerror({ type: 'error' })
+  await assert.rejects(first, /Cannot load compatible/)
+  assert.equal(scripts[0].removed, true)
+
+  const requests = [load(second), load(owner, 'b/'), load({ ...owner, src: 'https://viewer.invalid/other/drawing.iife.js' })]
+  assert.equal(scripts.length, 4)
+  for (const [i, script] of scripts.slice(1).entries()) {
+    script[Symbol.for((i === 1 ? 'b/' : 'a/') + 'mermaid.js')] = { id: i }
+    script.onload({ type: 'load' })
+  }
+  assert.deepEqual(await Promise.all(requests), [{ id: 0 }, { id: 1 }, { id: 2 }])
+  assert.equal(load(owner), requests[0])
+  assert.ok(scripts.every(script => script.removed))
+})
+
+test('Full IIFE redirects only the exact PPTX and libarchive Worker fallbacks and verifies the shipped bytes', async t => {
+  const dist = await mkdtemp(join(tmpdir(), 'web-full-workers-'))
+  t.after(() => rm(dist, { recursive: true, force: true }))
+  const renderers = resolve(packageDir, '../../renderers')
+  const archive = createRequire(join(renderers, 'archive/package.json')).resolve('libarchive.js')
+  const workers = packagedWorkers(packageDir)
+  assert.equal(workers.plugin('cad'), undefined)
+  const build = { error(message) { throw new Error(message) } }
+  for (const [key, entry, path, target] of [
+    ['presentation', join(renderers, 'pptx/dist/worker.js'), './worker/pptx.worker.js', 'vendor/pptx/pptx.worker.js'],
+    ['archive', archive, './worker-bundle.js', 'vendor/libarchive/worker-bundle.js']
+  ]) {
+    const plugin = workers.plugin(key)
+    const source = await readFile(entry, 'utf8')
+    assert.equal(plugin.transform(source, entry + '.other'), undefined)
+    const other = "new URL('./unrelated.js', import.meta.url)"
+    assert.equal(plugin.transform(other, entry), other)
+    assert.throws(() => plugin.buildEnd.call(build), /found 0/)
+    const result = plugin.transform(source, entry)
+    assert.ok(result.includes(`new URL('../${target}', fileViewerRendererScript.src)`))
+    plugin.buildEnd.call(build)
+    plugin.transform(source, entry)
+    assert.throws(() => plugin.buildEnd.call(build), /found 2/)
+    assert.doesNotThrow(() => plugin.buildEnd.call(build, new Error('original error')))
+
+    const staged = join(dist, target)
+    await mkdir(dirname(staged), { recursive: true })
+    await assert.rejects(workers.verify(dist), { code: 'ENOENT' })
+    await writeFile(staged, 'corrupt')
+    await assert.rejects(workers.verify(dist), new RegExp(`differs from the ${key} fallback`))
+    await cp(resolve(dirname(entry), path), staged)
+  }
+  await workers.verify(dist)
+})
+
 const quiet = async run => {
   const log = console.log
   console.log = () => {}
