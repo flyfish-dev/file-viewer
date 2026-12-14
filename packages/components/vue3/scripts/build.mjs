@@ -112,11 +112,11 @@ if (!args.has('--verify-only')) {
   await installComponentCss(false)
   await fixInlineWorkerBlobs()
   await writeCompatibilityCss()
-  if (process.env.FILE_VIEWER_DISTRIBUTION_MODE === 'runtime-only') {
-    const result = await normalizeRuntimeOnlyDeclarations({ ts, directory: distDir,
-      legalDocumentPaths: [resolve(packageDir, 'LICENSE')] })
-    console.log(`[file-viewer-vue3] Normalized ${result.declarationFileCount} generated declarations for NodeNext`)
-  }
+  const result = await normalizeRuntimeOnlyDeclarations({
+    ts, directory: distDir, legalDocumentPaths: [resolve(packageDir, 'LICENSE')],
+    preserveComments: process.env.FILE_VIEWER_DISTRIBUTION_MODE !== 'runtime-only'
+  })
+  console.log(`[file-viewer-vue3] Normalized ${result.declarationFileCount} generated declarations for NodeNext`)
 }
 
 await verifyPackageOutput()

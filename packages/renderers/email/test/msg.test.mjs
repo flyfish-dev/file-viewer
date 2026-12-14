@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { createMsgFixture, writeCompoundFile, rtfEnvelope, PNG } from './fixtures/msg-fixture.mjs';
 
-// The default command exercises the real installed MsgReader. UNIT_ONLY is an
+// The default command exercises the emitted reader. UNIT_ONLY is an
 // explicitly reported offline subset, never a substitute for the integration gate.
 const dist = process.env.MSG_TEST_DIST ? pathToFileURL(resolve(process.env.MSG_TEST_DIST) + '/') : new URL('../dist/', import.meta.url);
 const { inspectMsgContainer } = await import(new URL('msgCfb.js', dist));
@@ -44,6 +45,22 @@ test('CFB rejects truncated sectors and empty input', () => {
   assert.throws(() => inspectMsgContainer(new ArrayBuffer(0)), /size limit/);
 });
 test('invalid MSG fails before loading the parser dependency', async () => assert.rejects(parseMsg(new ArrayBuffer(12), 'invalid.msg', [], new Map()), /Invalid Outlook MSG/));
+
+test('the emitted single-byte tables preserve every iconv-lite alias and all 256 values', async () => {
+  const require = createRequire(import.meta.url);
+  const iconv = require('iconv-lite');
+  const sources = {
+    ...require('iconv-lite/encodings/sbcs-data-generated.js'),
+    ...require('iconv-lite/encodings/sbcs-data.js'),
+  };
+  const { supports, decodeSingleByte } = await import(new URL('msgLegacy.js', dist));
+  const bytes = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+  assert.equal(Object.keys(sources).length, 345);
+  for (const label of Object.keys(sources)) {
+    assert.ok(supports(label), label);
+    assert.equal(decodeSingleByte(bytes, label), iconv.decode(bytes, label), label);
+  }
+});
 
 test('HTML: Unicode string and UTF-8 bytes have identical bodies', () => {
   const html = '<h1>中文 日本語 😀</h1>';
@@ -354,4 +371,118 @@ for (const [name, options] of [
   assert.equal(decode(await parsed.attachments[1].load()), 'Attachment bytes\n');
   const nested = await parseMsg(await parsed.attachments[2].load(), parsed.attachments[2].name, urls, new Map());
   assert.equal(nested.subject, 'Nested message'); assert.equal(nested.text, 'Nested Outlook body');
+});
+
+// Keep the former dependency as an independent consumer. A round trip through
+// only our own reader could hide a matching error in the two directions.
+async function referenceReader(buffer, ansiEncoding) {
+  const { default: { default: Reader } } = await import('@kenjiuno/msgreader');
+  const ref = new Reader(buffer);
+  ref.parserConfig = { ansiEncoding };
+  return ref;
+}
+
+for (const version of [3, 4]) test(`CFB v${version}: independent MSG reader agrees on recipients, time, ANSI and nested downloads`, async t => {
+  const buffer = createMsgFixture({ version, ansi: true });
+  const ref = await referenceReader(buffer, 'cp936');
+  const original = ref.getFileData();
+  const actual = await parseMsg(buffer, 'input.msg', ...resources(t));
+  assert.equal(actual.subject, original.subject);
+  assert.equal(actual.text, original.body);
+  assert.equal(actual.date, original.clientSubmitTime);
+  assert.equal(actual.headers, original.headers);
+  for (const row of original.recipients) {
+    assert.deepEqual(actual[row.recipType], [{ name: row.name, address: row.smtpAddress }]);
+  }
+  assert.deepEqual(actual.attachments.map(a => a.name), ['inline.png', 'report.txt', 'Nested message.msg']);
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(new Uint8Array(await actual.attachments[i].load()), ref.getAttachment(i).content);
+  }
+  const embedded = await actual.attachments[2].load();
+  const independent = (await referenceReader(embedded)).getFileData();
+  assert.equal(independent.subject, 'Nested message');
+  assert.equal(independent.body, 'Nested Outlook body');
+  assert.equal(independent.clientSubmitTime, original.clientSubmitTime);
+  const fromReference = ref.getAttachment(2).content;
+  const reparsed = await parseMsg(new Uint8Array(fromReference).buffer, 'nested.msg', ...resources(t));
+  assert.equal(reparsed.subject, independent.subject);
+  assert.equal(reparsed.text, independent.body);
+});
+
+const embeddedPath = '__attach_version1.0_#00000000/__substg1.0_3701000D/';
+const rootProps = '__properties_version1.0';
+const utf16 = value => Uint8Array.from(Buffer.from(value + '\0', 'utf16le'));
+
+test('control characters are stripped from names and only tab and line breaks survive in metadata', () => {
+  for (const code of [...Array.from({ length: 32 }, (_, i) => i), 127]) {
+    const value = `📨${String.fromCharCode(code)}a.txt`;
+    assert.equal(safeMsgAttachmentName(value, 'fallback'), '📨a.txt');
+    const row = {};
+    captureMsgProperty(row, 0x0042001f, utf16(value));
+    assert.equal(row.sentRepresentingName, [9, 10, 13].includes(code) ? value : undefined);
+  }
+});
+
+test('embedded MSG: mini, regular and DIFAT streams survive export without parent data', async t => {
+  const secret = 'Only in parent';
+  const streams = {
+    [rootProps]: new Uint8Array(32),
+    '__substg1.0_0037001F': utf16(secret),
+    '__nameid_version1.0/__substg1.0_00040102': utf16('shared property'),
+    // The eight extra header bytes promote this stream from MiniFAT to FAT.
+    [embeddedPath + rootProps]: new Uint8Array(4088),
+    [embeddedPath + '__substg1.0_0037001F']: utf16('Child 📨'),
+    [embeddedPath + embeddedPath + rootProps]: new Uint8Array(24),
+    [embeddedPath + embeddedPath + '__substg1.0_0037001F']: utf16('Grandchild'),
+  };
+  const payloads = [0, 63, 64, 65, 4095, 4096, 4097, 8 * 1024 * 1024 + 3].map((size, i) => {
+    const key = embeddedPath + '__attach_version1.0_#' + (i + 1).toString(16).padStart(8, '0') + '/';
+    const bytes = new Uint8Array(size).fill(i + 1);
+    if (size) bytes[size - 1] = 0xaa;
+    streams[key + '__substg1.0_3707001F'] = utf16(`${i}.bin`);
+    streams[key + '__substg1.0_37010102'] = bytes;
+    return bytes;
+  });
+  const read = data => parseMsg(data, 'embedded.msg', ...resources(t));
+  const parent = await read(writeCompoundFile(streams, 4));
+  assert.equal(parent.subject, secret);
+  const buffer = await parent.attachments[0].load();
+  assert.ok(view(buffer).getUint32(72, true) > 0);
+  assert.equal(Buffer.from(buffer).includes(utf16(secret)), false);
+  assert.ok(Buffer.from(buffer).includes(utf16('shared property')));
+  const child = await read(buffer);
+  assert.equal(child.subject, 'Child 📨');
+  assert.equal((await read(await child.attachments[0].load())).subject, 'Grandchild');
+  const ref = await referenceReader(buffer);
+  assert.equal(ref.getFileData().subject, child.subject);
+  for (const [i, bytes] of payloads.entries()) {
+    const item = child.attachments[i + 1];
+    assert.equal(item.name, `${i}.bin`);
+    assert.equal(item.size, bytes.length);
+    assert.deepEqual(new Uint8Array(await item.load()), bytes);
+    assert.deepEqual(ref.getAttachment(i + 1).content, bytes);
+  }
+});
+
+test('embedded MSG: an invalid property header cannot produce a download', async t => {
+  const buffer = writeCompoundFile({ [rootProps]: new Uint8Array(32), [embeddedPath + rootProps]: new Uint8Array(30) });
+  const msg = await parseMsg(buffer, 'parent.msg', ...resources(t));
+  await assert.rejects(msg.attachments[0].load(), /Invalid embedded MSG properties/);
+});
+
+test('embedded MSG: duplicate directory names are rejected case-insensitively', async t => {
+  const buffer = writeCompoundFile({
+    [rootProps]: new Uint8Array(32),
+    [embeddedPath + rootProps]: new Uint8Array(24),
+    [embeddedPath + '__substg1.0_0037001f']: utf16('one'),
+    [embeddedPath + '__substg1.0_0037001F']: utf16('two'),
+  });
+  const msg = await parseMsg(buffer, 'parent.msg', ...resources(t));
+  await assert.rejects(msg.attachments[0].load(), /Duplicate embedded MSG entry/);
+});
+
+test('embedded MSG: enforce attachment limits before opening the child', () => {
+  const streams = { [rootProps]: new Uint8Array(32), [embeddedPath + rootProps]: new Uint8Array(24) };
+  for (let i = 0; i <= 1024; i++) streams[embeddedPath + '__attach_version1.0_#' + i + '/' + rootProps] = new Uint8Array(8);
+  assert.throws(() => inspectMsgContainer(writeCompoundFile(streams)), /recipient\/attachment limit/);
 });

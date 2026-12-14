@@ -1,10 +1,10 @@
 import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 
 import type { Alias, Plugin, UserConfigExport } from 'vite'
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import { createOfflineAssetSanitizerPlugin } from '../../packages/components/web-full/scripts/offline-asset-sanitize.mjs'
@@ -109,12 +109,56 @@ const demoWorkspaceSourceAliases = [
   ['@file-viewer/renderer-ofd', '../../packages/renderers/ofd/src/index.ts'],
   ['@file-viewer/renderer-pdf', '../../packages/renderers/pdf/src/index.ts'],
   ['@file-viewer/renderer-presentation', '../../packages/renderers/presentation/src/index.ts'],
-  ['@file-viewer/renderer-signature', '../../packages/renderers/signature/src/index.ts'],
+  // The Worker resolves its generated rPGP module and WASM relative to dist.
+  ['@file-viewer/renderer-signature', '../../packages/renderers/signature/dist/index.js'],
   ['@file-viewer/renderer-spreadsheet', '../../packages/renderers/spreadsheet/src/index.ts'],
   ['@file-viewer/renderer-text', '../../packages/renderers/text/src/index.ts'],
   ['@file-viewer/renderer-text/xml-profiles', '../../packages/renderers/text/src/xml-profiles.ts'],
   ['@file-viewer/renderer-word', '../../packages/renderers/word/src/index.ts']
 ] as const
+
+// Production needs the assets before Vite collects Worker dependencies.
+// In dev, compile on the first OpenPGP preview, before the Worker's timeout starts.
+function signatureWasm(command: 'build' | 'serve'): Plugin {
+  const root = new URL('../../packages/renderers/signature/', import.meta.url)
+  const preview = normalizePath(fileURLToPath(new URL('dist/signature.js', root)))
+  const client = normalizePath(fileURLToPath(new URL('dist/openpgp/client.js', root)))
+  const lazyClient = client + '?demo-openpgp'
+  const script = fileURLToPath(new URL('scripts/build-wasm.mjs', root))
+  let pending: Promise<void> | undefined
+  function build() {
+    return new Promise<void>((resolve, reject) => {
+      const child = spawn(process.execPath, [script], { cwd: root, stdio: 'inherit' })
+      child.once('error', reject)
+      child.once('exit', (code, signal) => {
+        if (code === 0) resolve()
+        else reject(new Error(`OpenPGP WASM build failed (${signal ?? code}). Check the signature renderer toolchain.`))
+      })
+    })
+  }
+  return {
+    name: 'file-viewer-demo-signature-wasm',
+    enforce: 'pre',
+    async buildStart() {
+      if (command === 'build') await build()
+    },
+    resolveId(source, importer) {
+      // index.js also re-exports the client. Only wait for the dynamic import
+      // in the signature preview, so opening other files needs no Rust tools.
+      if (command === 'serve' && source === './openpgp/client.js' &&
+          importer && normalizePath(importer.split('?')[0]) === preview) return lazyClient
+    },
+    async load(id) {
+      if (command !== 'serve' || id !== lazyClient) return
+      pending ??= build().catch(error => {
+        pending = undefined
+        throw error
+      })
+      await pending
+      return 'export { OpenPgpWorkerClient } from "./client.js"'
+    }
+  }
+}
 
 const viewerQueryFallbackPlugin = (): Plugin => ({
   name: 'viewer-query-fallback',
@@ -201,6 +245,7 @@ export default defineConfig(ctx => {
   }
   const config: UserConfigExport = {
     plugins: [
+      ctx.mode !== 'lib' && signatureWasm(ctx.command),
       viewerQueryFallbackPlugin(),
       demoBuildInfoPlugin(),
       sharedThreeShaders(),

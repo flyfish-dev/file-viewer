@@ -109,6 +109,8 @@ try {
   await page.getByRole('button', { name: 'Close attachment preview' }).click();
   check('close restores space', !await page.locator('.attachment-preview').isVisible());
   check('close restores focus', await page.locator('.attachment-item').nth(1).evaluate(e => e === document.activeElement));
+  const embeddedSize = page.locator('.attachment-item').nth(2).locator('em');
+  check('unopened message size is unknown', await embeddedSize.textContent() === '—');
   await page.evaluate(() => { window.deferNested = true; });
   // Programmatic clicks deliberately stress a race normally covered by the overlay.
   await page.locator('.attachment-item').nth(1).evaluate(e => e.click()); await page.waitForFunction(() => window.pending.length === 1);
@@ -117,6 +119,7 @@ try {
   await page.evaluate(() => window.pending[0].resolve()); await page.waitForFunction(() => window.disposedChildren.filter(n => n === 'report.txt').length >= 2);
   check('stale nested view disposed', await page.evaluate(() => window.disposedChildren.filter(n => n === 'report.txt').length >= 2));
   check('selected attachment not overwritten', await page.locator('.attachment-preview-head strong').innerText() === 'Forwarded message.msg' && (await page.locator('.attachment-target').innerText()).includes('nested placeholder'));
+  check('opened message size uses extracted bytes', await embeddedSize.textContent() === '18 B');
   await page.evaluate(async () => { window.deferNested = false; await window.current.unmount(); });
   check('unmount revokes URLs', await page.evaluate(() => window.urls.size) === 0);
   check('unmount removes UI', await page.locator('#host').innerHTML() === '');

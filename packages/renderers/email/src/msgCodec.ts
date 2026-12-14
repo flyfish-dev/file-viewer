@@ -1,7 +1,7 @@
 import type { LoadMsgCodepages, MsgCodepages } from './msgEncoding.js'
 
-// MsgReader's DataStream calls decode synchronously. Resolve its one configured
-// ANSI code page before parsing. No document bytes or parser state are shared.
+// Resolve the message's ANSI code page before reading synchronous MAPI
+// properties. No document bytes or parser state are shared.
 let legacy: MsgCodepages | undefined
 let cached: { label: string; decoder: TextDecoder } | undefined
 
@@ -25,7 +25,13 @@ export async function resolveEncoding(label: string | undefined, codepage: strin
   return legacy.supports(codepage) ? codepage : label || codepage
 }
 
-export function decode(bytes: Uint8Array, label: string) {
+export function decode(bytes: Uint8Array, label?: string) {
+  // Preserve the previous reader's byte values when no ANSI page is given.
+  if (!label) {
+    let result = ''
+    for (let i = 0; i < bytes.length; i += 4096) result += String.fromCharCode(...bytes.subarray(i, i + 4096))
+    return result
+  }
   if (legacy && label.startsWith('cp')) return legacy.decodeSingleByte(bytes, label)
   try {
     return nativeDecoder(label).decode(bytes)

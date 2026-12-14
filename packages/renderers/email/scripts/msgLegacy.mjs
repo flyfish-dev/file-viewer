@@ -9,17 +9,17 @@ function expandTables() {
   const pages = [Uint16Array.from({ length: 256 }, (_, i) => i)]
   for (const [aliases, base, edits] of [...generated, ...supplemental]) {
     const page = pages[base].slice()
-    let cursor = 0
-    for (const token of edits.match(/\d+|~\d+:[\s\S]|[\s\S]/g) || []) {
-      if (token[0] === '~') {
-        const first = token.charCodeAt(token.length - 1)
-        const count = Number(token.slice(1, -2))
-        for (let i = 0; i < count; i++) page[cursor++] = first + i
-      } else if (/^\d/.test(token)) {
-        cursor += Number(token)
-      } else {
-        page[cursor++] = token.charCodeAt(0)
-      }
+    // Decimal skip, optional run, then a signed delta in 5-bit groups.
+    const edit = /(\d*)(?:~(\d+))?([\x5e-\x7d]*[\x3e-\x5d])/g
+    let cursor = 0, previous = 0, match
+    while ((match = edit.exec(edits))) {
+      cursor += Number(match[1])
+      let value = 0
+      for (const char of match[3]) value = value * 32 + ((char.charCodeAt(0) - 62) & 31)
+      const first = previous + ((value >>> 1) ^ -(value & 1))
+      const count = Number(match[2] || 1)
+      for (let i = 0; i < count; i++) page[cursor++] = first + i
+      previous = first + count - 1
     }
     pages.push(page)
     for (const alias of aliases.split(' ')) tables.set(alias, page)

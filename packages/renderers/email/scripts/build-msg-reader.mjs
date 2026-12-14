@@ -36,12 +36,21 @@ async function readTable(path) {
   return readLiteral(assignment.right)
 }
 
-// Relative to another 256-character page, store skips as decimal numbers,
-// replacements as literal characters and consecutive ranges as ~length:first.
-// Escape a literal digit or tilde as a one-character range.
+// Encode differences between consecutive replacement code points. Most
+// neighbors in a script fit in one printable byte. Each group carries five
+// bits; values 62..93 terminate a delta, 94..125 continue it.
+function encodeDelta(delta) {
+  let n = delta < 0 ? -delta * 2 - 1 : delta * 2
+  let text = String.fromCharCode(62 + (n & 31))
+  while ((n >>>= 5)) text = String.fromCharCode(94 + (n & 31)) + text
+  return text
+}
+
+// Each edit skips unchanged bytes in the base page (decimal), optionally
+// introduces a consecutive range (~length), then encodes its first value.
 function pageEdits(base, page) {
   let edits = ''
-  let cursor = 0
+  let cursor = 0, previous = 0
   for (let i = 0; i < 256;) {
     if (page[i] === base[i]) {
       i++
@@ -50,10 +59,11 @@ function pageEdits(base, page) {
     if (i > cursor) edits += i - cursor
     let count = 1
     while (i + count < 256 && page.charCodeAt(i + count) === page.charCodeAt(i) + count) count++
-    if (count >= 3 || /[0-9~]/.test(page[i])) {
-      edits += '~' + count + ':' + page[i]
-      i += count
-    } else edits += page[i++]
+    if (count >= 3) edits += '~' + count
+    else count = 1
+    edits += encodeDelta(page.charCodeAt(i) - previous)
+    i += count
+    previous = page.charCodeAt(i - 1)
     cursor = i
   }
   return edits
@@ -122,9 +132,6 @@ const result = await build({
     {
       name: 'msg-native-codepages',
       setup(builder) {
-        builder.onResolve({ filter: /^iconv-lite$/ }, ({ importer }) => {
-          if (importer.endsWith('DataStream.js')) return { path: join(root, 'src/msgCodec.ts') }
-        })
         builder.onLoad({ filter: /[\\/]sbcs-data(-generated)?\.js$/ }, ({ path }) => {
           const rows = tables.get(path)
           assert.ok(rows && tables.delete(path), 'Unexpected MSG code page input: ' + path)
@@ -135,8 +142,8 @@ const result = await build({
   ]
 })
 
-// Both entries are lazy in the emitted renderer. Bundling them independently
-// keeps the reader from making a round trip for a shared CommonJS bootstrap.
+// Keep the MAPI reader and the single-byte tables independently lazy.
+// The reference reader is used only in Node tests, never shipped to browsers.
 const runtime = await readFile(join(dist, 'msg.js'), 'utf8')
 assert.equal(tables.size, 0, 'The MSG tables must include both iconv-lite sources')
 for (const name of ['msgReader', 'msgLegacy']) {
@@ -147,6 +154,8 @@ for (const name of ['msgReader', 'msgLegacy']) {
 assert.deepEqual(Object.keys(result.metafile.outputs).sort(), ['dist/msgLegacy.js', 'dist/msgReader.js'])
 for (const file of [
   'msgCodec.js',
+  'msgEmbedded.js',
+  'msgEmbedded.d.ts',
   'msgReader.d.ts',
   'msgCodec.d.ts',
   'msgLegacy.d.ts'
@@ -171,7 +180,7 @@ for (const [file, output] of Object.entries(result.metafile.outputs)) {
     owners.set(name + '@' + version, directory)
   }
 }
-const expected = ['@kenjiuno/msgreader@1.29.0', 'iconv-lite@0.6.3']
+const expected = ['iconv-lite@0.6.3']
 if (owners.size !== expected.length || expected.some((id) => !owners.has(id))) {
   throw new Error('Review MSG browser dependencies and licenses: ' + [...owners.keys()].join(', '))
 }

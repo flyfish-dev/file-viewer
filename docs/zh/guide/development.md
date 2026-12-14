@@ -15,6 +15,8 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+开发服务器首次预览 OpenPGP 文件时会编译本地 rPGP 模块。生产构建会在打包签名 Worker 前编译该模块。这两种操作需要 Rust 的 `wasm32-unknown-unknown` 目标和 `wasm-bindgen-cli` 0.2.127，安装命令见[签名渲染器说明](https://github.com/flyfish-dev/file-viewer/tree/main/packages/renderers/signature#build-and-verification)。修改 Rust 源码后请重启开发服务器。日常开发中预览其他文件无需安装 Rust。
+
 启动生态组件示例：
 
 ```bash
