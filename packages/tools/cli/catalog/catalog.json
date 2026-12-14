@@ -2581,7 +2581,7 @@
           },
           {
             "packageName": "pako",
-            "spdx": "MIT"
+            "spdx": "(MIT AND Zlib)"
           }
         ]
       },

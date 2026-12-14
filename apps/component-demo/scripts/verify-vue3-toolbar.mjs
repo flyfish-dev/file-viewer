@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -17,17 +19,51 @@ assert.ok(existsSync(coreBuiltinMessagesEntry), `Missing built core dictionary e
 assert.ok(existsSync(vueEntry), `Missing built Vue 3 entry: ${vueEntry}`)
 assert.ok(existsSync(vueFullTypesEntry), `Missing built Vue 3 full types: ${vueFullTypesEntry}`)
 
+// The locale generator replaces the compiler's dotted imports with independent
+// dictionaries. Check the original ESM step in isolation, keeping dist intact.
+async function readCompiledMessages() {
+  const output = mkdtempSync(resolve(tmpdir(), 'file-viewer-core-locales-'))
+  try {
+    writeFileSync(resolve(output, 'package.json'), '{"type":"module"}')
+    execFileSync(process.execPath, [
+      createRequire(import.meta.url).resolve('typescript/bin/tsc'),
+      '--project', 'packages/core/tsconfig.json',
+      '--outDir', output,
+      '--tsBuildInfoFile', resolve(output, 'core.tsbuildinfo')
+    ], { stdio: 'inherit' })
+    execFileSync(process.execPath, [
+      'packages/core/scripts/fix-core-esm-extensions.mjs', '--dist-dir', output
+    ], { stdio: 'inherit' })
+    const entry = resolve(output, 'i18n/builtin-messages.js')
+    const compiled = readFileSync(entry, 'utf8')
+    assert.match(
+      compiled,
+      /from\s+['"]\.\/messages\.ja\.js['"]/,
+      'The Core ESM build must resolve the dotted messages.ja source basename to messages.ja.js.'
+    )
+    assert.doesNotMatch(
+      compiled,
+      /from\s+['"]\.\/messages\.ja['"]/,
+      'The Core ESM build must not retain an unresolved ./messages.ja import.'
+    )
+    return (await import(pathToFileURL(entry).href)).FILE_VIEWER_BUILTIN_MESSAGES
+  } finally {
+    rmSync(output, { recursive: true, force: true })
+  }
+}
+
+const compiledMessages = await readCompiledMessages()
 const builtMessages = readFileSync(coreBuiltinMessagesEntry, 'utf8')
 const vueFullTypes = readFileSync(vueFullTypesEntry, 'utf8')
 assert.match(
   builtMessages,
-  /from\s+['"]\.\/messages\.ja\.js['"]/,
-  'The Core ESM build must resolve the dotted messages.ja source basename to messages.ja.js.'
+  /from\s+['"]\.\.\/locales\/ja-JP\.js['"]/,
+  'The built Core must load the Japanese dictionary from its independent ESM entry.'
 )
 assert.doesNotMatch(
   builtMessages,
-  /from\s+['"]\.\/messages\.ja['"]/,
-  'The Core ESM build must not retain an unresolved ./messages.ja import.'
+  /from\s+['"]\.\/messages\./,
+  'The built Core must not import intermediate language modules.'
 )
 assert.match(
   vueFullTypes,
@@ -46,6 +82,13 @@ assert.match(
 )
 
 const core = await import(pathToFileURL(coreEntry).href)
+assert.deepEqual(Object.keys(compiledMessages).sort(), [...core.FILE_VIEWER_SUPPORTED_LOCALES].sort())
+for (const locale of core.FILE_VIEWER_SUPPORTED_LOCALES) {
+  const dictionary = await import(`@file-viewer/core/locales/${locale}`)
+  assert.equal(dictionary.locale, locale)
+  assert.equal(dictionary.default, core.FILE_VIEWER_BUILTIN_MESSAGES[locale])
+  assert.deepEqual(dictionary.default, compiledMessages[locale], `Built messages differ for ${locale}`)
+}
 const unavailable = {
   download: false,
   print: false,
