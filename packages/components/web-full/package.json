@@ -100,11 +100,11 @@
   "devDependencies": {
     "@file-viewer/capability-pdf-identity-repair": "workspace:3.4.0",
     "@file-viewer/capability-text-tools": "workspace:3.4.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "pako": "^2.2.0",
     "typescript": "^6.0.3",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "@file-viewer/ppt": "1.0.2"
   },
   "license": "Apache-2.0"

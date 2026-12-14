@@ -138,14 +138,14 @@
     "verify:github-governance": "node --test .github/scripts/*.test.mjs && node .github/scripts/verify-community-standards.mjs && prettier --config .github/prettier-governance.json --check '.github/**/*.{md,yml,mjs,json}' CONTRIBUTING.md SUPPORT.md"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "prettier": "3.10.2",
     "esbuild": "0.28.2",
-    "playwright": "^1.65.1",
+    "playwright": "^1.66.0",
     "pngjs": "7.0.0",
     "typescript": "^6.0.3",
     "vitest": "5.1.2",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "jszip": "3.10.2",
     "linkedom": "^0.18.15",
     "vue": "3.5.42"
