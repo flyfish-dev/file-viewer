@@ -56,6 +56,7 @@ describe('constructed OFD resource path and missing-resource regressions', () =>
     ['unqualified image', '<ofd:Layer><ImageObject $attrs/></ofd:Layer>', true],
     ['unqualified descendants', '<Layer><PageBlock ID="3"><ImageObject $attrs/></PageBlock></Layer>', true],
     ['alternate prefix', '<ofd:Layer><p:ImageObject xmlns:p="http://www.ofdspec.org/2016" $attrs/></ofd:Layer>', true],
+    ['legacy default', '<ofd:Layer><ImageObject xmlns="http://www.ofdspec.org" $attrs/></ofd:Layer>', true],
     ['foreign default', '<ofd:Layer><ImageObject xmlns="urn:foreign" $attrs/></ofd:Layer>', false],
     ['foreign subtree', '<x:Layer xmlns:x="urn:foreign"><ImageObject $attrs/></x:Layer>', false],
     ['rebound prefix', '<ofd:Layer><ofd:ImageObject xmlns:ofd="urn:foreign" $attrs/></ofd:Layer>', false],
@@ -68,6 +69,11 @@ describe('constructed OFD resource path and missing-resource regressions', () =>
     const [page] = renderOfd(800, doc)
     expect(page.querySelectorAll('img')).toHaveLength(visible ? 1 : 0)
     if (visible) expect(page.querySelector('img')?.getAttribute('src')).toBe(doc.multiMediaResObj['20'].img)
+  })
+
+  it('rejects a lookalike namespace on the OFD root even with the ofd prefix', async () => {
+    const bytes = await createResourcePathFixture({ namespace: 'http://www.ofdspec.org/foreign' })
+    await expect(parse(bytes)).rejects.toThrow('OFD.xml')
   })
 
   it('rejects a missing required page with its resource path instead of an async TypeError', async () => {

@@ -7,6 +7,7 @@ export const pixelPng = Buffer.from(
 )
 export const resourcePathCases = [
   ['standard', {}],
+  ['legacy-namespace', { namespace: 'http://www.ofdspec.org', version: '1.1' }],
   ['nested-namespace-combination', { docRoot: 'Packets/Doc_0/Document.xml', resource: 'Catalog/DocumentRes.xml', baseLoc: '../Media', prefix: 'document', lowercaseEntries: true }],
   ['nested-document', { docRoot: 'Packets/Doc_0/Document.xml' }],
   ['root-document', { docRoot: 'Document.xml' }],
@@ -33,6 +34,8 @@ export async function createResourcePathFixture(options = {}) {
     media = 'pixel.png',
     imageFormat = 'PNG',
     prefix = 'ofd',
+    namespace = 'http://www.ofdspec.org/2016',
+    version = '1.2',
     lowercaseEntries = false
   } = options
   const zip = new JSZip()
@@ -52,13 +55,14 @@ export async function createResourcePathFixture(options = {}) {
   const xml = (content) => {
     const qualified = prefix ? `${prefix}:` : ''
     return content
+      .replaceAll('xmlns:ofd="http://www.ofdspec.org/2016"', `xmlns:ofd="${namespace}"`)
       .replaceAll('ofd:', qualified)
       .replaceAll('xmlns:ofd=', prefix ? `xmlns:${prefix}=` : 'xmlns=')
   }
   file(
     'OFD.xml',
     xml(
-      `<ofd:OFD xmlns:ofd="http://www.ofdspec.org/2016" Version="1.2"><ofd:DocBody><ofd:DocInfo><ofd:DocID>resource-path-regression</ofd:DocID></ofd:DocInfo><ofd:DocRoot>${docRoot}</ofd:DocRoot></ofd:DocBody></ofd:OFD>`
+      `<ofd:OFD xmlns:ofd="http://www.ofdspec.org/2016" Version="${version}"><ofd:DocBody><ofd:DocInfo><ofd:DocID>resource-path-regression</ofd:DocID></ofd:DocInfo><ofd:DocRoot>${docRoot}</ofd:DocRoot></ofd:DocBody></ofd:OFD>`
     )
   )
   file(

@@ -30,3 +30,12 @@ decoded bitmaps.
 Run test/ofd-resource-paths.spec.ts, test/ofd-image-geometry.spec.ts and
 scripts/verify-signature-containers.mjs
 to check resource resolution, picture bytes and display-only metadata.
+
+## 0003: Recognize both OFD namespace URIs
+
+The parser maps `http://www.ofdspec.org` (used in the Demo's OFD 1.1
+sample) and `http://www.ofdspec.org/2016` to the same lookup keys. It
+recovers unqualified children only inside an OFD subtree and preserves
+explicit foreign namespaces even when they reuse the `ofd` prefix.
+An unrecognized root or missing `DocBody` now identifies `OFD.xml` in
+the error. `test/ofd-resource-paths.spec.ts` covers these cases.

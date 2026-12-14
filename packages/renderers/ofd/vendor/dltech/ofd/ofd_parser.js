@@ -45,7 +45,9 @@ const appendChildValue = function (target, key, value) {
 // Normalize lookup keys without rewriting the signed XML or its attributes.
 const xmlElementName = function (element, parentIsOfd = false) {
     const {namespaceURI, localName, nodeName, prefix} = element;
-    if (namespaceURI === 'http://www.ofdspec.org/2016' ||
+    // OFD 1.1 files such as the Demo's Foxit sample use the undated URI.
+    if (namespaceURI === 'http://www.ofdspec.org' ||
+        namespaceURI === 'http://www.ofdspec.org/2016' ||
         (parentIsOfd && !namespaceURI && !prefix && !nodeName.includes(':'))) {
         return `ofd:${localName || nodeName}`;
     }
@@ -265,10 +267,9 @@ export const unzipOfd = function (file) {
 
 export const getDocRoots = async function (zip) {
     const data = await getJsonFromXmlContent(zip, 'OFD.xml');
-    const docbodys = data['json']['ofd:OFD']['ofd:DocBody'];
-    let array = [];
-    array = array.concat(docbodys);
-    return [zip, array]
+    const bodies = asArray(data.json['ofd:OFD']?.['ofd:DocBody']);
+    if (!bodies.length) throw new Error('OFD.xml is missing an OFD DocBody');
+    return [zip, bodies];
 }
 
 export const parseSingleDoc = async function ([zip, array]) {
