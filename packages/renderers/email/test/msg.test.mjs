@@ -68,6 +68,26 @@ test('HTML: oversized and invalid values are rejected', () => {
   assert.throws(() => decodeEmailHtmlBytes({}), /Invalid/);
 });
 
+test('packed MSG legacy tables preserve every iconv-lite single-byte mapping and alias', async () => {
+  const { supports, decodeSingleByte } = await import(new URL('msgLegacy.js', dist));
+  const { default: generated } = await import('iconv-lite/encodings/sbcs-data-generated.js');
+  const { default: supplemental } = await import('iconv-lite/encodings/sbcs-data.js');
+  const original = { ...generated, ...supplemental };
+  const bytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+  const identity = String.fromCharCode(...bytes);
+  assert.equal(Object.keys(original).length, 345);
+  for (const label of Object.keys(original)) {
+    let data = original[label];
+    for (let i = 0; i < 8 && typeof data === 'string'; i++) data = original[data];
+    assert.equal(data.type, '_sbcs', label);
+    assert.ok(supports(label), label);
+    assert.equal(decodeSingleByte(bytes, label), identity.slice(0, 256 - data.chars.length) + data.chars, label);
+  }
+  assert.equal(decodeSingleByte(Uint8Array.of(130), 'CP-437'), 'é');
+  assert.equal(supports('unsupported'), false);
+  assert.throws(() => decodeSingleByte(bytes, 'unsupported'), RangeError);
+});
+
 test('native MSG bodies skip legacy data and preserve byte-order marks over conflicting headers', async () => {
   const unexpected = () => assert.fail('unexpected legacy table load');
   const utf8 = text.encode('\ufeff<p>中文</p>');

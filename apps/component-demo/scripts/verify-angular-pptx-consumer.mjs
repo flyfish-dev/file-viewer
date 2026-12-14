@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -38,6 +39,10 @@ await mkdir(output, { recursive: true })
 const require = createRequire(import.meta.url)
 const consumerRequire = createRequire(resolve(project, 'package.json'))
 const JSZip = consumerRequire('jszip')
+const expectedWorkerSha256 = createHash('sha256')
+  .update(await readFile(consumerRequire.resolve('@file-viewer/pptx/worker/pptx.worker.js')))
+  .digest('hex')
+const servedWorkers = []
 const archive = await JSZip.loadAsync(await readFile(resolve(project, 'public/sample.pptx')))
 const presentation = await archive.file('ppt/presentation.xml').async('string')
 const expectedSlides = (presentation.match(/<p:sldId\b/g) || []).length
@@ -72,6 +77,7 @@ const report = {
   },
   baseHref: '/ui/',
   expectedSlides,
+  expectedWorkerSha256,
   cases: [],
   passed: false
 }
@@ -175,16 +181,28 @@ async function verify(mode, port) {
   }
   assert.deepEqual(errors, [], `${mode}: browser runtime errors`)
   assert.deepEqual(failures, [], `${mode}: failed application/Worker requests`)
-  for (const url of workers) {
+  for (const url of new Set(workers)) {
     assert.ok(
       !url.includes('/vite/deps/worker/'),
       `${mode}: optimized cache path leaked into Worker URL`
     )
-    const response = responses.find((response) => response.url === url)
+    const matches = responses.filter((response) => response.url === url)
     assert.ok(
-      response && response.status === 200 && /javascript/.test(response.mime),
+      matches.length && matches.every((r) => r.status === 200 && /javascript/.test(r.mime)),
       `${mode}: Worker did not load executable JavaScript: ${url}`
     )
+    if (mode === 'production') {
+      const sent = servedWorkers.filter((entry) => new URL(entry.path, result.url).href === url)
+      assert.equal(sent.length, matches.length, 'Missing production Worker delivery evidence')
+      for (const [index, entry] of sent.entries()) {
+        matches[index].sha256 = entry.sha256
+        assert.equal(
+          entry.sha256,
+          expectedWorkerSha256,
+          'production: served PPTX Worker differs from the installed package'
+        )
+      }
+    }
   }
   assert.ok(
     !responses.some((response) => response.status >= 400),
@@ -363,7 +381,15 @@ try {
         '.wasm': 'application/wasm'
       }[extname(file)] || 'application/octet-stream'
     response.writeHead(200, { 'content-type': mime })
-    createReadStream(file).pipe(response)
+    const stream = createReadStream(file)
+    // Chromium may not expose the Worker response body. Hash the stream that
+    // actually reaches the browser, not a second request or a staging copy.
+    if (name === 'file-viewer/vendor/pptx/pptx.worker.js') {
+      const hash = createHash('sha256')
+      stream.on('data', (chunk) => hash.update(chunk))
+      stream.on('end', () => servedWorkers.push({ path: request.url, sha256: hash.digest('hex') }))
+    }
+    stream.pipe(response)
   })
   const productionPort = await bind(server)
   await verify('production', productionPort)

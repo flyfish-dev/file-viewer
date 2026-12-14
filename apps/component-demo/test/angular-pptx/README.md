@@ -1,9 +1,11 @@
 # Angular PPTX Worker regression
 
-This fixture reproduces issue #140 with Angular 22.3.0 and build/CLI 22.3.0. It uses the application builder,
-the standard Web component, an Office preset, and `baseHref: /ui/`. There is no
-`deployUrl`, application alias, optimizer exclusion, custom Worker factory, or
-replacement Worker. The normal asset-copy CLI provides offline resources.
+This fixture covers issue #140 with the exact Angular framework and build/CLI
+versions pinned in [package.json](./package.json). It uses the application
+builder, the standard Web component, an Office preset, and `baseHref: /ui/`.
+There is no `deployUrl`, application alias, optimizer exclusion, custom Worker
+factory, or replacement Worker. The normal asset-copy CLI provides offline
+resources.
 
 The owning browser verifier installs packed candidates, builds the application,
 then opens real PPTX slides in both `ng serve` and the production build. It checks
@@ -18,12 +20,11 @@ fails.
 
 ## Consumer dependency policy
 
-This application fixture explicitly overrides only the affected tooling paths:
-`@angular/build > piscina` uses 5.3.2 and
-`@angular/cli > @modelcontextprotocol/sdk` uses 1.31.0. These are same-major
-security updates to Angular's exact transitive pins; they still require the
-consumer build and browser regressions. The fixture pins one Angular framework
-cohort and one independently patched build/CLI cohort, with tslib 2.9.1.
+The fixture keeps the Angular framework and compiler on one exact patch and
+the build tools and CLI on another, within the same release line. The npm
+overrides in [package.json](./package.json) apply only to `piscina` and `vite`
+under `@angular/build`, and to `@modelcontextprotocol/sdk` under `@angular/cli`.
+Run the consumer build and browser regressions whenever these pins change.
 
 The packed-consumer helper preserves these fixture-owned npm overrides. It does
 not inherit the repository's pnpm overrides. A clean audit of this application

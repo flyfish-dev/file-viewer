@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { stageSharedAssetAttribution } from './shared-asset-attribution.mjs'
@@ -17,6 +17,12 @@ const workerNotices = [
 export const builtWorkerSources = [
   ...workerNotices,
   { runtime: 'vendor/pdf/pdf.worker.mjs', source: 'packages/renderers/pdf/dist/vendor/pdfjs/legacy/build/pdf.worker.mjs' }
+]
+// DOCX assets come from the installed renderer dependency, not a workspace build.
+const stagedWorkerSources = [
+  ...builtWorkerSources,
+  { runtime: 'vendor/docx/docx.worker.js', docxEntry: 'dist/docx-preview.worker.js' },
+  { runtime: 'vendor/docx/jszip.min.js', docxEntry: 'dist/jszip.min.js' }
 ]
 const runtimePaths = new Set([...workerNotices.map(entry => entry.runtime), 'wasm/data/sql-wasm.wasm'])
 const noticeDirectories = new Set([...runtimePaths].map(path => `${dirname(path)}/licenses/`))
@@ -92,17 +98,34 @@ export async function withRetainedAssetNoticeValidation(validation, manifests) {
     valid: missingRequired.length === 0 }
 }
 
+async function readRetainedWorkerSource(entry, sourceRoot) {
+  if (!entry.docxEntry) return readFile(resolveWorkspaceAsset(sourceRoot, entry.source))
+
+  // DOCX owns both the Worker and the dependency it loads beside itself.
+  // Ignore bootstrap copies that may still be from the preceding release.
+  const packageName = '@file-viewer/docx'
+  const wordManifest = join(sourceRoot, 'packages/renderers/word/package.json')
+  const word = JSON.parse(await readFile(wordManifest, 'utf8'))
+  const manifest = await realpath(join(dirname(wordManifest), 'node_modules', packageName, 'package.json'))
+  assert.equal(createRequire(wordManifest).resolve(`${packageName}/package.json`), manifest,
+    'DOCX on disk must resolve from the Word renderer')
+  const installed = JSON.parse(await readFile(manifest, 'utf8'))
+  assert.equal(installed.name, packageName, 'Unexpected DOCX asset owner')
+  assert.equal(installed.version, word.dependencies?.[packageName], 'Installed DOCX version differs from the Word dependency')
+  return readFile(join(dirname(manifest), entry.docxEntry))
+}
+
 // A source build may have rebuilt Workers since the bootstrap viewer tree was
 // copied. Stage each retained Worker from the same canonical build as its grants
 // before applying the unchanged byte-for-byte notice gate.
 export async function stageBuiltRetainedWorkers(viewerRoot, { sourceRoot = workspaceRoot } = {}) {
   const pending = []
-  for (const entry of builtWorkerSources) {
+  for (const entry of stagedWorkerSources) {
     try { await stat(join(viewerRoot, entry.runtime)) } catch (error) {
       if (error.code === 'ENOENT') continue
       throw error
     }
-    const bytes = await readFile(resolveWorkspaceAsset(sourceRoot, entry.source))
+    const bytes = await readRetainedWorkerSource(entry, sourceRoot)
     if (entry.grant) assert.ok((await readFile(resolveWorkspaceAsset(sourceRoot, entry.grant))).length > 0,
       `Missing complete grants: ${entry.runtime}`)
     assert.ok(bytes.length > 0, `Missing built Worker: ${entry.runtime}`)
@@ -118,10 +141,10 @@ export async function stageRetainedAssetNotices(viewerRoot, { sourceRoot = works
   const archiveWorker = await readOptional(join(viewerRoot, 'vendor/libarchive/worker-bundle.js'))
   const archiveNotice = archiveWasm || archiveWorker
     ? await readLibarchiveRetainedNotice(sourceRoot, { wasm: archiveWasm, worker: archiveWorker }) : null
-  for (const entry of builtWorkerSources) {
+  for (const entry of stagedWorkerSources) {
     const runtime = await readOptional(join(viewerRoot, entry.runtime))
     if (!runtime) continue
-    assert.ok(runtime.equals(await readFile(resolveWorkspaceAsset(sourceRoot, entry.source))),
+    assert.ok(runtime.equals(await readRetainedWorkerSource(entry, sourceRoot)),
       `Copied Worker differs from its original notice build: ${entry.runtime}`)
   }
   for (const entry of workerNotices) {
