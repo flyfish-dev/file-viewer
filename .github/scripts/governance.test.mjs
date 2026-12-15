@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { validateIssueReport, validatePullRequest } from './governance.mjs'
+import { syncIssueSample, validateIssueReport, validatePullRequest } from './governance.mjs'
 
 const checklist = `
 - [x] I added or updated focused automated coverage, or explained why it is not needed.
@@ -323,4 +323,110 @@ https://github.com/user-attachments/assets/1234-5678
 `
   })
   assert(result.errors.some((error) => error.includes('attachment URL')))
+})
+
+const missingFile = `
+### Exact extension and producing application
+pptx from PowerPoint
+### Sample sharing method
+Public or sanitized sample attached to this issue
+### Sample file
+See the screenshot below.
+`
+
+async function triage(overrides = {}, comments = [], action = 'opened') {
+  const issue = {
+    title: '[Compatibility] Slides fail to open',
+    user: { id: 7 },
+    state: 'open',
+    labels: [{ name: 'bug' }],
+    body: missingFile,
+    ...overrides
+  }
+  const writes = []
+  const issues = {
+    get: async () => ({ data: issue }),
+    listComments: () => {},
+    createComment: async ({ body }) => writes.push(body.split('\n')[0]),
+    addLabels: async ({ labels }) => writes.push('add ' + labels.join(',')),
+    removeLabel: async ({ name }) => writes.push('remove ' + name)
+  }
+  await syncIssueSample({
+    github: { rest: { issues }, paginate: async () => comments },
+    target: { owner: 'example', repo: 'viewer', issue_number: 1 },
+    event: action === 'created' ? 'issue_comment' : 'issues',
+    action,
+    label: 'status:needs-sample'
+  })
+  return writes
+}
+
+const tagged = [{ name: 'bug' }, { name: 'status:needs-sample' }]
+const marker = '<!-- file-viewer-sample-required -->'
+
+test('questions, suggestions and non-file bugs never get a sample request', async () => {
+  for (const fields of [
+    { title: '[question]: Android WebView integration' },
+    { title: '[Question] How do I embed PDF?' },
+    { title: 'Feature request: a keyboard shortcut' },
+    { title: '[feature]: Add a keyboard shortcut' },
+    { title: '[建议] 支持自定义工具栏' },
+    { labels: ['bug', 'enhancement'] },
+    { labels: [{ name: 'question' }, { name: 'bug' }] },
+    { body: '### What are you trying to do?\nEmbed a viewer.\n' + missingFile },
+    { body: '### User problem and use case\nA\n### Proposed outcome\nB\n' + missingFile },
+    {
+      title: '[Bug] Toolbar moves after resizing',
+      body: '### Minimal reproduction steps\nResize the window.'
+    },
+    {
+      title: '[bug]: deployment problem',
+      body: inlineIntegrationReport.replace('pnpm start', 'start dev server')
+    },
+    { title: '[bug]: misaligned', body: issueReproduction(539) },
+    { title: '[bug]: inline SVG', body: issueReproduction(541) },
+    { title: '[bug]: filename', body: issueReproduction(542) }
+  ])
+    assert.deepEqual(await triage(fields), [])
+})
+
+test('a missing compatibility file triggers a single prompt, even after redelivery', async () => {
+  assert.deepEqual(await triage(), ['add status:needs-sample', marker])
+  assert.deepEqual(await triage({ labels: tagged }, [{ body: marker }]), [])
+  for (const action of ['edited', 'labeled', 'reopened'])
+    assert.deepEqual(await triage({}, [], action), [])
+  assert.deepEqual(await triage({ state: 'closed' }), [])
+  assert.deepEqual(await triage({ pull_request: { url: 'pull/1' } }), [])
+  const evidence = missingFile + '\nhttps://github.com/user-attachments/files/1234/test.pptx'
+  assert.deepEqual(await triage({ body: evidence }), [])
+  assert.deepEqual(await triage({ body: evidence, labels: tagged }, [], 'edited'), [
+    'remove status:needs-sample'
+  ])
+  assert.deepEqual(
+    await triage(
+      { labels: tagged, title: '[Question] What versions are supported?' },
+      [],
+      'edited'
+    ),
+    ['remove status:needs-sample']
+  )
+})
+
+test('accept follow-up evidence from the reporter without repeating reminders', async () => {
+  const attachment = 'https://github.com/user-attachments/files/1234/test.pptx'
+  const screenshot = 'https://github.com/user-attachments/assets/1234-5678'
+  const privateReceipt = 'Sent to admin@flyfish.dev on 2026-08-24: test.pptx'
+  for (const body of [attachment, privateReceipt]) {
+    assert.deepEqual(await triage({ labels: tagged }, [{ user: { id: 7 }, body }], 'created'), [
+      'remove status:needs-sample'
+    ])
+  }
+  assert.deepEqual(
+    await triage({ labels: tagged }, [{ user: { id: 8 }, body: attachment }], 'created'),
+    []
+  )
+  assert.deepEqual(
+    await triage({ labels: tagged }, [{ user: { id: 7 }, body: screenshot }], 'created'),
+    []
+  )
 })

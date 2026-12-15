@@ -284,16 +284,31 @@ export function validateIssueReport({ title, body, labels = [] }) {
   const normalizedLabels = labels.map((label) =>
     normalizedHeading(typeof label === 'string' ? label : label?.name)
   )
-  const applicable =
-    normalizedLabels.includes('bug') ||
-    /^\[(?:bug|compatibility)]\s*:/i.test(String(title || '').trim())
+  const heading = String(title || '').trim()
+  const sections = extractSections(body, 3)
+  const nonFileReport =
+    normalizedLabels.some((value) =>
+      ['question', 'enhancement', 'feature', 'suggestion', 'documentation', 'support'].includes(
+        value
+      )
+    ) ||
+    /^(?:\[(?:feature|question|enhancement|suggestion|docs?|support|建议|提问|功能建议|使用问题)\]|(?:feature request|question|suggestion|建议|提问)\s*[:：])/i.test(
+      heading
+    ) ||
+    sections.has('what are you trying to do?') ||
+    (sections.has('user problem and use case') && sections.has('proposed outcome'))
 
+  // Older bug forms also collected evidence. Keep validating those fields
+  // without treating a generic bug label as a request for a document.
+  const applicable =
+    !nonFileReport &&
+    sections.has('sample sharing method') &&
+    (normalizedLabels.includes('bug') || /^\[(?:bug|compatibility)\]/i.test(heading))
   if (!applicable) {
     return { applicable: false, ok: true, errors: [] }
   }
 
   const errors = []
-  const sections = extractSections(body, 3)
   const sharingMethod = sections.get('sample sharing method') || ''
   const sample =
     sections.get('sample or reproduction artifact') || sections.get('sample file') || ''
@@ -374,6 +389,49 @@ export function validateIssueReport({ title, body, labels = [] }) {
   }
 
   return { applicable: true, ok: errors.length === 0, errors }
+}
+
+// A reminder is narrower than validation. Only the compatibility form
+// explicitly asks for a failing file. A follow-up attachment counts too.
+export async function syncIssueSample({ github, target, event, action, label }) {
+  const api = github.rest.issues
+  const { data: issue } = await api.get(target)
+  if (issue.state !== 'open' || issue.pull_request) return
+  const tagged = issue.labels.some((item) => item.name === label)
+  const clear = async () => {
+    if (tagged) await api.removeLabel({ ...target, name: label })
+  }
+  const result = validateIssueReport(issue)
+  const fields = extractSections(issue.body, 3)
+  if (
+    result.ok ||
+    !fields.has('sample file') ||
+    !fields.has('exact extension and producing application')
+  )
+    return clear()
+
+  // Only ask once when a report is filed. Editing a title, triaging a label
+  // or posting a comment must never produce a new request.
+  const opened = event === 'issues' && action === 'opened'
+  if (!opened && !tagged) return
+  const comments = await github.paginate(api.listComments, { ...target, per_page: 100 })
+  const supplied = comments.some(
+    (comment) =>
+      comment.user?.id === issue.user.id &&
+      (hasPublicArtifact(comment.body) || hasPrivateArtifact(comment.body))
+  )
+  if (supplied) return clear()
+  if (!opened) return
+  if (!tagged) await api.addLabels({ ...target, labels: [label] })
+  const marker = '<!-- file-viewer-sample-required -->'
+  if (!comments.some((comment) => comment.body?.includes(marker))) {
+    await api.createComment({
+      ...target,
+      body:
+        marker +
+        '\nCould you share a small, sanitized file that shows the problem? If the file is private, please send it to admin@flyfish.dev and leave the date and filename here.'
+    })
+  }
 }
 
 export const governanceInternals = {

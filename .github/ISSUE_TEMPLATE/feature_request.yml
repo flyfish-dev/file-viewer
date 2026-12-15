@@ -1,16 +1,16 @@
 name: Feature request
 description: Propose a focused format, API, integration, deployment, or documentation improvement. / 提出一个聚焦的格式、API、集成、部署或文档改进。
-title: '[feature]: '
+title: '[Feature] '
 labels:
   - enhancement
 body:
   - type: markdown
     attributes:
       value: |
-        Keep one request focused on one user outcome. For a new file format, include a public specification,
-        a license-compatible implementation candidate, and at least one redistributable or privately shared sample.
+        Describe one improvement. Example: **[Feature] Freeze rows and columns in spreadsheets**
+        A sample is optional, including for new file formats.
 
-        **中文：** 一个需求只聚焦一个用户目标。新文件格式请附公开规范、许可证兼容的实现候选，以及至少一个可再分发或私下提供的样例。
+        每次提一个建议。例如 **[Feature] 表格支持冻结行列**。申请支持新格式也无需提交样例。
 
   - type: dropdown
     id: area
@@ -47,7 +47,7 @@ body:
     id: examples
     attributes:
       label: Samples, specifications, or references
-      description: For new formats, provide a legal sample/specification link or note private delivery to admin@flyfish.dev. / 新格式请提供合法的样例 / 规范链接，或注明已私下发送到 admin@flyfish.dev。
+      description: Optional links to a public specification, example or design. / 可选，附上公开规范、示例或设计链接。
 
   - type: textarea
     id: alternatives

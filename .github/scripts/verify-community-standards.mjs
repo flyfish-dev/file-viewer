@@ -15,6 +15,8 @@ const includesAll = (content, values, label) => {
 
 const [
   bugForm,
+  questionForm,
+  featureForm,
   compatibilityForm,
   issueConfig,
   pullRequestTemplate,
@@ -29,6 +31,8 @@ const [
   gitleaksIgnore
 ] = await Promise.all([
   read('.github/ISSUE_TEMPLATE/bug_report.yml'),
+  read('.github/ISSUE_TEMPLATE/question.yml'),
+  read('.github/ISSUE_TEMPLATE/feature_request.yml'),
   read('.github/ISSUE_TEMPLATE/compatibility.yml'),
   read('.github/ISSUE_TEMPLATE/config.yml'),
   read('.github/PULL_REQUEST_TEMPLATE.md'),
@@ -45,22 +49,34 @@ const [
 
 await read('.github/prettier-governance.json')
 
-for (const [label, form] of [
-  ['bug form', bugForm],
-  ['compatibility form', compatibilityForm]
+for (const [label, form, tag] of [
+  ['Bug', bugForm, 'bug'],
+  ['Question', questionForm, 'question'],
+  ['Feature', featureForm, 'enhancement'],
+  ['Compatibility', compatibilityForm, 'bug']
 ]) {
-  includesAll(
-    form,
-    [
-      'Sample sharing method',
-      'admin@flyfish.dev',
-      'required: true',
-      'screenshots',
-      'safe to redistribute for regression testing'
-    ],
-    label
-  )
+  includesAll(form, [`title: '[${label}] '`, `labels:\n  - ${tag}`, 'required: true'], label)
+  if (label !== 'Compatibility') {
+    assert.doesNotMatch(form, /label: Sample (?:sharing method|file|or reproduction artifact)/i)
+  }
 }
+includesAll(
+  bugForm,
+  ['Minimal reproduction steps', 'Actual behavior', 'Expected behavior'],
+  'bug form'
+)
+includesAll(
+  compatibilityForm,
+  [
+    'Sample sharing method',
+    'Sample file',
+    'Exact extension and producing application',
+    'admin@flyfish.dev',
+    'screenshots',
+    'safe to redistribute for regression testing'
+  ],
+  'compatibility form'
+)
 
 assert(issueConfig.includes('blank_issues_enabled: false'), 'Blank issues must stay disabled.')
 
@@ -102,6 +118,10 @@ includesAll(
   [
     'issues:',
     'status:needs-sample',
+    'issue_comment:',
+    'github.event.issue.pull_request == null',
+    "github.event.issue.state == 'open'",
+    'syncIssueSample',
     'governance.mjs',
     'contents: read',
     'issues: write',

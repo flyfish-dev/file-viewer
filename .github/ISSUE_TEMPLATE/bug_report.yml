@@ -1,163 +1,60 @@
 name: Bug report
-description: Report a reproducible File Viewer defect. A sample or runnable reproduction is required. / 报告可复现的 File Viewer 缺陷，必须提供样例或可运行复现。
-title: '[bug]: '
+description: Report a problem with the viewer, an integration or a deployment. / 预览器、接入或部署出错。
+title: '[Bug] '
 labels:
   - bug
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping us reproduce the problem.
+        Name the affected component and what went wrong. Example: **[Bug] Vue 3 toolbar disappears after resize**
+        No document is required. If only a particular file fails, use **File compatibility report**.
+        Keep credentials, private URLs and customer data out of public reports.
 
-        **A screenshot is useful evidence, but it cannot replace the affected file or a runnable reproduction.**
-        Provide a public/sanitized attachment, a public link, or send a private sample to
-        `admin@flyfish.dev` before submitting. For configuration-only bugs with no file involved,
-        include exact package versions, configuration and runnable commands inline.
-        Never upload confidential data to a public issue.
-
-        **中文：** 截图有帮助，但不能替代出问题的文件或可运行复现。提交前请提供公开 / 脱敏附件、公开链接，
-        或把私有样例发送到 `admin@flyfish.dev`。不涉及文件的配置类问题，请直接写明确切的包版本、配置和可运行命令。
-        不要在公开 issue 中上传机密数据。
-
-  - type: dropdown
-    id: area
-    attributes:
-      label: Affected area
-      description: Choose the closest ownership area. Maintainers will route it to the owning package. / 选择最接近的归属范围，维护者会分派到负责的包。
-      options:
-        - File rendering or format fidelity
-        - Framework component or public API
-        - Worker / WASM / fonts / deployed assets
-        - Demo or interaction
-        - Performance or memory
-        - Packaging or bundler integration
-        - Other
-    validations:
-      required: true
-
-  - type: input
-    id: format
-    attributes:
-      label: File type and extension
-      description: Use N/A only when no file is involved. / 仅在不涉及文件时填写 N/A。
-      placeholder: pptx (Microsoft 365), xlsx (WPS), PDF, or N/A
-    validations:
-      required: true
-
+        标题写清组件和现象，例如 **[Bug] Vue 3 窗口缩放后工具栏消失**。
+        不需要上传文档。只有某份文件出错时，请选 **File compatibility report**。请勿公开密钥、内网地址或客户数据。
   - type: input
     id: packages
     attributes:
       label: Package names and exact versions
-      description: Include the component, preset, renderer, or full package that is actually installed. / 填写实际安装的组件、preset、renderer 或 full 包。
-      placeholder: '@file-viewer/vue3-full@3.2.2, @file-viewer/renderer-spreadsheet@3.2.2'
+      description: Include the packages you use, the Docker tag or the demo URL. / 填写实际使用的包和版本、镜像标签或演示地址。
+      placeholder: '@file-viewer/vue3-full@3.4.1'
     validations:
       required: true
-
-  - type: dropdown
-    id: sample-sharing
+  - type: input
+    id: environment
     attributes:
-      label: Sample sharing method
-      description: Choose a file/repository, complete inline sample source, generation script, or integration reproduction. / 选择文件 / 仓库、完整样例源码、样例生成脚本或集成复现。
-      options:
-        - Public or sanitized sample attached to this issue
-        - Public download or minimal reproduction link provided below
-        - Private sample sent to admin@flyfish.dev
-        - Inline configuration and commands (no file involved)
-        - Inline sample source or generation script
+      label: Environment
+      description: Browser, OS, framework or build tool and versions. / 相关浏览器、系统、框架或构建工具及版本。
+      placeholder: Chrome 149 on Windows 11, Vue 3, Vite 8
     validations:
       required: true
-
-  - type: textarea
-    id: sample
-    attributes:
-      label: Sample or reproduction artifact
-      description: |
-        Paste the attachment/link and describe how it was produced. For a private sample, write
-        `Sent to admin@flyfish.dev on YYYY-MM-DD: filename.ext` so maintainers can match it without
-        exposing the file. For a no-file integration bug, paste the configuration and commands
-        in the reproduction steps and write "Inline reproduction below" here.
-        Complete HTML/SVG/XML source or a runnable script that writes the sample file also counts.
-        If any file reproduces a filename bug, include a concrete filename and the exact steps.
-        A screenshot alone is not a sample.
-        中文：附上附件 / 链接并说明文件如何产生；私有样例请写上面的回执行。只有截图不算样例。
-      placeholder: |
-        Public: https://example.com/reproduction/sample.pptx
-        Private: Sent to admin@flyfish.dev on 2026-08-24: sanitized-customer-layout.pptx
-    validations:
-      required: true
-
   - type: textarea
     id: reproduction
     attributes:
       label: Minimal reproduction steps
-      description: Start from a clean page, the official Demo, or a small repository and list exact actions. / 从干净页面、官方 Demo 或小型仓库开始，列出确切操作步骤。
+      description: List the actions or paste the commands and relevant configuration. / 写下操作步骤，或贴出运行命令和相关配置。
       placeholder: |
-        1. Open https://demo.file-viewer.app with Chrome ...
-        2. Load the sample above ...
-        3. Open sheet/slide/page ...
-        4. Observe ...
+        1. Open the viewer in a dialog.
+        2. Resize the window.
     validations:
       required: true
-
   - type: textarea
     id: actual
     attributes:
       label: Actual behavior
-      description: Describe the visible result and the first relevant console or network failure. / 描述看到的结果，以及第一条相关的控制台或网络错误。
+      description: What happened? Include any relevant error message. / 实际发生了什么？如有报错，请贴出原文。
     validations:
       required: true
-
   - type: textarea
     id: expected
     attributes:
       label: Expected behavior
-      description: State the measurable result that would make the bug fixed. / 写明修复后可衡量的预期结果。
+      description: What should happen instead? / 你期望看到什么结果？
     validations:
       required: true
-
   - type: textarea
-    id: environment
+    id: details
     attributes:
-      label: Environment
-      description: Browser/version, OS, framework, bundler, deployment base path, CSP, and self-hosted assets. / 浏览器及版本、操作系统、框架、打包工具、部署 base path、CSP 和自托管资源。
-      placeholder: Chrome 140, macOS, Vue 3 + Vite 8, /file-viewer/ base path, self-hosted Worker/WASM
-    validations:
-      required: true
-
-  - type: dropdown
-    id: regression
-    attributes:
-      label: Regression status
-      options:
-        - Worked in an earlier File Viewer version
-        - Has never worked in my environment
-        - Unknown
-    validations:
-      required: true
-
-  - type: textarea
-    id: visual-evidence
-    attributes:
-      label: Screenshots or recordings
-      description: Add before/after or expected/actual evidence when the failure is visual. Remove sensitive data first. / 视觉问题请附前后或预期 / 实际对比，先去除敏感信息。
-
-  - type: textarea
-    id: logs
-    attributes:
-      label: Console and network evidence
-      description: Include the first relevant error, failed URL/status/MIME, or a short stack trace. Redact tokens. / 附上第一条相关错误、失败的 URL / 状态码 / MIME 或简短堆栈，注意脱敏 Token。
-      render: text
-
-  - type: checkboxes
-    id: confirmations
-    attributes:
-      label: Required confirmations
-      options:
-        - label: I searched existing issues and did not find the same reproduction.
-          required: true
-        - label: I have provided the sample, repository, private receipt, or complete no-file inline reproduction using the selected method.
-          required: true
-        - label: I understand that screenshots and renamed file extensions do not replace a real sample or runnable reproduction.
-          required: true
-        - label: Any public attachment is sanitized and safe to redistribute for regression testing.
-          required: true
+      label: Additional context
+      description: A short code example, screenshot or link can help. / 可选，补充代码片段、截图或复现链接。

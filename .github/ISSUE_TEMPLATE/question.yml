@@ -1,0 +1,31 @@
+name: Usage question
+description: Ask how to integrate, configure or deploy File Viewer. / 咨询使用、接入、配置或部署。
+title: '[Question] '
+labels:
+  - question
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Example: **[Question] How can I preview PDF files in a uni-app WebView?**
+        No sample is required. Please omit credentials and private data.
+
+        例如 **[Question] 如何在 uni-app 的 WebView 中预览 PDF？**
+        无需提交样例，请勿填写密钥或隐私信息。
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: Describe your goal and where you got stuck. / 想实现什么？具体卡在哪一步？
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Packages and environment
+      description: Include relevant versions if known. / 如方便，请补充包版本和运行环境。
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What have you tried?
+      description: Share relevant steps, code or documentation links. / 可以附上尝试过的步骤、代码或文档链接。

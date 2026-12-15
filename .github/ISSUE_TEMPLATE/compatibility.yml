@@ -1,20 +1,19 @@
 name: File compatibility report
 description: Report a real file that renders incorrectly or cannot be opened. A sample is required. / 报告渲染错误或无法打开的真实文件，必须提供样例。
-title: '[compatibility]: '
+title: '[Compatibility] '
 labels:
   - bug
 body:
   - type: markdown
     attributes:
       value: |
-        Use this form for fidelity, producer-specific, and real-file compatibility failures.
+        Use this form when a particular file will not open or looks different in the viewer.
+        Example: **[Compatibility] DOCX lists restart at the top of each page**
+        Share a sanitized file, a public link or a private delivery receipt. For issues you can
+        reproduce without a particular file, choose **Bug report** instead.
 
-        **The exact or reduced file is required.** Attach a public/sanitized sample, provide a public
-        link, or send it privately to `admin@flyfish.dev`. Screenshots help compare output but cannot
-        identify the responsible XML, binary record, font, codec, or producer-specific structure.
-
-        **中文：** 本表单用于还原度、特定生成软件和真实文件兼容问题。**必须提供原文件或精简样例**：附上公开 / 脱敏样例、
-        提供公开链接，或私下发送到 `admin@flyfish.dev`。截图便于对比，但无法定位出问题的 XML、二进制记录、字体、编解码器或生成软件特有结构。
+        只有特定文件打不开或显示异常时才用这张表。例如 **[Compatibility] DOCX 列表每页都从 1 开始编号**。
+        请提供脱敏文件、公开链接或私下发送的回执。无需特定文件就能复现的问题，请选 **Bug report**。
 
   - type: dropdown
     id: family
@@ -44,7 +43,7 @@ body:
     id: packages
     attributes:
       label: Package names and exact versions
-      placeholder: '@file-viewer/react-full@2.3.3'
+      placeholder: '@file-viewer/react-full@3.4.1'
     validations:
       required: true
 
