@@ -31,11 +31,25 @@ updates:
       - dependency-name: vue
         update-types:
           - version-update:semver-major
-      # React 17 and 19 declarations follow their own runtime. Update majors
-      # with the host packages, retaining patch and minor updates on both lines.
+      # A patch for React 17 types can also rewrite React 19 manifests in
+      # this shared lockfile. Update the two type lines independently.
       - dependency-name: '@types/react'
         update-types:
           - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      # The browser fixtures and prepack plan require the same Playwright build.
+      - dependency-name: playwright
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      # The offline XML engine ships with a versioned asset list and notices.
+      - dependency-name: xslt-polyfill
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       # pako 3 changes Inflate err/msg semantics used by the DICOM deflated-study
       # path and needs a license inventory refresh.
       - dependency-name: pako
