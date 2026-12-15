@@ -65,6 +65,8 @@
     "!dist/odpStyles.js",
     "!dist/openDocument.d.ts",
     "!dist/wordDoc.d.ts",
+    "!dist/wordDocPagination.d.ts",
+    "!dist/wordDocPagination.js",
     "!dist/wordDocx.d.ts",
     "!dist/wordMl.d.ts",
     "!dist/wordText.d.ts",

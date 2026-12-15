@@ -182,6 +182,7 @@ export const demoCopyRu = {
   filePath: 'Путь',
   fileFormat: 'Формат',
   previewActions: 'Действия предпросмотра',
+  goToPage: 'Перейти к странице',
   zoomControls: 'Масштаб',
   zoomOut: 'Уменьшить',
   zoomIn: 'Увеличить',

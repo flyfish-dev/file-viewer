@@ -182,6 +182,7 @@ export const demoCopyJa = {
   filePath: 'パス',
   fileFormat: '形式',
   previewActions: 'プレビュー操作',
+  goToPage: 'ページに移動',
   zoomControls: 'ズーム操作',
   zoomOut: '縮小',
   zoomIn: '拡大',

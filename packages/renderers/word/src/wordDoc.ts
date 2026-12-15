@@ -1,5 +1,6 @@
 import { clampWordScale, isPositiveFinite, readWordFitViewport } from './wordViewport.js'
-import { defaultMsDocCss, parseMsDocToHtml, sanitizeMsDocHtml } from '@file-viewer/doc'
+import { defaultMsDocCss, parseMsDocToHtml, sanitizeMsDocHtml, type MsDocParseResult } from '@file-viewer/doc'
+import { captureDocPosition, docSheet, paginateDoc, trackDocPages, type DocSheet } from './wordDocPagination.js'
 
 import {
   applyPrintPageSize,
@@ -81,6 +82,16 @@ const WORD_PAGE_CSS = `
 }
 .msdoc-page .msdoc-cell span{
   white-space:normal;
+}
+/* Preserve inline Word spacing. Body text needs more leading than dense table cells. */
+.msdoc-page > .msdoc-root[data-msdoc-flow]{
+  line-height:1.4;
+}
+.msdoc-page > .msdoc-root[data-msdoc-flow] > .msdoc-paragraph{
+  line-height:1.5;
+}
+.msdoc-page > .msdoc-root[data-msdoc-flow] > :last-child{
+  margin-bottom:0!important;
 }
 .msdoc-page .msdoc-page-break{
   display:none;
@@ -184,42 +195,70 @@ const getTargetWindow = (target: HTMLDivElement) => {
 }
 
 type WordLayoutPages = Array<{ width: number; height: number; html: string }>
+type WordDocument = {
+  html: string
+  css: string
+  layoutPages?: WordLayoutPages
+  parsed?: Pick<MsDocParseResult, 'blocks' | 'pageSections'>
+}
 
-function wrapAsWordPages(targetWindow: Window, html: string, layoutPages?: WordLayoutPages) {
+function wrapAsWordPages(targetWindow: Window, rendered: WordDocument, paginate: boolean) {
+  const { layoutPages, html, parsed } = rendered
   const doc = targetWindow.document
   const stage = doc.createElement('div')
   stage.className = 'msdoc-stage'
-  const newPage = (size?: WordLayoutPages[number]) => {
+  let sheet = paginate ? docSheet(MSDOC_PAGE_SIZE) : undefined
+  const newPage = (authored?: DocSheet) => {
+    const size = authored ?? sheet
     const page = doc.createElement('section')
     page.className = 'msdoc-page'
     const root = doc.createElement('div')
     root.className = 'msdoc-root'
     if (size) {
+      if (!authored) root.dataset.msdocFlow = ''
       page.dataset.msdocPageWidth = String(size.width)
       page.dataset.msdocPageHeight = String(size.height)
-      root.style.width = `${size.width}px`
-      root.style.minHeight = `${size.height}px`
-      root.style.padding = '0'
+      root.style.width = size.width + 'px'
+      root.style.minHeight = size.height + 'px'
+      root.style.padding = size.padding
     }
     page.append(root)
     stage.append(page)
     return root
   }
   if (layoutPages?.length && layoutPages.every(page => isPositiveFinite(page.width) && isPositiveFinite(page.height))) {
-    for (const page of layoutPages) newPage(page).append(sanitizeMsDocHtml(page.html, targetWindow))
-    return stage
+    for (const page of layoutPages) newPage({ ...page, padding: '0' }).append(sanitizeMsDocHtml(page.html, targetWindow))
+    return { stage, measure: false }
   }
 
-  // Work on sanitized blocks. Splitting an HTML string at an in-cell mark
-  // closes the wrong element and can put an entire page inside the cell.
-  let root = newPage()
+  // Section indices refer to whole blocks. A review-mode merge can remove a paragraph
+  // mark, so do not guess later section boundaries if the block counts disagree.
+  // The host UI locale is not the language of the document. Inheriting it can
+  // change fallback font metrics and page breaks when a user switches menus.
+  if (paginate) stage.lang = ''
   const content = sanitizeMsDocHtml(html, targetWindow)
-  for (const node of Array.from(content.childNodes)) {
+  const contentBlockCount = content.childNodes.length
+  const sections = paginate ? parsed?.pageSections ?? [] : []
+  const starts = new Map(sections.map(({ blockIndex, section }) => [blockIndex, section]))
+  if (starts.has(0)) sheet = docSheet(MSDOC_PAGE_SIZE, starts.get(0))
+  let root = newPage()
+  // Splitting an HTML string at an in-cell mark can put an entire page inside a cell.
+  for (const [index, node] of Array.from(content.childNodes).entries()) {
     if (node.nodeType !== 1) {
       root.append(node)
       continue
     }
     const block = node as HTMLElement
+    const section = index && parsed?.blocks.length === contentBlockCount ? starts.get(index) : undefined
+    if (section) {
+      const next = docSheet(MSDOC_PAGE_SIZE, section)
+      const different = next.width !== sheet?.width || next.height !== sheet.height || next.padding !== sheet.padding
+      sheet = next
+      if (different || section.breakKind !== 0) {
+        if (!root.hasChildNodes()) root.parentElement?.remove()
+        root = newPage()
+      }
+    }
     if (block.style.breakBefore === 'page' && root.hasChildNodes()) root = newPage()
     if (block.classList.contains('msdoc-paragraph')) {
       for (const marker of Array.from(block.querySelectorAll('.msdoc-page-break'))) {
@@ -236,7 +275,7 @@ function wrapAsWordPages(targetWindow: Window, html: string, layoutPages?: WordL
     }
     root.append(block)
   }
-  return stage
+  return { stage, measure: paginate }
 }
 
 function authoredPageSize(page: HTMLElement) {
@@ -287,18 +326,24 @@ function prepareMsDocCloneForExport(target: HTMLDivElement) {
 }
 
 function buildMsDocPrintStyle(target: HTMLDivElement) {
-  const page = target.querySelector<HTMLElement>('.msdoc-page')
-  const pageSize = page ? authoredPageSize(page) : MSDOC_PAGE_SIZE
+  const pages = Array.from(target.querySelectorAll<HTMLElement>('.msdoc-stage > .msdoc-page'))
+  const sizes = pages.map(authoredPageSize)
+  // A named print page preserves orientation. Keep uncropped min-height output
+  // for authored drawings and indivisible content taller than a sheet.
+  const measured = pages.length > 0 && pages.every((page, index) => {
+    const root = page.firstElementChild as HTMLElement | null
+    return root?.hasAttribute('data-msdoc-flow') && root.scrollHeight <= Math.ceil(sizes[index].height)
+  })
   return buildPrintPageStyle({
     selector: '.viewer-export-content .msdoc-page',
-    width: pageSize.width,
-    height: pageSize.height,
-    heightMode: 'min'
+    ...(sizes[0] ?? MSDOC_PAGE_SIZE),
+    pages: sizes,
+    heightMode: measured ? 'fixed' : 'min'
   })
 }
 
-function makeMsDocResponsive(target: HTMLDivElement) {
-  const pages = Array.from(target.querySelectorAll<HTMLElement>('.msdoc-page'))
+function makeMsDocResponsive(target: HTMLDivElement, stage: HTMLElement, measure: boolean, binary: boolean) {
+  let pages = Array.from(stage.children) as HTMLElement[]
   if (!pages.length) {
     return () => {}
   }
@@ -321,21 +366,36 @@ function makeMsDocResponsive(target: HTMLDivElement) {
     return clampWordScale(scale, MSDOC_MIN_SCALE, MSDOC_MAX_SCALE)
   }
 
+  let ready = false
   const applyResponsiveLayout = () => {
+    const restorePosition = ready && binary ? captureDocPosition(target, pages) : undefined
+    if (!ready) {
+      if (measure) {
+        if (!pages[0].firstElementChild?.getClientRects().length) return
+        pages = paginateDoc(pages)
+      }
+      for (const [index, page] of pages.entries()) {
+        page.dataset.pageNumber = String(index + 1)
+        page.dataset.viewerAnchorId = 'msdoc-page-' + (index + 1)
+        if (page.firstElementChild) observer?.observe(page.firstElementChild)
+      }
+      ready = true
+    }
     let firstScale = currentScale
     let firstFitScale = currentFitScale
     let measured = false
 
-    pages.forEach(page => {
-      const root = page.querySelector<HTMLElement>('.msdoc-root')
-      if (!root) {
-        return
+    const availableWidth = Math.max(target.clientWidth - 48, 120)
+    // Read all unscaled dimensions before changing transforms or page widths.
+    const sizes = pages.map(page => {
+      const root = page.firstElementChild as HTMLElement
+      const size = authoredPageSize(page)
+      return {
+        page, root, rootWidth: root.offsetWidth || size.width,
+        rootHeight: Math.max(root.scrollHeight, root.offsetHeight, size.height)
       }
-
-      const pageSize = authoredPageSize(page)
-      const rootWidth = root.offsetWidth || pageSize.width
-      const rootHeight = Math.max(root.scrollHeight, root.offsetHeight, pageSize.height)
-      const availableWidth = Math.max(target.clientWidth - 48, 120)
+    })
+    sizes.forEach(({ page, root, rootWidth, rootHeight }) => {
       const fitScale = Math.min(1, Math.max(MSDOC_MIN_SCALE, availableWidth / rootWidth))
       const scale = clampScale(fitScale * userZoom)
 
@@ -354,6 +414,7 @@ function makeMsDocResponsive(target: HTMLDivElement) {
       return
     }
 
+    restorePosition?.()
     currentScale = firstScale
     currentFitScale = firstFitScale
     zoomEmitter.emit()
@@ -465,15 +526,11 @@ function makeMsDocResponsive(target: HTMLDivElement) {
 
   const observer = ResizeObserverCtor ? new ResizeObserverCtor(resize) : null
   observer?.observe(target)
-  pages.forEach(page => {
-    const root = page.querySelector<HTMLElement>('.msdoc-root')
-    if (root) {
-      observer?.observe(root)
-    }
-  })
   applyResponsiveLayout()
+  const stopTracking = binary ? trackDocPages(target, () => ready ? pages : []) : undefined
 
   return () => {
+    stopTracking?.()
     view?.cancelAnimationFrame(resizeFrame)
     observer?.disconnect()
     unregisterFileViewerZoomProvider(target)
@@ -486,7 +543,9 @@ function makeMsDocResponsive(target: HTMLDivElement) {
  * 渲染 doc 文件
  */
 export default async function render(buffer: ArrayBuffer, target: HTMLDivElement, context?: FileRenderContext): Promise<AppWrapper> {
+  const paginate = context?.options?.docx?.visualPagination !== false
   const rendered = await parseMsDocToHtml(buffer, {
+    parseOptions: { includePageGeometry: paginate },
     renderOptions: {
       reviewMode: context?.options?.docx?.reviewMode ?? 'all',
       css: defaultMsDocCss(),
@@ -495,12 +554,12 @@ export default async function render(buffer: ArrayBuffer, target: HTMLDivElement
     }
   })
 
-  return mountWordDocument(rendered, target, context)
+  return mountWordDocument(rendered, target, context, paginate)
 }
 
 /** Shared page, zoom, export and cleanup boundary for legacy Word containers. */
 export function mountWordDocument(
-  rendered: { html: string; css: string; layoutPages?: WordLayoutPages }, target: HTMLDivElement, context?: FileRenderContext
+  rendered: WordDocument, target: HTMLDivElement, context?: FileRenderContext, paginate = false
 ): AppWrapper {
   const targetWindow = target.ownerDocument.defaultView
   if (!targetWindow) {
@@ -509,8 +568,9 @@ export function mountWordDocument(
   const style = target.ownerDocument.createElement('style')
   style.dataset.msdoc = ''
   style.textContent = `${rendered.css}\n${WORD_PAGE_CSS}`
-  target.replaceChildren(style, wrapAsWordPages(targetWindow, rendered.html, rendered.layoutPages))
-  const disposeResponsive = makeMsDocResponsive(target)
+  const { stage, measure } = wrapAsWordPages(targetWindow, rendered, paginate)
+  target.replaceChildren(style, stage)
+  const disposeResponsive = makeMsDocResponsive(target, stage, measure, !!rendered.parsed || paginate || !!rendered.layoutPages?.length)
   context?.registerExportAdapter?.({
     includeDocumentStyles: false,
     getPrintMaskPages: () => Array.from(target.querySelectorAll<HTMLElement>('.msdoc-page')),
