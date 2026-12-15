@@ -63,7 +63,7 @@
     "@file-viewer/react": "workspace:3.4.1"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
+    "@types/react": "^17.0.94",
     "react": "^19.2.7",
     "typescript": "^6.0.3"
   },

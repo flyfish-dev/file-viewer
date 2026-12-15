@@ -78,15 +78,15 @@
     "@file-viewer/core": "workspace:3.4.1"
   },
   "devDependencies": {
-    "@cornerstonejs/core": "5.19.4",
-    "@cornerstonejs/dicom-image-loader": "5.19.4",
-    "@cornerstonejs/metadata": "5.19.4",
+    "@cornerstonejs/core": "5.29.5",
+    "@cornerstonejs/dicom-image-loader": "5.29.5",
+    "@cornerstonejs/metadata": "5.29.5",
     "@types/pako": "^2.0.4",
     "dicom-parser": "1.8.21",
     "events": "3.3.0",
     "pako": "2.2.0",
     "typescript": "^6.0.3",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   },
   "license": "Apache-2.0"
 }
