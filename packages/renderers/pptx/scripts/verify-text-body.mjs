@@ -7,6 +7,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
 import {makePresentation} from './chart-fixture.mjs';
+import {makeEmbeddedPresentation} from './embedded-fixture.mjs';
 import {getTextBodyMetrics} from '../src/engine/support/text-body.js';
 const root=path.resolve(import.meta.dirname,'../../../..');
 const pkg=path.join(root,'packages/renderers/pptx');
@@ -37,8 +38,8 @@ import {createDefaultPptxOptions} from './src/options.ts';
 import {pptxViewerCss} from './src/styles.ts';
 import {renderPptxPostProcessing} from './src/chart.ts';
 import {sanitizePptxMarkup,sanitizePptxCss} from './src/sanitize.ts';
-import {PptxViewer} from './src/viewer.ts';
-window.review={process,createDefaultPptxOptions,pptxViewerCss,renderPptxPostProcessing,sanitizePptxMarkup,sanitizePptxCss,PptxViewer};
+import {PptxDocument,PptxViewer} from './src/viewer.ts';
+window.review={process,createDefaultPptxOptions,pptxViewerCss,renderPptxPostProcessing,sanitizePptxMarkup,sanitizePptxCss,PptxDocument,PptxViewer};
 `},bundle:true,platform:'browser',format:'iife',write:false,logLevel:'warning'});
 const worker=await fs.readFile(process.env.PPTX_TEXT_WORKER||path.join(pkg,'dist/worker/pptx.worker.js'),'utf8');
 const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,headless:true,args:['--no-sandbox']});
@@ -97,6 +98,75 @@ for(const dpr of [1,2]){
    }finally{clearTimeout(timer);viewer?.destroy();URL.revokeObjectURL(url)}
   },{bytes:fixture.toString('base64'),worker});near(result.font,12);near(result.left,20);assert.equal(result.count,3);assert.equal(await page.locator('#root .flyfish-pptx-content').count(),0);
  });
+ await check(`DPR ${dpr}: embedded cover, linked panes and click steps share one Worker`, async () => {
+  const data = await makeEmbeddedPresentation(JSZip)
+  const result = await page.evaluate(async ({ bytes, worker }) => {
+   const { PptxDocument, PptxViewer } = window.review
+   const url = URL.createObjectURL(new Blob([worker], { type: 'text/javascript' }))
+   const hosts = [document.createElement('div'), document.createElement('div')]
+   for (const host of hosts) {
+    host.style.cssText = 'width:720px;height:405px'
+    document.body.append(host)
+   }
+   let workers = 0, doc, cover, left, right
+   try {
+    const data = Uint8Array.from(atob(bytes), c => c.charCodeAt(0)).buffer
+    doc = await PptxDocument.open(data, { workerFactory() { workers++; return new Worker(url) } })
+    cover = await PptxViewer.open(doc, hosts[0], {
+     mode: 'single', slides: [1], interactive: false, mediaProcess: false,
+    })
+    const merged = cover.content.querySelector('td[rowspan="2"]')
+    const label = merged.querySelector('.text-block').getBoundingClientRect()
+    const cell = merged.getBoundingClientRect()
+    const staticPage = {
+     inert: cover.content.inert, slides: cover.slideCount,
+     centered: Math.abs(label.top + label.bottom - cell.top - cell.bottom) < 2,
+     points: cover.content.querySelectorAll('svg[data-pptx-chart="radarChart"] circle').length,
+     bullets: [...cover.content.textContent].filter(s => s === '•').length,
+    }
+    cover.destroy()
+    const changes = [], links = []
+    const focus = document.activeElement
+    right = await PptxViewer.open(doc, hosts[1], { mode: 'single' })
+    left = await PptxViewer.open(doc, hosts[0], {
+     mode: 'single', externalLinkPolicy: 'block',
+     onInternalSlideLink(n) { links.push(n) },
+     onSlideChange(n) { changes.push(n); right.goToSlide(n) },
+    })
+    const hidden = () => !!left.content.querySelector('.is-active-slide [data-pptx-playback-hidden]')
+    const visibility = [hidden()]
+    left.nextStep()
+    visibility.push(hidden())
+    left.prevStep()
+    visibility.push(hidden())
+    left.nextStep()
+    left.nextStep()
+    const synced = [left.slideNumber, right.slideNumber]
+    left.goToSlide(3)
+    const transition = left.getSlidePlayback(3).transition.effect
+    left.content.querySelector('.is-active-slide [data-pptx-slide-link]').click()
+    const keyboard = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+    document.dispatchEvent(keyboard)
+    return { staticPage, workers, visibility, synced, transition, changes, links,
+     final: [left.slideNumber, right.slideNumber],
+     isolated: document.activeElement === focus && !keyboard.defaultPrevented &&
+       !document.querySelector('.flyfish-pptx-presentation') && !hosts[0].querySelector('button'),
+    }
+   } finally {
+    cover?.destroy()
+    left?.destroy()
+    right?.destroy()
+    doc?.destroy()
+    hosts.forEach(host => host.remove())
+    URL.revokeObjectURL(url)
+   }
+  }, { bytes: data.toString('base64'), worker })
+  assert.deepEqual(result, {
+   staticPage: { inert: true, slides: 1, centered: true, points: 10, bullets: 3 },
+   workers: 1, visibility: [true, false, true], synced: [2, 2], transition: 'morph',
+   changes: [1, 2, 3, 1], links: [1], final: [1, 1], isolated: true,
+  })
+ })
  await page.close();
 }
 await check('No unhandled browser exceptions',()=>assert.deepEqual(errors,[]));

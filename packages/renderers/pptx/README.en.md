@@ -36,6 +36,42 @@ viewer.destroy()
 
 Most users should consume PPTX through `@file-viewer/core` or a standard framework package. The core package lazy-loads this renderer only when a presentation is opened.
 
+## Embed a slide in your own UI
+
+Give each host element a width and height. Use `mode: 'single'` for a modal, a gallery or side-by-side previews. The viewer fits the slide into that element. The application owns the buttons, gestures, keyboard and fullscreen behavior. Load the Worker from the same package build as the viewer.
+
+```ts
+import { PptxDocument, PptxViewer } from '@file-viewer/pptx'
+
+const deck = await PptxDocument.open(await file.arrayBuffer(), { workerUrl })
+const cover = await PptxViewer.open(deck, thumbnail, {
+  mode: 'single', slides: [1], mediaProcess: false, interactive: false,
+})
+const outline = await deck.getOutline()
+const viewer = await PptxViewer.open(deck, stage, {
+  mode: 'single', initialSlide: 1, externalLinkPolicy: 'block',
+  onSlideChange(page) { counter.textContent = `${page} / ${deck.slideCount}` },
+})
+prev.onclick = () => viewer.prevStep()
+next.onclick = () => viewer.nextStep()
+openSection.onclick = () => viewer.goToSlide(outline[0].slideNumber)
+
+function dispose() {
+  prev.onclick = next.onclick = openSection.onclick = null
+  viewer.destroy()
+  cover.destroy()
+  deck.destroy()
+}
+```
+
+- Pages start at 1 in presentation order. `slides` selects the pages to parse. It keeps that order and removes duplicates. `viewer.slideCount` counts selected pages. `viewer.slideNumber` and callbacks use the original page number. `goToSlide` returns `false` for an unavailable page.
+- `nextStep()` and `prevStep()` play or undo an animation step before changing pages. For synchronized page navigation, call `otherViewer.goToSlide(page)` from `onSlideChange`. Going to the current page preserves the current step.
+- Internal links stay in the viewer. Return `false` from `onInternalSlideLink(page)` to handle the jump yourself. External links default to `'allow'`. Static covers disable links, pointer interaction, focus and playback.
+- `deck.slideDimensions` and `deck.slideCount` are available at open. Request `getOutline()` only when needed. It reads slide text without loading media. Use `title` or `summary` as plain text. A deck shares its Worker and ZIP across viewers and caches up to eight parsed slides. Destroy the deck after the last viewer.
+- Single mode waits for the stage to be ready. The default list still opens progressively. Await `viewer.ready` for the full list. Pass an `AbortSignal` as `signal` to cancel a view independently.
+
+The built-in SVG renderer handles radar, bubble and stock charts. Install the chart capability for standard plots. Its 3D column, bar, line and area plots use a 2D projection. `registerPptxChartRenderer` receives the original chart families and 3D view settings.
+
 ## Slideshow
 
 Call `viewer.enterPresentation()` to play a deck. Click or press the right arrow to advance through its animation steps. The left arrow goes back a step.

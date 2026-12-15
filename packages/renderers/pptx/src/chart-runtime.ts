@@ -1,7 +1,8 @@
 import { createPptxCartesianChart } from './chart-config';
 import { createPptxChartTextPlugin, mergePptxChartFonts, stylePptxChartText } from './chart-text';
 import { createPptxChartLegend } from './chart-legend';
-import type { PptxChartMessage } from './chart-types';
+import type { PptxChartMessage, PptxChartType } from './chart-types';
+export { renderSpecialChart } from './chart-special';
 import type { PptxChartLibraries } from './chart';
 
 // Keep the optional Billboard layout engine out of text-only previews and
@@ -39,7 +40,22 @@ export function renderBillboardChart(
     },
   };
 
-  const cartesian = payload.chartModel ? createPptxCartesianChart(payload.chartModel, billboard) : null;
+  // Project 3D groups for the 2D adapter only. Custom renderers retain
+  // the original family, series order, depth and camera metadata.
+  const flat: Partial<Record<PptxChartType, PptxChartType>> = {
+    bar3DChart: 'barChart', line3DChart: 'lineChart', area3DChart: 'areaChart',
+  };
+  let model = payload.chartModel;
+  if (model?.groups.some(group => flat[group.chartType])) {
+    model = { ...model, groups: model.groups.map(group => ({
+      ...group, chartType: flat[group.chartType] ?? group.chartType,
+    })) };
+    payload = { ...payload, chartModel: model,
+      chartType: model.groups.length > 1 ? 'comboChart' : model.groups[0].chartType };
+  }
+  const chartType = payload.chartType;
+  if (!chartType) return;
+  const cartesian = model ? createPptxCartesianChart(model, billboard) : null;
   if (cartesian) Object.assign(chart, cartesian);
   else switch (payload.chartType) {
     case 'doughnutChart': {
@@ -181,7 +197,7 @@ export function renderBillboardChart(
         format: (label: string) => label === '' ? '\u200b' : label,
       };
     }
-    if (!cartesian && ['barChart', 'areaChart', 'lineChart'].includes(payload.chartType)) {
+    if (!cartesian && ['barChart', 'areaChart', 'lineChart'].includes(chartType)) {
       // Distinct series can legitimately share a display name. Billboard groups
       // by id, so disambiguate only duplicate ids and preserve authored labels.
       const used = new Set<string>();
@@ -215,7 +231,7 @@ export function renderBillboardChart(
     // after the real chart columns (including missing slices) are known.
     const hasTimeline = chartTarget.hasAttribute('data-pptx-playback-id');
     if (hasTimeline) {
-      const sectors = ['doughnutChart', 'pieChart', 'pie3DChart'].includes(payload.chartType);
+      const sectors = ['doughnutChart', 'pieChart', 'pie3DChart'].includes(chartType);
       const columns = chart.data.columns.filter(([id]: [string]) => id !== chart.data.x);
       chart.data.classes = Object.fromEntries(columns.map(([id]: [string], index: number) => {
         const slice = payload.chartType === 'doughnutChart' && /^point-\d+$/.test(id) ? Number(id.slice(6)) : index;

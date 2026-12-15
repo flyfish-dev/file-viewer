@@ -1,5 +1,5 @@
-import { parse } from './txml.js';
-import { getFirstSlideNumber } from './drawing-semantics.js';
+import { parse, decodeXmlText } from './txml.js';
+import { getFirstSlideNumber, getDrawingTextRuns } from './drawing-semantics.js';
 
 const list = value => value == null ? [] : Array.isArray(value) ? value : [value];
 const slideType = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml';
@@ -96,11 +96,33 @@ async function readTypes(zip) {
   return { slides, defaults, overrides };
 }
 
-// Only reusable layout/master/theme parts are retained. Never cache slide
-// trees, document buffers or transferred media globally.
+// Reading an outline does not resolve media, charts or layouts.
+function slideSummary(xml) {
+  const lines = [];
+  let title = '', length = 0;
+  const tree = xml?.['p:sld']?.['p:cSld']?.['p:spTree'];
+  for (const shape of list(tree?.['p:sp'])) {
+    const nv = shape?.['p:nvSpPr'];
+    if (['1', 'true'].includes(nv?.['p:cNvPr']?.attrs?.hidden)) continue;
+    const kind = nv?.['p:nvPr']?.['p:ph']?.attrs?.type;
+    if (['dt', 'ftr', 'sldNum', 'hdr'].includes(kind)) continue;
+    for (const p of list(shape?.['p:txBody']?.['a:p'])) {
+      const line = getDrawingTextRuns(p).map(run => run?.['a:t'])
+        .filter(value => typeof value === 'string').map(decodeXmlText).join('').trim().slice(0, 512);
+      if (!line) continue;
+      if (!title && (kind === 'title' || kind === 'ctrTitle')) title = line;
+      if (length < 512) { lines.push(line); length += line.length + 1; }
+    }
+  }
+  return { title: (title || lines[0] || '').slice(0, 180), summary: lines.join('\n').slice(0, 512) };
+}
+
+// All caches are isolated to a single presentation and its owning Worker.
 export class PresentationParts {
-  constructor(zip) {
+  constructor(zip, reusable = false) {
     this.zip = zip;
+    this.pages = reusable ? new Map() : null;
+    this.outline = new Map();
     this.types = readTypes(zip);
     this.presentation = readXmlFile(zip, presentationPath).then(xml => xml?.['p:presentation']);
     this.layers = new Map();
@@ -122,9 +144,10 @@ export class PresentationParts {
   }
 
   async metadata(incSlide) {
-    const [pres, app, tableStyles] = await Promise.all([
+    this.info ??= Promise.all([
       this.presentation, readXmlFile(this.zip, 'docProps/app.xml'), readXmlFile(this.zip, 'ppt/tableStyles.xml'),
     ]);
+    const [pres, app, tableStyles] = await this.info;
     const size = pres?.['p:sldSz']?.attrs;
     const number = (value, fallback) => Number.isFinite(parseFloat(value)) ? parseFloat(value) : fallback;
     return {
@@ -165,9 +188,37 @@ export class PresentationParts {
     return layer;
   }
 
+  page(path, legacy, outline = false) {
+    const cached = this.pages?.get(path);
+    if (cached) {
+      if (!outline) {
+        this.pages.delete(path);
+        this.pages.set(path, cached);
+      }
+      return cached;
+    }
+    const page = { xml: readXmlFile(this.zip, path, { legacy }) };
+    // Only a reusable session retains pages. Outline requests can fill free
+    // slots but must never evict the cover or the active slide.
+    if (this.pages && (!outline || this.pages.size < 8)) {
+      if (this.pages.size >= 8) this.pages.delete(this.pages.keys().next().value);
+      this.pages.set(path, page);
+    }
+    return page;
+  }
+
+  async summary(path, slideNumber, legacy) {
+    if (!this.outline.has(path)) {
+      const xml = await this.page(path, legacy, true).xml;
+      this.outline.set(path, slideSummary(xml));
+    }
+    return { slideNumber, ...this.outline.get(path) };
+  }
+
   async slide(path, legacy) {
+    const page = this.page(path, legacy);
     const [slideContent, { resources, linked }] = await Promise.all([
-      readXmlFile(this.zip, path, { legacy }), relationships(this.zip, path),
+      page.xml, page.rels ??= relationships(this.zip, path),
     ]);
     const layout = await this.layer(linked.slideLayout, 'p:sldLayout');
     const master = await this.layer(layout.linked.slideMaster, 'p:sldMaster');

@@ -1,6 +1,8 @@
 import { renderPptxPostProcessing } from './chart';
 import type { PptxPostProcessingHandle } from './chart';
-import { resolvePptxEngineOptions, RECOMMENDED_ZIP_LIMITS } from './options';
+import { resolvePptxEngineOptions } from './options';
+import { PptxDocument, checkDocumentSize, renderDocumentSlides } from './document';
+export { PptxDocument };
 import { PptxPresentation } from './presentation';
 import { pausePptxMedia } from './playback-media';
 import type { PptxSlidePlayback } from './playback-types';
@@ -52,23 +54,6 @@ const createPptxDiagnosticError = (
   detail: stringifyErrorDetail(detailOrError),
   hint,
 });
-
-const ensureZipWithinLimits = (buffer: ArrayBuffer, options: PptxViewerOptions) => {
-  const limits = {
-    ...RECOMMENDED_ZIP_LIMITS,
-    ...options.zipLimits,
-  };
-
-  if (limits.maxFileBytes && buffer.byteLength > limits.maxFileBytes) {
-    throw createPptxDiagnosticError(
-      'PPTX_FILE_TOO_LARGE',
-      'preflight',
-      'PPTX 文件超过浏览器安全预览体积限制。',
-      `${buffer.byteLength} bytes > ${limits.maxFileBytes} bytes`,
-      '请压缩图片、拆分演示文稿，或在业务侧提高 zipLimits.maxFileBytes 后再预览。'
-    );
-  }
-};
 
 const appendHtml = (container: HTMLElement, html: string) => {
   const fragment = sanitizePptxMarkup(container.ownerDocument, html);
@@ -152,19 +137,34 @@ let tintMaster: typeof import('./drawing-duotone').previewDuotone | undefined;
 export class PptxViewer {
   private readonly instance = ++nextViewerInstance;
   static async open(
-    buffer: ArrayBuffer,
+    buffer: ArrayBuffer | PptxDocument,
     target: HTMLElement,
     options: PptxViewerOptions = {}
   ) {
     const viewer = new PptxViewer(buffer, target, options);
-    await viewer.open();
+    try {
+      await viewer.open();
+      if (options.mode === 'single') await viewer.ready;
+    } catch (error) {
+      viewer.destroy();
+      throw error;
+    }
     return viewer;
   }
 
   readonly target: HTMLElement;
   readonly content: HTMLDivElement;
   readonly scaleBox: HTMLDivElement;
-  private readonly buffer: ArrayBuffer;
+  private readonly buffer: ArrayBuffer | PptxDocument;
+  private readonly sourceNumbers: number[] = [];
+  private currentNumber = 0;
+  private releaseRequest?: () => void;
+  private resolveReady!: () => void;
+  private rejectReady!: (error: unknown) => void;
+  readonly ready = new Promise<void>((resolve, reject) => {
+    this.resolveReady = resolve;
+    this.rejectReady = reject;
+  });
   private readonly options: PptxViewerOptions;
   private worker: Worker | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -203,7 +203,9 @@ export class PptxViewer {
   private presentation: PptxPresentation | null = null;
   private readonly handleSlideWindowChange = () => this.scheduleSlideWindowUpdate();
 
-  private constructor(buffer: ArrayBuffer, target: HTMLElement, options: PptxViewerOptions) {
+  private constructor(buffer: ArrayBuffer | PptxDocument, target: HTMLElement, options: PptxViewerOptions) {
+    // Callback-only consumers do not have to observe the optional promise.
+    void this.ready.catch(() => {});
     this.buffer = buffer;
     this.target = target;
     this.options = options;
@@ -230,6 +232,79 @@ export class PptxViewer {
 
   get slideCount() {
     return this.totalSlides;
+  }
+
+  /** One-based source page, also when a subset was requested. */
+  get slideNumber() {
+    return this.currentNumber || this.sourceNumbers[0] || 1;
+  }
+
+  private notifySlide(position: number) {
+    const number = this.sourceNumbers[position - 1];
+    if (!this.disposed && number && number !== this.currentNumber) {
+      this.currentNumber = number;
+      this.options.onSlideChange?.(number);
+    }
+  }
+
+  goToSlide(number: number): boolean {
+    if (this.disposed || !Number.isSafeInteger(number)) return false;
+    const position = this.sourceNumbers.indexOf(number) + 1;
+    if (!position) return false;
+    if (this.presentation?.active) {
+      // Idempotent for two hosts mirroring one another's position.
+      if (this.presentation.slideNumber !== position) this.presentation.goTo(position);
+    } else {
+      const element = this.ensureSlideRendered(position) ??
+        this.content.querySelectorAll<HTMLElement>(':scope > .slide')[position - 1];
+      if (!element) return false;
+      const host = this.target;
+      if (host.scrollHeight > host.clientHeight && /auto|scroll|overlay/.test(
+        host.ownerDocument.defaultView?.getComputedStyle(host).overflowY ?? ''
+      )) {
+        host.scrollTop += element.getBoundingClientRect().top - host.getBoundingClientRect().top - host.clientTop;
+      } else {
+        element.scrollIntoView?.({ block: 'start', inline: 'nearest' });
+      }
+      this.notifySlide(position);
+    }
+    return true;
+  }
+
+  nextStep() {
+    if (this.presentation?.active) this.presentation.next();
+    else this.goToSlide(this.sourceNumbers[this.sourceNumbers.indexOf(this.slideNumber) + 1]);
+  }
+
+  prevStep() {
+    if (this.presentation?.active) this.presentation.previous();
+    else this.goToSlide(this.sourceNumbers[this.sourceNumbers.indexOf(this.slideNumber) - 1]);
+  }
+
+  private readonly handleLink = (event: Event) => {
+    const target = event.target as Element | null;
+    const link = target?.closest<HTMLElement>('a,[data-pptx-slide-link]');
+    if (!link || !this.content.contains(link) || event.defaultPrevented) return;
+    const page = Number(link.dataset.pptxSlideLink);
+    if (!Number.isSafeInteger(page) || page < 1) return;
+    if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Enter') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.options.onInternalSlideLink?.(page) !== false) this.goToSlide(page);
+  };
+
+  private configureLinks(element: Element | null) {
+    if (!element) return;
+    if (this.options.externalLinkPolicy === 'block' || this.options.interactive === false) {
+      element.querySelectorAll('a[href]').forEach(link => link.removeAttribute('href'));
+    }
+    // A shape and the label inside it may share one action. Tab to it once.
+    element.querySelectorAll<HTMLElement>('[data-pptx-slide-link] [data-pptx-slide-link]').forEach(link => {
+      if (link.parentElement?.closest<HTMLElement>('[data-pptx-slide-link]')?.dataset.pptxSlideLink === link.dataset.pptxSlideLink) {
+        link.removeAttribute('tabindex');
+        link.removeAttribute('role');
+      }
+    });
   }
 
   get slideDimensions() {
@@ -327,11 +402,16 @@ export class PptxViewer {
 
   emitPresentationChange(state: PptxPresentationState) {
     this.scheduleSlideWindowUpdate();
+    if (state.active) this.notifySlide(state.slideNumber);
     this.options.onPresentationChange?.(state);
   }
 
   async enterPresentation(slideNumber?: number) {
-    if (this.disposed || this.totalSlides === 0) {
+    if (this.disposed || this.totalSlides === 0 || this.options.interactive === false) {
+      return;
+    }
+    if (this.options.mode === 'single') {
+      if (slideNumber !== undefined) this.goToSlide(slideNumber);
       return;
     }
     this.presentation ||= new PptxPresentation(
@@ -343,7 +423,7 @@ export class PptxViewer {
   }
 
   exitPresentation() {
-    this.presentation?.exit();
+    if (this.options.mode !== 'single') this.presentation?.exit();
   }
 
   async togglePresentation(slideNumber?: number) {
@@ -355,8 +435,18 @@ export class PptxViewer {
   }
 
   async open() {
-    ensureZipWithinLimits(this.buffer, this.options);
+    if (this.options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (!(this.buffer instanceof PptxDocument)) checkDocumentSize(this.buffer, this.options);
     ensurePptxViewerStyles(this.target.ownerDocument || document, this.styleRoot);
+    this.options.signal?.addEventListener('abort', this.abort, { once: true });
+    if (this.options.interactive === false) {
+      this.content.setAttribute('inert', '');
+      this.content.classList.add('flyfish-pptx-static');
+    } else {
+      this.content.addEventListener('click', this.handleLink);
+      this.content.addEventListener('keydown', this.handleLink);
+    }
+    if (this.options.mode === 'single') this.scaleBox.style.visibility = 'hidden';
     this.target.replaceChildren(this.scaleBox);
     this.attachResizeObserver();
     this.attachSlideWindowListeners();
@@ -373,8 +463,17 @@ export class PptxViewer {
     this.resize();
   }
 
+  private readonly abort = () => this.destroy();
+
   destroy() {
+    if (this.disposed) return;
     this.disposed = true;
+    this.options.signal?.removeEventListener('abort', this.abort);
+    this.content.removeEventListener('click', this.handleLink);
+    this.content.removeEventListener('keydown', this.handleLink);
+    this.rejectReady(new DOMException('Viewer closed', 'AbortError'));
+    this.releaseRequest?.();
+    this.releaseRequest = undefined;
     this.cancelPreparedSlide();
     this.presentation?.destroy();
     this.presentation = null;
@@ -396,7 +495,7 @@ export class PptxViewer {
     this.detachSlideWindowListeners();
     this.mountedSlides.clear();
     this.slideRecords = [];
-    this.target.replaceChildren();
+    this.scaleBox.remove();
   }
 
   private startWorker() {
@@ -415,6 +514,10 @@ export class PptxViewer {
     this.content.replaceChildren();
     this.content.dataset.renderState = 'loading';
     try {
+      if (this.buffer instanceof PptxDocument) {
+        this.releaseRequest = renderDocumentSlides(this.buffer, this.renderOptions(), message => this.processMessage(message));
+        return;
+      }
       this.worker = createPptxWorker(this.options);
     } catch (error) {
       throw createPptxDiagnosticError(
@@ -438,12 +541,7 @@ export class PptxViewer {
         type: 'processPPTX',
         data: this.buffer,
         IE11: false,
-        options: {
-          ...resolvePptxEngineOptions(this.options.engineOptions),
-          instance: this.instance,
-          playback: this.options.playback,
-          lazyMedia: this.options.lazyMedia,
-        },
+        options: this.renderOptions(),
       });
     } catch (error) {
       throw createPptxDiagnosticError(
@@ -454,6 +552,20 @@ export class PptxViewer {
         '请确认浏览器支持 Worker 消息传递，并避免传入已被释放或不可克隆的数据。'
       );
     }
+  }
+
+  private renderOptions() {
+    const engine = resolvePptxEngineOptions(this.options.engineOptions);
+    return {
+      ...engine,
+      instance: this.instance,
+      playback: this.options.playback,
+      lazyMedia: this.options.lazyMedia,
+      mediaProcess: this.options.interactive !== false && (this.options.mediaProcess ?? engine.mediaProcess),
+      slides: this.options.slides,
+      interactive: this.options.interactive,
+      externalLinkPolicy: this.options.externalLinkPolicy,
+    };
   }
 
   private processMessage(message: PptxWorkerMessage) {
@@ -469,11 +581,15 @@ export class PptxViewer {
         const html = failed ? buildSlideErrorHtml(slideNumber, message.data) : String(message.data || '');
         this.clearThumbnail();
         this.totalSlides++;
-        if (!failed && message.playback) this.slidePlayback.set(this.totalSlides, message.playback);
+        this.sourceNumbers.push(slideNumber || this.totalSlides);
+        if (!failed && message.playback && this.options.interactive !== false) {
+          this.slidePlayback.set(this.totalSlides, message.playback);
+        }
         if (this.shouldWindowSlides()) {
-          this.appendWindowedSlide(html, slideNumber);
+          this.appendWindowedSlide(html, this.totalSlides);
         } else {
           const element = appendHtml(this.content, html);
+          this.configureLinks(element);
           if (!failed) this.hydrateMedia(element);
           this.scheduleResize();
           this.options.onSlideRendered?.(slideNumber, element);
@@ -556,7 +672,7 @@ export class PptxViewer {
   }
 
   private shouldWindowSlides() {
-    return Boolean(this.options.lazySlides || this.options.listOptions?.windowed);
+    return Boolean(this.options.mode === 'single' || this.options.lazySlides || this.options.listOptions?.windowed);
   }
 
   private getSlideWindowOptions(): SlideWindowOptions {
@@ -588,7 +704,9 @@ export class PptxViewer {
     this.slideRecords.push(record);
     this.content.append(record.slot);
 
-    if (this.slideRecords.length <= this.getSlideWindowOptions().initialSlides) {
+    if (this.options.mode === 'single'
+      ? this.sourceNumbers[slideNumber - 1] === (this.options.initialSlide ?? this.sourceNumbers[0])
+      : this.slideRecords.length <= this.getSlideWindowOptions().initialSlides) {
       this.renderSlideRecord(record);
     }
 
@@ -653,6 +771,7 @@ export class PptxViewer {
     if (prepared) record.slot.append(prepared);
     record.element = prepared ?? appendHtml(record.slot, record.html);
     const element = record.element;
+    this.configureLinks(element);
     if (pending) {
       pending.then(({ previewDuotone }) => {
         tintMaster = previewDuotone;
@@ -670,7 +789,7 @@ export class PptxViewer {
 
     if (!record.notified) {
       record.notified = true;
-      this.options.onSlideRendered?.(record.slideNumber, record.element);
+      this.options.onSlideRendered?.(this.sourceNumbers[record.slideNumber - 1], record.element);
     }
 
     if (this.completed) {
@@ -809,6 +928,7 @@ export class PptxViewer {
   }
 
   private updateSlideWindow() {
+    if (this.options.mode === 'single' && !this.presentation?.active) return;
     this.slideWindowFrame = 0;
     if (!this.shouldWindowSlides() || !this.slideRecords.length || this.disposed) {
       return;
@@ -882,7 +1002,7 @@ export class PptxViewer {
   }
 
   private attachSlideWindowListeners() {
-    if (!this.shouldWindowSlides()) {
+    if (!this.shouldWindowSlides() || this.options.mode === 'single') {
       return;
     }
 
@@ -1021,6 +1141,17 @@ export class PptxViewer {
     this.content.dataset.renderState = 'ready';
     this.worker?.terminate();
     this.worker = null;
+    this.releaseRequest = undefined;
+    if (this.options.mode === 'single') {
+      const position = this.options.initialSlide === undefined ? 1 : this.sourceNumbers.indexOf(this.options.initialSlide) + 1;
+      if (!position) throw new RangeError('initialSlide is outside the slide selection.');
+      this.presentation = new PptxPresentation(this, {}, false);
+      await this.presentation.embed(position, this.options.interactive !== false);
+      if (this.disposed) return;
+      this.scaleBox.style.visibility = '';
+    } else if (this.options.initialSlide !== undefined) {
+      this.goToSlide(this.options.initialSlide);
+    }
     this.scheduleSlideWindowUpdate();
     this.scheduleResize();
     await this.postProcessRenderedContent(charts);
@@ -1028,6 +1159,7 @@ export class PptxViewer {
       return;
     }
     this.scheduleResize();
+    this.resolveReady();
     this.options.onRenderComplete?.();
   }
 
@@ -1037,6 +1169,9 @@ export class PptxViewer {
     }
 
     this.completed = true;
+    this.rejectReady(error);
+    this.releaseRequest?.();
+    this.releaseRequest = undefined;
     this.worker?.terminate();
     this.worker = null;
     this.releaseCharts();

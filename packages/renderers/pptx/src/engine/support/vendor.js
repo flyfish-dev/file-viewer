@@ -7,6 +7,8 @@ import { modelPoster, prepareModelAssets } from './model-resource.js';
 import { diagramPlaybackIds, getSlidePlayback } from './playback-timing.js';
 import { createBuiltinDrawingMlTableStyle } from './table-styles.js';
 import { extractChartModel } from './chart-model.js';
+import { decodeXmlText } from './txml.js';
+import { drawingLinkAttributes, resolveSlideLink, slideLinkAttributes } from './slide-links.js';
 import tinycolor from 'tinycolor2'
 import { readXmlFile } from './package-parts.js';
 import * as dingbatToUnicode from "dingbat-to-unicode";
@@ -541,6 +543,7 @@ async function processCxnSpNode(node, pNode, warpObj, source, sType, groupContex
 
 async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, name, idx, type, order, warpObj, isUserDrawnBg, sType, source, groupContext) {
   const modelIds = source === 'diagramBg' && warpObj.diagramIds?.(node.attrs?.modelId);
+  const shapeLink = drawingLinkAttributes(node, warpObj, source);
   const playbackAttrs = modelIds ? " data-pptx-dgm='" + modelIds + "'" :
     playbackTargetAttrs(warpObj, source, id) + morphNameAttr(node, source, warpObj);
   //var dltX = 0;
@@ -7157,7 +7160,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     result += "<div class='block " + getVerticalAlign(node, slideLayoutSpNode, slideMasterSpNode, type) + //block content
       " " + getContentDir(node, type, warpObj) +
       "' data-office-shape='" + escapeHtml(String(id)) + "' data-pptx-autofit='" + textMetrics.autofit + "' data-pptx-wrap='" + textMetrics.wrap + "' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name +
-      "'" + playbackAttrs + " style='" +
+      "'" + playbackAttrs + shapeLink + " style='" +
       getPosition(textXfrm, pNode, slideLayoutXfrmNode, slideMasterXfrmNode, sType, groupContext) +
       getSize(textXfrm, slideLayoutXfrmNode, slideMasterXfrmNode, groupContext) +
       textInsetStyle +
@@ -7452,7 +7455,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     result += "<div class='block " + getVerticalAlign(node, slideLayoutSpNode, slideMasterSpNode, type) + //block content
       " " + getContentDir(node, type, warpObj) +
       "' data-office-shape='" + escapeHtml(String(id)) + "' data-pptx-autofit='" + textMetrics.autofit + "' data-pptx-wrap='" + textMetrics.wrap + "' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name +
-      "'" + playbackAttrs + " style='" +
+      "'" + playbackAttrs + shapeLink + " style='" +
       getPosition(textXfrm, pNode, slideLayoutXfrmNode, slideMasterXfrmNode, sType, groupContext) +
       getSize(textXfrm, slideLayoutXfrmNode, slideMasterXfrmNode, groupContext) +
       textInsetStyle +
@@ -7477,7 +7480,7 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
     result += "<div class='block " + getVerticalAlign(node, slideLayoutSpNode, slideMasterSpNode, type) +//block content
       " " + getContentDir(node, type, warpObj) +
       "' data-office-shape='" + escapeHtml(String(id)) + "' data-pptx-autofit='" + textMetrics.autofit + "' data-pptx-wrap='" + textMetrics.wrap + "' _id='" + id + "' _idx='" + idx + "' _type='" + type + "' _name='" + name +
-      "'" + playbackAttrs + " style='" +
+      "'" + playbackAttrs + shapeLink + " style='" +
       getPosition(textXfrm, pNode, slideLayoutXfrmNode, slideMasterXfrmNode, sType, groupContext) +
       getSize(textXfrm, slideLayoutXfrmNode, slideMasterXfrmNode, groupContext) +
       textInsetStyle +
@@ -7878,7 +7881,7 @@ async function processPicNode(node, warpObj, source, sType, groupContext, frameT
       customGeometryPaths = getCustomGeometryPathData(customGeometryNode, picWidth, picHeight);
     }
   }
-  rtrnData = "<div class='block content'" + playbackTargetAttrs(warpObj, source, getDrawingNonVisualAttrs(node).id) + morphNameAttr(node, source, warpObj) + " style='" +
+  rtrnData = "<div class='block content'" + drawingLinkAttributes(node, warpObj, source) + playbackTargetAttrs(warpObj, source, getDrawingNonVisualAttrs(node).id) + morphNameAttr(node, source, warpObj) + " style='" +
     getPosition(xfrmNode, node, undefined, undefined, sType, groupContext) +
     getSize(xfrmNode, undefined, undefined, groupContext) +
     " z-index: " + order + ";" +
@@ -8019,7 +8022,7 @@ async function genTextBody(textBodyNode, spNode, slideLayoutSpNode, slideMasterS
     if (tbl_col_width !== undefined || type == "body" || type == "obj" || type == "shape") {
       styleText += "font-size: 0px;";
       //styleText += "line-height: 0;";
-      styleText += "font-weight: 100;";
+      styleText += "font-weight: 400;";
       styleText += "font-style: normal;";
     }
     const cssName = warpObj.deck.styles.intern(styleText);
@@ -8483,13 +8486,10 @@ async function genBuChar(node, i, spNode, textBodyNode, pFontStyle, idx, type, w
       //bulvar += "display: inline-block;white-space: nowrap ;direction:rtl"; // float: right;
       bulvar += "white-space: nowrap ;direction:rtl"; // display: table-cell;;
     }
-    var htmlBu = buChar;
-
-    if (!warpObj.deck.ie11) {
-      //ie11 does not support unicode ?
-      htmlBu = getHtmlBullet(typefaceNode, buChar);
-    }
-    bulvar += "'><div style='line-height: " + (font_val / 2) + "px;'>" + htmlBu + "</div></div>"; //font_val
+    const glyph = decodeXmlText(buChar);
+    const htmlBu = warpObj.deck.ie11 ? escapeHtml(glyph) : getHtmlBullet(typefaceNode, glyph);
+    // Keep the first-line box shared with the text, including authored leading.
+    bulvar += "'><div style='line-height:inherit'>" + htmlBu + "</div></div>";
     //}
     // else {
     //     marginLeft = 328600 * slideFactor * lvl;
@@ -8603,7 +8603,7 @@ function getHtmlBullet(typefaceNode, buChar) {
           return "&#" + wingCharCode + ";";
         }
       }
-      return "&#" + (buChar.charCodeAt(0)) + ";";
+      return buChar ? "&#" + buChar.codePointAt(0) + ";" : "";
   }
 }
 function getDingbatToUnicode(typefaceNode, buChar){
@@ -8712,14 +8712,12 @@ async function genSpanElement(node, rIndex, pNode, textBodyNode, pFontStyle, sli
     dirStr = "rtl";
   }
 
-  var linkID = getTextByPathList(node, [ "a:rPr", "a:hlinkClick", "attrs", "r:id" ]);
+  const link = node?.['a:rPr']?.['a:hlinkClick']?.attrs;
+  var linkID = link?.["r:id"];
   var linkTooltip = "";
   var defLinkClr;
   if (linkID !== undefined) {
-    linkTooltip = getTextByPathList(node, [ "a:rPr", "a:hlinkClick", "attrs", "tooltip" ]);
-    if (linkTooltip !== undefined) {
-      linkTooltip = "title='" + escapeHtml(linkTooltip) + "'";
-    }
+    if (link.tooltip) linkTooltip = "title='" + escapeHtml(decodeXmlText(link.tooltip)) + "'";
     defLinkClr = getSchemeColorFromTheme("a:hlink", undefined, undefined, warpObj);
 
     var linkClrNode = getTextByPathList(node, [ "a:rPr", "a:solidFill" ]);// getTextByPathList(node, ["a:rPr", "a:solidFill"]);
@@ -8883,9 +8881,18 @@ async function genSpanElement(node, rIndex, pNode, textBodyNode, pFontStyle, sli
     linkColorSyle = "style='color: inherit;'";
   }
 
-  if (linkID !== undefined && linkID != "") {
-    var linkURL = sanitizePptxHyperlinkTarget(warpObj["slideResObj"][linkID]["target"]);
-    if (linkURL !== "") {
+  const page = resolveSlideLink(link, warpObj);
+  if (page) {
+    return openElemnt + " class='text-block " + cssName + "' style='" + text_style + "'><a" +
+      slideLinkAttributes(page) + " " + linkColorSyle + " " + (linkTooltip || "") + ">" +
+      escapeTextForHtml(text) + "</a>" + closeElemnt;
+  }
+  const relationship = linkID && warpObj.slideResObj[linkID];
+  if (relationship?.type === "hyperlink" && !link.action && warpObj.deck.settings.interactive !== false &&
+      warpObj.deck.settings.externalLinkPolicy !== "block") {
+    var linkURL = sanitizePptxHyperlinkTarget(decodeXmlText(relationship.target));
+    // Never treat a package part as an application-relative web URL.
+    if (linkURL !== "" && !/^\/?ppt\/slides\/[^/?#]+\.xml(?:[?#]|$)/i.test(linkURL)) {
       linkURL = escapeHtml(linkURL);
       return openElemnt + " class='text-block " + cssName + "' style='" + text_style + "'><a href='" + linkURL + "' " + linkColorSyle + "  " + linkTooltip + " target='_blank' rel='noopener noreferrer'>" +
         escapeTextForHtml(text) + "</a>" + closeElemnt;
@@ -9455,7 +9462,12 @@ async function getTableCellParams(tcNodes, getColsGrid, row_idx, col_idx, thisTb
   var cellHeightStyle = cellHeight > 0
     ? "height:" + cellHeight + "px;min-height:0;max-height:" + cellHeight + "px;"
     : "";
-  text = "<div class='pptx-table-cell-content' style='box-sizing:border-box;overflow:hidden;line-height:" + DRAWINGML_SINGLE_LINE_HEIGHT + ";" +
+  // Align the paragraphs inside the fixed-height box, including merged rows.
+  const anchor = tcNodes["a:tcPr"]?.attrs?.anchor;
+  const alignment = anchor === "ctr" ? "center" : anchor === "b" ? "flex-end" :
+    anchor === "just" ? "space-between" : anchor === "dist" ? "space-around" : "flex-start";
+  text = "<div class='pptx-table-cell-content' style='display:flex;flex-direction:column;justify-content:" + alignment +
+    ";box-sizing:border-box;overflow:hidden;line-height:" + DRAWINGML_SINGLE_LINE_HEIGHT + ";" +
     cellHeightStyle + "padding:" + cellInsets.top + "px " + cellInsets.right + "px " +
     cellInsets.bottom + "px " + cellInsets.left + "px;'>" + text + "</div>";
   if (cellHeight > 0) {
@@ -10183,7 +10195,17 @@ function getCssFontFamilies(fontName) {
   } else if (normalized === "poppins light" || normalized === "poppins" || normalized === "poppins regular") {
     fallbacks = [ "Arial", "Helvetica Neue", "sans-serif" ];
   } else if (normalized === "微软雅黑" || normalized === "microsoft yahei") {
-    fallbacks = [ "Microsoft YaHei", "PingFang SC", "Helvetica Neue", "Arial", "sans-serif" ];
+    fallbacks = [ "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Helvetica Neue", "Arial", "sans-serif" ];
+  } else if (["simsun", "宋体", "nsimsun", "新宋体"].includes(normalized)) {
+    fallbacks = [ "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "serif" ];
+  } else if (["dengxian", "等线", "dengxian light", "等线 light"].includes(normalized)) {
+    fallbacks = [ "DengXian", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "sans-serif" ];
+  } else if (["simhei", "黑体"].includes(normalized)) {
+    fallbacks = [ "SimHei", "Heiti SC", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "sans-serif" ];
+  } else if (["kaiti", "楷体", "楷体_gb2312", "kaiti_gb2312"].includes(normalized)) {
+    fallbacks = [ "KaiTi", "Kaiti SC", "STKaiti", "AR PL UKai CN", "Noto Serif CJK SC", "serif" ];
+  } else if (["fangsong", "仿宋", "仿宋_gb2312", "fangsong_gb2312"].includes(normalized)) {
+    fallbacks = [ "FangSong", "Fangsong SC", "STFangsong", "Noto Serif CJK SC", "serif" ];
   }
 
   var families = [cssFont];

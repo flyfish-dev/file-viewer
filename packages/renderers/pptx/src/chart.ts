@@ -302,6 +302,7 @@ const fitOverflowingTextBlocks = (root: ParentNode) => {
 };
 
 type ChartRuntime = [PptxChartLibraries, typeof import('./chart-runtime.js')];
+const loadChartAdapter = () => import('./chart-runtime.js');
 
 const renderChart = async (
   message: ChartMessage, root: ParentNode, chartTarget: HTMLElement, load: (() => Promise<ChartRuntime>) | null,
@@ -314,6 +315,14 @@ const renderChart = async (
   if (chartRenderer && payload.chartModel) {
     const handle = await chartRenderer(payload.chartModel, chartTarget);
     if (root.contains(chartTarget)) notifyChartReady(chartTarget);
+    return handle;
+  }
+
+  if (payload.chartModel && ['radarChart', 'bubbleChart', 'stockChart'].includes(payload.chartType)) {
+    const { renderSpecialChart } = await loadChartAdapter();
+    if (!root.contains(chartTarget)) return;
+    const handle = renderSpecialChart(payload.chartModel, chartTarget);
+    if (handle) notifyChartReady(chartTarget);
     return handle;
   }
 
@@ -349,7 +358,7 @@ export const renderPptxPostProcessing = async (
     const loader = chartLibraryLoader;
     // Start the adapter and libraries together, once, on the first matching target.
     let runtime: Promise<ChartRuntime> | undefined;
-    const load = loader && (() => runtime ??= Promise.all([loader(), import('./chart-runtime.js')]));
+    const load = loader && (() => runtime ??= Promise.all([loader(), loadChartAdapter()]));
     const pending = [];
     for (const message of queue) {
       const id = message?.data?.chartID;

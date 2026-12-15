@@ -1,3 +1,17 @@
+const xmlEntities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+// Decode only at a text boundary. Many legacy attributes are interpolated into
+// markup, so decoding the entire tree here would introduce a second parse.
+export function decodeXmlText(raw) {
+  return String(raw ?? '').replace(/&(amp|lt|gt|quot|apos|#(?:[xX][0-9a-fA-F]+|[0-9]+));/g, (_, ref) => {
+    if (ref[0] !== '#') return xmlEntities[ref];
+    const n = Number(ref.slice(1).replace(/^[xX]/, '0x'));
+    return n === 9 || n === 10 || n === 13 || (n >= 32 && n <= 0xd7ff) ||
+      (n >= 0xe000 && n <= 0xfffd) || (n >= 0x10000 && n <= 0x10ffff)
+      ? String.fromCodePoint(n) : '\ufffd';
+  });
+}
+
 /**
  * @typedef tNode
  * @property {string} tagName

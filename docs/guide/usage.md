@@ -97,6 +97,10 @@ if (!result.previewable) {
 | `hooks` | Load start, load complete, unload start, unload complete, errors, and renderer context callbacks. |
 | `beforeOperation` | Global pre-action guard for download, print, export HTML, zoom, and custom operations. |
 
+### A slide inside your own modal
+
+Use [the standalone PPTX viewer](https://github.com/flyfish-dev/file-viewer/blob/main/packages/renderers/pptx/README.md#embed-a-slide-in-your-own-ui) when the application provides the controls. Open the file once with `PptxDocument.open`, then use `PptxViewer.open` with `mode: 'single'` for each sized container. A cover can use `slides: [1]` and `interactive: false`. To synchronize two views, call `otherViewer.goToSlide(page)` from `onSlideChange`. Page numbers start at 1. These options belong to the standalone viewer.
+
 ## Preset And Renderer Matrix
 
 Presets are product-shaped capability bundles. Individual renderers are exact, minimal imports for products that only need a few formats.

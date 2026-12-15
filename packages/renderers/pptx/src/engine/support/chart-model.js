@@ -28,19 +28,33 @@ export function extractChartModel(content, resolveColor, resolveFont) {
   const space = content?.['c:chartSpace'];
   const chart = space?.['c:chart'];
   const plot = chart?.['c:plotArea'];
-  const families = new Set(['lineChart', 'barChart', 'areaChart', 'scatterChart', 'pieChart', 'pie3DChart', 'doughnutChart']);
+  const families = new Set(['lineChart', 'barChart', 'areaChart', 'scatterChart', 'pieChart', 'pie3DChart', 'doughnutChart',
+    'radarChart', 'bubbleChart', 'line3DChart', 'bar3DChart', 'area3DChart', 'stockChart']);
   const groups = [];
   for (const [name, nodes] of Object.entries(plot || {})) {
     const chartType = name.slice(2);
     if (!name.startsWith('c:') || !families.has(chartType)) continue;
     for (const node of many(nodes)) {
       const options = extractChartOptions(node, chart, resolveColor, resolveFont);
+      if (chartType === 'radarChart') {
+        const style = valueOf(node, 'c:radarStyle');
+        options.radarStyle = ['marker', 'filled'].includes(style) ? style : 'standard';
+      } else if (chartType === 'bubbleChart') {
+        const scale = number(valueOf(node, 'c:bubbleScale'));
+        options.bubbleScale = scale >= 0 && scale <= 300 ? scale : 100;
+        options.showNegativeBubbles = flag(valueOf(node, 'c:showNegBubbles'));
+        options.sizeRepresents = valueOf(node, 'c:sizeRepresents') === 'w' ? 'w' : 'area';
+      } else if (chartType.includes('3D')) {
+        options.gapDepth = number(valueOf(node, 'c:gapDepth'));
+        options.shape = text(valueOf(node, 'c:shape')) || undefined;
+      }
       options.labels = extractChartLabels(node?.['c:dLbls'], resolveColor, resolveFont);
       groups.push({
         chartType,
         barDirection: ['bar', 'col'].includes(valueOf(node, 'c:barDir')) ? valueOf(node, 'c:barDir') : undefined,
         axisIds: many(node?.['c:axId']).map(axis => id(axis?.attrs?.val)).filter(value => value !== undefined),
-        series: chartType === 'scatterChart' ? extractScatterSeries(node?.['c:ser']) : extractChartData(node?.['c:ser']),
+        series: chartType === 'scatterChart' || chartType === 'bubbleChart'
+          ? extractScatterSeries(node?.['c:ser'], chartType === 'bubbleChart') : extractChartData(node?.['c:ser']),
         options,
       });
     }
@@ -75,5 +89,12 @@ export function extractChartModel(content, resolveColor, resolveFont) {
       });
     }
   }
-  return { schemaVersion: 1, groups, axes, title: titleOf(chart?.['c:title']), font: extractChartFont(space?.['c:txPr'], resolveColor, resolveFont) };
+  const view = chart?.['c:view3D'];
+  const view3D = view && {
+    rotX: number(valueOf(view, 'c:rotX')), rotY: number(valueOf(view, 'c:rotY')),
+    perspective: number(valueOf(view, 'c:perspective')), depthPercent: number(valueOf(view, 'c:depthPercent')),
+    rightAngleAxes: flag(valueOf(view, 'c:rAngAx')),
+  };
+  return { schemaVersion: 1, groups, axes, ...(view3D ? { view3D } : {}),
+    title: titleOf(chart?.['c:title']), font: extractChartFont(space?.['c:txPr'], resolveColor, resolveFont) };
 }

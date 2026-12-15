@@ -78,6 +78,99 @@ it('resolves both same-tag duotone stops and retains independent picture alpha',
 })
 
 describe('PPTX per-document resources', () => {
+  it('shares the ZIP, reads only selected pages for a cover and never loads its video', async () => {
+    const zip = await JSZip.loadAsync(await deck('Cover'))
+    const path = 'ppt/slides/slide1.xml'
+    const relations = 'ppt/slides/_rels/slide1.xml.rels'
+    const xml = (await zip.file(path).async('string'))
+      .replace('</p:nvPicPr>', '<p:nvPr><a:videoFile r:link="rvideo"/></p:nvPr></p:nvPicPr>')
+      .replace('Example', 'A &amp; B')
+    zip.file(path, xml)
+    zip.file(relations, (await zip.file(relations).async('string'))
+      .replace('</Relationships>', rel('video', '../media/movie.mp4') + '</Relationships>'))
+    zip.file('ppt/media/movie.mp4', new Uint8Array([0, 1, 2, 3]))
+    const data = await zip.generateAsync({ type: 'arraybuffer' })
+    const proto = Object.getPrototypeOf(zip.file(path))
+    const read = proto.async
+    const calls: string[] = []
+    vi.spyOn(proto, 'async').mockImplementation(function (this: { name: string }, ...args) {
+      calls.push(this.name)
+      return read.apply(this, args)
+    })
+    const load = vi.spyOn(JSZip, 'loadAsync')
+    let send!: (request: object) => Promise<void>
+    const messages: any[] = []
+    processPptx((handler: typeof send) => { send = handler }, (reply: unknown) => messages.push(reply))
+    const replies = (id: number, type: string) => messages.filter(m => m.requestId === id && m.type === type)
+    await send({ type: 'openPPTX', requestId: 1, data })
+    expect(replies(1, 'metadata')[0].data).toMatchObject({ slideCount: 3, slideDimensions: { width: 960, height: 720 } })
+    expect(calls.filter(p => p.startsWith('ppt/slides/'))).toEqual([])
+    await send({ type: 'processPPTX', requestId: 2, options: { slides: [1], mediaProcess: false } })
+    expect(replies(2, 'slide').map(m => m.slide_num)).toEqual([1])
+    expect(calls.filter(p => /^ppt\/slides\/slide\d+\.xml$/.test(p))).toEqual([path])
+    expect(calls).not.toContain('ppt/media/movie.mp4')
+    await send({ type: 'outline', requestId: 3 })
+    expect(replies(3, 'outline')[0].data.map((x: any) => x.title)).toEqual(['A & B', 'Example', 'Example'])
+    expect(calls).not.toContain('ppt/media/movie.mp4')
+    await Promise.all([
+      send({ type: 'processPPTX', requestId: 4, options: { slides: [3, 1, 1], mediaProcess: true } }),
+      send({ type: 'processPPTX', requestId: 5, options: { slides: [2] } }),
+    ])
+    expect(replies(4, 'slide').map(m => m.file_name)).toEqual(['slide1', 'slide9'])
+    expect(replies(5, 'slide').map(m => m.file_name)).toEqual(['slide4'])
+    for (const part of [path, relations, 'ppt/slides/slide4.xml', 'ppt/slides/slide9.xml']) {
+      expect(calls.filter(p => p === part), part).toHaveLength(1)
+    }
+    expect(calls.filter(p => p === 'ppt/media/movie.mp4')).toHaveLength(1)
+    expect(load).toHaveBeenCalledOnce()
+    await send({ type: 'processPPTX', requestId: 6, options: { slides: [0] } })
+    expect(replies(6, 'ERROR')[0].data.code).toBe('PPTX_MISSING_SLIDE')
+  })
+
+  it.each([
+    ['SimSun', 'Songti SC', '&#x2022;', 8226],
+    ['等线', 'PingFang SC', '&#8226;', 8226],
+    ['黑体', 'Heiti SC', '•', 8226],
+    ['KaiTi', 'STKaiti', '&#x1F539;', 128313],
+    ['仿宋', 'STFangsong', '&amp;', 38],
+  ] as const)('maps %s without reducing normal text weight or truncating bullets', async (face, replacement, bullet, cp) => {
+    const zip = await JSZip.loadAsync(await deck(face))
+    const path = 'ppt/slides/slide1.xml'
+    zip.file(path, (await zip.file(path).async('string')).replace('<a:p>', '<a:p><a:pPr><a:buChar char="' + bullet + '"/></a:pPr>'))
+    const { slides, css } = await render(await zip.generateAsync({ type: 'arraybuffer' }), 0, { slides: [1] })
+    expect(slides).toHaveLength(1)
+    expect(slides[0].data).toContain('&#' + cp + ';')
+    expect(slides[0].data + css).toContain(replacement)
+    expect(css).toMatch(/font-weight:\s*400;/)
+    expect(css).not.toMatch(/font-weight:\s*100;/)
+  })
+
+  it('resolves shape and text jumps in deck order and never links to package XML', async () => {
+    const zip = await JSZip.loadAsync(await deck('Links'))
+    const path = 'ppt/slides/slide4.xml'
+    const rels = 'ppt/slides/_rels/slide4.xml.rels'
+    const go = '<a:hlinkClick r:id="rslide" action="ppaction://hlinksldjump"/>'
+    const run = (tag: string) => '<a:r><a:rPr>' + tag + '</a:rPr><a:t>Jump</a:t></a:r>'
+    const jumps = ['previousslide', 'firstslide', 'lastslide', 'nextslide'].map(name =>
+      run('<a:hlinkClick action="ppaction://hlinkshowjump?jump=' + name + '"/>')).join('')
+    zip.file(path, (await zip.file(path).async('string'))
+      .replace('<p:cNvPr id="2"/>', '<p:cNvPr id="2">' + go + '</p:cNvPr>')
+      .replace('</a:p>', run(go) + jumps + run('<a:hlinkClick r:id="rhyperlink"/>') + '</a:p>'))
+    zip.file(rels, (await zip.file(rels).async('string')).replace('</Relationships>',
+      rel('slide', 'slide9.xml') + rel('hyperlink', 'https://example.org/').replace('/>', ' TargetMode="External"/>') + '</Relationships>'))
+    const bytes = await zip.generateAsync({ type: 'arraybuffer' })
+    const read = async (options = {}) => (await render(bytes, 0, { slides: [2], ...options })).slides[0].data
+    const normal = await read()
+    expect(normal).toContain("href='https://example.org/'")
+    expect(normal).not.toContain('slide9.xml')
+    const targets = (s: string) => [...s.matchAll(/data-pptx-slide-link='(\d+)'/g)].map(m => Number(m[1]))
+    expect(targets(normal)).toEqual([3, 3, 1, 1, 3, 3])
+    const blocked = await read({ externalLinkPolicy: 'block' })
+    expect(targets(blocked)).toEqual(targets(normal))
+    expect(blocked).not.toContain('href=')
+    expect(await read({ interactive: false })).not.toMatch(/href=|data-pptx-slide-link|tabindex=/)
+  })
+
   it('transfers only paired model data, keeps the authored poster and shares transition audio', async () => {
     const zip = await JSZip.loadAsync(await deck('Model'))
     const choice = '<mc:AlternateContent><mc:Choice Requires="am3d"><p:graphicFrame><a:graphic>' +
