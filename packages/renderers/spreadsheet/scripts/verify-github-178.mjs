@@ -236,7 +236,13 @@ const verifyParserOutput = async ({ format, path, privateSample, tiffSample }) =
     assert.equal(image.id, 'xls-image-1', 'Legacy XLS image identity changed.')
     assert.equal(image.row, 8, 'Legacy XLS image row anchor changed.')
     assert.equal(image.col, 3, 'Legacy XLS image column anchor changed.')
-    assert.equal(Math.round(image.width), 147, 'Legacy XLS image width changed.')
+    // The BIFF8 ClientAnchor runs from D9 to F19. Offsets are fractions
+    // of the final cell, in 1/1024 of a column and 1/256 of a row.
+    const expectedWidth = (2 + 1022 / 1024) * 73
+    const expectedHeight = (10 + 255 / 256) * 20
+    const oneEmu = 1 / 9525
+    assert(Math.abs(image.width - expectedWidth) <= oneEmu, 'Legacy XLS image width changed.')
+    assert(Math.abs(image.height - expectedHeight) <= oneEmu, 'Legacy XLS image height changed.')
     assert(image.height >= 180, 'Legacy XLS image height collapsed.')
   }
 
@@ -640,6 +646,12 @@ try {
           )
         }
         const floatingImage = result.images.find((image) => !image.id.startsWith('cell-image-'))
+        if (format === 'xls') {
+          const [parsedImage] = parserResult.images
+          assert.equal(floatingImage?.id, parsedImage.id, 'XLS drawing identity changed during rendering.')
+          assert.equal(Math.round(floatingImage.rect.width), parsedImage.width, 'XLS image width differs from its anchor.')
+          assert.equal(Math.round(floatingImage.rect.height), parsedImage.height, 'XLS image height differs from its anchor.')
+        }
         const minimumFloatingSize = format === 'xlsx'
           ? { width: 145, height: 180 }
           : { width: 140, height: 120 }

@@ -679,7 +679,7 @@ copy of the Program in return for a fee.
 
 ========================================
 
-styled-exceljs@0.21.6
+styled-exceljs@0.21.7
 
 License: Apache-2.0
 

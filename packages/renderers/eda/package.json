@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-eda",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "private": false,
   "type": "module",
   "description": "On-demand Gerber, Excellon, XNC and G-code previews with OrCAD, GDSII and OASIS inspection for File Viewer.",
@@ -76,9 +76,9 @@
     "type-check": "node ../../build-support/check-bundled-types.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.0",
-    "@file-viewer/eda-layout": "workspace:3.4.0",
-    "@file-viewer/eda-orcad": "workspace:3.4.0",
+    "@file-viewer/core": "workspace:3.4.1",
+    "@file-viewer/eda-layout": "workspace:3.4.1",
+    "@file-viewer/eda-orcad": "workspace:3.4.1",
     "cfb": "^1.2.2"
   },
   "devDependencies": {

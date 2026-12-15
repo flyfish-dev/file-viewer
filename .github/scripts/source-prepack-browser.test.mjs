@@ -580,9 +580,9 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     )
   )
   const asset = {
-    path: 'served/2f8c06545f3ec83f0f34d7f65b5069a324f2a215ab84dcfa1d1009186df5451c.js',
-    bytes: 732776,
-    sha256: '2f8c06545f3ec83f0f34d7f65b5069a324f2a215ab84dcfa1d1009186df5451c'
+    path: 'served/0178b7749c1cc4a177b53ca96f82c604e74b40d0a2e5c6ed0c91bd7424146e48.js',
+    bytes: 734342,
+    sha256: '0178b7749c1cc4a177b53ca96f82c604e74b40d0a2e5c6ed0c91bd7424146e48'
   }
   for (const [runId, count] of [
     ['issue-211-spreadsheet-table-styles', 9],
@@ -703,6 +703,7 @@ test('the current profile rejects superseded Playwright and independently measur
   )
   assert.equal(collect({ required: metadataRequired, events: metadataEvents }).length, 6)
   for (const sha256 of [
+    '873b623e1fe20ee390e47d0aeba360b1ac975e0c1bdde2c893628ba5439c701d',
     'b727f15222df59599e92e9cd9539852318f814aa40a2b85a72030c1542664e29',
     '5165977c1f33578a49618cb6641b6324c63cdbbf76a2e1acbec6bc25553a51b2',
     '4f867501c70faf3ed01ed818046792d29e4ee4e1f9c7166453a7b79d6ec495ea'
@@ -731,6 +732,11 @@ test('the current profile rejects superseded Playwright and independently measur
   oldTools.tools.playwright = '1.64.1'
   assert.throws(() => validateManifest(oldTools))
   for (const [runId, oldBytes, oldSha256] of [
+    [
+      'issue-211-spreadsheet-table-styles',
+      732776,
+      '2f8c06545f3ec83f0f34d7f65b5069a324f2a215ab84dcfa1d1009186df5451c'
+    ],
     ['dicom-renderer', 3154646, '35592a6fc7d3c7d8c828256d9b39546331262dc8a534e30bce5bfdab1b998c3c'],
     ['dicom-renderer', 3326618, 'c8d8ca135aff6f3ee8f2719e04c394b677234a44ddb615e9175dc10009df812d'],
     [
