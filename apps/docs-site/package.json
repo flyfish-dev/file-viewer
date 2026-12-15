@@ -16,7 +16,7 @@
     "cnfast": "^0.2.0",
     "flexsearch": "0.8.212",
     "fumadocs-core": "16.19.11",
-    "fumadocs-mdx": "15.6.6",
+    "fumadocs-mdx": "16.1.2",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.11",
     "next": "16.5.0",
     "react": "^19.2.8",
