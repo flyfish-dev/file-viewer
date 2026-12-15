@@ -3,6 +3,10 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    # These are the corresponding sources for published CAD binaries. Changing
+    # an archived manifest breaks its provenance. Update the live workspace.
+    exclude-paths:
+      - 'packages/build-support/cad-source-snapshots/**'
     schedule:
       interval: weekly
       day: monday

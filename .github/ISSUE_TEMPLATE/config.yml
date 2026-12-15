@@ -8,7 +8,7 @@ contact_links:
     about: Try public samples or test a sanitized local file before opening an issue. / 提 issue 前先用公开样例或脱敏的本地文件试一试。
   - name: Usage and deployment support
     url: https://github.com/flyfish-dev/file-viewer/blob/main/SUPPORT.md
-    about: Check the support routes before filing a bug without a reproducible artifact. / 没有可复现材料时，请先查看支持方式。
+    about: Find setup guidance and support channels. / 查看接入指南和支持渠道。
   - name: Private security report
     url: https://github.com/flyfish-dev/file-viewer/security/advisories/new
     about: Report vulnerabilities privately. Do not disclose exploitable details in a public issue. / 私下报告安全漏洞，不要在公开 issue 中披露可利用细节。

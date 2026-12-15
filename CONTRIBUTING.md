@@ -26,17 +26,18 @@ do not assume an immediate response or an SLA. Draft PRs and focused documentati
 
 ## Choose the right issue form
 
-- **Bug report:** API, component, packaging, Worker/WASM, performance, interaction, or regression bugs.
+- **Usage question:** ask how to use a component, configure a build or deploy the viewer.
+- **Bug report:** describe a problem you can reproduce without a specific document. Include versions, steps and the actual and expected results.
 - **File compatibility report:** a real file does not open or differs from its reference application.
 - **Feature request:** one focused user outcome, format, API, integration, deployment, or documentation improvement.
 - **Security:** use [GitHub private vulnerability reporting](https://github.com/flyfish-dev/file-viewer/security/advisories/new); do not publish exploitable details.
 
-Blank issues are disabled so the minimum reproduction data is collected once instead of through
-multiple maintainer follow-ups.
+Keep the form's title prefix and name the affected feature and outcome, for example
+**[Bug] Vue 3 toolbar disappears after resize**. Questions, suggestions and general bugs do not need a sample.
 
-## Bug reports require a sample
+## When a specific file fails
 
-Every bug must include one of the following before it is triaged:
+For a file compatibility report, provide one of the following.
 
 1. a public or sanitized attachment;
 2. a public download link or runnable minimal reproduction; or
@@ -138,16 +139,18 @@ Draft PR，也欢迎聚焦的文档修正。
 
 ### 选择合适的 issue 表单
 
-- **Bug report:** API、组件、打包、Worker/WASM、性能、交互或回归问题。
+- **Usage question** 适合咨询组件用法、打包配置或部署方式。
+- **Bug report** 适合无需特定文件就能复现的问题。请提供版本、步骤、实际现象和预期结果。
 - **File compatibility report:** 某个真实文件打不开，或与原生应用显示不一致。
 - **Feature request:** 一个聚焦的用户目标、格式、API、集成、部署或文档改进。
 - **Security:** 使用 [GitHub 私密漏洞报告](https://github.com/flyfish-dev/file-viewer/security/advisories/new)，不要公开可利用细节。
 
-空白 issue 已关闭，这样最少的复现信息可以一次收齐，而不是靠维护者多轮追问。
+保留表单预设的标题前缀，写清组件和现象，例如 **[Bug] Vue 3 窗口缩放后工具栏消失**。
+提问、功能建议和一般缺陷都无需提供文档。
 
-### Bug 必须附带样例
+### 只有特定文件出错时
 
-每个 bug 在分诊前必须提供以下之一:
+提交文件兼容性报告时，任选以下一种方式提供样例。
 
 1. 公开或脱敏后的附件；
 2. 公开下载链接或可运行的最小复现；

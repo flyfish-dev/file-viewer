@@ -46,6 +46,14 @@ test('cold Angular consumer pins coherent framework and tooling groups', () =>
 test('cold Angular consumer declares the reviewed Vite security runtime', () => {
   assert.equal(fixture.overrides['@angular/build'].vite, '8.3.4')
 })
+
+test('only frozen CAD sources are excluded from npm updates', () => {
+  const root = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
+  const block = root.match(/^    exclude-paths:\n((?:      - .+\n)+)/m)?.[1]
+  assert.equal(block, "      - 'packages/build-support/cad-source-snapshots/**'\n")
+  assert.match(root, /security-updates:\s+applies-to: security-updates\s+patterns:\s+- '\*'/)
+  assert.doesNotMatch(root, /dependency-name: ['"]?dompurify/)
+})
 test('independently released tooling patches are accepted', () => {
   const changed = structuredClone(fixture)
   for (const section of ['dependencies', 'devDependencies'])

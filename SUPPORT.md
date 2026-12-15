@@ -25,9 +25,11 @@ reproduction samples, and improvement proposals.
 - Whether you use `@file-viewer/*-full`, a preset, or standalone renderers
 - Console errors, failed network resources, screenshots, or a minimal reproduction
 
-## Bug sample requirements and safety
+## When to include a file
 
-Bug and file-compatibility reports must include one of the following:
+Use [the issue forms](https://github.com/flyfish-dev/file-viewer/issues/new/choose) to ask a question, suggest a feature or report a bug. None of these require a document. For a bug, include the steps, versions, expected result and actual behavior.
+
+If a specific file fails, choose **File compatibility report** and include one of the following.
 
 1. a public or sanitized attachment in the GitHub issue;
 2. a publicly downloadable sample or minimal reproduction project link; or
@@ -73,9 +75,11 @@ File Viewer 是一个开源项目，适合通过 GitHub issue 讨论公开问题
 - 是否使用 `@file-viewer/*-full`、preset 或独立 renderer
 - 控制台错误、网络失败资源、截图或最小复现
 
-### Bug 样例要求与安全
+### 什么时候需要样例
 
-Bug 和文件兼容问题必须提供以下三种证据之一:
+[提交问题](https://github.com/flyfish-dev/file-viewer/issues/new/choose)时，提问、建议和一般缺陷都不需要上传文件。报告缺陷时请写清版本、复现步骤、预期和实际结果。
+
+如果只有特定文件打开失败或显示异常，请选择 **File compatibility report**，通过以下任一方式提供样例。
 
 1. GitHub Issue 中的公开或脱敏附件；
 2. 可公开下载的样例或最小复现工程链接；
