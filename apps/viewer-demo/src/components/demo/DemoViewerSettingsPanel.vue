@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import DemoLineIcon from '@/components/demo/DemoLineIcon.vue'
 import type { FileViewerFitMode } from '@file-viewer/core'
+import { wordPaginationKey } from '@/composables/useDemoViewerSettings'
 import type { DemoCopy } from '@/composables/useDemoCopy'
 import type {
   DemoFormatSettingsSection,
@@ -360,7 +361,7 @@ const handleTabKeydown = (event: KeyboardEvent) => {
           </label>
           <button v-for='item in [
             ["docxProgressive", copy.progressiveRendering],
-            ["docxVisualPagination", copy.visualPagination],
+            [wordPaginationKey(previewType), copy.visualPagination],
             ["docxStrictWordCompatibility", copy.strictWordCompatibility],
             ["docxAwaitLayout", copy.awaitLayout],
             ["docxHideWebHiddenContent", copy.hideWebHiddenContent],

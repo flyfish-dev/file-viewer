@@ -182,6 +182,7 @@ export const demoCopyDe = {
   filePath: "Weg",
   fileFormat: "Format",
   previewActions: "Vorschau der Aktionen",
+  goToPage: "Gehe zu Seite",
   zoomControls: "Zoom-Steuerelemente",
   zoomOut: "Herauszoomen",
   zoomIn: "Vergrößern",

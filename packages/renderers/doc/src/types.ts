@@ -691,6 +691,8 @@ export interface ParagraphModel {
 }
 
 export interface MsDocParseOptions {
+  /** Retain the main story section starts for browser pagination. */
+  includePageGeometry?: boolean;
   maxPictureBytes?: number;
   [key: string]: unknown;
 }
@@ -732,6 +734,8 @@ export interface MsDocStyleSummary {
 }
 
 export interface MsDocParseResult {
+  /** Top-level block boundaries, not inferred page numbers or rendered coordinates. */
+  pageSections?: Array<{ blockIndex: number; section: MsDocSectionGeometry }>;
   textboxLayout?: MsDocTextboxLayout;
   kind: 'msdoc';
   version: number;

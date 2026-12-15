@@ -12,7 +12,7 @@ import { bpmnRenderer } from '@file-viewer/renderer-drawing/bpmn'
 import { signatureRenderer } from '@file-viewer/renderer-signature'
 import { enableFileViewerXmlProfiles } from '@file-viewer/renderer-text/xml-profiles'
 import { normalizeDemoDensity } from '@/composables/useDemoPreferences'
-import { createDemoModelOptions } from '@/composables/useDemoViewerSettings'
+import { createDemoModelOptions, wordPaginationKey } from '@/composables/useDemoViewerSettings'
 import type { DemoLocale } from '@/composables/useDemoCopy'
 import type { DemoFormatSettingsSection, DemoViewerSettings } from '@/composables/useDemoViewerSettings'
 import type {
@@ -36,6 +36,7 @@ export type UseDemoViewerOptionsInput = {
   demoTheme: Readonly<Ref<FileViewerThemeMode>>
   demoDensity: Readonly<Ref<FileViewerUiDensity>>
   immersiveMode: Readonly<Ref<boolean>>
+  previewType: () => string
   currentFormatSection: () => Exclude<DemoFormatSettingsSection, 'current'>
   settings: Readonly<Ref<DemoViewerSettings>>
   fitMode: Readonly<Ref<FileViewerFitMode | 'default'>>
@@ -218,7 +219,9 @@ export function useDemoViewerOptions(input: UseDemoViewerOptionsInput) {
         ...runtime.docx,
         reviewMode: settings.docxReviewMode,
         progressive: settings.docxProgressive,
-        visualPagination: settings.docxVisualPagination,
+        visualPagination: mayPreviewEntries
+          ? runtime.docx?.visualPagination ?? (settings.docxVisualPagination || undefined)
+          : settings[wordPaginationKey(input.previewType())],
         strictWordCompatibility: settings.docxStrictWordCompatibility,
         awaitLayout: settings.docxAwaitLayout,
         hideWebHiddenContent: settings.docxHideWebHiddenContent,

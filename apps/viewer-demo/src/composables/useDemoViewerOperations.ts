@@ -116,6 +116,17 @@ export function useDemoViewerOperations(options: UseDemoViewerOperationsOptions)
   const viewerSearchCanNavigate = computed(() => (
     !viewerSearchPending.value && viewerSearchPhase.value === 'complete' && viewerSearchState.value.total > 0
   ))
+  const docPage = computed(() => {
+    const { renderer, page, pageCount } = viewerViewState.value
+    return renderer === 'office-word-binary' && page && pageCount && pageCount > 1
+      ? { page, count: pageCount } : null
+  })
+
+  async function navigateDocPage(page: number) {
+    if (!docPage.value || viewerActionDisabled.value) return
+    await options.fileViewerRef.value?.applyViewState({ page }, { source: 'user', action: 'page-change' })
+  }
+
   const viewerPageLabel = computed(() => {
     // Page-aware renderers report page/pageCount. Other formats fall back to a
     // stable format label instead of showing a misleading 1 / 1.
@@ -348,6 +359,8 @@ export function useDemoViewerOperations(options: UseDemoViewerOperationsOptions)
     viewerZoomDisplayLabel,
     viewerZoomResetLabel,
     viewerSearchSummary,
+    docPage,
+    navigateDocPage,
     viewerPageLabel,
     fitCurrentDocument,
     printDirect,

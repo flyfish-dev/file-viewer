@@ -81,6 +81,18 @@ test("reviewer field and surrogate CFB inputs retain the complete readable basel
     assert.doesNotMatch(text(m), /HYPERLINK|ERLINK|https:/);
   }
 });
+
+test("page geometry is opt-in and reuses parsed section properties", () => {
+  const input = makeTextboxDoc();
+  assert.equal(parseMsDoc(input).pageSections, undefined);
+  const parsed = parseMsDoc(input, { includePageGeometry: true });
+  assert.equal(parsed.pageSections.length, 1);
+  const [{ blockIndex, section }] = parsed.pageSections;
+  assert.equal(blockIndex, 0);
+  assert.equal(section.pageWidthTwips, 12240);
+  assert.equal(section.pageHeightTwips, 15840);
+  assert.equal(section, parsed.textboxLayout.sections[0]);
+});
 test("already-invalid range cannot split a surrogate pair, and plain mid-paragraph cuts also fall back", () => {
   assert.equal(
     html(invalidSurrogateDoc()),

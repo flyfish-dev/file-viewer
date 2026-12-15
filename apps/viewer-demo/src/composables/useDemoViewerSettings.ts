@@ -35,6 +35,10 @@ export type DemoFormatSettingsSection =
 
 type DemoActiveFormatSettingsSection = Exclude<DemoFormatSettingsSection, 'current'>
 
+// The binary renderer starts in page view. DOCX keeps its continuous reading default.
+export const wordPaginationKey = (type: string) =>
+  ['doc', 'dot'].includes(type.toLowerCase()) ? 'docVisualPagination' : 'docxVisualPagination'
+
 export const resolveDemoFormatSettingsSection = (
   target: string
 ): DemoActiveFormatSettingsSection => {
@@ -111,6 +115,7 @@ export type DemoViewerSettings = {
   pdfIdentityFontRepair: boolean
   docxProgressive: boolean
   docxReviewMode: 'all' | 'final' | 'original'
+  docVisualPagination: boolean
   docxVisualPagination: boolean
   docxStrictWordCompatibility: boolean
   docxAwaitLayout: boolean
@@ -260,6 +265,7 @@ export const createDefaultViewerSettings = (
   pdfIdentityFontRepair: true,
   docxProgressive: true,
   docxReviewMode: 'all',
+  docVisualPagination: true,
   docxVisualPagination: false,
   docxStrictWordCompatibility: false,
   docxAwaitLayout: true,
@@ -311,7 +317,7 @@ const FORMAT_RENDERER_REFRESH_SETTINGS = {
     'pdfRotation', 'pdfStreaming', 'pdfCjkFontFallback', 'pdfIdentityFontRepair'
   ],
   word: [
-    'docxProgressive', 'docxReviewMode', 'docxVisualPagination', 'docxStrictWordCompatibility',
+    'docxProgressive', 'docxReviewMode', 'docVisualPagination', 'docxVisualPagination', 'docxStrictWordCompatibility',
     'docxAwaitLayout', 'docxHideWebHiddenContent', 'docxIgnoreLastRenderedPageBreak'
   ],
   cad: ['cadRenderer', 'cadFitMode', 'cadFitPadding', 'cadIncludePaperSpace', 'cadDwfLineWeightMode'],

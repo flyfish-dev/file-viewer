@@ -34,7 +34,7 @@ const options = {
 ## 能力边界
 
 - DOCX / DOCM / DOTX / DOTM 使用自研 `@file-viewer/docx`，默认 Worker 解析、连续流式阅读、目录字段缓存、异步分批渲染，并跟随 viewer 主题启用暗黑文档面。
-- DOC / DOT 使用 `@file-viewer/doc`，并套用 Word 风格纸张阅读面、缩放、打印和 HTML 导出适配。
+- 二进制 DOC / DOT 由 `@file-viewer/doc` 解析。默认按分节纸张、页边距和浏览器实测高度分页，支持按页跳转、缩放、打印和 HTML 导出。通过 `viewer.getViewState()` 读取 `page` 和 `pageCount`，用 `await viewer.applyViewState({ page: 3 })` 跳到第 3 页。页码从 1 开始。把 `options.docx.visualPagination` 设为 `false` 可恢复只按显式分页符拆页的方式。浏览器字体与 Word 不同时，换行和页数可能有差异。
 - 安装 RTF capability 后才使用 `rtf.js`；未安装时会显示精确 CLI 启用命令。 ODT 可预览正文和结构。ODP 还会显示文本框、母版背景、常见形状和内嵌图片，不播放动画。
 - 设置 `options.onDocumentProperties(properties, source)` 可读取 DOCX、DOCM、DOTX 和 DOTM 的标题、作者、日期及保存时的页数与字数。字段缺失时会省略，压缩包中的文件也可用。
 - 继续复用 core 的统一搜索、缩放、打印、导出、生命周期和操作能力。

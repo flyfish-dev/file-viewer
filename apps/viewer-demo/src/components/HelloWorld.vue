@@ -7,6 +7,7 @@ import { useDemoVisualViewport } from '@/composables/useDemoVisualViewport'
 import DemoDesktopMoreActions from '@/components/demo/DemoDesktopMoreActions.vue'
 import DemoFileTypeIcon from '@/components/demo/DemoFileTypeIcon.vue'
 import DemoGithubStarsLink from '@/components/demo/DemoGithubStarsLink.vue'
+import DemoPageNumber from '@/components/demo/DemoPageNumber.vue'
 import DemoRecentFiles from '@/components/demo/DemoRecentFiles.vue'
 import DemoViewerSearch from '@/components/demo/DemoViewerSearch.vue'
 import DemoWelcomeCard from '@/components/demo/DemoWelcomeCard.vue'
@@ -238,6 +239,7 @@ const {
   searchEnabled,
   viewerOptions
 } = useDemoViewerOptions({
+  previewType: () => previewType.value,
   runtimeOptions,
   locale: demoLocale,
   demoTheme,
@@ -478,6 +480,8 @@ const {
   viewerZoomDisplayLabel,
   viewerZoomResetLabel,
   viewerSearchSummary,
+  docPage,
+  navigateDocPage,
   viewerPageLabel,
   fitCurrentDocument,
   printDirect,
@@ -1701,7 +1705,8 @@ function handleWindowResize() {
           </button>
           <!-- Stable page/zoom feedback remains outside renderer-specific toolbars. -->
           <div class='viewer-status-dock' :aria-label='demoCopy.previewActions'>
-            <span class='viewer-status-context'>{{ viewerPageLabel }}</span>
+            <DemoPageNumber v-if='docPage' v-bind='docPage' :label='demoCopy.goToPage' @navigate='navigateDocPage' />
+            <span v-else class='viewer-status-context'>{{ viewerPageLabel }}</span>
             <i v-if='visibleExternalToolbar.zoom' class='viewer-status-divider' aria-hidden='true' />
             <div
               v-if='visibleExternalToolbar.zoom'
@@ -1844,6 +1849,7 @@ function handleWindowResize() {
                   <DemoLineIcon name='more-horizontal' :size='19' aria-hidden='true' />
                   <strong>{{ demoCopy.more }}</strong>
                 </span>
+                <DemoPageNumber v-if='docPage' v-bind='docPage' :label='demoCopy.goToPage' @navigate='navigateDocPage' />
                 <button type='button' class='demo-icon-button' :aria-label='demoCopy.closeMobileControls' @click='toggleMobileActions'>
                   <DemoLineIcon name='x' :size='17' aria-hidden='true' />
                 </button>
