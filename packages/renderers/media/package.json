@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@tonejs/midi": "^2.0.28",
-    "hls.js": "^1.7.4",
+    "hls.js": "^1.7.5",
     "typescript": "^6.0.3"
   },
   "fileViewer": {

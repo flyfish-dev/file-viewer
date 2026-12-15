@@ -64,15 +64,15 @@
     "vue": ">=3.3 <4"
   },
   "devDependencies": {
-    "@lucide/vue": "^1.88.0",
-    "@types/node": "^26.6.11",
+    "@lucide/vue": "^1.91.0",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitejs/plugin-vue-jsx": "^5.1.7",
     "@vue/language-core": "^3.4.0",
     "@vue/tsconfig": "^0.9.1",
-    "sass": "^1.108.2",
+    "sass": "^1.109.0",
     "typescript": "^6.0.3",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vite-plugin-dts": "5.1.2",
     "vue": "3.5.42",
     "vue-tsc": "^3.4.0"
