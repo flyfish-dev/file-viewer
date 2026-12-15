@@ -2,19 +2,6 @@
 
 ## Unreleased
 
-### 3.4.1 preview
-
-- Step through PPTX animations in presentation mode, play embedded media and transition between slides. Load charts and 3D scenes only when a slide needs them. Some PowerPoint effects still differ, especially on mobile (#555).
-- Keep text upright on rotated and flipped PowerPoint shapes (#569, #570). Restore master layouts in ODP slides and keep DOC text between table rows (#568).
-- Read OFD elements with a default XML namespace as well as a prefix (#567). Open MSG previews in Vite and Webpack without a CommonJS global (#563).
-- Stop image fitting from oscillating when the container differs by one pixel (#554). Document a separate WebView entry for uni-app Android builds (#552).
-- Preview Gerber layers, Excellon drill files and G-code toolpaths in the EDA viewer. These previews are for visual inspection only (#571).
-- Let custom renderers inspect ZIP names before loading. Cancel pending choices when switching files or archive entries (#571).
-- Restore point clouds on Firefox when the GPU cannot link the scalar color lookup shader.
-- Defer PDF code in Web Full, share renderer helpers and let a failed lazy load retry. Keep existing CAD asset paths without packing duplicate binaries in the copy tool.
-- Load Mermaid only for diagrams that need it. The Web Full script now renders Mermaid blocks inside Markdown using the same engine as standalone diagrams.
-- Remove duplicate Typst compiler downloads at install time. Keep each preview on its own asset URLs and report readiness only after the pages appear.
-
 ### Earlier changes
 
 - Set `pdf.printScale` for sharper PDF print images while preserving the paper layout (#500).
@@ -31,6 +18,20 @@
 - Add `epub.externalResources: 'block'` for archive chapter and cover isolation while retaining local book resources and navigation (#488).
 - Expose the existing code/text and Markdown zoom providers through the shared capability declarations; retain provider-owned action limits (#483).
 - Run the existing PDF annotation regression and retain its reports and screenshots in Public CI (#440).
+
+## File Viewer v3.4.1
+
+- Step through animations, play embedded media and switch slides with transitions in PPTX presentation mode. Charts and 3D scenes load on demand. Complex 3D, particle and Morph effects can still differ from PowerPoint (#555).
+- Keep text upright on rotated and flipped PowerPoint shapes (#569, #570). Restore master layouts in ODP slides and keep DOC text between table rows (#568).
+- Read the title, author, page count and other properties saved in Word files with `onDocumentProperties` and `@file-viewer/docx@0.3.45` (#553).
+- Restore embedded images and their positions in older XLS workbooks with `styled-exceljs@0.21.7`.
+- Distinguish hidden CAD layers in light and dark themes (#572). Align complex SHX line patterns in Canvas and WebGL with `@flyfish-dev/cad-viewer@0.8.5`.
+- Read OFD elements with a default XML namespace as well as a prefix (#567). Open MSG previews in Vite and Webpack without a CommonJS global (#563).
+- Stop image fitting from oscillating when the container differs by one pixel (#554). Document a separate WebView entry for uni-app Android builds (#552).
+- Preview Gerber layers, Excellon drill files and G-code toolpaths for visual inspection (#571). Let custom renderers inspect ZIP entry names before loading. Cancel pending choices when switching files or archive entries.
+- Restore point clouds on Firefox when the GPU cannot link the scalar color lookup shader.
+- Load PDF and Mermaid only when needed in Web Full. Render Mermaid blocks in Markdown and allow a failed lazy load to retry. Keep existing CAD asset paths without packing duplicate binaries in the copy tool.
+- Remove duplicate Typst compiler downloads at install time. Keep each preview on its own asset URLs and report readiness only after the pages appear.
 
 ## File Viewer v3.4.0
 

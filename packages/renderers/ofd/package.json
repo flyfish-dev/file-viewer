@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-ofd",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "private": false,
   "type": "module",
   "description": "Standalone OFD renderer plugin for File Viewer powered by DLTech21/ofd.js.",
@@ -73,7 +73,7 @@
     "verify:github-266": "node scripts/verify-github-266.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.0",
+    "@file-viewer/core": "workspace:3.4.1",
     "jszip": "3.10.2"
   },
   "devDependencies": {

@@ -14,12 +14,12 @@
     },
     {
       "sourcePath": "packages/components/web/viewer/wasm/cad/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "06d35f4613283eb94a12d930c5ca7dbbc99a3e0e83757731356e1a2086b926ca",
-      "bytes": 3677,
+      "sha256": "1b00480dfae893f8e2ea8e15da49e88e4abc19da08290715d9b0642612911654",
+      "bytes": 3664,
       "kind": "generated-corresponding-source-offer",
-      "component": "CAD runtime@0.8.4",
+      "component": "CAD runtime@0.8.5",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/7b677b2ea3474f646b6359526092c6556da5ad9f (SHA-256 a622d1e8443e89a4757aa5837cb5a943694a113dc90bc4e52c84d805eea57a14). All 128 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/2c41fe871c4eaf59d88c086d344574ffa77e33f9 (SHA-256 ea9cc6668f3197b44107d358fe0dad4b28f1dbd6e4daa05f8b8ffb4e38b2059d). All 129 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "initialOccurrences": 10
     },
     {
@@ -244,7 +244,7 @@
     },
     {
       "sourcePath": "apps/viewer-demo/public/vendor/iwork/licenses/THIRD_PARTY_LICENSES.txt",
-      "sha256": "bd1a22e512f49c248010135fb7410bf3cc2032624c17f344958c9a7eea0fc116",
+      "sha256": "b66786aa4a29dc0e0893ef9b164fc6eef6ec2203465720e5c78d734a06132e9d",
       "bytes": 61552,
       "kind": "generated-original-bundle-grants",
       "component": "Physical Worker dependency inputs",
@@ -374,7 +374,7 @@
     },
     {
       "sourcePath": "packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt",
-      "sha256": "8977265b334cfc5e17458a7ee28567ea3215b5992983cbb2cbd1fd4d340a3da0",
+      "sha256": "9d2bddd880bd2d109cd37109c168c1f47506924e37e073baff07dc80925fc296",
       "bytes": 48055,
       "kind": "generated-original-bundle-grants",
       "component": "Physical Worker dependency inputs",

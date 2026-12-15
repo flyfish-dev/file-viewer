@@ -6,6 +6,20 @@
   The notable user-facing changes shipped from the current File Viewer mainline. GitHub Releases remains the source for downloadable artifacts and immutable release notes.
 </p>
 
+## File Viewer v3.4.1
+
+- Step through animations, play embedded media and switch slides with transitions in PPTX presentation mode. Charts and 3D scenes load on demand. Complex 3D, particle and Morph effects can still differ from PowerPoint (#555).
+- Keep text upright on rotated and flipped PowerPoint shapes (#569, #570). Restore master layouts in ODP slides and keep DOC text between table rows (#568).
+- Read the title, author, page count and other properties saved in Word files with `onDocumentProperties` and `@file-viewer/docx@0.3.45` (#553).
+- Restore embedded images and their positions in older XLS workbooks with `styled-exceljs@0.21.7`.
+- Distinguish hidden CAD layers in light and dark themes (#572). Align complex SHX line patterns in Canvas and WebGL with `@flyfish-dev/cad-viewer@0.8.5`.
+- Read OFD elements with a default XML namespace as well as a prefix (#567). Open MSG previews in Vite and Webpack without a CommonJS global (#563).
+- Stop image fitting from oscillating when the container differs by one pixel (#554). Document a separate WebView entry for uni-app Android builds (#552).
+- Preview Gerber layers, Excellon drill files and G-code toolpaths for visual inspection (#571). Let custom renderers inspect ZIP entry names before loading. Cancel pending choices when switching files or archive entries.
+- Restore point clouds on Firefox when the GPU cannot link the scalar color lookup shader.
+- Load PDF and Mermaid only when needed in Web Full. Render Mermaid blocks in Markdown and allow a failed lazy load to retry. Keep existing CAD asset paths without packing duplicate binaries in the copy tool.
+- Remove duplicate Typst compiler downloads at install time. Keep each preview on its own asset URLs and report readiness only after the pages appear.
+
 ## File Viewer v3.4.0
 
 - Choose an installed renderer for each document, including nested previews. Listen for readiness and later rendering errors. Strict TypeScript applications can use the official renderer plugins without a cast (#534, #545, #546).
