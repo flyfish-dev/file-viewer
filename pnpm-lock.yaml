@@ -1390,8 +1390,8 @@ importers:
         version: 0.187.0
     devDependencies:
       '@giro3d/giro3d':
-        specifier: 2.0.7
-        version: 2.0.7(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: 3.0.0
+        version: 3.0.0(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.187.0)
       '@thatopen/components':
         specifier: 3.6.0
         version: 3.6.0(@thatopen/fragments@3.6.1(three@0.187.0)(web-ifc@0.0.79))(camera-controls@3.1.2(three@0.187.0))(three@0.187.0)(web-ifc@0.0.79)
@@ -2293,8 +2293,8 @@ importers:
 
 packages:
 
-  3d-tiles-renderer@0.4.22:
-    resolution: {integrity: sha512-v9WD2s8CYmOhKYinLBr1/2tM++3gyqXDo844Wf8eKvX1qbu8j4LOkgBA9Lcf0dIGGpBNSlooS6cGpS88NcPY8A==}
+  3d-tiles-renderer@0.5.3:
+    resolution: {integrity: sha512-i2TEtsboVa7C5pCpNKO3ctAopK0NlIReRb/CJKpvXDrwjWYL1M2oaKRZddvGDHE5udx7OyGN04glotqNruQYmQ==}
     peerDependencies:
       '@babylonjs/core': '>=8.0.0'
       '@babylonjs/loaders': '>=8.0.0'
@@ -2881,11 +2881,12 @@ packages:
       '@oxc-project/types':
         optional: true
 
-  '@giro3d/giro3d@2.0.7':
-    resolution: {integrity: sha512-Amo9dz1NCfLpMbUGJAEy3cqDV1XyMxIyIUp4IXywSpaTWtQPhcU/PRZ1VMEbm99p3CImtbAmX5cFdoxri+LCLA==}
+  '@giro3d/giro3d@3.0.0':
+    resolution: {integrity: sha512-mH1iDYhguDPP1Wh7uS6Gcmk4mF9OscJjp38hADb0Sxtlw646BCQ/TstInmBiQQaK7Ohs0/V5Iae/mFsU0wQAwQ==}
     peerDependencies:
-      ol: ~10.8.0
-      proj4: ^2.19.0
+      ol: '>=10.8.0 <10.11.0'
+      proj4: ~2.19.0
+      three: ^0.180.0
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -3106,6 +3107,9 @@ packages:
 
   '@mapbox/unitbezier@1.0.0':
     resolution: {integrity: sha512-fqd515fjBmANKGGsQ286E2Wvj/XvDFpGzwJxq4CI6jMQue6Oy04uCKp+JWKF00xRTmk6cEu1jPJ9p3xqH8YWqQ==}
+
+  '@mapbox/vector-tile@2.0.5':
+    resolution: {integrity: sha512-pXj8m7KTsqZt+1jsE0xIpGvqTSbblfkuEJL/NJmNePMtEwxO8V3XMDo9WMSfDeqHvCtBI9Lmt4mGcGR10zecmw==}
 
   '@mapbox/vector-tile@3.0.0':
     resolution: {integrity: sha512-Qf10S1uIHMk20ri/IVBnpS+esUEkVaR5Hftmz88jTInrpmWgPGJfPe3LVjjlE77trLx8tH6qjTG7uWH9hIq/0Q==}
@@ -4361,6 +4365,9 @@ packages:
   caniuse-lite@1.0.30001828:
     resolution: {integrity: sha512-7MWeT+3DlrpuDybTWHl4Zb1Z80Z1fLLnOXuBjDXebzDVcqnEWUlV8JcbASg8B8BhcW8QT2UiR1KAtzYFIZHZYA==}
 
+  caniuse-lite@1.0.30001832:
+    resolution: {integrity: sha512-0KbDOsXFf/+Ix/qEevRwpAiXFlsOzDcLU0dJsM9uc8G4q+6lzuJ60mz0qZoRPmdXD4lrd6Vl5iC1fn1zw8Qgvw==}
+
   ccount@2.0.1:
     resolution: {integrity: sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg==}
 
@@ -4500,8 +4507,8 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  copc@0.0.8:
-    resolution: {integrity: sha512-OWjfOZKhh7EkSYIMST/yxmegMwCR5Gye3Koq3ov1+oHFozBbPwlK1bsSWB9aNdJrXElaTh374bNhOSPxx1xSog==}
+  copc@0.0.9:
+    resolution: {integrity: sha512-10wWYz05hRuJ2um30fxCzumJzkBZUxMft2y7FGCv4RQfdA5gG22mKqb9VspEpXOdyRy1bRFSgIbDHOjWKNtHtw==}
 
   core-js-pure@3.51.0:
     resolution: {integrity: sha512-NE4SFDJ+qzQeqHG2vVSNwopzS6zZNPYJ5kinIqs+OofTqGzOmICgT89E/yvS9XY7rwb3eU1utWXTJ9nVFqv74A==}
@@ -4523,8 +4530,8 @@ packages:
     engines: {node: '>=0.8'}
     hasBin: true
 
-  cross-fetch@3.2.0:
-    resolution: {integrity: sha512-Q+xVJLoGOeIMXZmbUK4HYk+69cQH6LudR0Vu/pRm2YlU/hDV9CiS0gKUMaWY5f2NeUH9C1nV3bsTlCo0FsTV1Q==}
+  cross-fetch@4.1.0:
+    resolution: {integrity: sha512-uKm5PU+MHTootlWEY+mZ4vvXoCn4fLQxT9dSc1sXVMSFkINTJVN8cAQROpwcKm8bJ/c7rgZVIBWzH5T78sNZZw==}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -5060,6 +5067,9 @@ packages:
 
   fflate@0.8.3:
     resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   fill-range@7.1.1:
     resolution: {integrity: sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==}
@@ -6142,6 +6152,10 @@ packages:
     resolution: {integrity: sha512-SuLdBvS42z33m8ejRbInMapQe8n0D3vN/Xd5fmWM3tufNgRQFBpaW2YVJxQZV4iPNqb0vEFvssMEo5w9c6BTIA==}
     hasBin: true
 
+  pbf@4.0.2:
+    resolution: {integrity: sha512-J0ajxARhZfpUEebxYs1vhMGMuLSXtBe1e+fFPDrf2uA2hgo+UshKfNUWOz92HJNz6/NFEXseQPddnHkTreWRqg==}
+    hasBin: true
+
   pbf@5.1.2:
     resolution: {integrity: sha512-mnvGdvOrIvJOBGUEdGkrVXjN8E/VkIJCkf2eS1DH2yv82ORUlLttmDt0rWY38yYZmVwciZwBUvHM20qxBZf40w==}
     hasBin: true
@@ -6186,6 +6200,9 @@ packages:
     resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
     engines: {node: '>=20'}
     hasBin: true
+
+  pmtiles@4.5.0:
+    resolution: {integrity: sha512-CBeD4SoUluFziGdy/8k7FOjQxQy486n+929W/tWophauvMICpkZ26vGBWhDt/6b1FZQWNaf4jFdT/5+q0Wii5w==}
 
   pngjs@7.0.0:
     resolution: {integrity: sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow==}
@@ -6661,9 +6678,6 @@ packages:
     resolution: {integrity: sha512-FJKitcjvbALmeQRK+Sc+nLGorCpkrZBrbgJZFzhdyWboak37DZikn46hvQkNqSbJPm227ahYmS6k3N/GXaAyXw==}
     peerDependencies:
       three: '>= 0.159.0'
-
-  three@0.180.0:
-    resolution: {integrity: sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==}
 
   three@0.187.0:
     resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
@@ -7166,11 +7180,15 @@ packages:
 
 snapshots:
 
-  3d-tiles-renderer@0.4.22(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.180.0):
+  3d-tiles-renderer@0.5.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.187.0):
+    dependencies:
+      '@mapbox/vector-tile': 2.0.5
+      pbf: 4.0.2
+      pmtiles: 4.5.0
     optionalDependencies:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
-      three: 0.180.0
+      three: 0.187.0
 
   '@alloc/quick-lru@5.3.0': {}
 
@@ -7695,18 +7713,18 @@ snapshots:
     optionalDependencies:
       '@oxc-project/types': 0.160.0
 
-  '@giro3d/giro3d@2.0.7(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@giro3d/giro3d@3.0.0(ol@10.8.0)(proj4@2.23.0(geotiff@3.0.5))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.187.0)':
     dependencies:
-      3d-tiles-renderer: 0.4.22(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.180.0)
+      3d-tiles-renderer: 0.5.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.187.0)
       chart.js: 3.9.1
-      copc: 0.0.8
+      copc: 0.0.9
       earcut: 2.2.4
       geotiff: 3.0.5
       lil-gui: 0.17.0
       lru-cache: 10.4.3
       ol: 10.8.0
       proj4: 2.23.0(geotiff@3.0.5)
-      three: 0.180.0
+      three: 0.187.0
       wkt-parser: 1.9.0
     transitivePeerDependencies:
       - '@babylonjs/core'
@@ -7889,6 +7907,12 @@ snapshots:
   '@mapbox/tiny-sdf@2.3.0': {}
 
   '@mapbox/unitbezier@1.0.0': {}
+
+  '@mapbox/vector-tile@2.0.5':
+    dependencies:
+      '@mapbox/point-geometry': 1.1.0
+      '@types/geojson': 7946.0.16
+      pbf: 4.0.2
 
   '@mapbox/vector-tile@3.0.0':
     dependencies:
@@ -8963,7 +8987,7 @@ snapshots:
   autoprefixer@10.6.1(postcss@8.5.34):
     dependencies:
       browserslist: 4.28.7
-      caniuse-lite: 1.0.30001828
+      caniuse-lite: 1.0.30001832
       fraction.js: 5.3.4
       picocolors: 1.1.1
       postcss: 8.5.34
@@ -9093,6 +9117,8 @@ snapshots:
 
   caniuse-lite@1.0.30001828: {}
 
+  caniuse-lite@1.0.30001832: {}
+
   ccount@2.0.1: {}
 
   cfb@1.2.2:
@@ -9208,9 +9234,9 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  copc@0.0.8:
+  copc@0.0.9:
     dependencies:
-      cross-fetch: 3.2.0
+      cross-fetch: 4.1.0
       laz-perf: 0.0.7
     transitivePeerDependencies:
       - encoding
@@ -9231,7 +9257,7 @@ snapshots:
 
   crc-32@1.2.2: {}
 
-  cross-fetch@3.2.0:
+  cross-fetch@4.1.0:
     dependencies:
       node-fetch: 2.7.0
     transitivePeerDependencies:
@@ -9848,6 +9874,8 @@ snapshots:
   fflate@0.7.5: {}
 
   fflate@0.8.3: {}
+
+  fflate@0.8.4: {}
 
   fill-range@7.1.1:
     dependencies:
@@ -11149,6 +11177,10 @@ snapshots:
     dependencies:
       resolve-protobuf-schema: 2.1.0
 
+  pbf@4.0.2:
+    dependencies:
+      resolve-protobuf-schema: 2.1.0
+
   pbf@5.1.2:
     dependencies:
       resolve-protobuf-schema: 2.1.0
@@ -11194,6 +11226,10 @@ snapshots:
   playwright@1.65.1:
     dependencies:
       playwright-core: 1.65.1
+
+  pmtiles@4.5.0:
+    dependencies:
+      fflate: 0.8.4
 
   pngjs@7.0.0: {}
 
@@ -11774,8 +11810,6 @@ snapshots:
   three-mesh-bvh@0.9.9(three@0.187.0):
     dependencies:
       three: 0.187.0
-
-  three@0.180.0: {}
 
   three@0.187.0: {}
 
