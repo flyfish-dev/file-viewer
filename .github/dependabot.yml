@@ -36,19 +36,55 @@ updates:
       - dependency-name: '@types/react'
         update-types:
           - version-update:semver-major
+      # pako 3 changes Inflate err/msg semantics used by the DICOM deflated-study
+      # path and needs a license inventory refresh.
       - dependency-name: pako
         update-types:
           - version-update:semver-major
       - dependency-name: '@types/pako'
         update-types:
           - version-update:semver-major
-      # 0.0.78's published JS passes four StreamMeshes arguments to a
-      # three-argument WASM binding. Keep the functioning IFC ABI until fixed.
+      # A version bump must move the matching patch in pnpm-workspace.yaml.
+      # Use update-types for routine PRs so security updates still get through.
+      - dependency-name: illustrator-pgf
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: pdfjs-dist
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      # Build the owned adapters and the IFC importer with their verified SDKs.
+      # Test host compatibility and the matching WASM when upgrading them.
+      - dependency-name: '@giro3d/giro3d'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: web-ifc
-        versions:
-          - '0.0.78'
-      # pako 3 changes Inflate err/msg semantics used by the DICOM deflated-study
-      # path and needs a licence ledger refresh, so its majors stay deferred.
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      # Upgrade the DICOM SDK together with the native codec provenance,
+      # license inventory and browser tests.
+      - dependency-name: '@cornerstonejs/core'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: '@cornerstonejs/dicom-image-loader'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: '@cornerstonejs/metadata'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
 
   # The cold consumer is outside the workspace. Framework and compiler peers
   # must move together rather than producing individually incompatible PRs.

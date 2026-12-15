@@ -54,6 +54,30 @@ test('only frozen CAD sources are excluded from npm updates', () => {
   assert.match(root, /security-updates:\s+applies-to: security-updates\s+patterns:\s+- '\*'/)
   assert.doesNotMatch(root, /dependency-name: ['"]?dompurify/)
 })
+test('Dependabot leaves patched packages and audited renderer inputs to coordinated upgrades', () => {
+  const root = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
+  const rules = root.split(/^      - dependency-name: /m).slice(1)
+  const patched = [...read('pnpm-workspace.yaml').matchAll(/^  (\S+)@[\d.]+: patches\//gm)]
+  const coordinated = new Set([
+    ...patched.map(([, name]) => name),
+    '@giro3d/giro3d',
+    'web-ifc',
+    '@cornerstonejs/core',
+    '@cornerstonejs/dicom-image-loader',
+    '@cornerstonejs/metadata'
+  ])
+  const held = new Set()
+  for (const rule of rules) {
+    const name = rule.split('\n', 1)[0].replaceAll("'", '')
+    if (!rule.includes('version-update:semver-patch')) continue
+    assert.match(rule, /\n        update-types:/)
+    assert.doesNotMatch(rule, /\n        versions:/)
+    assert.match(rule, /version-update:semver-major/)
+    assert.match(rule, /version-update:semver-minor/)
+    held.add(name)
+  }
+  assert.deepEqual(held, coordinated)
+})
 test('independently released tooling patches are accepted', () => {
   const changed = structuredClone(fixture)
   for (const section of ['dependencies', 'devDependencies'])
