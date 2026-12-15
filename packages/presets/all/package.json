@@ -92,7 +92,7 @@
     "@file-viewer/renderer-hangul": "workspace:3.4.1",
     "@file-viewer/renderer-iwork": "workspace:3.4.1",
     "@file-viewer/renderer-wordperfect": "workspace:3.4.1",
-    "@fontsource-variable/noto-sans-sc": "5.3.1"
+    "@fontsource-variable/noto-sans-sc": "5.3.2"
   },
   "devDependencies": {
     "typescript": "^6.0.3"
