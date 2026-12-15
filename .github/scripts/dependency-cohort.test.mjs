@@ -54,12 +54,15 @@ test('only frozen CAD sources are excluded from npm updates', () => {
   assert.match(root, /security-updates:\s+applies-to: security-updates\s+patterns:\s+- '\*'/)
   assert.doesNotMatch(root, /dependency-name: ['"]?dompurify/)
 })
-test('Dependabot leaves patched packages and audited renderer inputs to coordinated upgrades', () => {
+test('Dependabot leaves version-bound dependencies to coordinated upgrades', () => {
   const root = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
   const rules = root.split(/^      - dependency-name: /m).slice(1)
   const patched = [...read('pnpm-workspace.yaml').matchAll(/^  (\S+)@[\d.]+: patches\//gm)]
   const coordinated = new Set([
     ...patched.map(([, name]) => name),
+    '@types/react',
+    'playwright',
+    'xslt-polyfill',
     '@giro3d/giro3d',
     'web-ifc',
     '@cornerstonejs/core',
@@ -287,6 +290,23 @@ test('IFC importer and copied WASM use the same verified physical web-ifc packag
   )
 })
 
+test('modern React consumers keep React 19 types when the legacy wrappers update', () => {
+  for (const directory of [
+    'apps/component-demo',
+    'apps/docs-site',
+    'examples/react-vite',
+    'packages/compat/react',
+    'packages/components/react',
+    'packages/components/react-full'
+  ]) {
+    const path = `${directory}/package.json`
+    const manifest = JSON.parse(read(path))
+    assert.match(manifest.devDependencies['@types/react'], /^[~^]?19\./, path)
+    const require = createRequire(new URL(`../../${path}`, import.meta.url))
+    assert.match(require('@types/react/package.json').version, /^19\./, path)
+    assert.match(require('react/package.json').version, /^19\./, path)
+  }
+})
 test('React legacy wrappers keep React 17 declarations when modern type packages update', () => {
   const rootUpdates = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
   assert.match(
