@@ -6,6 +6,8 @@ The PPTX Worker preserves every supported plot group in `data.chartModel`, inclu
 
 The default Billboard renderer supports bar/line/area combinations, primary and secondary value axes, visibility/direction/limits, common decimal and percentage formats, category hierarchies and value/category/series labels. Existing doughnut hole/angle/point-color and stacked chart behavior remains covered by the browser suite.
 
+For radar, bubble and stock charts the default renderer draws SVG directly. Bubble points carry a separate `size` value. Missing coordinates stay null. For `bar3DChart`, `area3DChart` and `line3DChart`, the chart capability projects the data onto a flat plot. The application hook receives the original groups and `model.view3D` before that projection. It can use the camera, depth and gap settings in another renderer.
+
 Applications that need another chart backend can register a renderer receiving the Worker model directly:
 
 ```ts

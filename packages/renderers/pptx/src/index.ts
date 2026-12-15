@@ -1,4 +1,4 @@
-export { PptxViewer } from './viewer';
+export { PptxDocument, PptxViewer } from './viewer';
 export { PptxPresentation } from './presentation';
 export type { PptxPresentationLabels, PptxPresentationState } from './presentation';
 export type { PptxPlaybackOptions } from './playback-types';
@@ -16,6 +16,8 @@ export {
 } from './options';
 export type {
   NativePptxEngineOptions,
+  PptxDocumentOptions,
+  PptxSlideSummary,
   PptxDiagnosticError,
   PptxDiagnosticErrorCode,
   PptxFitMode,

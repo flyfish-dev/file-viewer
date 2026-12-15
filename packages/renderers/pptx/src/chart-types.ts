@@ -1,6 +1,7 @@
 /** Serializable DrawingML metadata carried by the actual PPTX Worker. */
 export type PptxChartType = 'lineChart' | 'barChart' | 'areaChart' | 'scatterChart' |
-  'pieChart' | 'pie3DChart' | 'doughnutChart';
+  'pieChart' | 'pie3DChart' | 'doughnutChart' | 'radarChart' | 'bubbleChart' |
+  'line3DChart' | 'bar3DChart' | 'area3DChart' | 'stockChart';
 
 export interface PptxChartFont {
   family?: string;
@@ -26,6 +27,12 @@ export interface PptxChartLabels {
 }
 
 export interface PptxChartOptions {
+  radarStyle?: 'standard' | 'marker' | 'filled';
+  bubbleScale?: number;
+  showNegativeBubbles?: boolean;
+  sizeRepresents?: 'area' | 'w';
+  gapDepth?: number;
+  shape?: string;
   grouping?: 'standard' | 'clustered' | 'stacked' | 'percentStacked';
   holeSize?: number;
   firstSliceAngle?: number;
@@ -38,7 +45,7 @@ export interface PptxChartOptions {
 
 export interface PptxChartSeries {
   key: string | number;
-  values: Array<{ x: string | number | null; y: number | null }>;
+  values: Array<{ x: string | number | null; y: number | null; size?: number | null }>;
   xlabels: Record<string, string | number>;
   /** Original indexed hierarchy, from innermost to outermost category level. */
   categoryLevels?: Array<Record<string, string>>;
@@ -72,6 +79,7 @@ export interface PptxChartGroup {
 }
 
 export interface PptxChartModel {
+  view3D?: { rotX?: number; rotY?: number; perspective?: number; depthPercent?: number; rightAngleAxes?: boolean };
   schemaVersion: 1;
   groups: PptxChartGroup[];
   axes: PptxChartAxis[];

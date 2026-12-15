@@ -19,7 +19,7 @@ export interface PptxPresentationLabels {
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-const interactive = 'video, audio, [data-pptx-video-poster], button, a, input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+const interactive = 'video, audio, [data-pptx-video-poster], [data-pptx-slide-link], button, a, input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 
 /**
  * Full-screen slideshow for a rendered PPTX deck.
@@ -135,6 +135,30 @@ export class PptxPresentation {
 
   get state(): PptxPresentationState {
     return { active: this.active, slideNumber: this.current, total: this.viewer.slideCount };
+  }
+
+  /** Reuse the slideshow timeline without taking document focus or owning the viewport. */
+  async embed(slideNumber: number, interactiveContent: boolean) {
+    if (this.active || !this.viewer.slideCount) return;
+    const stage = this.viewer.target.ownerDocument.createElement('div');
+    stage.className = 'flyfish-pptx-embedded';
+    this.stage = this.overlay = stage;
+    this.viewer.scaleBox.replaceWith(stage);
+    stage.appendChild(this.viewer.scaleBox);
+    this.viewer.content.classList.add('is-presenting');
+    if (interactiveContent) {
+      this.on(stage, 'click', event => {
+        const target = event.target as Element;
+        if (!event.defaultPrevented && !target.closest?.(interactive)) this.player?.trigger(target);
+      });
+      if (this.viewer.hasSlidePlayback) {
+        const runtime = await loadSlideShow();
+        if (this.overlay !== stage) return;
+        this.runtime = runtime;
+      }
+    }
+    this.goTo(slideNumber);
+    if (this.overlay === stage) this.layout();
   }
 
   async enter(slideNumber = this.current) {
@@ -587,7 +611,7 @@ export class PptxPresentation {
   }
 
   private handleKey(event: KeyboardEvent) {
-    if (!this.active || event.altKey || event.metaKey || event.ctrlKey) {
+    if (!this.active || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) {
       return;
     }
 

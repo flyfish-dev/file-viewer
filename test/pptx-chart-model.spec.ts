@@ -29,6 +29,49 @@ const libraries = { bar: () => 'bar', line: () => 'line', area: () => 'area' };
 
 afterEach(() => registerPptxChartRenderer(null));
 describe('DrawingML chart groups and metadata', () => {
+  it.each(['bar3DChart', 'area3DChart', 'line3DChart', 'stockChart', 'radarChart'])(
+    'keeps %s visible to custom chart renderers without flattening the model', async chartType => {
+      const chart = { 'c:view3D': { 'c:rotX': val(20), 'c:rotY': val(33), 'c:depthPercent': val(140) },
+        'c:plotArea': { ['c:' + chartType]: {
+          'c:ser': [series('Revenue', [3, 9]), series('Costs', [2, 6])],
+          'c:gapDepth': val(55), 'c:radarStyle': val('filled'), 'c:axId': [val(4), val(7)],
+        } } }
+      const model = extractChartModel({ 'c:chartSpace': { 'c:chart': chart } }) as PptxChartModel
+      const group = model.groups[0]
+      expect(group).toMatchObject({ chartType, axisIds: ['4', '7'] })
+      expect(group.series.map(s => s.values.map(p => p.y))).toEqual([[3, 9], [2, 6]])
+      if (chartType === 'radarChart') expect(group.options.radarStyle).toBe('filled')
+      if (chartType.includes('3D')) {
+        expect(group.options.gapDepth).toBe(55)
+        expect(model.view3D).toMatchObject({ rotX: 20, rotY: 33, depthPercent: 140 })
+      }
+      const { document } = parseHTML('<html><body><div id="plot"></div></body></html>')
+      const release = vi.fn()
+      const render = vi.fn(() => ({ destroy: release }))
+      registerPptxChartRenderer(render)
+      const handle = await renderPptxPostProcessing({ MsgQueue: [
+        { type: 'createChart', data: { chartID: 'plot', chartType, chartData: group.series, chartModel: model } },
+      ] }, document.body)
+      expect(render).toHaveBeenCalledWith(model, document.getElementById('plot'))
+      handle?.destroy()
+      expect(release).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('aligns bubble size to the original index and preserves missing coordinates', () => {
+    const plot = { 'c:bubbleChart': {
+      'c:ser': { 'c:xVal': { 'c:numLit': points([1, 3, 8]) },
+        'c:yVal': { 'c:numLit': points([2, 6]) },
+        'c:bubbleSize': { 'c:numLit': points([7, -3, 9]) } },
+      'c:bubbleScale': val(125), 'c:showNegBubbles': val(1), 'c:sizeRepresents': val('w'),
+    } }
+    const model = extractChartModel({ 'c:chartSpace': { 'c:chart': { 'c:plotArea': plot } } }) as PptxChartModel
+    expect(model.groups[0].series[0].values).toEqual([
+      { x: 1, y: 2, size: 7 }, { x: 3, y: 6, size: -3 }, { x: 8, y: null, size: 9 },
+    ])
+    expect(model.groups[0].options).toMatchObject({ bubbleScale: 125, showNegativeBubbles: true, sizeRepresents: 'w' })
+  })
+
   it('serializes authored font rules even before the chart is connected to a style sheet', () => {
     const { document } = parseHTML('<html><body></body></html>');
     const surface = document.createElement('div');

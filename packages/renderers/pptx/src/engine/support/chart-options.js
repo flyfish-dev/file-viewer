@@ -55,7 +55,7 @@ export function extractChartOptions(group, chart, resolveColor, resolveFont) {
     },
     // Indexed point fills must not move when labels are repeated or blank.
     series: many(group?.['c:ser']).map(series => ({
-      color: safeColor(series?.['c:spPr']),
+      color: safeColor(series?.['c:spPr']) ?? safeColor(series?.['c:spPr']?.['a:ln']),
       ...(series?.['c:dLbls'] ? { labels: extractChartLabels(series['c:dLbls'], resolveColor, resolveFont) } : {}),
       points: Object.fromEntries(many(series?.['c:dPt']).flatMap(point => {
         const index = unsigned(valueOf(point, 'c:idx'), 0, Number.MAX_SAFE_INTEGER, undefined);

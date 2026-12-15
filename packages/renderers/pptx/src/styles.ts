@@ -31,6 +31,8 @@ const legacyPptxCss = `
 .slide table{position:absolute;table-layout:fixed;box-sizing:border-box;overflow:hidden}
 .slide table tr,.slide table td{box-sizing:border-box;min-width:0;overflow:hidden}
 .slide .pptx-table-cell-content{box-sizing:border-box;min-height:0;overflow:hidden}
+.slide [data-pptx-slide-link]{cursor:pointer}
+.slide [data-pptx-slide-link]:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .slide svg.drawing{position:absolute;overflow:visible}
 .slide-background [data-pptx-duotone] + svg.drawing,
 .slide-background [data-pptx-duotone]:has(+ canvas[data-pptx-backdrop]){display:none!important}
@@ -91,6 +93,9 @@ ${scopePptxContentStyleText(legacyPptxCss)}
 .flyfish-pptx-presentation{position:fixed;inset:0;z-index:2147483000;display:block;overflow:hidden;background:#000;cursor:default;user-select:none;-webkit-user-select:none}
 .flyfish-pptx-presentation:focus{outline:none}
 .flyfish-pptx-presentation-stage{position:absolute;inset:0;overflow:hidden}
+.flyfish-pptx-embedded{position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;isolation:isolate}
+.flyfish-pptx-embedded .flyfish-pptx-scale-box{position:absolute;inset:0;margin:0}
+.flyfish-pptx-static,.flyfish-pptx-static *{pointer-events:none!important;user-select:none}
 .flyfish-pptx-presentation .flyfish-pptx-scale-box{position:absolute;inset:0;width:100%;height:100%;margin:0}
 .flyfish-pptx-presentation .flyfish-pptx-thumbnail{display:none}
 .flyfish-pptx-content.is-presenting{will-change:auto}
@@ -128,7 +133,7 @@ ${scopePptxContentStyleText(legacyPptxCss)}
   .flyfish-pptx-content.is-presenting.has-fitted-slots > .is-transition-outgoing video[data-pptx-media-id]{will-change:transform}
   .flyfish-pptx-content.is-presenting .is-transition-outgoing video[data-pptx-media-id]::-webkit-media-controls{opacity:0!important;pointer-events:none!important}
 }
-.flyfish-pptx-content:not(.is-presenting) [data-pptx-static-hidden],.flyfish-pptx-content.is-presenting [data-pptx-playback-hidden]{visibility:hidden!important;pointer-events:none}
+.flyfish-pptx-content:not(.is-presenting) [data-pptx-static-hidden],.flyfish-pptx-content.flyfish-pptx-static [data-pptx-static-hidden],.flyfish-pptx-content.is-presenting [data-pptx-playback-hidden]{visibility:hidden!important;pointer-events:none}
 .flyfish-pptx-content.is-presenting > .is-active-slide{position:relative;z-index:1}
 .flyfish-pptx-content.is-presenting > [data-pptx-gallery]{-webkit-box-reflect:below 1px linear-gradient(transparent 76%,rgba(0,0,0,.68))}
 .flyfish-pptx-content.is-presenting > :is(.slide,.flyfish-pptx-slide-slot).is-transition-outgoing{display:block;position:absolute;top:0;left:0;z-index:0;pointer-events:none}

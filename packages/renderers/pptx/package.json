@@ -59,6 +59,7 @@
     "!dist/chart-config.d.ts",
     "!dist/chart-legend.d.ts",
     "!dist/chart-runtime.d.ts",
+    "!dist/chart-special.d.ts",
     "!dist/chart-text.d.ts",
     "!dist/drawing-duotone.d.ts",
     "!dist/module-worker.d.ts",

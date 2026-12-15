@@ -98,14 +98,18 @@ export function extractChartData(seriesNode) {
 }
 
 /** A normalized model can represent every scatter series, unlike the legacy tuple. */
-export function extractScatterSeries(seriesNode) {
+export function extractScatterSeries(seriesNode, bubbles = false) {
   return asArray(seriesNode).map((item, index) => {
     const xs = readPoints(item?.['c:xVal']);
     const ys = readPoints(item?.['c:yVal']);
-    const indices = [...new Set([...xs.keys(), ...ys.keys()])].sort((a, b) => a - b);
+    const sizes = bubbles ? readPoints(item?.['c:bubbleSize']) : undefined;
+    const indices = [...new Set([...xs.keys(), ...ys.keys(), ...(sizes?.keys() ?? [])])].sort((a, b) => a - b);
     return {
       key: seriesKey(item, index),
-      values: indices.map(index => ({ x: asNumber(xs.get(index)), y: asNumber(ys.get(index)) })),
+      values: indices.map(index => ({
+        x: asNumber(xs.get(index)), y: asNumber(ys.get(index)),
+        ...(sizes ? { size: asNumber(sizes.get(index)) } : {}),
+      })),
       xlabels: {},
     };
   });

@@ -294,6 +294,10 @@ const options = {
 | `model.linearUnit` / `model.linearDeflectionType` / `model.linearDeflection` / `model.angularDeflection` | 控制 OCCT 导入单位和三角化精度；没有明确业务要求时保留内核默认值，避免过细网格放大解析时间和内存占用 |
 | `binary.maxFileBytes` / `binary.maxParseMilliseconds` / `binary.maxStructureNodes` / `binary.maxStructureDepth` / `binary.maxStringBytes` | 限制显式二进制检查器的 Worker 输入、解析时间、结构树复杂度与解码字符串。默认分别是 16 MiB、5 秒、512 个节点、16 层和 4 KiB。 |
 
+### 在自己的弹窗里播放幻灯片
+
+需要自定义按钮、手势或双栏对照时，用 [PPTX 独立查看器](https://github.com/flyfish-dev/file-viewer/blob/main/packages/renderers/pptx/README.zh-CN.md#把幻灯片嵌入自己的页面)。用 `PptxDocument.open` 打开一次文稿，给每个容器设好宽高，再调用 `PptxViewer.open` 并传入 `mode: 'single'`。静态封面可用 `slides: [1]` 和 `interactive: false`。双栏对照时，在 `onSlideChange` 里调用 `otherViewer.goToSlide(page)` 同步翻页，页码从 1 开始。以上参数只用于独立查看器。
+
 ## preset 与 renderer 装配矩阵
 
 `preset` 是产品级能力包，适合大多数项目；`renderers` 是精确装配入口，适合只要少数格式或自研 renderer 的项目。两者可以一起使用，但建议保持 `rendererMode:'replace'`，让当前 viewer 的能力集可读、可审计、可复现。

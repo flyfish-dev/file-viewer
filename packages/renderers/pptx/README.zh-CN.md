@@ -36,6 +36,42 @@ viewer.destroy()
 
 在 Flyfish File Viewer 中通常无需直接使用本包，`@file-viewer/core` 会按 PPTX 类型自动按需加载。
 
+## 把幻灯片嵌入自己的页面
+
+给容器设好宽高，用 `mode: 'single'` 显示一页。适合在弹窗里放映，或把两份文稿并排对照。工具栏、手势、键盘和全屏由你的页面控制。请使用和查看器同一版本的 Worker。
+
+```ts
+import { PptxDocument, PptxViewer } from '@file-viewer/pptx'
+
+const deck = await PptxDocument.open(await file.arrayBuffer(), { workerUrl })
+const cover = await PptxViewer.open(deck, thumbnail, {
+  mode: 'single', slides: [1], mediaProcess: false, interactive: false,
+})
+const outline = await deck.getOutline()
+const viewer = await PptxViewer.open(deck, stage, {
+  mode: 'single', initialSlide: 1, externalLinkPolicy: 'block',
+  onSlideChange(page) { counter.textContent = `${page} / ${deck.slideCount}` },
+})
+prev.onclick = () => viewer.prevStep()
+next.onclick = () => viewer.nextStep()
+openSection.onclick = () => viewer.goToSlide(outline[0].slideNumber)
+
+function dispose() {
+  prev.onclick = next.onclick = openSection.onclick = null
+  viewer.destroy()
+  cover.destroy()
+  deck.destroy()
+}
+```
+
+- 页码从 1 开始。传入 `slides` 后只解析选中的页，按文稿顺序排列并去重。`viewer.slideCount` 是选中页数，`viewer.slideNumber` 和回调传回原页码。目标页不在选区内时，`goToSlide` 返回 `false`。
+- `nextStep()` 和 `prevStep()` 先播放或撤回页内动画，再翻页。左右对照时，在 `onSlideChange` 中调用 `otherViewer.goToSlide(page)` 即可同步页码。重复跳到当前页会保留动画进度。
+- 文稿内部链接在当前容器跳页。要自行处理跳转，让 `onInternalSlideLink(page)` 返回 `false`。外链默认允许，设为 `'block'` 可禁用。静态封面不会响应链接、指针或键盘焦点，也不会播放动画和音视频。
+- 打开文稿就能读到 `deck.slideCount` 和 `deck.slideDimensions`。需要目录时再调 `getOutline()`，它只读文字，不解压音视频。请把 `title` 和 `summary` 当纯文本显示。多个视图共用一个 Worker 和同一份压缩包，最多缓存 8 页解析结果。在最后一个视图关闭后销毁文稿。
+- 单页模式会等到舞台就绪。默认列表仍然逐页显示，等所有页处理完成可用 `await viewer.ready`。向视图传入 `signal` 可以单独取消本次加载。
+
+雷达图、气泡图和股价图使用内置 SVG 渲染。常规图表需要启用图表能力包。三维柱形图、条形图、折线图和面积图按二维投影展示。`registerPptxChartRenderer` 可以取得原图表类型和三维视角参数。
+
 ## 放映
 
 调用 `viewer.enterPresentation()` 开始放映。点击或按右方向键推进动画，按左方向键回到上一步。

@@ -11,10 +11,10 @@ const dist = resolve(import.meta.dirname, '../dist')
 // URLs), presentation-imports.js (classic script adapter) and playback-media.js
 // (shared with the preview) as independent ESM modules.
 const groups = {
-  viewer: ['sanitize', 'slide-window', 'styles'],
+  viewer: ['document', 'sanitize', 'slide-window', 'styles'],
   presentation: [],
   chart: [],
-  'chart-runtime': ['chart-axis-layout', 'chart-config', 'chart-legend', 'chart-text'],
+  'chart-runtime': ['chart-axis-layout', 'chart-config', 'chart-legend', 'chart-special', 'chart-text'],
   playback: [
     'playback-camera', 'playback-color', 'playback-dissolve', 'playback-effects',
     'playback-geometry', 'playback-graphics', 'playback-text', 'playback-transitions',
