@@ -19,8 +19,11 @@ export async function verifySalesContract({ page, origin, output, evidence }) {
     await page.locator('.desktop-upload-dropzone input[type=file]').setInputFiles({
       name: 'sales-contract.doc', mimeType: 'application/msword', buffer: bytes
     })
-    const surface = page.locator('.msdoc-root').first()
+    // A binary document has one stage, with a separate scaled root per sheet.
+    // Search all sheets and keep checking the original row and text order.
+    const surface = page.locator('.msdoc-stage').first()
     await surface.getByText('60.7', { exact: true }).waitFor({ timeout: 60_000 })
+    assert(await surface.locator('.msdoc-page > .msdoc-root').count() > 1, 'the contract must paginate')
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(() => document.fonts.ready)
     const snapshot = await surface.evaluate(element => ({
@@ -58,7 +61,9 @@ export async function verifySalesContract({ page, origin, output, evidence }) {
       const context = document.createElement('canvas').getContext('2d')
       context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
       const metrics = context.measureText(longest.textContent)
-      const scale = element.getBoundingClientRect().width / element.offsetWidth
+      const sheet = paragraph.closest('.msdoc-root')
+      if (!sheet) throw new Error(`Missing sheet for paragraph ${prefix}`)
+      const scale = sheet.getBoundingClientRect().width / sheet.offsetWidth
       const advance = Math.min(...rects.slice(1).map((rect, index) => rect.top - rects[index].top))
       const inkHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent
       const fontHeight = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent
