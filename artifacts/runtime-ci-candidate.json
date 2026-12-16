@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "bbc40e0d494d5b6bad4b448566291f66c5d3746f",
-  "manifestSha256": "f5b1b5460582ef338b55bd1f119e1ad54c637b48aba0d432078678cdb336984b",
-  "tag": "v3.4.1-candidate-f5b1b5460582",
+  "sourceCommit": "1b29296f9847ba3a56e8e1f6fe4ad916bac190c5",
+  "manifestSha256": "3db8f2be42fdd5085900e191ce6f2fca3c9db8ab196d81702f096a6ab3bcb964",
+  "tag": "v3.4.2-candidate-3db8f2be42fd",
   "registrySupport": [
     {
       "packageName": "@file-viewer/docx",
       "version": "0.3.45",
-      "tarball": "docx-0.3.45.tgz",
+      "tarball": "file-viewer-docx-0.3.45.tgz",
       "tarballSize": 733221,
       "sha256": "21b2ea87f7beec8af287db58410921e417117f90e8173d886df614f563ca3f5d",
       "integrity": "sha512-C+AZvs1bWn9hmj+txAe3jov3yuU+nPx4MHdDxYSW5bmoUZ9XW7jTurP/Q7qhlAC3uXbSI4MMtj2PwLBZ5ymgVA=="
@@ -30,21 +30,21 @@
     }
   ],
   "productionAuditPayloadSha256": {
-    "web-standard": "baf96ea2a732ed5f88ab965c8c378ef203006e89e1e35250fcafeeceb9f7cbf6",
-    "web-full": "8ff59acb59086b827c7a6b8fb8d30f603acd5f34ca54b5c5a2d571326aae7a28",
-    "vue3-standard": "783b50c73498ef60f1b15444564f158e0b5d774e4d8a6b4802e965829e7b3d6b",
-    "vue3-full": "453c440ed3fa8ad6179f3e9ef75884c1c2ad91c4c81702a217f9d6c25991f7bc",
-    "vue2.7-standard": "86c5037de3ccdb4002a48fdeb05f9ea9650a3a0dfef36649f495c4f1e1cfacff",
-    "vue2.7-full": "ae46be79985d17d8c4390cc774962a92745c90787441ae1604a335c399eff5a5",
-    "vue2.6-standard": "c1d4c44129ebaf1ed0c85cdf0762cea858f6533f0db8b7494b797d2d1b3ca323",
-    "vue2.6-full": "a5f6bc0c7022ecf42509d7cf2c1ee3aef3be3314ad640a87597bfa5b5a65d4c9",
-    "react-standard": "2a2c02520d49a8332b6cf731d0b88c09b3309c789f93543d07b9ca6c21a88795",
-    "react-full": "ad2317272f6d5e6b0c35e68235ada5d3f123bae2c2057d2e784886305b0f607d",
-    "react-legacy-standard": "5978fe350d27029f2158503ff28c3b727baa9150b51a11e8dd7af5d99dd4e466",
-    "react-legacy-full": "e42e9f39f3fca68a457c1341da82fd8198b5d70bf66265dcd53f51fbe2c00591",
-    "svelte-standard": "7a0eefc70bcbd8e68c0fdcf240acab7d266ef831f2419cb20639710225a5ed85",
-    "svelte-full": "67540f1ca91558f1e5fac8bc964656dd6399f75f708c3a07611026fe51660f96",
-    "jquery-standard": "7b3c323e9d35f9af76d1773895ca0943b60d4c29b70aacb0c893cbf792ad4f8b",
-    "jquery-full": "64738a44786480c0f21aaa7538e487597028048c430e815bf04423e1d61496e1"
+    "web-standard": "e1952742ed9ca2b67011e7feda68531d6e1b2421733c5dcb5f2cbc54a23d0e64",
+    "web-full": "0543ab00a16a0ef3575b60f7e3e30544128435b7c15ebc136a02ad049aaebcd1",
+    "vue3-standard": "086fefcacd55e3d5972b16f45d666c7d04db24000a5d59e273dd82261b39e5e6",
+    "vue3-full": "9a71c14dc441f58f8bd18b04ec9808c1f874471fb50acdc37d2f0ecc3b16d777",
+    "vue2.7-standard": "67e11729ab670fb0ebe023bd46ab7b02d24dc9ce5fa6ac4a0f1b5e3a11bd7c6e",
+    "vue2.7-full": "2a8eda92b3517dd385a64335b72660c727e085fc212450200b4ca5afa855c4b3",
+    "vue2.6-standard": "5c6a8032cdbee7322fe48a920340e1e1dd63605f57f761d9419a2c6d5ccd4e41",
+    "vue2.6-full": "2ea4de272fbaaeeefcde8c53028e88caa95518fdcf016867a8546d082fd81644",
+    "react-standard": "a47bfa7f97af2ccd8efb1de18bd19151dca0f6d662f40c82d343dbdad3ef51f7",
+    "react-full": "4d0da296c9b55dcc36c9635ff10283018595f73230d97de00a479c5585fc1876",
+    "react-legacy-standard": "a33cec8da9120d5374c2723857ab4336daf7449ac15108fbe4ca954a5d788810",
+    "react-legacy-full": "9d7ff527810db10a9e976c324f952f2ebc4acbe8fd2d48b4eb09f3307951c8d6",
+    "svelte-standard": "49648047c4c3e4af09608659645dd1606ab8d5601db736b3d95ce40eb228bf1a",
+    "svelte-full": "6f0c1264fc1138679b53835409f1e3c916963d3368771f4735007c7a5dfe5f93",
+    "jquery-standard": "33c1532b38abf3d3ab49e0e08b910fa4365c5563709a469e05f098f60c2e5feb",
+    "jquery-full": "4735c0d781a189a3ffd5349fc160adb16960b616259d409df26f1b564bf56dfe"
   }
 }

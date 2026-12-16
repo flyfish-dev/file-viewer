@@ -6,11 +6,11 @@ import { CAD_SOURCE_ARCHIVE_NAME, readCadCorrespondingSource, verifyCadPreferred
 // This immutable public snapshot was read back and cold-built on Linux ARM64.
 // The normal release verifier separately compares its canonical and actual Full runtimes.
 export const CAD_PUBLIC_CORRESPONDING_SOURCE = Object.freeze({
-  sourceCommit: '2c41fe871c4eaf59d88c086d344574ffa77e33f9',
-  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/2c41fe871c4eaf59d88c086d344574ffa77e33f9',
-  sha256: 'ea9cc6668f3197b44107d358fe0dad4b28f1dbd6e4daa05f8b8ffb4e38b2059d',
-  bytes: 205447317,
-  buildDirectory: 'packages/build-support/cad-source-snapshots/3.4.1',
+  sourceCommit: '0220e12d8891d146c3649cb9592317d3238e5602',
+  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602',
+  sha256: 'f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421',
+  bytes: 208961318,
+  buildDirectory: 'packages/build-support/cad-source-snapshots/3.4.2',
   runtimeSha256: '23d4006cd980e01dae5986ea38275e315942eaefc1f00eb5efd08937df5938b2'
 })
 
@@ -42,15 +42,15 @@ export function reviewedCadNativeSource(owner) {
 }
 
 export const CAD_INTEGRATION_SOURCE = Object.freeze({
-  releaseVersion: '3.4.1',
-  sha256: '50af3e483180faf2dea22623daeae8cec7c9eedf4a335c21c9a2059df5e3c813',
-  bytes: 490239,
-  files: 129,
+  releaseVersion: '3.4.2',
+  sha256: '11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7',
+  bytes: 490748,
+  files: 130,
   runtimeBytes: 851598,
   runtimeSha256: '23d4006cd980e01dae5986ea38275e315942eaefc1f00eb5efd08937df5938b2',
   cadVersion: '0.8.5',
   dwfVersion: '0.6.8',
-  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/2c41fe871c4eaf59d88c086d344574ffa77e33f9'
+  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602'
 })
 
 export function cadIntegrationSourceNotice(releaseVersion) {
