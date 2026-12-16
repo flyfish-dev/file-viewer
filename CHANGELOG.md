@@ -19,6 +19,14 @@
 - Expose the existing code/text and Markdown zoom providers through the shared capability declarations; retain provider-owned action limits (#483).
 - Run the existing PDF annotation regression and retain its reports and screenshots in Public CI (#440).
 
+## File Viewer v3.4.2
+
+- Embed a single PowerPoint slide in your own layout. Control slides and animation steps from your toolbar, keep two views in sync and decide which links can open.
+- Reuse one PPTX document for the cover, outline and presentation. Static previews can skip audio and video.
+- Restore regular text weight, Chinese font fallbacks, bullet points and vertical alignment in merged table cells. Internal slide links stay in the viewer.
+- Show radar charts and pass radar, bubble, stock and 3D chart data to custom renderers. The built-in renderer projects 3D charts onto a flat view.
+- Paginate legacy Word documents when the file has no saved page layout. Use the page controls to jump through long documents.
+
 ## File Viewer v3.4.1
 
 - Step through animations, play embedded media and switch slides with transitions in PPTX presentation mode. Charts and 3D scenes load on demand. Complex 3D, particle and Morph effects can still differ from PowerPoint (#555).

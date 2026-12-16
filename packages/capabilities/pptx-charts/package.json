@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/capability-pptx-charts",
-  "version": "3.4.1",
+  "version": "3.4.2",
   "private": false,
   "type": "module",
   "description": "Opt-in chart runtime for the File Viewer native PPTX renderer.",
@@ -27,7 +27,7 @@
     "type-check": "node ../../build-support/check-bundled-types.mjs"
   },
   "dependencies": {
-    "@file-viewer/pptx": "workspace:3.4.1"
+    "@file-viewer/pptx": "workspace:3.4.2"
   },
   "devDependencies": {
     "@types/d3-format": "^3.0.4",

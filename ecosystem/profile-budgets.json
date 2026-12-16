@@ -190,7 +190,8 @@
     }
   },
   "standardEntryChunkCountsByVersion": {
-    "3.4.1": { "web": 87, "vue3": 87, "react": 87 }
+    "3.4.1": { "web": 87, "vue3": 87, "react": 87 },
+    "3.4.2": { "web": 87, "vue3": 87, "react": 87 }
   },
   "standardEntryChunkBudgets": {
     "web": {

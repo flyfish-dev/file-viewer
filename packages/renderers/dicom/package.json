@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-dicom",
-  "version": "3.4.1",
+  "version": "3.4.2",
   "private": false,
   "type": "module",
   "sideEffects": false,
@@ -75,7 +75,7 @@
     "verify:packed-browser": "pnpm --filter @file-viewer/core build && pnpm build && node scripts/verify-packed-browser.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.1"
+    "@file-viewer/core": "workspace:3.4.2"
   },
   "devDependencies": {
     "@cornerstonejs/core": "5.19.4",

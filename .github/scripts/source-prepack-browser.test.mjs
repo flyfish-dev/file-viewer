@@ -703,6 +703,7 @@ test('the current profile rejects superseded Playwright and independently measur
   )
   assert.equal(collect({ required: metadataRequired, events: metadataEvents }).length, 6)
   for (const sha256 of [
+    'cd9ebce6062e9739df3cdd8eb23d43ecc4c4f4110a4141300e73c1371486f699',
     '873b623e1fe20ee390e47d0aeba360b1ac975e0c1bdde2c893628ba5439c701d',
     'b727f15222df59599e92e9cd9539852318f814aa40a2b85a72030c1542664e29',
     '5165977c1f33578a49618cb6641b6324c63cdbbf76a2e1acbec6bc25553a51b2',
