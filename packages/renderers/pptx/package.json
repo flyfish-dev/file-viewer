@@ -100,7 +100,7 @@
     "dompurify": "3.5.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
     "billboard.js": "4.1.5",
     "d3-format": "^3.1.3",
