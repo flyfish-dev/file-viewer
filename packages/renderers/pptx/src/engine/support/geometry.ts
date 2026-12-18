@@ -157,3 +157,19 @@ export const getInverseCenteredShapeTransform = (
     .map(formatSvgNumber)
     .join(' ')})`
 }
+
+/** DrawingML roundRect uses one circular radius, limited to half the short side. */
+export function getRoundedRectanglePath(width: number, height: number, adjustment: number): string {
+  const radius = (Math.min(width, height) * Math.max(0, Math.min(50000, adjustment))) / 100000;
+  if (!radius) return `M0,0 H${width} V${height} H0 Z`;
+
+  const right = width - radius;
+  const bottom = height - radius;
+  const arc = `A${radius},${radius} 0 0 1`;
+  return [
+    `M${radius},0 H${right} ${arc} ${width},${radius}`,
+    `V${bottom} ${arc} ${right},${height}`,
+    `H${radius} ${arc} 0,${bottom}`,
+    `V${radius} ${arc} ${radius},0 Z`,
+  ].join(' ');
+}
