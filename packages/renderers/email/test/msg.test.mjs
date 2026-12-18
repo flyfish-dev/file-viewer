@@ -155,6 +155,20 @@ test('RTF: CJK hex byte runs are not split at 8192 bytes', () => {
   const raw = String.raw`{\rtf1\ansi\ansicpg65001 ` + 'a'.repeat(8191) + String.raw`\'e4\'b8\'ad}`;
   assert.equal(extractMsgRtf(text.encode(raw)).text, 'a'.repeat(8191) + '中');
 });
+test('RTF: font charset selects the code page for hex byte runs', () => {
+  const fonts = String.raw`{\fonttbl{\f0\fswiss\fcharset0 Arial;}{\f4\fswiss\fcharset134 Simsun;}}`;
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252\deff0` + fonts + String.raw`A{\f4 \'b6\'a6\'be\'fc}\'e9\f4\'b6\'a6\plain\'e9\f4\'b6\'a6\f0\'e9}`;
+  assert.equal(extractMsgRtf(text.encode(rtf)).text, 'A鼎军é鼎é鼎é');
+  const html = String.raw`{\rtf1\ansi\ansicpg1252\fromhtml1\deff0` + fonts + String.raw`{\*\htmltag19 <p>}{\f4\fs24\htmlrtf0 \'b6\'a6\'be\'fc}{\*\htmltag19 </p>}}`;
+  assert.equal(extractMsgRtf(text.encode(html), 1252).html, '<p>鼎军</p>');
+  const deff = String.raw`{\rtf1\ansi\ansicpg1252\deff4` + fonts + String.raw`\'b6\'a6{\f0 \'e9}}`;
+  assert.equal(extractMsgRtf(text.encode(deff)).text, '鼎é');
+});
+test('RTF: font code pages without a native decoder load the legacy tables', async () => {
+  const load = () => import(new URL('msgLegacy.js', dist));
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset0 Arial;}{\f1\fcharset255\cpg437 Terminal;}}\'82{\f1 \'82}}`;
+  assert.equal((await extractMsgRtf(text.encode(rtf), 1252, load)).text, '‚é');
+});
 test('RTF: encapsulated HTML excludes htmlrtf fallback content', () => {
   const rtf = String.raw`{\rtf1\ansi\fromhtml1{\*\htmltag1 <p>}Body{\*\htmltag1 </p>}\htmlrtf1 ignored\htmlrtf0}`;
   assert.equal(extractMsgRtf(text.encode(rtf)).html, '<p>Body</p>');

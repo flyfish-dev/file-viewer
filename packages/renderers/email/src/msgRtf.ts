@@ -79,13 +79,34 @@ const SKIPPED = new Set([
   'listtable', 'listoverridetable', 'listtext', 'pntext', 'fldinst',
   'datastore', 'themedata', 'colorschememapping', 'xmlnstbl', 'generator',
 ]);
+// \fcharsetN values that name a code page (RTF 1.9.1). ANSI (0), default (1)
+// and symbol (2) fonts keep the document code page.
+const FONT_CHARSET_PAGES: Readonly<Record<number, number>> = {
+  77: 10000, 128: 932, 129: 949, 130: 1361, 134: 936, 136: 950, 161: 1253, 162: 1254,
+  163: 1258, 177: 1255, 178: 1256, 186: 1257, 204: 1251, 222: 874, 238: 1250, 254: 437, 255: 850,
+};
 interface GroupState {
   skip: boolean;
   htmlTag: boolean;
   htmlRtf: boolean;
   uc: number;
   decode: (bytes: Uint8Array) => string;
+  /** Document (\ansicpg) decoder, used when the current font has no code page. */
+  ansiDecode: (bytes: Uint8Array) => string;
+  font?: number;
+  fontTable: boolean;
   starred: boolean;
+}
+
+/** Code pages declared by the font table: \cpgN wins over \fcharsetN. */
+function fontPages(source: string): number[] {
+  const pages: number[] = [];
+  for (const match of source.matchAll(/\\(fcharset|cpg)(\d{1,5})(?!\d)/g)) {
+    const value = Number(match[2]);
+    const page = match[1] === 'cpg' ? value : FONT_CHARSET_PAGES[value];
+    if (page) pages.push(page);
+  }
+  return pages;
 }
 
 export function extractMsgRtf(bytes: Uint8Array, page?: number, load?: LoadMsgCodepages) {
@@ -114,6 +135,9 @@ export function extractMsgRtf(bytes: Uint8Array, page?: number, load?: LoadMsgCo
     for (const match of source.matchAll(/\\ansicpg(\d{1,5})(?!\d)/g)) {
       if (!decoderFor(Number(match[1]))) return withTables();
     }
+    for (const fontPage of fontPages(source)) {
+      if (!decoderFor(fontPage)) return withTables();
+    }
   }
   return extractRtfText(source, page, decoderFor);
 }
@@ -121,9 +145,18 @@ export function extractMsgRtf(bytes: Uint8Array, page?: number, load?: LoadMsgCo
 function extractRtfText(
   source: string, page: number | undefined, decoderFor: (page?: number) => GroupState['decode'] | undefined
 ): { text: string; html?: string } {
+  const initial = decoderFor(page) || decoderFor(1252) || (bytes => new TextDecoder().decode(bytes));
   let state: GroupState = {
-    skip: false, htmlTag: false, htmlRtf: false, uc: 1, starred: false,
-    decode: decoderFor(page) || decoderFor(1252) || (bytes => new TextDecoder().decode(bytes))
+    skip: false, htmlTag: false, htmlRtf: false, uc: 1, starred: false, fontTable: false,
+    decode: initial, ansiDecode: initial
+  };
+  // Font number -> code page, from \fonttbl. Hex escapes are bytes in the
+  // code page of the current font, which may differ from \ansicpg.
+  const fonts = new Map<number, number>();
+  let defaultFont: number | undefined;
+  const applyFont = () => {
+    const fontPage = fonts.get(state.font ?? defaultFont ?? -1);
+    state.decode = (fontPage && decoderFor(fontPage)) || state.ansiDecode;
   };
   const stack: GroupState[] = [];
   const text: string[] = [];
@@ -163,7 +196,10 @@ function extractRtfText(
     if (char === '}') {
       flush();
       if (!stack.length) throw new Error('Unbalanced Outlook RTF document.');
+      const closedFontTable = state.fontTable;
       state = stack.pop()!;
+      // \deff may name a font that is only defined by the table just closed.
+      if (closedFontTable && !state.fontTable) applyFont();
       fallback = 0;
       rootClosed = stack.length === 0;
       continue;
@@ -200,8 +236,26 @@ function extractRtfText(
     if (word === 'htmltag' || word === 'mhtmltag') state.htmlTag = true;
     if (word === 'htmlrtf') state.htmlRtf = value !== 0;
     if (word === 'fromhtml' && value === 1) fromHtml = true;
+    if (word === 'fonttbl') state.fontTable = true;
+    if (state.fontTable) {
+      if (word === 'f' && value !== undefined) state.font = value;
+      if ((word === 'fcharset' || word === 'cpg') && value !== undefined && state.font !== undefined) {
+        const fontPage = word === 'cpg' ? value : FONT_CHARSET_PAGES[value];
+        if (fontPage && (word === 'cpg' || !fonts.has(state.font))) fonts.set(state.font, fontPage);
+      }
+    } else if (word === 'f' && value !== undefined) {
+      state.font = value;
+      applyFont();
+    } else if (word === 'plain') {
+      state.font = undefined;
+      applyFont();
+    } else if (word === 'deff' && value !== undefined) {
+      defaultFont = value;
+      applyFont();
+    }
     if (word === 'ansicpg' && value !== undefined) {
-      state.decode = decoderFor(value) || state.decode;
+      state.ansiDecode = decoderFor(value) || state.ansiDecode;
+      applyFont();
     }
     if (word === 'uc' && value !== undefined) state.uc = Math.max(0, Math.min(16, value));
     if (word === 'u' && value !== undefined) {
