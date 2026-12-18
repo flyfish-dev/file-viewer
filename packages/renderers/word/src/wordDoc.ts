@@ -342,7 +342,67 @@ function buildMsDocPrintStyle(target: HTMLDivElement) {
   })
 }
 
-function makeMsDocResponsive(target: HTMLDivElement, stage: HTMLElement, measure: boolean, binary: boolean) {
+/** Fit oversized, loaded inline pictures in unscaled layout pixels. */
+function fitInlineDocImages(page: HTMLElement, view: Window, fittedImages: WeakSet<HTMLImageElement>) {
+  const root = page.firstElementChild as HTMLElement | null
+  if (!root?.clientWidth) return
+
+  const px = (value: string) => Number.parseFloat(value) || 0
+  const rootStyle = view.getComputedStyle(root)
+  const pageWidth = root.clientWidth - px(rootStyle.paddingLeft) - px(rootStyle.paddingRight)
+  // scrollHeight already includes the oversized picture, so use authored paper geometry.
+  const pageHeight = authoredPageSize(page).height - px(rootStyle.paddingTop) - px(rootStyle.paddingBottom)
+  if (pageWidth <= 0 || pageHeight <= 0) return
+
+  const boxes = new Map<HTMLElement, { width: number; positioned: boolean }>()
+  const measure = (element: HTMLElement) => {
+    let box = boxes.get(element)
+    if (!box) {
+      const css = view.getComputedStyle(element)
+      box = {
+        width: element.clientWidth - px(css.paddingLeft) - px(css.paddingRight),
+        positioned: css.position === 'absolute' || css.position === 'fixed' || css.cssFloat === 'left' || css.cssFloat === 'right'
+      }
+      boxes.set(element, box)
+    }
+    return box
+  }
+  // Read all dimensions before writing styles to avoid a layout per picture.
+  const changes: Array<{ image: HTMLImageElement; width: number; height: number }> = []
+  for (const image of Array.from(root.querySelectorAll('img'))) {
+    if (fittedImages.has(image) || !image.complete || !image.naturalWidth) continue
+    const { offsetWidth: width, offsetHeight: height } = image
+    if (!width || !height) continue
+    fittedImages.add(image)
+    if (measure(image).positioned) continue
+
+    let available = pageWidth
+    let inline = true
+    for (let parent = image.parentElement; parent && parent !== root; parent = parent.parentElement) {
+      const box = measure(parent)
+      if (box.positioned) {
+        inline = false
+        break
+      }
+      if (box.width > 0 && parent.matches('p,h1,h2,h3,h4,h5,h6,td,th,.msdoc-layout-body')) {
+        available = Math.min(available, box.width)
+      }
+    }
+    const scale = Math.min(available / width, pageHeight / height)
+    if (inline && scale < 1) changes.push({ image, width: width * scale, height: height * scale })
+  }
+  for (const { image, width, height } of changes) {
+    image.style.setProperty('box-sizing', 'border-box', 'important')
+    image.style.setProperty('min-width', '0', 'important')
+    image.style.setProperty('min-height', '0', 'important')
+    image.style.setProperty('width', formatCssPixels(width), 'important')
+    image.style.setProperty('height', formatCssPixels(height), 'important')
+  }
+}
+
+function makeMsDocResponsive(
+  target: HTMLDivElement, stage: HTMLElement, measure: boolean, binary: boolean, fitImages: boolean
+) {
   let pages = Array.from(stage.children) as HTMLElement[]
   if (!pages.length) {
     return () => {}
@@ -358,6 +418,7 @@ function makeMsDocResponsive(target: HTMLDivElement, stage: HTMLElement, measure
 
   const zoomEmitter = createZoomChangeEmitter()
   let resizeFrame = 0
+  const fittedImages = fitImages ? new WeakSet<HTMLImageElement>() : undefined
   let userZoom = 1
   let currentScale = 1
   let currentFitScale = 1
@@ -369,6 +430,9 @@ function makeMsDocResponsive(target: HTMLDivElement, stage: HTMLElement, measure
   let ready = false
   const applyResponsiveLayout = () => {
     const restorePosition = ready && binary ? captureDocPosition(target, pages) : undefined
+    if (view && fittedImages) {
+      for (const page of pages) fitInlineDocImages(page, view, fittedImages)
+    }
     if (!ready) {
       if (measure) {
         if (!pages[0].firstElementChild?.getClientRects().length) return
@@ -526,11 +590,16 @@ function makeMsDocResponsive(target: HTMLDivElement, stage: HTMLElement, measure
 
   const observer = ResizeObserverCtor ? new ResizeObserverCtor(resize) : null
   observer?.observe(target)
+  const onImageLoad = (event: Event) => {
+    if ((event.target as Element | null)?.localName === 'img') resize()
+  }
+  if (fitImages) target.addEventListener('load', onImageLoad, true)
   applyResponsiveLayout()
   const stopTracking = binary ? trackDocPages(target, () => ready ? pages : []) : undefined
 
   return () => {
     stopTracking?.()
+    if (fitImages) target.removeEventListener('load', onImageLoad, true)
     view?.cancelAnimationFrame(resizeFrame)
     observer?.disconnect()
     unregisterFileViewerZoomProvider(target)
@@ -570,7 +639,9 @@ export function mountWordDocument(
   style.textContent = `${rendered.css}\n${WORD_PAGE_CSS}`
   const { stage, measure } = wrapAsWordPages(targetWindow, rendered, paginate)
   target.replaceChildren(style, stage)
-  const disposeResponsive = makeMsDocResponsive(target, stage, measure, !!rendered.parsed || paginate || !!rendered.layoutPages?.length)
+  const disposeResponsive = makeMsDocResponsive(
+    target, stage, measure, !!rendered.parsed || paginate || !!rendered.layoutPages?.length, !!rendered.parsed
+  )
   context?.registerExportAdapter?.({
     includeDocumentStyles: false,
     getPrintMaskPages: () => Array.from(target.querySelectorAll<HTMLElement>('.msdoc-page')),
