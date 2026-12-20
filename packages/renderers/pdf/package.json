@@ -85,7 +85,7 @@
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.2",
-    "@fontsource-variable/noto-sans-sc": "5.3.1"
+    "@fontsource-variable/noto-sans-sc": "5.3.2"
   },
   "peerDependencies": {
     "pdf-lib": "1.17.1"

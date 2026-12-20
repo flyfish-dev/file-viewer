@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@types/pako": "^2.0.4",
-    "diff2html": "^3.8.16",
+    "diff2html": "^3.8.17",
     "esbuild": "0.28.2",
     "typescript": "^6.0.3"
   },
