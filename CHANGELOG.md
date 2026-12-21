@@ -4,6 +4,7 @@
 
 ### Earlier changes
 
+- Match Excel column widths when the workbook's Normal font is Arial, Calibri, Cambria, Courier New, Segoe UI, Tahoma or Times New Roman, for example Calibri 12.
 - Set `pdf.printScale` for sharper PDF print images while preserving the paper layout (#500).
 - Open wide XLSX sheets without dropping columns by sizing requests to the existing cell budget (#503).
 - Keep the PPTX zoom readout in sync with the preview (#501).

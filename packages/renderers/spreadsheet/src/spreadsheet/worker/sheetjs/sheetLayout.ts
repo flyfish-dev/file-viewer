@@ -13,6 +13,18 @@ export interface StoredSheetLayout {
   freeze?: SheetFreezePane
 }
 
+/** Digit advance in em of common Normal fonts. `hinted` holds the pixel sizes
+ * where Windows font hinting rounds the advance the other way. */
+const LATIN_DIGIT_WIDTHS = new Map<string, { advance: number; hinted?: Record<number, number> }>([
+  ['arial', { advance: 1139 / 2048 }],
+  ['calibri', { advance: 1038 / 2048, hinted: { 15: 7 } }],
+  ['cambria', { advance: 1134 / 2048 }],
+  ['courier new', { advance: 1229 / 2048 }],
+  ['segoe ui', { advance: 1104 / 2048 }],
+  ['tahoma', { advance: 1118 / 2048 }],
+  ['times new roman', { advance: 1 / 2, hinted: { 13: 6, 15: 7, 19: 9, 23: 11, 25: 12, 29: 14 } }]
+])
+
 /** OOXML column units refer to the workbook's Normal style, which need not
  * use fonts[0]. Preserve the established fallback for unmeasured fonts. */
 export const readWorkbookDigitWidth = (workbook?: WorkBook | null): number => {
@@ -25,15 +37,20 @@ export const readWorkbookDigitWidth = (workbook?: WorkBook | null): number => {
     ?? styles?.CellStyles?.find(style => style.name?.toLowerCase() === 'normal')
   const fontId = normal?.xfId === undefined ? 0 : styles?.CellStyleXf?.[normal.xfId]?.fontId ?? 0
   const font = styles?.Fonts?.[fontId]
+  const name = font?.name?.trim().toLowerCase() || ''
   const size = Number(font?.sz)
+  if (!Number.isFinite(size) || size < 1 || size > 409) return 7
   // SimSun/NSimSun digits advance half an em. Convert font points to CSS
   // pixels before rounding; scaling an already rounded 11pt grid widens
   // 10.5pt and 12pt templates. Other CJK families can have different metrics.
-  if (/^(?:宋体|新宋体|simsun|nsimsun)$/i.test(font?.name?.trim() || '')
-    && Number.isFinite(size) && size >= 1 && size <= 409) {
+  if (/^(?:宋体|新宋体|simsun|nsimsun)$/.test(name)) {
     return Math.max(1, Math.ceil(size * 96 / 72 / 2))
   }
-  return 7
+  const latin = LATIN_DIGIT_WIDTHS.get(name)
+  if (!latin) return 7
+  // Excel measures these fonts at a whole pixel size.
+  const pixels = Math.round(size * 96 / 72)
+  return latin.hinted?.[pixels] ?? Math.max(1, Math.round(pixels * latin.advance))
 }
 
 const sheetChildren = (element: XmlElement | undefined, name: string) =>

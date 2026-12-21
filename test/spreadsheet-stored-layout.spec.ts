@@ -27,9 +27,10 @@ describe('stored worksheet geometry', () => {
     const context = createSpreadsheetParserContext()
     await parseSpreadsheetWorkbook(context, await fixture())
     const data = parseSpreadsheetSheet(context, { sheet: 0 })[0]?.payload?.sheetData
-    expect(data.defaults).toEqual({ colWidth: 63, rowHeight: 24 })
+    // styled-exceljs writes Calibri 12 as the Normal font: 8 px per character.
+    expect(data.defaults).toEqual({ colWidth: 72, rowHeight: 24 })
     expect(data.structure.colWidths[0]).toBeUndefined()
-    expect(data.structure.colWidths[1]).toBe(98)
+    expect(data.structure.colWidths[1]).toBe(112)
     expect(data.structure.colWidths[2]).toBeUndefined()
     expect(data.structure.rowHeights[0]).toBe(60)
     expect(data.structure.merge).toEqual([{ row: 1, col: 0, rowspan: 1, colspan: 3 }])
@@ -54,7 +55,8 @@ describe('stored worksheet geometry', () => {
   it('uses the Normal font digit grid for stored defaults and explicit widths', async () => {
     // Office SimSun/NSimSun use 128-unit digit advances at 256 units/em.
     for (const [name, size, mdw] of [
-      ['SimSun', 10.5, 7], ['SimSun', 11, 8], ['SimSun', 12, 8], ['NSimSun', 22, 15]
+      ['SimSun', 10.5, 7], ['SimSun', 11, 8], ['SimSun', 12, 8], ['NSimSun', 22, 15],
+      ['Calibri', 12, 8], ['Arial', 12, 9]
     ] as const) {
       const zip = await JSZip.loadAsync(await fixture())
       const styles = await zip.file('xl/styles.xml').async('string')
@@ -79,6 +81,23 @@ describe('stored worksheet geometry', () => {
     expect(readWorkbookDigitWidth(book('Unmeasured CJK family', 11) as any)).toBe(7)
     expect(readWorkbookDigitWidth(book('SimSun', -1) as any)).toBe(7)
     expect(readWorkbookDigitWidth(book('SimSun', Infinity) as any)).toBe(7)
+  })
+  it('measures common Latin Normal fonts at whole pixel sizes', () => {
+    // Pixels per character unit measured in Excel for Windows at 100% scale.
+    const sizes = [8, 9, 10, 11, 12, 14, 16, 18]
+    const book = (name: string, sz: number) => ({ Styles: { Fonts: [{ name, sz }] } })
+    for (const [name, widths] of [
+      ['Arial', [6, 7, 7, 8, 9, 11, 12, 13]],
+      ['Calibri', [6, 6, 7, 7, 8, 10, 11, 12]],
+      ['Cambria', [6, 7, 7, 8, 9, 11, 12, 13]],
+      ['Courier New', [7, 7, 8, 9, 10, 11, 13, 14]],
+      ['Segoe UI', [6, 6, 7, 8, 9, 10, 11, 13]],
+      ['Tahoma', [6, 7, 7, 8, 9, 10, 11, 13]],
+      ['Times New Roman', [6, 6, 6, 7, 8, 9, 11, 12]]
+    ] as const) {
+      expect([name, sizes.map(size => readWorkbookDigitWidth(book(name, size) as any))]).toEqual([name, widths])
+    }
+    expect(readWorkbookDigitWidth(book('Calibri', 410) as any)).toBe(7)
   })
   it('stops streaming after the header, without inflating the complete worksheet XML as text', async () => {
     const zip = new JSZip()
