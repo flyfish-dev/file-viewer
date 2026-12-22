@@ -3,15 +3,15 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { CAD_SOURCE_ARCHIVE_NAME, readCadCorrespondingSource, verifyCadPreferredSourceInputs } from './cad-corresponding-source.mjs'
 
-// This immutable public snapshot was read back and cold-built on Linux ARM64.
+// The immutable public snapshot was downloaded and cold-built on Linux x86_64.
 // The normal release verifier separately compares its canonical and actual Full runtimes.
 export const CAD_PUBLIC_CORRESPONDING_SOURCE = Object.freeze({
-  sourceCommit: '0220e12d8891d146c3649cb9592317d3238e5602',
-  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602',
-  sha256: 'f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421',
-  bytes: 208961318,
-  buildDirectory: 'packages/build-support/cad-source-snapshots/3.4.2',
-  runtimeSha256: '23d4006cd980e01dae5986ea38275e315942eaefc1f00eb5efd08937df5938b2'
+  sourceCommit: '1f0f7cf2aca424efadea12ab5a60e11776ff6369',
+  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369',
+  sha256: '34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df',
+  bytes: 209457571,
+  buildDirectory: 'packages/build-support/cad-source-snapshots/3.4.2-dec22-compatibility',
+  runtimeSha256: '1a1a401b8987b1c6d7b1573f177213cf26bc836f34d6274939f3373e621e1f73'
 })
 
 // Native preferred sources are distinct from the File Viewer integration source.
@@ -43,14 +43,15 @@ export function reviewedCadNativeSource(owner) {
 
 export const CAD_INTEGRATION_SOURCE = Object.freeze({
   releaseVersion: '3.4.2',
-  sha256: '11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7',
-  bytes: 490748,
-  files: 130,
-  runtimeBytes: 851598,
-  runtimeSha256: '23d4006cd980e01dae5986ea38275e315942eaefc1f00eb5efd08937df5938b2',
+  sourceRevision: 'dec22-compatibility',
+  sha256: 'b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1',
+  bytes: 496718,
+  files: 132,
+  runtimeBytes: 858453,
+  runtimeSha256: '1a1a401b8987b1c6d7b1573f177213cf26bc836f34d6274939f3373e621e1f73',
   cadVersion: '0.8.5',
   dwfVersion: '0.6.8',
-  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602'
+  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369'
 })
 
 export function cadIntegrationSourceNotice(releaseVersion) {

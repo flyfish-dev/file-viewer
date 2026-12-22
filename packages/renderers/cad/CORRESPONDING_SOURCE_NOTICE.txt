@@ -1,17 +1,17 @@
 File Viewer CAD integration corresponding source
 
 Package release: 3.4.2
-Corresponding source (immutable HTTPS): https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602
-HTTPS archive SHA-256: f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421
+Corresponding source (immutable HTTPS): https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369
+HTTPS archive SHA-256: 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df
 
-The public archive contains the exact standalone preferred-source snapshot at packages/build-support/cad-source-snapshots/3.4.2.
+The public archive contains the exact standalone preferred-source snapshot at packages/build-support/cad-source-snapshots/3.4.2-dec22-compatibility.
 Use Node.js 24.20.0 and npm 11.19.0. From that directory run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/; npm run build.
 The standalone lock pins its canonical build tools; the normal workspace-toolchain reconstruction also verifies the actual Full runtime bytes.
 A standalone current preferred-source archive is also retained in the complete public source checkout and CAD asset directories as CORRESPONDING_SOURCE.zip.
-Standalone archive SHA-256: 11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7
+Standalone archive SHA-256: b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1
 Runtime-only npm archives do not include source ZIPs; retain this notice and its immutable HTTPS source reference.
 It retains complete original license texts and identifies the exact public CAD, DWF and LibreDWG bindings sources in upstream-sources.json.
-The integration output is 851598 bytes with SHA-256 23d4006cd980e01dae5986ea38275e315942eaefc1f00eb5efd08937df5938b2.
+The integration output is 858453 bytes with SHA-256 1a1a401b8987b1c6d7b1573f177213cf26bc836f34d6274939f3373e621e1f73.
 Native owner preferred sources and their build inputs (in addition to the integration source):
 @flyfish-dev/cad-viewer 0.8.5
 https://codeload.github.com/flyfish-dev/cad-viewer/tar.gz/af311b5597651fa408694836bb256cff970d401c
