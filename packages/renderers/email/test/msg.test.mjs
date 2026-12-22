@@ -155,6 +155,53 @@ test('RTF: CJK hex byte runs are not split at 8192 bytes', () => {
   const raw = String.raw`{\rtf1\ansi\ansicpg65001 ` + 'a'.repeat(8191) + String.raw`\'e4\'b8\'ad}`;
   assert.equal(extractMsgRtf(text.encode(raw)).text, 'a'.repeat(8191) + '中');
 });
+test('RTF: font charset selects the code page for hex byte runs', () => {
+  const fonts = String.raw`{\fonttbl{\f0\fswiss\fcharset0 Arial;}{\f4\fswiss\fcharset134 Simsun;}}`;
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252\deff0` + fonts + String.raw`A{\f4 \'b6\'a6\'be\'fc}\'e9\f4\'b6\'a6\plain\'e9\f4\'b6\'a6\f0\'e9}`;
+  assert.equal(extractMsgRtf(text.encode(rtf)).text, 'A鼎军é鼎é鼎é');
+  const html = String.raw`{\rtf1\ansi\ansicpg1252\fromhtml1\deff0` + fonts + String.raw`{\*\htmltag19 <p>}{\f4\fs24\htmlrtf0 \'b6\'a6\'be\'fc}{\*\htmltag19 </p>}}`;
+  assert.equal(extractMsgRtf(text.encode(html), 1252).html, '<p>鼎军</p>');
+  const deff = String.raw`{\rtf1\ansi\ansicpg1252\deff4` + fonts + String.raw`\'b6\'a6{\f0 \'e9}}`;
+  assert.equal(extractMsgRtf(text.encode(deff)).text, '鼎é');
+});
+test('RTF: font code pages without a native decoder load the legacy tables', async () => {
+  const load = () => import(new URL('msgLegacy.js', dist));
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset0 Arial;}{\f1\fcharset255\cpg437 Terminal;}}\'82{\f1 \'82}}`;
+  assert.equal((await extractMsgRtf(text.encode(rtf), 1252, load)).text, '‚é');
+});
+test('RTF: literal, discarded and unused font declarations need no optional tables', () => {
+  const unavailable = () => assert.fail('unexpected legacy table request');
+  for (const [rtf, expected] of [
+    [String.raw`{\rtf1\ansi Show \\cpg437 and \\ansicpg437 literally}`, String.raw`Show \cpg437 and \ansicpg437 literally`],
+    [String.raw`{\rtf1\ansi Body{\cpg437\fcharset254 \'e9}}`, 'Bodyé'],
+    [String.raw`{\rtf1\ansi{\fonttbl{\f0\fcharset0 Arial;}{\f1\cpg437 Terminal;}}\f0 Caf\'e9}`, 'Café'],
+    [String.raw`{\rtf1\ansi{\fonttbl{\f1\cpg437 Terminal;}}{\*\comment\f1 \'82}Body}`, 'Body'],
+    [String.raw`{\rtf1\ansi{\*\comment{\fonttbl{\f4\cpg437 Hidden;}}}\f4 \'e9}`, 'é'],
+    [String.raw`{\rtf1\ansi{\fonttbl{\f0\fcharset0{\*\falt\cpg437 Hidden;} Arial;}}\f0 \'e9}`, 'é'],
+    [String.raw`{\rtf1\ansi\deff0{\fonttbl{\f0\fcharset0 Arial;}{\f4\cpg437 DOS;}}{\*\comment\deff4}\plain\'e9}`, 'é'],
+    [String.raw`{\rtf1\ansi A\bin7 \cpg437B}`, 'AB'],
+    [String.raw`{\rtf1\ansi\ansicpg437\uc1\u-24818?}`, '鼎'],
+  ]) {
+    assert.equal(extractMsgRtf(text.encode(rtf), 1252, unavailable).text, expected);
+  }
+});
+test('RTF: a real legacy font is loaded once and nested fonts restore their caller', async () => {
+  let loads = 0;
+  const load = () => { loads++; return import(new URL('msgLegacy.js', dist)); };
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252\deff4{\fonttbl{\f0\fcharset0 Arial;}{\f4\fcharset134 GBK;}{\f2\cpg437\fcharset255 DOS;}}\'b6\'a6{\f2 \'82{\f0 \'e9}\'82}\plain\'b6\'a6}`;
+  assert.equal((await extractMsgRtf(text.encode(rtf), 1252, load)).text, '鼎ééé鼎');
+  assert.equal(loads, 1);
+});
+test('installed reader: compressed RTF-only MSG uses the font charset for its Body tab', {
+  skip: unitOnly && 'installed reader unavailable',
+}, async t => {
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fswiss\fcharset0 Arial;}{\f4\fswiss\fcharset134 Simsun;}}A{\f4 \'b6\'a6}B}`;
+  const input = createMsgFixture({ html: false, text: '', attachments: false, rtf, compressedRtf: true });
+  const parsed = await parseMsg(input, 'font-charset.msg', ...resources(t));
+  assert.equal(parsed.text, 'A鼎B');
+  assert.equal(parsed.html || '', '');
+  assert.equal(decode(parsed.rtf), rtf);
+});
 test('RTF: encapsulated HTML excludes htmlrtf fallback content', () => {
   const rtf = String.raw`{\rtf1\ansi\fromhtml1{\*\htmltag1 <p>}Body{\*\htmltag1 </p>}\htmlrtf1 ignored\htmlrtf0}`;
   assert.equal(extractMsgRtf(text.encode(rtf)).html, '<p>Body</p>');

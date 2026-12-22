@@ -10,6 +10,7 @@ import {
   getDefaultFileViewerAssetBaseUrl,
   getElementPrintPageSize,
   normalizeFileViewerErrorMessage,
+  registerFileViewerGenericViewStateProvider,
   registerFileViewerZoomProvider,
   resolveFileViewerLocale,
   resolveFileViewerPresentationWorkerUrl,
@@ -339,6 +340,7 @@ export default async function renderPptx(
   let zoomPercent = 100;
   let progressiveReady = false;
   let disposed = false;
+  let pageProvider: ReturnType<typeof registerFileViewerGenericViewStateProvider> | undefined;
 
   const style = createStyle(documentRef);
   const shell = createElement(documentRef, 'div', 'pptx-viewer-shell');
@@ -602,6 +604,7 @@ export default async function renderPptx(
           exit: t('presentation.slideshow.exit'),
           hint: t('presentation.slideshow.hint'),
         },
+        onSlideChange: () => pageProvider?.notifyPageChange(),
         onPresentationChange: state => {
           if (!disposed) {
             if (state.active) {
@@ -645,6 +648,16 @@ export default async function renderPptx(
       }
       zoomPercent = getCurrentZoomPercent();
       registerExportAdapter();
+      pageProvider = registerFileViewerGenericViewStateProvider({
+        host: target, renderer: 'office-presentation',
+        pages: {
+          kind: 'slide', selector: '.flyfish-pptx-content > .flyfish-pptx-slide-slot,.flyfish-pptx-content > .slide',
+          // In a slide show, changing a page must use the renderer. Scrolling a hidden slot
+          // would not change the slide, and nextStep() would consume an animation instead.
+          current: () => viewer?.presenting ? viewer.slideNumber : undefined,
+          select: page => viewer?.goToSlide(page) ?? false,
+        },
+      });
       syncUi();
       zoomEmitter.emit();
     } catch (error) {
@@ -674,6 +687,7 @@ export default async function renderPptx(
     }
     context?.registerExportAdapter?.(null);
     context?.registerThumbnailAdapter?.(null);
+    pageProvider?.destroy();
     unregisterFileViewerZoomProvider(shell);
     viewer?.destroy();
     viewer = null;

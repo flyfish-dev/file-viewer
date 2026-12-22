@@ -60,6 +60,7 @@
       "import": "./dist/spreadsheet/worker/sheetjs/sheet.worker.js",
       "default": "./dist/spreadsheet/worker/sheetjs/sheet.worker.js"
     },
+    "./worker/sheet.codepages.js": "./dist/worker/sheet.codepages.js",
     "./worker/sheet.worker.js": "./dist/worker/sheet.worker.js",
     "./package.json": "./package.json"
   },
@@ -81,6 +82,10 @@
     "verify:github-178": "pnpm --filter @file-viewer/core build && pnpm build && npm exec --yes --package playwright@1.61.1 -- node scripts/verify-github-178.mjs",
     "verify:github-234": "pnpm --filter @file-viewer/core build && pnpm build && node scripts/verify-github-234.mjs",
     "verify:text-containers": "node scripts/verify-text-containers.mjs",
+    "verify:legacy-codepages": "node scripts/verify-legacy-codepages.mjs",
+    "verify:repeated-blank-styles": "node scripts/verify-repeated-blank-styles.mjs",
+    "verify:scroll-merge-borders": "node scripts/verify-scroll-merge-borders.mjs",
+    "verify:sheet-pages": "node scripts/verify-sheet-pages.mjs",
     "verify:fill-viewport": "node scripts/verify-fill-viewport.mjs",
     "verify:hidden-merge-browser": "pnpm build && node scripts/verify-hidden-merge-browser.mjs"
   },

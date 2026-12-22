@@ -42,14 +42,15 @@ const addressOf = (value: string | null): SheetCommentLocation | null => {
 const worksheetCells = (sheet?: WorkSheet): Array<[string, unknown]> => {
   const rows: unknown = Array.isArray(sheet) ? sheet : sheet?.['!data'];
   if (Array.isArray(rows)) {
-    return rows.flatMap((row: unknown, r) =>
-      Array.isArray(row)
-        ? row.map((cell: unknown, c): [string, unknown] => [
-            utils.encode_cell({ r, c }),
-            cell,
-          ])
-        : [],
-    );
+    const notes: Array<[string, unknown]> = [];
+    // Dense sheets can have hundreds of thousands of styled blanks. Generate
+    // an A1 address only for actual comment records, not for every stored cell.
+    rows.forEach((row, r) => {
+      if (Array.isArray(row)) row.forEach((cell, c) => {
+        if (Array.isArray(cell?.c) && cell.c.length > 0) notes.push([utils.encode_cell({ r, c }), cell]);
+      });
+    });
+    return notes;
   }
   return Object.entries(sheet || {}).filter(([address]) => addressOf(address));
 };

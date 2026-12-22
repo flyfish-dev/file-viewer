@@ -93,3 +93,5 @@ const options = {
 优先保留文件已保存的公式结果，包括真实的零值。导出器未保存计算结果时，预览可在离线、受限的运算预算内补算本表/跨表引用、区域、算术/比较，以及 `IF`、`ROUND`、`ROW`、`SUM`，并保留单元格数字格式；主线程和 Worker 使用同一逻辑。
 
 这不是完整的 Excel 计算引擎。循环引用、外部引用、不支持或超出预算的公式，会直接显示原始 `=公式` 文本，不再伪装成零。不会执行 JavaScript 或请求远程公式资源。
+
+自托管 Spreadsheet Worker 时请同时复制 `dist/worker/sheet.worker.js` 与 `dist/worker/sheet.codepages.js` 到同一目录。编码表仅在读取旧式 DBF/BIFF 工作簿时加载；打开 XLSX、ODS 或 CSV 不会下载它。

@@ -6,6 +6,7 @@ import {
   unregisterFileViewerViewStateProvider,
 } from './dom';
 import { resolveFileViewerFitScale } from './fit';
+import { createRenderedPageNavigation, type RenderedPageSource } from './pageNavigation';
 import type {
   FileViewerApplyViewStateOptions,
   FileViewerFitRequest,
@@ -19,11 +20,13 @@ import type {
 export interface RegisterFileViewerGenericViewStateProviderOptions {
   host: HTMLElement;
   renderer?: string;
+  pages?: RenderedPageSource;
   scrollTarget?: HTMLElement | (() => HTMLElement | null | undefined) | null;
 }
 
 export interface FileViewerGenericViewStateProviderRegistration {
   provider: FileViewerViewStateProvider;
+  notifyPageChange: () => void;
   destroy: () => void;
 }
 
@@ -70,6 +73,7 @@ export const cloneFileViewerViewState = (
 
   return {
     ...state,
+    ...(state.pageTitles && !Object.isFrozen(state.pageTitles) ? { pageTitles: Object.freeze([...state.pageTitles]) } : {}),
     spreadsheet: state.spreadsheet ? {
       ...state.spreadsheet,
       range: state.spreadsheet.range ? { ...state.spreadsheet.range } : undefined,
@@ -153,12 +157,16 @@ const resolveScrollValue = (
 export const registerFileViewerGenericViewStateProvider = ({
   host,
   renderer,
+  pages,
   scrollTarget,
 }: RegisterFileViewerGenericViewStateProviderOptions): FileViewerGenericViewStateProviderRegistration => {
   const emitter = createFileViewerViewStateChangeEmitter();
   const ownerWindow = getViewStateWindow(host);
   let destroyed = false;
   let scrollFrame = 0;
+  let applyRevision = 0;
+  let applying = 0;
+  let lastPage: number | undefined;
   let suppressScrollEventUntil = 0;
   let unsubscribeZoom: (() => void) | null = null;
 
@@ -166,16 +174,31 @@ export const registerFileViewerGenericViewStateProvider = ({
     if (typeof scrollTarget === 'function') {
       return scrollTarget() || host;
     }
-    return scrollTarget || resolveFileViewerScrollContainer(host) || host;
+    const candidate = scrollTarget || resolveFileViewerScrollContainer(host) || host;
+    if (!pages || scrollTarget || candidate.scrollHeight > candidate.clientHeight + 1) return candidate;
+    // Document/slide surfaces are frequently auto-height. Its actual scrollport
+    // belongs to the embedder, outside the renderer's auto-height shell.
+    for (let parent = host.parentElement; parent && parent !== host.ownerDocument.body; parent = parent.parentElement) {
+      if (parent.scrollHeight <= parent.clientHeight + 1) continue;
+      const overflow = ownerWindow?.getComputedStyle(parent).overflowY;
+      if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') return parent;
+    }
+    return candidate;
   };
 
   const getZoomProvider = () => findFileViewerZoomProvider(host);
+  const pageNavigation = pages
+    ? createRenderedPageNavigation(host, pages, resolveScrollTarget, () => emit('init'))
+    : undefined;
+  lastPage = pageNavigation?.state().page;
+
 
   const getState = (): FileViewerViewState => {
     const zoom = getZoomProvider()?.getState?.();
     const scrollElement = resolveScrollTarget();
     return {
       renderer,
+      ...pageNavigation?.state(),
       scale: zoom?.scale,
       zoom,
       scroll: scrollElement ? readFileViewerScrollState(scrollElement) : undefined,
@@ -190,6 +213,7 @@ export const registerFileViewerGenericViewStateProvider = ({
       return getState();
     }
     const state = getState();
+    lastPage = state.page;
     emitter.emit(createFileViewerViewStateChange(state, { action, source }));
     return state;
   };
@@ -294,7 +318,8 @@ export const registerFileViewerGenericViewStateProvider = ({
     });
     scrollFrame = requestFrame(() => {
       scrollFrame = 0;
-      emit('scroll', 'user');
+      const page = pageNavigation?.state().page;
+      emit(page !== lastPage && page !== undefined ? 'page-change' : 'scroll', 'user');
     });
   };
 
@@ -302,24 +327,33 @@ export const registerFileViewerGenericViewStateProvider = ({
     getState,
     async applyState(state, options = {}) {
       const source = options.source || 'api';
-      const action = options.action || 'restore';
+      const token = ++applyRevision;
+      const previousPage = pageNavigation?.state().page;
+      applying = token;
       const notify = options.notify !== false;
       const zoomProvider = getZoomProvider();
       const nextScale = Number(state.scale ?? state.zoom?.scale);
 
       suppressProgrammaticScrollEvents();
-      if (Number.isFinite(nextScale) && zoomProvider?.setZoom) {
-        await zoomProvider.setZoom(nextScale);
+      try {
+        if (Number.isFinite(nextScale) && zoomProvider?.setZoom) await zoomProvider.setZoom(nextScale);
+        // A full snapshot restores its exact scroll offset. A page-only request aligns the page.
+        for (let pass = 0; pass < 2; pass += 1) {
+          await waitForViewStateFrame(host);
+          if (destroyed || token !== applyRevision) return getState();
+          if (state.scroll) applyScrollState(state.scroll);
+          else if (typeof state.page === 'number') pageNavigation?.select(state.page);
+        }
+        const next = getState();
+        const changed = previousPage !== next.page && next.page !== undefined;
+        if (notify && (options.action || changed || !pageNavigation || state.page === undefined)) {
+          return emit(options.action || (changed ? 'page-change' : 'restore'), source);
+        }
+        lastPage = next.page;
+        return next;
+      } finally {
+        if (applying === token) applying = 0;
       }
-      await waitForViewStateFrame(host);
-      applyScrollState(state.scroll);
-      await waitForViewStateFrame(host);
-      applyScrollState(state.scroll);
-
-      if (notify) {
-        return emit(action, source);
-      }
-      return getState();
     },
     fit,
     subscribe: emitter.subscribe,
@@ -332,6 +366,10 @@ export const registerFileViewerGenericViewStateProvider = ({
     passive: true,
   });
 
+  const outerScrollTarget = pageNavigation && resolveScrollTarget();
+  if (outerScrollTarget && !host.contains(outerScrollTarget)) {
+    outerScrollTarget.addEventListener('scroll', scheduleScrollChange, { passive: true });
+  }
   const zoomProvider = getZoomProvider();
   unsubscribeZoom = zoomProvider?.subscribe?.(() => {
     emit('zoom-change', 'viewer');
@@ -339,8 +377,13 @@ export const registerFileViewerGenericViewStateProvider = ({
 
   return {
     provider,
+    notifyPageChange() {
+      if (!destroyed && !applying && pageNavigation?.state().page !== lastPage) emit('page-change', 'viewer');
+    },
     destroy() {
       destroyed = true;
+      applyRevision++;
+      pageNavigation?.destroy();
       unsubscribeZoom?.();
       unsubscribeZoom = null;
       if (scrollFrame && ownerWindow?.cancelAnimationFrame) {
@@ -348,6 +391,7 @@ export const registerFileViewerGenericViewStateProvider = ({
       }
       scrollFrame = 0;
       host.removeEventListener?.('scroll', scheduleScrollChange, true);
+      outerScrollTarget?.removeEventListener('scroll', scheduleScrollChange);
       unregisterFileViewerViewStateProvider(host);
     },
   };
@@ -456,6 +500,12 @@ export const createFileViewerViewStateController = ({
       const nextProvider = syncProvider();
       if (!nextProvider?.applyState) {
         return cloneFileViewerViewState(state);
+      }
+      // A page-only command is not a promise to navigate some future document.
+      // Initial snapshots are passed to the selected renderer by its loader.
+      if (nextState.page !== undefined && Object.keys(nextState).every(key => key === 'page') &&
+          options?.source !== 'initial' && nextProvider.getState().pageReady === false) {
+        return cloneFileViewerViewState(nextProvider.getState());
       }
       const sequence = ++applySequence;
       const appliedState = await nextProvider.applyState(cloneFileViewerViewState(nextState) || {}, options);

@@ -6,7 +6,7 @@ The DICOM renderer is not part of any standard/full package or preset. The bundl
 
 ## Required attribution
 
-- `caniuse-lite@1.0.30001828` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
+- `caniuse-lite@1.0.30001835` data is by Ben Briggs and contributors, from <https://github.com/browserslist/caniuse-lite>, licensed under CC-BY-4.0. The renderer does not modify that upstream data. The complete CC-BY-4.0 text is retained as `caniuse-lite/LICENSE` in each installed dependency.
 `pako@1.0.11`, `pako@2.1.0`, `pako@2.2.0` contain zlib-derived code by Jean-loup Gailly and Mark Adler under `(MIT AND Zlib)`; their installed source retains the zlib notices and license terms.
 - `spark-md5@3.0.2` is available under `(WTFPL OR MIT)` as declared by the package. Its installed package retains the upstream license file.
 - `argparse@2.0.1` is licensed under Python-2.0 and retains the complete Python Software Foundation license in its installed `LICENSE` file.
@@ -51,7 +51,7 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 
 ### Apache-2.0
 
-- `baseline-browser-mapping@2.11.33` — https://github.com/web-platform-dx/baseline-browser-mapping
+- `baseline-browser-mapping@2.11.45` — https://github.com/web-platform-dx/baseline-browser-mapping
 - `comlink@4.4.2` — https://github.com/GoogleChromeLabs/comlink
 - `dompurify@3.5.1` — https://github.com/cure53/DOMPurify
 - `human-signals@2.1.0` — https://github.com/ehmicky/human-signals
@@ -67,7 +67,7 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 
 ### CC-BY-4.0
 
-- `caniuse-lite@1.0.30001828` — https://github.com/browserslist/caniuse-lite
+- `caniuse-lite@1.0.30001835` — https://github.com/browserslist/caniuse-lite
 
 ### ISC
 
@@ -145,14 +145,14 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `merge2@1.4.1` — https://github.com/teambition/merge2
 - `micromatch@4.0.8` — https://github.com/micromatch/micromatch
 - `mimic-fn@2.1.0` — https://github.com/sindresorhus/mimic-fn
-- `nanoid@3.3.18` — https://github.com/ai/nanoid
+- `nanoid@3.3.20` — https://github.com/ai/nanoid
 - `ndarray@1.0.19` — https://github.com/mikolalysenko/ndarray
 - `node-releases@2.0.58` — https://github.com/chicoxyzzy/node-releases
 - `npm-run-path@4.0.1` — https://github.com/sindresorhus/npm-run-path
 - `onetime@5.1.2` — https://github.com/sindresorhus/onetime
 - `path-key@3.1.1` — https://github.com/sindresorhus/path-key
 - `picomatch@2.3.2` — https://github.com/micromatch/picomatch
-- `postcss@8.5.34` — https://github.com/postcss/postcss
+- `postcss@8.5.35` — https://github.com/postcss/postcss
 - `postcss-value-parser@4.2.0` — https://github.com/TrySound/postcss-value-parser
 - `queue-microtask@1.2.3` — https://github.com/feross/queue-microtask
 - `reusify@1.1.0` — https://github.com/mcollina/reusify

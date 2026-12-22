@@ -369,6 +369,8 @@ function sanitizeAssetHref(href: string | undefined | null, context: RenderConte
   return null;
 }
 
+const pxFromTwips = (twips: number) => `${twips / 15}px`;
+
 function renderImageNode(node: Extract<InlineNode, { type: 'image' }>, context: RenderContext): string {
   const allowGeneratedVector = node.asset.meta?.vectorConverted === true;
   const src = sanitizeImageSource(
@@ -400,7 +402,13 @@ function renderImageNode(node: Extract<InlineNode, { type: 'image' }>, context: 
     return renderLink(inner, sanitizeMsDocLinkHref(node.href, context.externalLinkPolicy));
   }
 
-  const img = `<img class="msdoc-image" src="${escapeHtml(src)}" alt="" style="${styleObjectToCss(baseStyle)}">`;
+  if (node.floating) {
+    const f = node.floating;
+    Object.assign(baseStyle, { position: 'absolute', left: pxFromTwips(f.left), top: pxFromTwips(f.top),
+      width: pxFromTwips(f.width), height: pxFromTwips(f.height), 'max-width': 'none', 'z-index': f.layer,
+      'pointer-events': 'none' });
+  }
+  const img = `<img class="msdoc-image${node.floating ? ' msdoc-floating-picture' : ''}" src="${escapeHtml(src)}" alt="" style="${styleObjectToCss(baseStyle)}">`;
   return renderLink(img, sanitizeMsDocLinkHref(node.href, context.externalLinkPolicy));
 }
 
@@ -614,6 +622,7 @@ function renderAttachmentsBlock(block: AttachmentsBlock): string {
 export function defaultMsDocCss(): string {
   return `
 .msdoc-root{box-sizing:border-box;max-width:100%;padding:24px;background:#fff;color:#111;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.msdoc-root:has(.msdoc-floating-picture){position:relative;isolation:isolate}
 .msdoc-root *{box-sizing:border-box}
 .msdoc-paragraph{margin:0 0 8px;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .msdoc-line-at-least span,.msdoc-line-at-least ins,.msdoc-line-at-least del{line-height:normal}

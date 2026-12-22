@@ -128,7 +128,7 @@
     "saxes": "6.0.0"
   },
   "devDependencies": {
-    "ag-psd": "34.2.4",
+    "ag-psd": "34.2.8",
     "esbuild": "^0.28.1",
     "typescript": "^6.0.3"
   },

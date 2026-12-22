@@ -399,6 +399,10 @@ export type FileViewerBaseMessageKey =
   | 'xmind.imageResource'
   | 'xmind.error.unrecognized'
   | 'xmind.error.noCanvas'
+  | 'cad.native.layouts'
+  | 'cad.native.warnings'
+  | 'cad.native.model'
+  | 'cad.native.nodes'
   | 'cad.toolbar.fit'
   | 'cad.toolbar.zoomOut'
   | 'cad.toolbar.zoomIn'
@@ -1770,6 +1774,8 @@ export interface FileViewerOptions {
   onRendererSelected?: (selection: FileViewerRendererSelection) => void
   watermark?: boolean | FileViewerWatermarkOptions
   ui?: FileViewerUiOptions
+  /** Set false to hide renderer-owned page/sheet/layout controls, not zoom or the host API. */
+  pageControls?: boolean
   toolbar?: boolean | FileViewerToolbarOptions
   search?: boolean | FileViewerSearchOptions
   ai?: boolean | FileViewerAiOptions
@@ -1972,8 +1978,14 @@ export interface FileViewerViewState {
     status?: FileViewerSpreadsheetNavigationStatus;
   };
   renderer?: string
+  /** One-based position in the renderer’s visible page, slide, sheet, or layout sequence. */
   page?: number
   pageCount?: number
+  /** False while that sequence is loading or unavailable. A continuous document can be one page. */
+  pageReady?: boolean
+  pageKind?: 'page' | 'slide' | 'sheet' | 'layout'
+  /** Source or display titles in visible navigation order; index 0 corresponds to page 1. */
+  pageTitles?: readonly string[]
   scale?: number
   zoom?: FileViewerZoomState
   rotation?: number

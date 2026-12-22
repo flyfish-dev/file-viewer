@@ -264,17 +264,20 @@ export function trackDocPages(host: HTMLElement, getPages: () => HTMLElement[]) 
   let disposed = false
   let revision = 0
   let pendingPage: number | undefined
+  let lastPage: number | undefined
+  let titles: readonly string[] = []
   let selected: { index: number; top: number } | undefined
   const state = (value = base.provider.getState()): FileViewerViewState => {
     const pages = getPages()
-    if (!pages.length) return value
+    if (!pages.length) return { ...value, pageKind: 'page', pageReady: false }
+    if (titles.length !== pages.length) titles = Object.freeze(pages.map((_, i) => String(i + 1)))
     // Use the top of the reading area, with a small tolerance for the gap between sheets.
     // The final sheets may share the same scroll position at low zoom.
     const y = host.getBoundingClientRect().top + Math.min(100, host.clientHeight / 4)
     if (selected?.top !== host.scrollTop) selected = undefined
     const atEnd = host.scrollTop > 0 && host.scrollTop + host.clientHeight >= host.scrollHeight - 1
     const index = selected?.index ?? (atEnd ? pages.length - 1 : pageAt(pages, y))
-    return { ...value, page: index + 1, pageCount: pages.length }
+    return { ...value, pageKind: 'page', pageReady: true, pageTitles: titles, page: index + 1, pageCount: pages.length }
   }
   const jump = (page: number) => {
     const pages = getPages()
@@ -292,7 +295,10 @@ export function trackDocPages(host: HTMLElement, getPages: () => HTMLElement[]) 
   const events = createFileViewerViewStateChangeEmitter()
   const unsubscribe = base.provider.subscribe!(change => {
     if (pendingPage != null && getPages().length) jump(pendingPage)
-    events.emit({ ...change, state: state() })
+    const next = state()
+    const crossed = change.action === 'scroll' && next.page !== lastPage && next.page !== undefined
+    lastPage = next.page
+    events.emit({ ...change, action: crossed ? 'page-change' : change.action, state: next })
   })
   registerFileViewerViewStateProvider(host, {
     getState: state,
@@ -305,6 +311,7 @@ export function trackDocPages(host: HTMLElement, getPages: () => HTMLElement[]) 
       return () => { win.cancelAnimationFrame(frame); remove() }
     },
     async applyState(value, options = {}) {
+      const previousPage = state().page
       const token = ++revision
       // Old page numbers and absolute offsets no longer apply when switching
       // between automatic and explicit-only pagination. Preserve reading progress.
@@ -317,9 +324,11 @@ export function trackDocPages(host: HTMLElement, getPages: () => HTMLElement[]) 
       if (!reflow && value.page != null && Number.isFinite(value.page) &&
           (!value.scroll || state().page !== value.page)) jump(value.page)
       const next = state()
-      if (options.notify !== false) {
+      lastPage = next.page
+      const changed = next.page !== undefined && next.page !== previousPage
+      if (options.notify !== false && (changed || options.action || value.page === undefined || value.scroll)) {
         const change = createFileViewerViewStateChange(next, {
-          action: options.action ?? 'restore', source: options.source ?? 'api'
+          action: options.action ?? (changed ? 'page-change' : 'restore'), source: options.source ?? 'api'
         })
         events.emit(change)
       }

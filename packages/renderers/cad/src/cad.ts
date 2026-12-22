@@ -106,9 +106,10 @@ const cadStyle = `
 .cad-native-stage:not(:empty),.cad-native-stage.is-active{display:block}
 .cad-native-stage *{box-sizing:border-box}
 .dwfv-root{height:100%;min-height:0;display:grid;grid-template-rows:auto 1fr;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#111827}
+.cad-viewer-native-host .dwfv-toolbar[hidden],.cad-viewer-native-host .dwfv-toolbar label[hidden]{display:none}
 .dwfv-toolbar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #e5e7eb}
 .dwfv-toolbar button,.dwfv-toolbar select{font:inherit}
-.dwfv-workspace{min-height:0;display:grid;grid-template-columns:minmax(220px,300px) 1fr}
+.dwfv-workspace{grid-row:2;min-height:0;display:grid;grid-template-columns:minmax(220px,300px) 1fr}
 .dwfv-tree{overflow:auto;border-right:1px solid #d6d8dd;background:#fff;font-size:12px;padding:8px}
 .dwfv-tree[style*="display: none"]+.dwfv-stage{grid-column:1/-1}
 .dwfv-tree-header{font-weight:700;margin-bottom:4px}
@@ -831,6 +832,16 @@ export default async function renderCad(
   let nativeZoomRatio = 1;
   let disposed = false;
   let exportingImage = false;
+  let drawingDocument: CadDocument | undefined;
+  let drawingLayouts: { name: string; blockRecord: string; model: boolean }[] = [];
+  let layoutPage = 1;
+  let applyingDrawingPage = false;
+  let drawingPageTitles: readonly string[] = [];
+  let initialPage: number | undefined;
+  let nativePageTitles: readonly string[] = [];
+  let selectingNativePage = false;
+  const pageControls = context?.options?.pageControls !== false;
+  const hostToolbar = context?.options?.toolbar !== false;
 
   const style = createStyle();
   const shell = createElement('div', 'cad-shell');
@@ -838,6 +849,9 @@ export default async function renderCad(
 
   const toolbar = createElement('div', 'cad-toolbar');
   const tools = createElement('div', 'cad-tools');
+  const layoutSelect = createElement('select') as HTMLSelectElement;
+  layoutSelect.hidden = true;
+  t.attr(layoutSelect, 'aria-label', 'cad.native.layouts');
   const fitButton = t.text(createElement('button', undefined), 'cad.toolbar.fit') as HTMLButtonElement;
   const zoomOutButton = createElement('button', undefined, '-') as HTMLButtonElement;
   const zoomText = createElement('span', 'cad-zoom', '100%');
@@ -853,7 +867,7 @@ export default async function renderCad(
   t.attr(fitButton, 'title', 'cad.toolbar.fit');
   t.attr(zoomOutButton, 'title', 'cad.toolbar.zoomOut');
   t.attr(zoomInButton, 'title', 'cad.toolbar.zoomIn');
-  tools.append(fitButton, zoomOutButton, zoomText, zoomInButton, colorModeButton);
+  tools.append(fitButton, zoomOutButton, zoomText, zoomInButton, colorModeButton, layoutSelect);
   const imageButtons = (['png', 'jpeg'] as const).map(format => {
     const button = createElement('button', `cad-export-image cad-export-${format}`, format.toUpperCase()) as HTMLButtonElement;
     button.type = 'button';
@@ -917,7 +931,8 @@ export default async function renderCad(
   inspector.append(inspectorTitle, inspectorList, warningText);
 
   body.append(layersPanel, canvasWrap, inspector);
-  shell.append(toolbar, exportError, body);
+  if (hostToolbar) shell.append(toolbar);
+  shell.append(exportError, body);
   target.replaceChildren(style, shell);
 
   const buildFileName = () => {
@@ -960,8 +975,58 @@ export default async function renderCad(
   const cadZoomEmitter = createFileViewerZoomChangeEmitter();
   const cadViewStateEmitter = createFileViewerViewStateChangeEmitter();
 
+  // DWF's native engine owns this select, including its change handler and page names.
+  // Route host jumps through the same handler so the actual drawing (not just state) changes.
+  const nativeSelect = () => nativeHost.querySelector<HTMLSelectElement>('.dwfv-toolbar select');
+  const pages = (): Partial<FileViewerViewState> => {
+    const select = nativeSelect();
+    if (status === 'ready' && select?.options.length) {
+      return { pageReady: true, pageKind: 'page', page: select.selectedIndex + 1, pageCount: select.options.length, pageTitles: nativePageTitles };
+    }
+    if (status === 'ready' && drawingLayouts.length) {
+      return { pageReady: true, pageKind: 'layout', page: layoutPage, pageCount: drawingLayouts.length, pageTitles: drawingPageTitles };
+    }
+    return { pageReady: false };
+  };
+
+  const selectPage = (requested: number): boolean => {
+    if (status !== 'ready' || !Number.isFinite(requested)) return false;
+    const select = nativeSelect();
+    const count = select?.options.length || drawingLayouts.length;
+    if (!count) return false;
+    const index = Math.max(1, Math.min(count, Math.trunc(requested))) - 1;
+    if (select) {
+      if (select.selectedIndex === index) return false;
+      selectingNativePage = true;
+      try {
+        select.selectedIndex = index;
+        select.dispatchEvent(new select.ownerDocument.defaultView!.Event('change', { bubbles: true }));
+      } finally { selectingNativePage = false; }
+      return true;
+    }
+    if (index + 1 === layoutPage || !drawingDocument || !viewer) return false;
+    const layout = drawingLayouts[index];
+    const entities = drawingDocument.entities.filter(entity => {
+      const owner = entity.ownerBlockRecordHandle?.toUpperCase();
+      // Library block definitions are not top-level model entities. They remain available
+      // in document.blocks when INSERTs on the selected layout reference them.
+      return owner ? owner === layout.blockRecord : layout.model && !entity.isInPaperSpace;
+    });
+    layoutPage = index + 1;
+    layoutSelect.value = String(layoutPage);
+    applyingDrawingPage = true;
+    try {
+      viewer.setDocument({ ...drawingDocument, entities, pages: undefined,
+        savedView: layout.model ? drawingDocument.savedView : undefined }, buildFileName());
+      fitViewActive = true;
+      applyCadFit();
+    } finally { applyingDrawingPage = false; }
+    return true;
+  };
+
   const getCadViewState = (): FileViewerViewState => ({
     renderer: 'cad',
+    ...pages(),
     scale: getCadZoomState().scale,
     zoom: getCadZoomState(),
     extra: {
@@ -1038,7 +1103,7 @@ export default async function renderCad(
         applyNativeZoomFactor(1.25, 'zoom-in');
       } else if (label === '-' || label === '−') {
         applyNativeZoomFactor(0.8, 'zoom-out');
-      } else if (/适应|fit|reset/i.test(label)) {
+      } else if (button === nativeHost.querySelector('.dwfv-toolbar button:last-of-type')) {
         nativeZoomRatio = 1;
         queueNativeZoomChange('zoom-reset');
       }
@@ -1053,9 +1118,11 @@ export default async function renderCad(
       applyNativeZoomFactor(Math.exp(-delta * 0.0015), 'cad-view-change');
     };
     const handleNativePageChange = (event: Event) => {
-      if (event.target instanceof HTMLSelectElement && nativeHost.contains(event.target)) {
+      if (event.target === nativeSelect()) {
         nativeZoomRatio = 1;
-        queueNativeZoomChange('zoom-reset');
+        cadZoomEmitter.emit();
+        syncState();
+        if (!selectingNativePage) emitCadViewStateChange('page-change', 'user');
       }
     };
     const disposePinch = registerCadPinchZoom(surface, () => {
@@ -1294,13 +1361,17 @@ export default async function renderCad(
   registerFileViewerViewStateProvider(shell, {
     getState: getCadViewState,
     async applyState(
-      _state: FileViewerViewState,
+      state: FileViewerViewState,
       applyOptions: FileViewerApplyViewStateOptions = {}
     ) {
       const source = applyOptions.source || 'api';
-      const action = applyOptions.action || 'restore';
+      if (status === 'loading' && applyOptions.source === 'initial' && Number.isFinite(state.page)) {
+        initialPage = state.page;
+      }
+      const changed = typeof state.page === 'number' && selectPage(state.page);
+      const action = applyOptions.action || (changed ? 'page-change' : 'restore');
       const notify = applyOptions.notify !== false;
-      if (notify) {
+      if (notify && (changed || applyOptions.action || state.page === undefined)) {
         return emitCadViewStateChange(action, source);
       }
       return getCadViewState();
@@ -1309,6 +1380,9 @@ export default async function renderCad(
     subscribe: cadViewStateEmitter.subscribe,
   });
 
+  layoutSelect.addEventListener('change', () => {
+    if (selectPage(Number(layoutSelect.value))) emitCadViewStateChange('page-change', 'user');
+  });
   fitButton.addEventListener('click', () => fitToView());
   zoomInButton.addEventListener('click', zoomIn);
   zoomOutButton.addEventListener('click', zoomOut);
@@ -1347,6 +1421,11 @@ export default async function renderCad(
       keepRaw: options.keepRaw ?? false,
       dwfPreferWebgl: options.dwfPreferWebgl ?? true,
       dwfPreferWasm: options.dwfPreferWasm ?? true,
+      ...{ dwfLabels: {
+        page: t('pdf.nav.pagesTab'), fit: t('cad.toolbar.fit'), warnings: t('cad.native.warnings'),
+        parsing: t('cad.state.parsing'), open: t('cad.state.loadingViewer'), failed: t('cad.error.parseFailed'),
+        model: t('cad.native.model'), nodes: t('cad.native.nodes'),
+      } },
       dwfBackground: options.dwfBackground,
       dwfMaxDevicePixelRatio: options.dwfMaxDevicePixelRatio,
       dwfMaxCanvasPixels: options.dwfMaxCanvasPixels,
@@ -1369,7 +1448,7 @@ export default async function renderCad(
       onViewChange: event => {
         viewState = event;
         cadZoomEmitter.emit();
-        emitCadViewStateChange('cad-view-change', 'user');
+        if (!applyingDrawingPage) emitCadViewStateChange('cad-view-change', 'user');
         syncState();
       },
       onLoad: result => {
@@ -1410,6 +1489,13 @@ export default async function renderCad(
     progressMessage = () => t('cad.state.parsing');
     errorMessage = () => '';
     loadResult = null;
+    drawingDocument = undefined;
+    drawingLayouts = [];
+    drawingPageTitles = [];
+    layoutSelect.replaceChildren();
+    layoutSelect.hidden = true;
+    nativePageTitles = [];
+    layoutPage = 1;
     renderStats = null;
     viewState = null;
     layers = [];
@@ -1442,8 +1528,48 @@ export default async function renderCad(
       layers = collectLayers(result);
       status = 'ready';
       if (viewer.isNativeRendererActive?.()) {
+        const select = nativeSelect();
+        if (select) {
+          nativePageTitles = Object.freeze(Array.from(select.options, (option, index) =>
+            result.document.pages?.[index]?.name?.trim() || option.text));
+          select.hidden = !pageControls;
+          const nativeBar = select.closest<HTMLElement>('.dwfv-toolbar');
+          if (nativeBar) {
+            nativeBar.hidden = !hostToolbar;
+            // Replace the native literal text node by a properly associated localized label.
+            const oldLabel = Array.from(nativeBar.childNodes).find(n => n.nodeType === 3 && n.textContent?.trim());
+            const label = select.ownerDocument.createElement('label');
+            const caption = createElement('span');
+            t.text(caption, 'pdf.nav.pagesTab');
+            oldLabel?.replaceWith(label);
+            label.append(caption, select);
+            label.hidden = !pageControls;
+          }
+        }
         bindNativeCadInteractions();
+      } else {
+        drawingDocument = result.document;
+        const records = result.document.metadata.layouts;
+        if (Array.isArray(records)) {
+          drawingLayouts = records.filter((r): r is typeof drawingLayouts[number] =>
+            !!r && typeof r.name === 'string' && typeof r.blockRecord === 'string' && typeof r.model === 'boolean' &&
+            (options.includePaperSpace !== false || r.model));
+          if (drawingLayouts.length) {
+            drawingPageTitles = Object.freeze(drawingLayouts.map(item => item.name));
+            layoutSelect.replaceChildren(...drawingLayouts.map((item, i) => {
+              const option = createElement('option') as HTMLOptionElement;
+              option.value = String(i + 1);
+              option.textContent = item.name;
+              return option;
+            }));
+            layoutSelect.hidden = !pageControls || drawingLayouts.length < 2;
+            // Older drawings/loaders may not expose layouts. Never synthesize one from layer names.
+            layoutPage = 0;
+            selectPage(1);
+          }
+        }
       }
+      if (initialPage !== undefined) { selectPage(initialPage); initialPage = undefined; }
       syncUi();
       queueMicrotask(() => {
         applyCadFit();

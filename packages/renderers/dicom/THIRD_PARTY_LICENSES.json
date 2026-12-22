@@ -738,7 +738,7 @@
     },
     {
       "name": "baseline-browser-mapping",
-      "version": "2.11.33",
+      "version": "2.11.45",
       "license": "Apache-2.0",
       "direct": false,
       "optional": false,
@@ -780,7 +780,7 @@
     },
     {
       "name": "caniuse-lite",
-      "version": "1.0.30001828",
+      "version": "1.0.30001835",
       "license": "CC-BY-4.0",
       "direct": false,
       "optional": false,
@@ -1440,7 +1440,7 @@
     },
     {
       "name": "nanoid",
-      "version": "3.3.18",
+      "version": "3.3.20",
       "license": "MIT",
       "direct": false,
       "optional": false,
@@ -1594,7 +1594,7 @@
     },
     {
       "name": "postcss",
-      "version": "8.5.34",
+      "version": "8.5.35",
       "license": "MIT",
       "direct": false,
       "optional": false,

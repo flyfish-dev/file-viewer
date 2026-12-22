@@ -1,3 +1,5 @@
+import { ensureLegacySpreadsheetCodepages } from './legacyCodepages.js';
+import { prepareRepeatedBlankStyles, sharedBlankStyles } from './repeatedBlankStyles.js';
 import { assertSheetRegion, createSheetRegion, sourceToRegion, getSheetMaterialization, EXCEL_SOURCE_EXTENT, REGION_LIMIT, ORDINARY_GRID_BUDGET, OCCUPIED_INDEX_BUDGET } from '../../sourceRegion.js';
 import { readImageSourceProvenance, unknownSourceAnchor } from './sourceAnchor.js';
 import { parseSpreadsheetComments, readWorkbookNotes } from './commentParser.js';
@@ -314,6 +316,8 @@ const compactSparseExtent = (indices: number[], slack: number, gapMultiplier: nu
   return end + 1;
 };
 
+const blankStyleKinds = new WeakMap<object, 'default' | 'authored' | 'unknown'>();
+
 /** A default-looking comment stub must not erase authored or unrecognized formatting. */
 export const classifySpreadsheetCell = (value: unknown, defaultFont?: object) => {
   if (value == null) return { value: false, style: 'default' as const, visual: false };
@@ -321,6 +325,9 @@ export const classifySpreadsheetCell = (value: unknown, defaultFont?: object) =>
   const cell = value as Record<string, any>;
   const content = cell.v != null || cell.f != null || cell.F != null || !!cell.w || !!cell.r || !!cell.h || !!cell.l;
   const raw = cell.s;
+  const cacheable = !cell.c && typeof raw === 'object' && raw !== null && sharedBlankStyles.has(raw);
+  const cached = cacheable ? blankStyleKinds.get(raw) : undefined;
+  if (cached) return { value: content, style: cached, visual: content || cached !== 'default' };
   const sameFont = (left: any, right: any, depth = 0): boolean => {
     if (left === right) return true;
     if (depth > 4 || !left || !right || typeof left !== 'object' || typeof right !== 'object'
@@ -359,6 +366,7 @@ export const classifySpreadsheetCell = (value: unknown, defaultFont?: object) =>
       }
     }
   }
+  if (cacheable) blankStyleKinds.set(raw, style);
   return { value: content, style, visual: content || style !== 'default' };
 };
 
@@ -575,7 +583,16 @@ export const parseSpreadsheetWorkbook = async (
   try {
     const data = await decryptSpreadsheetPackage(sourceBytes, source.fileType, source.password, source.signal);
     const input = prepareSpreadsheetReadInput(data, source);
-    context.workbook = readWorkbookWithMergeRecovery(input);
+    if (input.kind === 'binary') await ensureLegacySpreadsheetCodepages(input.data, source);
+    const compact = input.kind === 'binary' ? await prepareRepeatedBlankStyles(input.data).catch(() => undefined) : undefined;
+    let optimized: WorkBook | undefined;
+    if (compact) {
+      try {
+        const candidate = readWorkbookWithMergeRecovery({ kind: 'binary', data: compact.data });
+        if (compact.restore(candidate)) optimized = candidate;
+      } catch { /* The original bytes remain authoritative, including their diagnostics. */ }
+    }
+    context.workbook = optimized ?? readWorkbookWithMergeRecovery(input);
     const workbook = context.workbook;
     recoverUncachedFormulaValues(workbook);
     const commentResult = await parseSpreadsheetComments(data, workbook).catch(error => {

@@ -939,7 +939,7 @@
           {
             "packageName": "baseline-browser-mapping",
             "spdx": "Apache-2.0",
-            "notice": "Reviewed runtime/SDK source baseline-browser-mapping@2.11.33; repository https://github.com/web-platform-dx/baseline-browser-mapping; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+            "notice": "Reviewed runtime/SDK source baseline-browser-mapping@2.11.45; repository https://github.com/web-platform-dx/baseline-browser-mapping; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
             "packageName": "braces",
@@ -954,7 +954,7 @@
           {
             "packageName": "caniuse-lite",
             "spdx": "CC-BY-4.0",
-            "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001828; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+            "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001835; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
             "packageName": "comlink",
@@ -1189,7 +1189,7 @@
           {
             "packageName": "nanoid",
             "spdx": "MIT",
-            "notice": "Reviewed runtime/SDK source nanoid@3.3.18; repository https://github.com/ai/nanoid; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+            "notice": "Reviewed runtime/SDK source nanoid@3.3.20; repository https://github.com/ai/nanoid; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
             "packageName": "ndarray",
@@ -1244,7 +1244,7 @@
           {
             "packageName": "postcss",
             "spdx": "MIT",
-            "notice": "Reviewed runtime/SDK source postcss@8.5.34; repository https://github.com/postcss/postcss; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+            "notice": "Reviewed runtime/SDK source postcss@8.5.35; repository https://github.com/postcss/postcss; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
           },
           {
             "packageName": "postcss-value-parser",

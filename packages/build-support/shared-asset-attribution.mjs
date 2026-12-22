@@ -43,6 +43,7 @@ export function canonicalRuntimePath(path, sourceRoot) {
     if (path.startsWith(`vendor/${renderer}/`) && /\.(?:wasm|js)$/.test(path)) return join(sourceRoot, `packages/renderers/${renderer}/dist`, path.slice(`vendor/${renderer}/`.length))
   }
   if (path === 'vendor/xlsx/sheet.worker.js') return join(sourceRoot, 'packages/renderers/spreadsheet/dist/worker/sheet.worker.js')
+  if (path === 'vendor/xlsx/sheet.codepages.js') return join(sourceRoot, 'packages/renderers/spreadsheet/dist/worker/sheet.codepages.js')
   // The CAD stager regenerates these compatibility copies before building the Demo.
   if (path.startsWith('wasm/cad/') && publicGeneratedCadWasmAliases.includes(path.slice('wasm/cad/'.length))) {
     return join(sourceRoot, 'apps/viewer-demo/public/wasm/cad/libredwg-web.wasm')

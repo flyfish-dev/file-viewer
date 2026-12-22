@@ -726,7 +726,11 @@ export default async function (
 
   target.dataset.docxWorker = docxOptions.useWorker ? 'self' : 'false'
   target.dataset.docxDarkMode = docxOptions.darkMode ? 'true' : 'false'
-  const document = await renderAsync(buffer, target, undefined, { ...defaultOptions, ...docxOptions })
+  // Preview the saved document, not a Word session updating its fields.
+  // Engines before support for this optional hint ignore it. Explicitly
+  // disabling stored results still requests fresh document metadata.
+  const fieldDisplay = { preferStoredDocPropertyFields: docxOptions?.preserveComplexFieldResults !== false }
+  const document = await renderAsync(buffer, target, undefined, { ...defaultOptions, ...fieldDisplay, ...docxOptions })
   notifyProgressiveRender()
 
   const disposeResponsive = makeDocxResponsive(target, context)

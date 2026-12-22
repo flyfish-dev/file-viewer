@@ -4,6 +4,7 @@ import { parseClx, buildPieceTextCache, getTextByCp, splitParagraphRanges } from
 import { DOC_CONTROL } from './constants.js';
 import { parseFib } from './fib.js';
 import { readTextboxSections } from './sections.js';
+import { readFloatingPictures } from './floating-pictures.js';
 import { readTextboxLayout } from './textboxes.js';
 import { readChpxRuns, readPapxRuns, type ChpxRun } from './fkp.js';
 import { parseFonts } from './fonts.js';
@@ -250,13 +251,17 @@ function buildStoryParagraphRanges(
   }));
 }
 
-function buildInlineNodes(segments: CharSegment[], resolveAsset: (charState: CharState) => MsDocAsset | null): InlineNode[] {
+function buildInlineNodes(segments: CharSegment[], resolveAsset: (charState: CharState) => MsDocAsset | null,
+  pictures?: ReturnType<typeof readFloatingPictures>): InlineNode[] {
   const output: InlineNode[] = [];
   const fieldStack: FieldFrame[] = [];
 
   for (const segment of segments) {
     if (!segment.text || segment.state.hidden) continue;
+    let cp = segment.cpStart;
     for (const rawCh of segment.text) {
+      const anchored = rawCh === DOC_CONTROL.textBoxPlaceholder && segment.state.special ? pictures?.get(cp) : undefined;
+      cp += rawCh.length; // MS-DOC CPs count UTF-16 code units, not code points.
       const ch = normalizePlainTextChar(rawCh);
 
       if (ch === DOC_CONTROL.fieldStart) {
@@ -295,6 +300,10 @@ function buildInlineNodes(segments: CharSegment[], resolveAsset: (charState: Cha
         continue;
       }
 
+      if (anchored) {
+        emitInline(fieldStack, output, { type: 'image', ...anchored, style: segment.state });
+        continue;
+      }
       if (ch === DOC_CONTROL.hardLineBreak) {
         emitInline(fieldStack, output, { type: 'lineBreak', style: segment.state });
         continue;
@@ -411,6 +420,7 @@ function buildParagraphModel(
   chpxRuns: ChpxRun[],
   resolveAsset: (charState: CharState) => MsDocAsset | null,
   chpxCursor: { index: number },
+  pictures?: ReturnType<typeof readFloatingPictures>,
 ): ParagraphModel {
   const directSplit = splitPropertiesByKind(range.properties || []);
   const paraStyleId = range.styleId || (directSplit.para.find((item) => item.name === 'styleId')?.value as number | undefined) || 0;
@@ -435,7 +445,7 @@ function buildParagraphModel(
     chpxCursor,
     range.storyKind === 'textbox' || range.storyKind === 'header-textbox',
   );
-  const inlines = buildInlineNodes(segments, resolveAsset);
+  const inlines = buildInlineNodes(segments, resolveAsset, pictures);
   // The terminator has its own CHPX run and is not part of paragraphText.
   const markState = range.terminator === DOC_CONTROL.paragraph
     ? buildCharSegments(
@@ -922,8 +932,10 @@ export function parseMsDoc(input: ArrayBuffer | Uint8Array | ArrayBufferView, op
     );
   }
 
+  const pictures = readFloatingPictures(wordBytes, tableBytes, fib.fibRgFcLcb, documentText, mainStory.cpEnd, warnings, options.maxPictureBytes);
   const objectPool = extractObjectPool(cfb);
   const assets: MsDocAsset[] = [];
+  const includedPictures = new Set<MsDocAsset>();
   const usedAttachmentNames = new Set<string>();
   const assetCache = new Map<number, MsDocAsset | null>();
   const resolveAsset = createAssetResolver(dataBytes, objectPool, assets, usedAttachmentNames, assetCache, options);
@@ -937,8 +949,17 @@ export function parseMsDoc(input: ArrayBuffer | Uint8Array | ArrayBufferView, op
       : rawParagraphText;
     const paragraphText = normalizeParagraphText(rawContent);
     const isTextBoxStory = range.storyKind === 'textbox' || range.storyKind === 'header-textbox';
-    if ((rawContent.includes(DOC_CONTROL.textBoxPlaceholder) || isTextBoxStory) && !paragraphText.trim()) return [];
-    return [buildParagraphModel({ ...range, terminator }, rawContent, styles, fonts, chpxRuns, resolveAsset, chpxCursor)];
+    const anchorOnly = (rawContent.includes(DOC_CONTROL.textBoxPlaceholder) || isTextBoxStory) && !paragraphText.trim();
+    if (anchorOnly && (!pictures.size || range.storyKind !== 'main')) return [];
+    const model = buildParagraphModel({ ...range, terminator }, rawContent, styles, fonts, chpxRuns, resolveAsset, chpxCursor,
+      range.storyKind === 'main' ? pictures : undefined);
+    const placed = model.inlines.filter(node => node.type === 'image' && node.floating);
+    if (anchorOnly && !placed.length) return [];
+    for (const node of placed) if (node.type === 'image' && !includedPictures.has(node.asset)) {
+      includedPictures.add(node.asset);
+      assets.push(node.asset);
+    }
+    return [model];
   });
 
   normalizeRowEndOnlyTables(paragraphs);

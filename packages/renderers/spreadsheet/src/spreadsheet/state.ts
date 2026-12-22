@@ -12,6 +12,14 @@ export const ROW_STATE_FIELD = '__s'
 export const getOrdinaryWindowSize = (columns: number) =>
   Math.min(WINDOW_SIZE, Math.max(1, Math.floor(ORDINARY_GRID_BUDGET.windowCells / Math.max(1, columns))))
 
+/** Start wide, dense sheets with one viewport, not an invisible 128k-cell
+ * transfer. Window/prefetch navigation still covers every stored cell. */
+export const getViewportWindowSize = (rows: number, cols: number, viewportRows: number) => {
+  const limit = getOrdinaryWindowSize(cols)
+  if (cols < 64 || rows * cols <= ORDINARY_GRID_BUDGET.windowCells) return limit
+  return Math.min(limit, Math.max(1, Math.ceil(viewportRows) + 6, Math.floor(12_000 / cols)))
+}
+
 export interface SheetDefaults {
   rowHeight: number
   colWidth: number

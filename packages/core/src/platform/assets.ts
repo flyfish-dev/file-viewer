@@ -1034,6 +1034,15 @@ export const DEFAULT_FILE_VIEWER_RENDERER_ASSET_MANIFESTS: readonly FileViewerRe
         optionPath: 'spreadsheet.workerUrl',
         description: 'Optional Spreadsheet worker for off-main-thread styled-exceljs workbook parsing.',
       },
+      {
+        id: 'spreadsheet-codepages',
+        rendererId: 'spreadsheet-openxml',
+        kind: 'script',
+        target: 'public',
+        required: false,
+        defaultPath: 'vendor/xlsx/sheet.codepages.js',
+        description: 'Legacy DBF and BIFF character tables, loaded only when needed by the optional Spreadsheet worker.',
+      },
     ],
   },
   ...(['apple-pages', 'apple-numbers', 'apple-keynote'] as const).map(rendererId => ({

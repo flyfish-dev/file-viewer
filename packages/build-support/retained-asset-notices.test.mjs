@@ -357,11 +357,13 @@ test('source builds stage the rebuilt spreadsheet Worker before the unchanged no
   await seedMaterialSources(sourceRoot)
   const viewer = join(root, 'viewer')
   const source = join(sourceRoot, 'packages/renderers/spreadsheet/dist/worker/sheet.worker.js')
+  const companion = join(dirname(source), 'sheet.codepages.js')
   const grantSource = join(sourceRoot, 'packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt')
   const target = join(viewer, 'vendor/xlsx/sheet.worker.js')
   await mkdir(dirname(source), { recursive: true })
   await mkdir(dirname(target), { recursive: true })
   await writeFile(source, 'export const currentSourceBuild = true\n')
+  await writeFile(companion, 'export const legacyCharacterTable = true\n')
   // Use the reviewed complete original grants seeded for this canonical build.
   const grant = await readFile(grantSource)
   await writeFile(target, 'stale bootstrap Worker\n')
@@ -374,6 +376,8 @@ test('source builds stage the rebuilt spreadsheet Worker before the unchanged no
   assert.ok(receipt.materials.some(entry => entry.path === 'vendor/xlsx/licenses/THIRD_PARTY_LICENSES.txt'
     && entry.runtimePaths.includes('vendor/xlsx/sheet.worker.js')))
   assert.ok(receipt.runtimeFiles.some(entry => entry.path === 'vendor/xlsx/sheet.worker.js'))
+  assert.deepEqual(await readFile(join(dirname(target), 'sheet.codepages.js')), await readFile(companion))
+  assert.ok(receipt.runtimeFiles.some(entry => entry.path === 'vendor/xlsx/sheet.codepages.js'))
   await writeFile(target, 'tampered Worker\n')
   await assert.rejects(() => stageRetainedAssetNotices(viewer, { sourceRoot }), /differs from its original notice build/)
 })
@@ -484,4 +488,32 @@ test('QCMS stages the actual PDF.js grant and rejects a mismatched runtime befor
     await assert.rejects(() => stageRetainedAssetNotices(viewer, { sourceRoot }), /Copied QCMS differs/)
     assert.deepEqual(await readFile(join(target, 'LICENSE_QCMS')), original)
   } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+
+test('spreadsheet legacy companion upgrades a Worker-only bootstrap without changing other packs', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'file-viewer-legacy-tables-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const sourceRoot = join(root, 'source'), viewer = join(root, 'viewer')
+  const build = join(sourceRoot, 'packages/renderers/spreadsheet/dist')
+  const output = join(viewer, 'vendor/xlsx')
+  const rendererId = 'spreadsheet-openxml'
+  const worker = { id: 'spreadsheet-worker', rendererId, kind: 'worker', target: 'public', required: false, defaultPath: 'vendor/xlsx/sheet.worker.js' }
+  const upgraded = withRetainedAssetNoticeManifests([{ rendererId, assets: [worker] }])
+  assert.deepEqual(withRetainedAssetNoticeManifests(upgraded), upgraded)
+  assert.ok(upgraded[0].assets.some(asset => asset.id === 'spreadsheet-codepages' && asset.kind === 'script'))
+  assert.deepEqual(withRetainedAssetNoticeManifests([{ rendererId: 'unrelated', assets: [] }]), [{ rendererId: 'unrelated', assets: [] }])
+  await mkdir(join(build, 'worker'), { recursive: true })
+  await mkdir(output, { recursive: true })
+  await writeFile(join(build, 'worker/sheet.worker.js'), 'new worker')
+  await writeFile(join(build, 'worker.THIRD_PARTY_LICENSES.txt'), 'owner grants')
+  await stageBuiltRetainedWorkers(viewer, { sourceRoot })
+  await assert.rejects(readFile(join(output, 'sheet.codepages.js')), { code: 'ENOENT' })
+  await writeFile(join(output, 'sheet.worker.js'), 'old worker')
+  await assert.rejects(stageBuiltRetainedWorkers(viewer, { sourceRoot }), { code: 'ENOENT' })
+  assert.equal(await readFile(join(output, 'sheet.worker.js'), 'utf8'), 'old worker')
+  await writeFile(join(build, 'worker/sheet.codepages.js'), 'legacy tables')
+  await stageBuiltRetainedWorkers(viewer, { sourceRoot })
+  assert.equal(await readFile(join(output, 'sheet.codepages.js'), 'utf8'), 'legacy tables')
+  assert.equal(await readFile(join(output, 'sheet.worker.js'), 'utf8'), 'new worker')
 })

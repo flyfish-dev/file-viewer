@@ -475,8 +475,9 @@ export default async function renderPdf(
   const identityFontRepairEnabled = options?.identityFontRepair !== false;
   const fontInspectionEnabled = cjkFontFallbackEnabled || identityFontRepairEnabled;
   const initialViewState = options?.initialViewState || context?.options?.initialViewState || null;
-  const navigationEnabled = options?.navigation !== false;
-  const toolbarVisible = options?.toolbar !== false;
+  const pageControls = context?.options?.pageControls !== false;
+  const navigationEnabled = pageControls && options?.navigation !== false;
+  const toolbarVisible = context?.options?.toolbar !== false && options?.toolbar !== false;
   const thumbnailsEnabled = options?.thumbnails === true;
   const zoomEmitter = createFileViewerZoomChangeEmitter();
   const viewStateEmitter = createFileViewerViewStateChangeEmitter();
@@ -495,6 +496,7 @@ export default async function renderPdf(
   let errorMessage = () => '';
   let currentPage = 1;
   let pageCount = 0;
+  let pageTitles: readonly string[] = [];
   let currentScale = 1;
   let autoFitWidth = true;
   let currentRotation = normalizeRotation(options?.rotation ?? 0);
@@ -605,7 +607,7 @@ export default async function renderPdf(
   if (navigationEnabled) {
     toolbar.append(navToggleButton);
   }
-  toolbar.append(pageGroup);
+  if (pageControls) toolbar.append(pageGroup);
   if (options?.zoomToolbar !== false) toolbar.append(zoomGroup);
   toolbar.append(rotateGroup);
 
@@ -1191,8 +1193,9 @@ export default async function renderPdf(
     const bbox = pdfBoundingBoxController.getStateValue();
     return {
       renderer: 'pdf',
-      page: currentPage,
-      pageCount,
+      pageKind: 'page',
+      pageReady: loadStatus === 'ready' && pageCount > 0,
+      ...(loadStatus === 'ready' && pageCount ? { page: currentPage, pageCount, pageTitles } : {}),
       scale: zoom.scale,
       zoom,
       rotation: currentRotation,
@@ -1416,7 +1419,7 @@ export default async function renderPdf(
     }
 
     const source = applyOptions.source || 'api';
-    const action = applyOptions.action || 'restore';
+    const previousPage = currentPage;
     const notify = applyOptions.notify !== false;
     markFitInteraction(source);
     const applyVersion = ++viewStateApplyVersion;
@@ -1480,8 +1483,9 @@ export default async function renderPdf(
       }
       syncUi();
 
-      if (notify && applyVersion === viewStateApplyVersion) {
-        emitViewStateChange(action, source);
+      const changed = currentPage !== previousPage;
+      if (notify && applyVersion === viewStateApplyVersion && (changed || applyOptions.action || state.page === undefined || state.scroll)) {
+        emitViewStateChange(applyOptions.action || (changed ? 'page-change' : 'restore'), source);
       }
       return getPdfViewState();
     } finally {
@@ -2385,6 +2389,14 @@ export default async function renderPdf(
       }
 
       pageCount = pdfDocument.numPages;
+      pageTitles = Object.freeze(Array.from({ length: pageCount }, (_, i) => String(i + 1)));
+      // Page labels may require another range read. They must never delay the first page;
+      // a late response from a PDF that has been closed must not relabel its successor.
+      void pdfDocument.getPageLabels().then(labels => {
+        if (!labels?.length || destroyed || requestVersion !== loadVersion || pdfContext.resource !== resource) return;
+        pageTitles = Object.freeze(pageTitles.map((fallback, i) => labels[i] || fallback));
+        if (loadStatus === 'ready') emitViewStateChange('init', 'viewer');
+      }).catch(() => { /* A malformed optional label tree does not invalidate its pages. */ });
       currentPage = 1;
       pdfContext.document = pdfDocument;
       if (pdfCjkFontFallbackManager && pageCount > 0) {

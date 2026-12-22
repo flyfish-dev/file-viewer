@@ -11,7 +11,18 @@ const outfile = resolve(packageDir, 'dist/worker/sheet.worker.js')
 const coreRoot = dirname(fileURLToPath(import.meta.resolve('@file-viewer/core/package.json')))
 const decoder = resolve(coreRoot, 'dist/source/textEncoding.js')
 
+// Keep the full legacy codec out of the default XLSX worker. The stable sibling
+// URL works for copied assets and disconnected, self-hosted deployments.
 await build({
+  entryPoints: [fileURLToPath(import.meta.resolve('styled-exceljs/dist/cpexcel'))],
+  bundle: true, format: 'esm', platform: 'browser', target: ['es2019'], minify: true,
+  outfile: resolve(packageDir, 'dist/worker/sheet.codepages.js')
+})
+
+await build({
+  plugins: [{name: 'lazy-spreadsheet-codepages', setup(build) {
+    build.onResolve({filter: /^styled-exceljs\/dist\/cpexcel$/}, () => ({path: './sheet.codepages.js', external: true}))
+  }}],
   bundle: true,
   // The standalone Worker uses only the three decoder functions re-exported by
   // Core's headless entry. Its format registry and asset catalog run at import

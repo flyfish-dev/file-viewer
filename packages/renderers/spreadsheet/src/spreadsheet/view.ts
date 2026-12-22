@@ -1061,7 +1061,10 @@ const renderCellOverlay = (
   cellEl.replaceChildren()
   Object.assign(cellEl.style, {
     pointerEvents: 'none',
-    overflow: overflowLayout ? 'hidden' : 'visible',
+    // Borders are centered on shared gridlines, half outside the cell. Clip
+    // only the text rectangle; clipping the container drops whole one-pixel
+    // borders when the real anchor scrolls offscreen at DPR 1.
+    overflow: 'visible',
     background: 'transparent'
   } satisfies Partial<CSSStyleDeclaration>)
 
@@ -1069,7 +1072,12 @@ const renderCellOverlay = (
   if (renderText) {
     const text = createTextLayer(documentRef, textValue, textStyle, scaleNumber(CELL_PADDING, zoomScale))
     applyOverflowLayout(text, overflowLayout)
-    fragment.appendChild(text)
+    if (overflowLayout) {
+      const clip = documentRef.createElement('div')
+      Object.assign(clip.style, { position: 'absolute', inset: '0', overflow: 'hidden' })
+      clip.appendChild(text)
+      fragment.appendChild(clip)
+    } else fragment.appendChild(text)
   }
   if (borderStyle.borderTop) {
     fragment.appendChild(createBorderLine(documentRef, 'top', borderStyle.borderTop))
