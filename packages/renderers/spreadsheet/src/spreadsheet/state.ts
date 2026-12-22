@@ -1,6 +1,6 @@
 import type { Align, Column, VerticalAlign } from 'e-virt-table'
 import { ORDINARY_GRID_BUDGET } from './sourceRegion.js'
-import type { CellMerge, SheetFreezePane, SheetRichTextRun } from './worker/type.js'
+import type { CellMerge, SheetCellMetadata, SheetFreezePane, SheetRichTextRun } from './worker/type.js'
 
 export const WINDOW_SIZE = 500
 export const PREFETCH_AHEAD = 3
@@ -45,6 +45,7 @@ export interface CellBorderCache {
 
 export interface CellStyleCache {
   richText?: SheetRichTextRun[]
+  dataBar?: SheetCellMetadata['dataBar']
   backgroundColor?: string
   color?: string
   font?: string

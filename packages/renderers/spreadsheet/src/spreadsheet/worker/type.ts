@@ -10,7 +10,15 @@ export interface SheetRichTextRun {
   verticalAlign?: 'sub' | 'super';
 }
 
+export interface SheetDataBar {
+  color: string;
+  start: number;
+  end: number;
+  gradient: boolean;
+}
+
 export interface SheetCellMetadata {
+  dataBar?: SheetDataBar;
   className?: string;
   style: Record<string, string>;
   richText?: SheetRichTextRun[];
@@ -252,6 +260,8 @@ export interface SheetSourceDiscovery {
   diagnosticsTruncated: boolean;
 }
 export interface SheetDefinition {
+  /** Default worksheet cell gridlines, independent of authored borders. Defaults to true. */
+  showGridLines?: boolean;
   materialization?: { scope: 'default-renderer'; kind: 'ordinary' | 'region-required'; reasons: string[]; windowCells: number; limits: { rows: number; cols: number; windowCells: number } };
   occupiedIndex?: { coverage?: 'value-formula-link-rich-text-cells-only'; status: 'complete' | 'budget-exceeded'; visitedCells: number; indexedTiles: number; limits: { tiles: number; visitedCells: number } };
   /** Legacy value/formula/link/rich-text tiles only. See sourceDiscovery for visual coverage. */

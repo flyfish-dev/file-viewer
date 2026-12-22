@@ -1,4 +1,6 @@
 import { assertSheetRegion, regionIntersects, ORDINARY_GRID_BUDGET } from '../../sourceRegion.js'
+import { getConditionalCellMetadata } from './conditionalFormatting.js'
+import { localizedCellText, type SpreadsheetDisplayFormats } from './displayFormats.js'
 import { readImageRowAnchors } from './drawingRowAnchor.js'
 import type {
   AlignmentStyle,
@@ -106,6 +108,7 @@ export const defaults = {
 }
 
 interface SheetSliceOptions {
+  displayFormats?: SpreadsheetDisplayFormats
   startRow?: number
   pageSize?: number
   totalRows?: number
@@ -131,7 +134,7 @@ const cellKey = (row: number, col: number) => {
   return `${row}-${col}`
 }
 
-export const formatCellValue = (cell?: CellObject) => {
+export const formatCellValue = (cell?: CellObject, options?: SpreadsheetDisplayFormats) => {
   if (!cell) {
     return ''
   }
@@ -139,6 +142,8 @@ export const formatCellValue = (cell?: CellObject) => {
   if (richText?.length) {
     return richTextToPlainText(richText)
   }
+  const localized = localizedCellText(cell, options)
+  if (localized !== undefined) return localized
   if (cell.w !== undefined && cell.w !== null) {
     return `${cell.w}`
   }
@@ -367,6 +372,7 @@ const borderStyleToCss = (borderStyle?: string) => {
     case 'mediumDashDotDot':
     case 'slantDashDot':
       return 'dashed'
+    case 'hair':
     case 'dotted':
       return 'dotted'
     case 'double':
@@ -469,6 +475,8 @@ export default class SheetJsModel implements SheetModel {
 
   private readonly _ws: WorkSheet
 
+  private readonly displayFormats?: SpreadsheetDisplayFormats
+
   private readonly _defaultFont?: CellStyle['font']
 
   private readonly _startRow: number
@@ -512,6 +520,7 @@ export default class SheetJsModel implements SheetModel {
   }
 
   private constructor(ws: WorkSheet, options: SheetSliceOptions) {
+    this.displayFormats = options.displayFormats
     this._ws = ws
     this._defaultFont = options.defaultFont
     this._startRow = Math.max(options.startRow || 0, 0)
@@ -762,12 +771,12 @@ export default class SheetJsModel implements SheetModel {
       const row = rows?.[rowIndex]
       const values = row
         ? row.slice(0, this.totalCols).map((cell, colIndex) => (
-            this._cellImageKeys.has(cellKey(rowIndex, colIndex)) ? '' : formatCellValue(cell)
+            this._cellImageKeys.has(cellKey(rowIndex, colIndex)) ? '' : formatCellValue(cell, this.displayFormats)
           ))
         : Array.from({ length: this.totalCols }, (_, colIndex) => (
             this._cellImageKeys.has(cellKey(rowIndex, colIndex))
               ? ''
-              : formatCellValue(this.getCellAt(rowIndex, colIndex))
+              : formatCellValue(this.getCellAt(rowIndex, colIndex), this.displayFormats)
           ))
       result.push(values)
     }
@@ -806,12 +815,15 @@ export default class SheetJsModel implements SheetModel {
       }
     }
     const className = alignToClassName(rawStyle?.alignment)
-    const style = getCellStyle(displayStyle)
+    const nativeStyle = getCellStyle(displayStyle)
+    const conditional = getConditionalCellMetadata(this.ws, rowIndex, colIndex)
+    const style = conditional?.style ? { ...nativeStyle, ...conditional.style } : nativeStyle
     const richText = parseCellRichText(cell)
-    if (!className && !style && !richText?.length) return undefined
+    if (!className && !style && !richText?.length && !conditional?.dataBar) return undefined
     return {
       ...(className ? { className } : {}),
       style: style || {},
+      ...(conditional?.dataBar ? { dataBar: conditional.dataBar } : {}),
       ...(richText?.length ? { richText } : {})
     }
   }
@@ -1021,7 +1033,7 @@ export default class SheetJsModel implements SheetModel {
       const values: string[] = []
       for (let localCol = 0; localCol < region.colCount; localCol++) {
         const sourceCol = region.startCol + localCol, value = this.getCellAt(sourceRow, sourceCol)
-        values.push(this._cellImageKeys.has(cellKey(sourceRow, sourceCol)) ? '' : formatCellValue(value))
+        values.push(this._cellImageKeys.has(cellKey(sourceRow, sourceCol)) ? '' : formatCellValue(value, this.displayFormats))
         const metadata = this.getCellMetadata(sourceRow, sourceCol, value)
         if (metadata) cell[cellKey(localRow, localCol)] = metadata
       }
@@ -1037,7 +1049,7 @@ export default class SheetJsModel implements SheetModel {
     })
     const merges = this.getAllMerge().filter(merge => regionIntersects(region, merge)).map(source => {
       const anchor = this.getCellAt(source.row, source.col)
-      return { source, anchorValue: formatCellValue(anchor),
+      return { source, anchorValue: formatCellValue(anchor, this.displayFormats),
         anchorMetadata: this.getCellMetadata(source.row, source.col, anchor),
         contained: source.row >= region.startRow && source.col >= region.startCol
           && source.row + source.rowspan <= region.startRow + region.rowCount

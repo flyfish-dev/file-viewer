@@ -11,6 +11,7 @@ export interface StoredSheetLayout {
   rowSizing?: StoredRowSizing
   maximumDigitWidth?: number
   freeze?: SheetFreezePane
+  showGridLines?: boolean
 }
 
 /** OOXML column units refer to the workbook's Normal style, which need not
@@ -41,9 +42,12 @@ const sheetChildren = (element: XmlElement | undefined, name: string) =>
     node.nodeType === 1 && (node as XmlElement).localName === name
     && (node as XmlElement).namespaceURI === element?.namespaceURI)
 
-const readFrozenPane = (views: XmlElement): SheetFreezePane | undefined => {
+const primarySheetView = (views: XmlElement | undefined) => {
   const sheetViews = sheetChildren(views, 'sheetView')
-  const view = sheetViews.find(candidate => candidate.getAttribute('workbookViewId') === '0') ?? sheetViews[0]
+  return sheetViews.find(candidate => candidate.getAttribute('workbookViewId') === '0') ?? sheetViews[0]
+}
+
+const readFrozenPane = (view: XmlElement | undefined): SheetFreezePane | undefined => {
   const [pane] = sheetChildren(view, 'pane')
   const state = pane?.getAttribute('state')
   if (state !== 'frozen' && state !== 'frozenSplit') return undefined
@@ -104,10 +108,13 @@ export const readStoredSheetLayout = async (zip: JSZip, part: string): Promise<S
   const viewRoot = views ? parser.parseFromString(
     `<layout${namespaces}>${views}</layout>`, 'application/xml'
   ).documentElement?.getElementsByTagName('*')[0] : undefined
-  const freeze = viewRoot ? readFrozenPane(viewRoot) : undefined
+  const view = primarySheetView(viewRoot)
+  const freeze = readFrozenPane(view)
+  const showGridLines = view?.getAttribute('showGridLines')
   return {
     columnWidth: bounded('defaultColWidth', 255),
     rowHeightPt: bounded('defaultRowHeight', 409.5),
-    ...(freeze ? { freeze } : {})
+    ...(freeze ? { freeze } : {}),
+    ...(/^(?:0|false)$/.test(showGridLines || '') ? { showGridLines: false } : {})
   }
 }
