@@ -2,99 +2,9 @@
   "schemaVersion": 1,
   "purpose": "shared-runtime-material-attribution",
   "scope": "Material identity and actual copied payloads; not a source-availability or release approval.",
-  "registrySha256": "3c1a383c1a8337382428a8366ce9f1a0397c0698fef098a9814cb04f0f0c3487",
+  "registrySha256": "ff4d0795696ae1a90beb1fe45ec0771b2a685cac8f72e389ab106bbd6d0e4005",
   "releaseApproval": false,
   "materials": [
-    {
-      "path": "file-viewer/xml/licenses/NOTICE.md",
-      "sha256": "eae05f70f79edfa58b61b148b4e61ece0445179ec9b5e290c18016f8898148db",
-      "bytes": 2392,
-      "kind": "generated-runtime-provenance",
-      "component": "XML optional profiles",
-      "declaredLicense": null,
-      "source": "Fixed public libxml2/libxslt commits and exact runtime publication versions in NOTICE",
-      "runtimePaths": [
-        "file-viewer/xml/manifest.json",
-        "file-viewer/xml/xmllint-browser.mjs",
-        "file-viewer/xml/xmllint.wasm",
-        "file-viewer/xml/xslt-wasm.js"
-      ]
-    },
-    {
-      "path": "file-viewer/xml/licenses/libxml2-xsd-Copyright.txt",
-      "sha256": "c99aae1afe013e50b8b3701e089222b351258043c3025b64053a233fd25b4be7",
-      "bytes": 1273,
-      "kind": "original-license-grant",
-      "component": "XML optional profiles",
-      "declaredLicense": "MIT",
-      "source": "Immutable original upstream references retained in XML profile NOTICE",
-      "runtimePaths": [
-        "file-viewer/xml/manifest.json",
-        "file-viewer/xml/xmllint-browser.mjs",
-        "file-viewer/xml/xmllint.wasm",
-        "file-viewer/xml/xslt-wasm.js"
-      ]
-    },
-    {
-      "path": "file-viewer/xml/licenses/libxml2-xslt-Copyright.txt",
-      "sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626",
-      "bytes": 1314,
-      "kind": "original-license-grant",
-      "component": "XML optional profiles",
-      "declaredLicense": "MIT",
-      "source": "Immutable original upstream references retained in XML profile NOTICE",
-      "runtimePaths": [
-        "file-viewer/xml/manifest.json",
-        "file-viewer/xml/xmllint-browser.mjs",
-        "file-viewer/xml/xmllint.wasm",
-        "file-viewer/xml/xslt-wasm.js"
-      ]
-    },
-    {
-      "path": "file-viewer/xml/licenses/libxslt-Copyright.txt",
-      "sha256": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819",
-      "bytes": 2968,
-      "kind": "original-license-grant",
-      "component": "XML optional profiles",
-      "declaredLicense": "MIT",
-      "source": "Immutable original upstream references retained in XML profile NOTICE",
-      "runtimePaths": [
-        "file-viewer/xml/manifest.json",
-        "file-viewer/xml/xmllint-browser.mjs",
-        "file-viewer/xml/xmllint.wasm",
-        "file-viewer/xml/xslt-wasm.js"
-      ]
-    },
-    {
-      "path": "file-viewer/xml/licenses/xmllint-wasm-COPYING.txt",
-      "sha256": "e98df1cfcec684393740037a0d82a2886b6a2c52518cab54072c29ee01755c2d",
-      "bytes": 1177,
-      "kind": "original-license-grant",
-      "component": "XML optional profiles",
-      "declaredLicense": "MIT",
-      "source": "Immutable original upstream references retained in XML profile NOTICE",
-      "runtimePaths": [
-        "file-viewer/xml/manifest.json",
-        "file-viewer/xml/xmllint-browser.mjs",
-        "file-viewer/xml/xmllint.wasm",
-        "file-viewer/xml/xslt-wasm.js"
-      ]
-    },
-    {
-      "path": "file-viewer/xml/licenses/xslt-polyfill-LICENSE.txt",
-      "sha256": "54c3dd9f65fffc74f4cc1295e6cd23c4378d588d9073b6363e199547043f0747",
-      "bytes": 1498,
-      "kind": "original-license-grant",
-      "component": "XML optional profiles",
-      "declaredLicense": "BSD-3-Clause",
-      "source": "Immutable original upstream references retained in XML profile NOTICE",
-      "runtimePaths": [
-        "file-viewer/xml/manifest.json",
-        "file-viewer/xml/xmllint-browser.mjs",
-        "file-viewer/xml/xmllint.wasm",
-        "file-viewer/xml/xslt-wasm.js"
-      ]
-    },
     {
       "path": "vendor/chm/LICENSE",
       "sha256": "ff478ac8e55ccd78f44a5a50a81ecb723df50122e1a4f8722c656f59be5016e1",
@@ -3345,17 +3255,18 @@
       "declaredLicense": null,
       "source": "Exact normal Worker bundle-input inventory and complete original grants",
       "runtimePaths": [
+        "vendor/xlsx/sheet.codepages.js",
         "vendor/xlsx/sheet.worker.js"
       ]
     },
     {
       "path": "wasm/cad/0.8.0/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "203b663d006815a747c660177537f16aa8254cc29d6082496a43f4f3779c475d",
-      "bytes": 3664,
+      "sha256": "d14922ed5d23c2dc92babc06e83aabfed439cfd05008159d467ee8f89d19bb18",
+      "bytes": 3684,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.5",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602 (SHA-256 f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421). All 130 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369 (SHA-256 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df). All 132 snapshot files were checked against the public archive, and the extracted sources were cold-built on Linux x86_64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "runtimePaths": [
         "wasm/cad/0.8.0/CORRESPONDING_SOURCE.zip",
         "wasm/cad/0.8.0/dwfv-render.wasm",
@@ -3407,12 +3318,12 @@
     },
     {
       "path": "wasm/cad/0.8.1/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "203b663d006815a747c660177537f16aa8254cc29d6082496a43f4f3779c475d",
-      "bytes": 3664,
+      "sha256": "d14922ed5d23c2dc92babc06e83aabfed439cfd05008159d467ee8f89d19bb18",
+      "bytes": 3684,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.5",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602 (SHA-256 f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421). All 130 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369 (SHA-256 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df). All 132 snapshot files were checked against the public archive, and the extracted sources were cold-built on Linux x86_64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "runtimePaths": [
         "wasm/cad/0.8.1/CORRESPONDING_SOURCE.zip",
         "wasm/cad/0.8.1/dwfv-render.wasm",
@@ -3464,12 +3375,12 @@
     },
     {
       "path": "wasm/cad/0.8.3/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "203b663d006815a747c660177537f16aa8254cc29d6082496a43f4f3779c475d",
-      "bytes": 3664,
+      "sha256": "d14922ed5d23c2dc92babc06e83aabfed439cfd05008159d467ee8f89d19bb18",
+      "bytes": 3684,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.5",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602 (SHA-256 f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421). All 130 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369 (SHA-256 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df). All 132 snapshot files were checked against the public archive, and the extracted sources were cold-built on Linux x86_64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "runtimePaths": [
         "wasm/cad/0.8.3/CORRESPONDING_SOURCE.zip",
         "wasm/cad/0.8.3/dwfv-render.wasm",
@@ -3521,12 +3432,12 @@
     },
     {
       "path": "wasm/cad/0.8.4/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "203b663d006815a747c660177537f16aa8254cc29d6082496a43f4f3779c475d",
-      "bytes": 3664,
+      "sha256": "d14922ed5d23c2dc92babc06e83aabfed439cfd05008159d467ee8f89d19bb18",
+      "bytes": 3684,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.5",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602 (SHA-256 f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421). All 130 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369 (SHA-256 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df). All 132 snapshot files were checked against the public archive, and the extracted sources were cold-built on Linux x86_64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "runtimePaths": [
         "wasm/cad/0.8.4/CORRESPONDING_SOURCE.zip",
         "wasm/cad/0.8.4/dwfv-render.wasm",
@@ -3578,12 +3489,12 @@
     },
     {
       "path": "wasm/cad/0.8.5/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "203b663d006815a747c660177537f16aa8254cc29d6082496a43f4f3779c475d",
-      "bytes": 3664,
+      "sha256": "d14922ed5d23c2dc92babc06e83aabfed439cfd05008159d467ee8f89d19bb18",
+      "bytes": 3684,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.5",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602 (SHA-256 f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421). All 130 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369 (SHA-256 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df). All 132 snapshot files were checked against the public archive, and the extracted sources were cold-built on Linux x86_64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "runtimePaths": [
         "wasm/cad/0.8.5/CORRESPONDING_SOURCE.zip",
         "wasm/cad/0.8.5/dwfv-render.wasm",
@@ -3635,12 +3546,12 @@
     },
     {
       "path": "wasm/cad/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "203b663d006815a747c660177537f16aa8254cc29d6082496a43f4f3779c475d",
-      "bytes": 3664,
+      "sha256": "d14922ed5d23c2dc92babc06e83aabfed439cfd05008159d467ee8f89d19bb18",
+      "bytes": 3684,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.5",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/0220e12d8891d146c3649cb9592317d3238e5602 (SHA-256 f4673fa00c42ad51ab5531906368707f5b925cae116cc214cb373a18435ab421). All 130 snapshot files and the standalone cold build were verified on Linux ARM64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369 (SHA-256 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df). All 132 snapshot files were checked against the public archive, and the extracted sources were cold-built on Linux x86_64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "runtimePaths": [
         "wasm/cad/0.8.0/CORRESPONDING_SOURCE.zip",
         "wasm/cad/0.8.0/dwfv-render.wasm",
@@ -3852,34 +3763,6 @@
     }
   ],
   "runtimeFiles": [
-    {
-      "path": "file-viewer/xml/manifest.json",
-      "bytes": 1660,
-      "sha256": "caded04e37bcf4bcd753131d7db38079ce452429fa2040652c8babffec9df7ee",
-      "sourceSha256": "caded04e37bcf4bcd753131d7db38079ce452429fa2040652c8babffec9df7ee",
-      "sourceTransform": "none"
-    },
-    {
-      "path": "file-viewer/xml/xmllint-browser.mjs",
-      "bytes": 28042,
-      "sha256": "5f5a2c17be12d398c640f3b494e7ded8cd8c9b0175d2c65e6f197a28b77fd01e",
-      "sourceSha256": "5f5a2c17be12d398c640f3b494e7ded8cd8c9b0175d2c65e6f197a28b77fd01e",
-      "sourceTransform": "none"
-    },
-    {
-      "path": "file-viewer/xml/xmllint.wasm",
-      "bytes": 778732,
-      "sha256": "4e3cc21a67e8dd40ccb59822e4193fd1923b4cda08b40fe8ff8973de5eed9515",
-      "sourceSha256": "4e3cc21a67e8dd40ccb59822e4193fd1923b4cda08b40fe8ff8973de5eed9515",
-      "sourceTransform": "none"
-    },
-    {
-      "path": "file-viewer/xml/xslt-wasm.js",
-      "bytes": 1323317,
-      "sha256": "b7d85b045f5e094527152496a5b795c7c92f820a94bcc6a98137607aac003e00",
-      "sourceSha256": "b7d85b045f5e094527152496a5b795c7c92f820a94bcc6a98137607aac003e00",
-      "sourceTransform": "none"
-    },
     {
       "path": "vendor/chm/chm_wasm_bg.wasm",
       "bytes": 338731,
@@ -18437,8 +18320,8 @@
       "path": "vendor/drawio/shapes/mockup/mxMockupContainers.js",
       "bytes": 68463,
       "sha256": "d706e16312deb2aa5a6ef98bce71d193693d51773ddc4342e102e3ab7b675747",
-      "sourceSha256": "b7ae1f256f2a62eee0b400f9c87b43595b2fd7d8689f89ecbee83fe7330d7d71",
-      "sourceTransform": "exact-normal-offline-references-and-source-map-removal"
+      "sourceSha256": "d706e16312deb2aa5a6ef98bce71d193693d51773ddc4342e102e3ab7b675747",
+      "sourceTransform": "none"
     },
     {
       "path": "vendor/drawio/shapes/mockup/mxMockupForms.js",
@@ -22802,17 +22685,24 @@
       "sourceTransform": "none"
     },
     {
+      "path": "vendor/xlsx/sheet.codepages.js",
+      "bytes": 811255,
+      "sha256": "3f2b1311d20e512626030d09b0970c517c2ababbcec12e8eaa85834181f0a254",
+      "sourceSha256": "3f2b1311d20e512626030d09b0970c517c2ababbcec12e8eaa85834181f0a254",
+      "sourceTransform": "none"
+    },
+    {
       "path": "vendor/xlsx/sheet.worker.js",
-      "bytes": 734342,
-      "sha256": "0178b7749c1cc4a177b53ca96f82c604e74b40d0a2e5c6ed0c91bd7424146e48",
-      "sourceSha256": "0178b7749c1cc4a177b53ca96f82c604e74b40d0a2e5c6ed0c91bd7424146e48",
+      "bytes": 738452,
+      "sha256": "52564ba755fde5bafcb89d875ea847452c49af76e686c1ee5c1e129276b06187",
+      "sourceSha256": "52564ba755fde5bafcb89d875ea847452c49af76e686c1ee5c1e129276b06187",
       "sourceTransform": "none"
     },
     {
       "path": "wasm/cad/0.8.0/CORRESPONDING_SOURCE.zip",
-      "bytes": 490748,
-      "sha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
-      "sourceSha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
+      "bytes": 496718,
+      "sha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
+      "sourceSha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
       "sourceTransform": "none"
     },
     {
@@ -22845,9 +22735,9 @@
     },
     {
       "path": "wasm/cad/0.8.1/CORRESPONDING_SOURCE.zip",
-      "bytes": 490748,
-      "sha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
-      "sourceSha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
+      "bytes": 496718,
+      "sha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
+      "sourceSha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
       "sourceTransform": "none"
     },
     {
@@ -22880,9 +22770,9 @@
     },
     {
       "path": "wasm/cad/0.8.3/CORRESPONDING_SOURCE.zip",
-      "bytes": 490748,
-      "sha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
-      "sourceSha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
+      "bytes": 496718,
+      "sha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
+      "sourceSha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
       "sourceTransform": "none"
     },
     {
@@ -22915,9 +22805,9 @@
     },
     {
       "path": "wasm/cad/0.8.4/CORRESPONDING_SOURCE.zip",
-      "bytes": 490748,
-      "sha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
-      "sourceSha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
+      "bytes": 496718,
+      "sha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
+      "sourceSha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
       "sourceTransform": "none"
     },
     {
@@ -22950,9 +22840,9 @@
     },
     {
       "path": "wasm/cad/0.8.5/CORRESPONDING_SOURCE.zip",
-      "bytes": 490748,
-      "sha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
-      "sourceSha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
+      "bytes": 496718,
+      "sha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
+      "sourceSha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
       "sourceTransform": "none"
     },
     {
@@ -22985,9 +22875,9 @@
     },
     {
       "path": "wasm/cad/CORRESPONDING_SOURCE.zip",
-      "bytes": 490748,
-      "sha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
-      "sourceSha256": "11c38cb4a003ca6f3e62d584e92fd49f541423e120192f7079e4a65468b8a1b7",
+      "bytes": 496718,
+      "sha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
+      "sourceSha256": "b09ab714de11996dcde162d32a012ef1589e5ccf60fcc627c057193cb4848cd1",
       "sourceTransform": "none"
     },
     {

@@ -472,7 +472,7 @@
     },
     {
       "sourcePath": "packages/renderers/dicom/THIRD_PARTY_NOTICES.md",
-      "sha256": "06bb3707ea19328c4017bc31515df0752b7a763018c8343a7d6cbb8dae79720b",
+      "sha256": "cff1ffa03690bfb35c93a4e38d516db4c8cbf635ad6ce130fc2cebf676f6cbeb",
       "bytes": 15537,
       "kind": "generated-attribution-inventory",
       "component": "DICOM source inventory",

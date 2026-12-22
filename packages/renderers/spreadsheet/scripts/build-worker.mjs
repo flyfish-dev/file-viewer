@@ -16,6 +16,9 @@ const decoder = resolve(coreRoot, 'dist/source/textEncoding.js')
 await build({
   entryPoints: [fileURLToPath(import.meta.resolve('styled-exceljs/dist/cpexcel'))],
   bundle: true, format: 'esm', platform: 'browser', target: ['es2019'], minify: true,
+  // Tables contain literal tab/newline characters. Quote them with escapes so that
+  // formatters or Git cannot strip a character from the mapping at a physical EOL.
+  supported: { 'template-literal': false },
   outfile: resolve(packageDir, 'dist/worker/sheet.codepages.js')
 })
 
