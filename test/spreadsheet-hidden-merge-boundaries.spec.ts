@@ -80,7 +80,11 @@ const renderCell = (f: ReturnType<typeof fixture>, params: ReturnType<ReturnType
   const dom = new JSDOM('<div id="cell"></div>')
   const cell = dom.window.document.querySelector<HTMLDivElement>('#cell')!
   render(cell)
-  return { cell, text: cell.firstElementChild as HTMLElement, close: () => dom.window.close() }
+  // Measure the element that paints the heading, not the clip around a projected merge.
+  const headings = [...cell.querySelectorAll('span')].filter(layer =>
+    layer.childElementCount === 0 && layer.textContent === 'Merged heading')
+  expect(headings).toHaveLength(1)
+  return { cell, text: headings[0]!, close: () => dom.window.close() }
 }
 
 describe('merged spreadsheet cells with hidden dimensions (#539)', () => {
