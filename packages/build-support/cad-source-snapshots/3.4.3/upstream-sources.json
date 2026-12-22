@@ -1,0 +1,23 @@
+[
+  {
+    "name": "@flyfish-dev/cad-viewer",
+    "version": "0.8.6",
+    "commit": "9691a716f93a68f1115c8863f2fe5cffb83b7a06",
+    "url": "https://codeload.github.com/flyfish-dev/cad-viewer/tar.gz/9691a716f93a68f1115c8863f2fe5cffb83b7a06",
+    "sha256": "5044d4972588398e18074fb56203fca96e5738ac4879f512305616bf86a931ca"
+  },
+  {
+    "name": "dwf-viewer",
+    "version": "0.6.9",
+    "commit": "8fc4a91ac5cc888bab041fd3ec028cad30d7b765",
+    "url": "https://codeload.github.com/flyfish-dev/dwf-viewer/tar.gz/8fc4a91ac5cc888bab041fd3ec028cad30d7b765",
+    "sha256": "68462ffe8c46b87a757c3160341599a6c830501a6c3452977e1f240cd4e033a3"
+  },
+  {
+    "name": "@mlightcad/libredwg-web",
+    "version": "0.7.9",
+    "commit": "b70b5573a6bf2345e5fb10f2adff7fb74a8123c5",
+    "url": "https://codeload.github.com/mlightcad/libredwg-web/tar.gz/b70b5573a6bf2345e5fb10f2adff7fb74a8123c5",
+    "sha256": "af350d628535a2842262af5b49d50568b6dae62854667e13bb9f161b26c00431"
+  }
+]
