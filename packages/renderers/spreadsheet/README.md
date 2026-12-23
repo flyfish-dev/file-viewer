@@ -42,6 +42,12 @@ const options = {
 - XLSX uses saved default and explicit column widths and point-based row heights. CSV/TSV retains content auto-fit and supports large decoded text without creating a second UTF-8 byte array.
 - Column units follow the workbook's Normal style. SimSun/NSimSun digit advances are converted from points before rounding; unmeasured custom fonts retain the standard fallback, so exact geometry can depend on the font.
 
+## XLSX display fidelity
+
+The preview preserves each worksheet's saved gridline visibility independently of authored cell borders. Wrapped rich text with explicit line breaks keeps the font sizes and line heights of each run, including in merged cells. Explicit Simplified Chinese weekday formats and the built-in short date in a Simplified Chinese viewer are formatted without changing stored values.
+
+Conditional display supports cell-value comparisons, a bounded subset of conditional expressions (including `AND`, `OR`, `ISBLANK`, `INT` and `WEEKDAY`), differential fills and positive data bars. Unsupported rules are not evaluated as arbitrary JavaScript or treated as a full Excel formula engine. Main-thread and Worker previews share the same logic; no remote resources are needed.
+
 ## Password-protected Excel files
 
 Enter the workbook password in the preview. A wrong password can be retried, and cancelling offers a way to start again. The file is decrypted in memory in the selected parser, and downloads continue to return the original file. Reopening an encrypted workbook starts a new password request.

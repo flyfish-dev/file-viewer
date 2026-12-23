@@ -32,6 +32,8 @@ export interface IworkTextRun {
 export interface IworkTextParagraph {
   runs: IworkTextRun[];
   bullet?: boolean;
+  /** Label inset from the text box; the text inset is relative to the label. */
+  marker?: { label: string; labelIndent?: number; textIndent?: number; scale?: number };
   color?: string;
   bold?: boolean;
   italic?: boolean;

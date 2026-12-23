@@ -14,6 +14,7 @@ import { getMDXComponents } from '@/components/mdx';
 import { getPageMarkdownUrl, source } from '@/lib/source';
 import { localePath, site } from '@/lib/shared';
 import { QuickstartWorkbench } from './quickstart-workbench';
+import { CommercialTocCard } from './commercial-toc-card';
 import { ReadingProgress } from './reading-progress';
 import { DocsHome } from './docs-home';
 
@@ -84,7 +85,7 @@ export async function FileViewerDocsPage({ locale, slug }: DocsPageProps) {
   return (
     <>
       <ReadingProgress />
-      {isHome ? <DocsHome locale={locale} /> : <DocsPage toc={page.data.toc}>
+      {isHome ? <DocsHome locale={locale} /> : <DocsPage toc={page.data.toc} tableOfContent={{ footer: <CommercialTocCard locale={locale} /> }}>
         <div className="fv-page-meta">
           <span className="fv-page-meta__category">{pageCategory(locale, page.slugs)}</span>
           <span><IconClock size={14} stroke={1.9} aria-hidden="true" />{minutes} {locale === 'zh' ? '分钟阅读' : 'min read'}</span>

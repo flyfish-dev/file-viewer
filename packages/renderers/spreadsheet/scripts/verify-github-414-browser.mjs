@@ -21,6 +21,7 @@ globalThis.__fileViewerPrepackObserveNodeFixture?.('generated/issue-414-formulas
 const sheetNames = read(fixture, { type: 'buffer', bookSheets: true }).SheetNames
 await writeFile(join(root, 'formulas.xlsx'), fixture)
 await copyFile(join(packageDir, 'dist/worker/sheet.worker.js'), join(root, 'sheet.worker.js'))
+await copyFile(join(packageDir, 'dist/worker/sheet.codepages.js'), join(root, 'sheet.codepages.js'))
 await writeFile(join(root, 'index.html'), '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>html,body,#app{height:100%;margin:0}#app{height:650px}</style><div id="app"></div><script type="module" src="/main.js"></script>')
 await build({
   stdin: { contents: `

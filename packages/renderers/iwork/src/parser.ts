@@ -243,7 +243,8 @@ const xmlGeometry = (node: Node) => {
 const indexedLegacyElements = (root: Element) => {
   const index = new Map<string, Element>();
   const candidates = [root, ...descendants(root, [
-    'master-slide', 'placeholder-style', 'paragraphstyle', 'characterstyle',
+    'master-slide', 'placeholder-style', 'paragraphstyle', 'characterstyle', 'stylesheet', 'liststyle',
+    'array', 'mutable-array', 'list-label-typeinfo', 'text-label', 'list-label-geometry',
   ])];
   candidates.forEach(element => {
     const id = attribute(element, 'sfa:ID', 'sf:id', 'id');
@@ -309,6 +310,93 @@ const legacyTextRuns = (paragraph: Element, elementIndex: Map<string, Element>):
   return runs;
 };
 
+/** A style identifier is local to its stylesheet, not global to the file.
+ * Resolve the requested style through that sheet's parent only: two masters
+ * can both define "level1HeadlineParagraphStyleID" with different metrics.
+ */
+const sheetNamedStyles = new WeakMap<Element, Map<string, Element>>();
+const namedStyleInSheet = (sheet: Element, type: string, ident: string) => {
+  let byName = sheetNamedStyles.get(sheet);
+  if (!byName) {
+    byName = new Map();
+    for (const section of childElements(sheet)) {
+      if (!['styles', 'anon-styles'].includes(localName(section))) continue;
+      for (const entry of childElements(section)) {
+        const name = attribute(entry, 'sf:ident', 'ident');
+        if (name) byName.set(localName(entry) + ':' + name, entry);
+      }
+    }
+    sheetNamedStyles.set(sheet, byName);
+  }
+  return byName.get(type + ':' + ident);
+};
+const referenceTarget = (node: Element | undefined, index: Map<string, Element>) => {
+  const ref = attribute(node, 'sfa:IDREF', 'sf:IDREF', 'IDREF');
+  return ref ? index.get(ref) : node;
+};
+const nearestStyleSheet = (node?: Element) => {
+  for (let parent: Node | null | undefined = node; parent; parent = parent.parentNode) {
+    if (parent.nodeType === 1 && localName(parent) === 'stylesheet') return parent as Element;
+  }
+  return undefined;
+};
+const scopedStyleChain = (style: Element | undefined, sheet: Element | undefined, index: Map<string, Element>) => {
+  const result: Element[] = [];
+  const seen = new Set<Element>();
+  while (style && !seen.has(style)) {
+    result.push(style);
+    seen.add(style);
+    const name = attribute(style, 'sf:parent-ident', 'parent-ident');
+    if (!name) break;
+    const type = localName(style);
+    let scope = nearestStyleSheet(style) || sheet;
+    style = undefined;
+    const visited = new Set<Element>();
+    while (scope && !visited.has(scope)) {
+      visited.add(scope);
+      const parent = namedStyleInSheet(scope, type, name);
+      if (parent && !seen.has(parent)) { style = parent; break; }
+      scope = referenceTarget(childElements(scope, 'parent-ref')[0], index);
+    }
+  }
+  return result;
+};
+const ownProperty = (style: Element, name: string) => {
+  const map = childElements(style, 'property-map')[0];
+  return map && childElements(map, name)[0];
+};
+const listMarkerForLevel = (chain: Element[], level: number, sheet: Element | undefined, index: Map<string, Element>) => {
+  if (!Number.isInteger(level) || level < 0) return undefined;
+  let list: Element | undefined;
+  for (const style of chain) {
+    const property = ownProperty(style, 'liststyle');
+    if (property) { list = referenceTarget(childElements(property)[0], index); break; }
+  }
+  const styles = scopedStyleChain(list, sheet, index);
+  const entry = (key: string) => {
+    for (const style of styles) {
+      const prop = ownProperty(style, key);
+      const array = prop && referenceTarget(childElements(prop)[0], index);
+      const value = array && referenceTarget(childElements(array)[level], index);
+      if (value) return value;
+    }
+    return undefined;
+  };
+  const type = entry('listlabeltypes');
+  const kind = attribute(type, 'sf:type', 'type');
+  if (kind === 'none') return null;
+  const format = type && referenceTarget(childElements(type)[0], index);
+  if (kind !== 'text' || attribute(format, 'sf:type', 'type') !== 'bullet') return undefined;
+  const geometry = entry('listlabelgeometries');
+  const scale = numericAttribute(geometry, 'sf:scale', 'scale');
+  return {
+    label: attribute(format, 'sf:format', 'format') ?? '•',
+    labelIndent: numericAttribute(entry('listlabelindents'), 'sfa:number', 'sf:number', 'number'),
+    textIndent: numericAttribute(entry('listtextindents'), 'sfa:number', 'sf:number', 'number'),
+    scale: scale != null && scale > 0 ? scale : undefined,
+  };
+};
+
 const legacyKeynoteParagraphs = (
   storage: Element,
   baseStyle: Element | undefined,
@@ -317,18 +405,23 @@ const legacyKeynoteParagraphs = (
 ): IworkTextParagraph[] => descendants(storage, ['p']).map(paragraph => {
   const styleId = attribute(paragraph, 'sf:style', 'sfa:style', 'style');
   const localStyle = styleId ? elementIndex.get(styleId) : undefined;
+  const sheet = referenceTarget(childElements(storage, 'stylesheet-ref')[0], elementIndex);
+  const chain = [...scopedStyleChain(localStyle, sheet, elementIndex), ...scopedStyleChain(baseStyle, sheet, elementIndex)];
+  const level = numericAttribute(paragraph, 'sf:list-level', 'list-level');
+  const marker = level == null ? undefined : listMarkerForLevel(chain, level, sheet, elementIndex);
   let runs = legacyTextRuns(paragraph, elementIndex);
   if (title && styleNumber(localStyle, 'capitalization') === 3) {
     runs = runs.map(run => ({ ...run, text: run.text.replace(/\b\p{L}/gu, value => value.toLocaleUpperCase()) }));
   }
   return {
     runs,
-    bullet: numericAttribute(paragraph, 'sf:list-level', 'list-level') != null || undefined,
+    bullet: (level != null && marker !== null) || undefined,
+    marker: marker || undefined,
     color: styleColor(localStyle) || styleColor(baseStyle),
     bold: styleNumber(localStyle, 'bold') === 1 || undefined,
     italic: styleNumber(localStyle, 'italic') === 1 || undefined,
-    spaceBefore: styleNumber(localStyle, 'spacebefore') ?? styleNumber(baseStyle, 'spacebefore'),
-    spaceAfter: styleNumber(localStyle, 'spaceafter') ?? styleNumber(baseStyle, 'spaceafter'),
+    spaceBefore: chain.map(style => styleNumber(style, 'spacebefore')).find(value => value != null),
+    spaceAfter: chain.map(style => styleNumber(style, 'spaceafter')).find(value => value != null),
   };
 });
 

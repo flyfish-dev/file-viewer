@@ -580,9 +580,9 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     )
   )
   const asset = {
-    path: 'served/0178b7749c1cc4a177b53ca96f82c604e74b40d0a2e5c6ed0c91bd7424146e48.js',
-    bytes: 734342,
-    sha256: '0178b7749c1cc4a177b53ca96f82c604e74b40d0a2e5c6ed0c91bd7424146e48'
+    path: 'served/88f8016d48f43cb2292cbf623fae674e956813ceeaacfee17a0ca1a3d9bee627.js',
+    bytes: 750877,
+    sha256: '88f8016d48f43cb2292cbf623fae674e956813ceeaacfee17a0ca1a3d9bee627'
   }
   for (const [runId, count] of [
     ['issue-211-spreadsheet-table-styles', 9],
@@ -794,6 +794,21 @@ test('the current profile rejects superseded Playwright and independently measur
       'issue-200-pptx-layout',
       496192,
       'fa041259ee3ffa697b97459b3305be1e630a5c5d9b7e7f0edfaf690208b5469d'
+    ],
+    [
+      'issue-200-pptx-layout',
+      513662,
+      '923121be97df269752e07de7466c3b2be9431da35f4d875e6e1ff57a33b54a96'
+    ],
+    [
+      'issue-211-spreadsheet-table-styles',
+      734342,
+      '0178b7749c1cc4a177b53ca96f82c604e74b40d0a2e5c6ed0c91bd7424146e48'
+    ],
+    [
+      'issue-211-spreadsheet-table-styles',
+      738452,
+      '52564ba755fde5bafcb89d875ea847452c49af76e686c1ee5c1e129276b06187'
     ],
     ['issue-208-tiff', 83504, '84587f5b6f559e2efead4dbb63dfa399e716c347db61d6199172f52e6bf082d4']
   ]) {

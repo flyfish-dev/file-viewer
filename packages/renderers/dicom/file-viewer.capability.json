@@ -155,7 +155,7 @@
       {
         "packageName": "baseline-browser-mapping",
         "spdx": "Apache-2.0",
-        "notice": "Reviewed runtime/SDK source baseline-browser-mapping@2.11.45; repository https://github.com/web-platform-dx/baseline-browser-mapping; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source baseline-browser-mapping@2.11.33; repository https://github.com/web-platform-dx/baseline-browser-mapping; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "braces",
@@ -170,7 +170,7 @@
       {
         "packageName": "caniuse-lite",
         "spdx": "CC-BY-4.0",
-        "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001835; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
+        "notice": "Reviewed runtime/SDK source caniuse-lite@1.0.30001828; repository https://github.com/browserslist/caniuse-lite; complete license and notice filenames are recorded in THIRD_PARTY_LICENSES.json."
       },
       {
         "packageName": "comlink",

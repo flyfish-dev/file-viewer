@@ -27,10 +27,8 @@ await build({
     build.onResolve({filter: /^styled-exceljs\/dist\/cpexcel$/}, () => ({path: './sheet.codepages.js', external: true}))
   }}],
   bundle: true,
-  // The standalone Worker uses only the three decoder functions re-exported by
-  // Core's headless entry. Its format registry and asset catalog run at import
-  // time, so tree shaking the barrel alone would still ship both registries.
-  alias: { '@file-viewer/core/headless': decoder },
+  // The standalone Worker needs the decoder itself, not its public ESM re-export.
+  alias: { '@file-viewer/core/text-encoding': decoder },
   conditions: ['file-viewer-custom-locales', 'module'],
   entryPoints: [resolve(packageDir, 'src/spreadsheet/worker/sheetjs/sheet.worker.ts')],
   format: 'esm',

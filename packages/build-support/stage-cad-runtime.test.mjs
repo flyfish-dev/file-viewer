@@ -84,6 +84,11 @@ test('installed runtime retains every CAD path promised by the public copy-asset
   assert.ok(notice.includes(CAD_INTEGRATION_SOURCE.url))
   assert.ok(notice.includes(CAD_INTEGRATION_SOURCE.sha256))
   const [native] = notice.split('The File Viewer integration source offer follows.')
+  assert.ok(expectedVersions.includes('0.8.5'), 'Keep the previously shipped public path')
+  for (const original of ['Copyright (C) 2026 flyfish-dev contributors.', 'Copyright (c) 2024 mlight-lee',
+    'Copyright (c) 2010 Serge A. Zaitsev', '85695f3d5903b1cd5b4030efe50db3b4f5f3c928']) {
+    assert.ok(native.includes(original), 'A flattened runtime must retain the original attribution: ' + original)
+  }
   for (const source of CAD_NATIVE_CORRESPONDING_SOURCES) {
     assert.ok(native.includes(source.name + ' ('))
     assert.ok(native.includes(source.url + '\nSHA-256: ' + source.sha256 + '\n'))

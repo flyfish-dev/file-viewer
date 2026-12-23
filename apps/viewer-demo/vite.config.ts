@@ -253,7 +253,7 @@ export default defineConfig(ctx => {
       vue(),
       vueJsx(),
       createOfflineAssetSanitizerPlugin(
-        fileURLToPath(new URL('./dist', import.meta.url)),
+        fileURLToPath(new URL(ctx.mode === 'local-preview' ? './dist/local-preview' : './dist', import.meta.url)),
         { label: 'viewer-demo-offline-assets', preserveProductNavigation: true }
       )
     ],

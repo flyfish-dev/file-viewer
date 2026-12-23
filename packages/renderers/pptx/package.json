@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/pptx",
-  "version": "3.4.2",
+  "version": "3.4.3",
   "private": false,
   "type": "module",
   "description": "Native PPTX renderer extracted from File Viewer",
@@ -57,6 +57,7 @@
     "dist",
     "!dist/chart-axis-layout.d.ts",
     "!dist/chart-config.d.ts",
+    "!dist/chart-placement.d.ts",
     "!dist/chart-legend.d.ts",
     "!dist/chart-runtime.d.ts",
     "!dist/chart-special.d.ts",

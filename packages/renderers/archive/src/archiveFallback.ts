@@ -30,15 +30,25 @@ type FallbackEntrySource = {
   load: () => Promise<ArrayBuffer>;
 };
 
+type JSZipStreamHelper = {
+  on(event: 'data', callback: (chunk: Uint8Array) => void): JSZipStreamHelper;
+  on(event: 'error', callback: (error: Error) => void): JSZipStreamHelper;
+  on(event: 'end', callback: () => void): JSZipStreamHelper;
+  pause(): JSZipStreamHelper;
+  resume(): JSZipStreamHelper;
+};
+
+type JSZipFileLike = {
+  dir?: boolean;
+  date?: Date;
+  internalStream?(type: 'uint8array'): JSZipStreamHelper;
+};
+
 type JSZipLike = {
   loadAsync(data: ArrayBuffer, options?: {
     decodeFileName?: (bytes: Uint8Array | number[]) => string;
   }): Promise<{
-    forEach(callback: (relativePath: string, file: {
-      dir?: boolean;
-      date?: Date;
-      async(type: 'arraybuffer'): Promise<ArrayBuffer>;
-    }) => void): void;
+    forEach(callback: (relativePath: string, file: JSZipFileLike) => void): void;
   }>;
 };
 
@@ -206,7 +216,11 @@ const parseOctal = (bytes: Uint8Array, start: number, length: number) => {
     .replace(/\0.*$/, '')
     .trim();
 
-  return text ? Number.parseInt(text, 8) || 0 : 0;
+  // Number.parseInt accepts a leading sign. A negative size made
+  // parseTarEntries step back onto the same header forever, so anything that
+  // is not a positive number reads as an empty member.
+  const value = text ? Number.parseInt(text, 8) : 0;
+  return Number.isFinite(value) && value > 0 ? value : 0;
 };
 
 const readTarName = (bytes: Uint8Array, offset: number) => {
@@ -230,6 +244,9 @@ const parseTarEntries = (bytes: Uint8Array) => {
     const size = parseOctal(bytes, offset + 124, 12);
     const typeFlag = String.fromCharCode(bytes[offset + 156] || 0);
     const dataOffset = offset + TAR_BLOCK_SIZE;
+    if (size > bytes.length - dataOffset) {
+      throw new RangeError('Incomplete TAR member data.');
+    }
     const nextOffset = dataOffset + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
 
     // PAX extended/global headers describe entries; they are not user files.
@@ -340,7 +357,87 @@ const getGzipEntryName = (filename: string) => {
   return `${filename || 'archive'}.bin`;
 };
 
-const loadZipEntries = async (data: ArrayBuffer) => {
+const zipMemberSizeError = (path: string, declaredSize: number) => {
+  return new RangeError(`ZIP entry "${path}" expands beyond its declared size of ${declaredSize} bytes.`);
+};
+
+const isByteCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+/** @internal Read the member against an operation budget without materializing it first. */
+export const readZipMemberWithinLimit = async (
+  file: JSZipFileLike,
+  path: string,
+  declaredSize: number | undefined,
+  maxBytes: number
+): Promise<ArrayBuffer> => {
+  if (!isByteCount(maxBytes)) throw new RangeError('Invalid ZIP entry byte limit.');
+  if (declaredSize !== undefined && !isByteCount(declaredSize)) {
+    throw new RangeError('Invalid ZIP member size.');
+  }
+  if (declaredSize !== undefined && declaredSize > maxBytes) throw expandedSizeError(maxBytes);
+  if (typeof file.internalStream !== 'function') {
+    // JSZip 3.10 supports streaming. An alternate decoder must provide the same
+    // contract: a promise for an already-expanded buffer cannot enforce a budget.
+    throw new Error('ZIP entry streaming is unavailable.');
+  }
+  const stream = file.internalStream('uint8array');
+  return new Promise<ArrayBuffer>((resolve, reject) => {
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    let settled = false;
+    const stop = (reason: Error) => {
+      if (settled) return;
+      settled = true;
+      chunks.length = 0;
+      try {
+        stream.pause();
+      } catch {
+        // A decoder that fails to pause must not hide the original read error.
+      }
+      reject(reason);
+    };
+    stream
+      .on('data', chunk => {
+        if (settled) return;
+        if (declaredSize !== undefined && chunk.byteLength > declaredSize - size) {
+          stop(zipMemberSizeError(path, declaredSize));
+        } else if (chunk.byteLength > maxBytes - size) {
+          stop(expandedSizeError(maxBytes));
+        } else if (chunk.byteLength) {
+          size += chunk.byteLength;
+          chunks.push(chunk);
+        }
+      })
+      .on('error', stop)
+      .on('end', () => {
+        if (settled) return;
+        if (declaredSize !== undefined && size !== declaredSize) {
+          stop(new RangeError('Incomplete ZIP member data.'));
+          return;
+        }
+        try {
+          const output = new Uint8Array(size);
+          let offset = 0;
+          for (const chunk of chunks) {
+            output.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+          settled = true;
+          resolve(output.buffer);
+        } catch (error) {
+          stop(error instanceof Error ? error : new Error('ZIP entry could not be read.'));
+        }
+      })
+      .resume();
+  });
+};
+
+const loadZipEntries = async (data: ArrayBuffer, limits?: ArchiveLimits) => {
+  // Public options have already been validated. Direct fallback callers that did not
+  // supply a usable ZIP preview limit still get the finite renderer default.
+  const configured = limits?.maxEntryPreviewSize;
+  const previewBytes = isByteCount(configured) ? configured : resolveArchiveLimits().maxEntryPreviewSize;
   const JSZip = resolveJSZip(await import('jszip'));
   const zip = await JSZip.loadAsync(data, {
     decodeFileName: decodeZipFilename,
@@ -361,12 +458,17 @@ const loadZipEntries = async (data: ArrayBuffer) => {
     if (isArchiveSystemMetadataPath(normalizedPath)) {
       return;
     }
-    entries.push(createEntryView({
+    const declaredSize = metadata._data?.uncompressedSize;
+    const readWithinLimit = (maxBytes: number) =>
+      readZipMemberWithinLimit(file, normalizedPath, declaredSize, maxBytes);
+    const entry = createEntryView({
       path: normalizedPath,
-      size: metadata._data?.uncompressedSize || 0,
+      size: isByteCount(declaredSize) ? declaredSize : 0,
       lastModified: file.date?.getTime(),
-      load: async () => file.async('arraybuffer'),
-    }));
+      load: () => readWithinLimit(previewBytes),
+    });
+    entry.readWithinLimit = readWithinLimit;
+    entries.push(entry);
   });
 
   return entries;
@@ -423,7 +525,7 @@ export const loadArchiveEntriesWithoutWorker = async (
     if (isLikelyEncryptedArchive(data, filename)) {
       return null;
     }
-    return loadZipEntries(data);
+    return loadZipEntries(data, limits);
   }
 
   if (TAR_LIKE_EXTENSIONS.has(extension)) {

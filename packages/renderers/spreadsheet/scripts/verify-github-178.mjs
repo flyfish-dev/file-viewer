@@ -421,7 +421,8 @@ try {
   }
   await Promise.all([
     ...fixtureCases.map(({ format, path }) => copyFile(path, join(distRoot, `sample.${format}`))),
-    copyFile(workerPath, join(distRoot, 'sheet.worker.js'))
+    copyFile(workerPath, join(distRoot, 'sheet.worker.js')),
+    copyFile(join(dirname(workerPath), 'sheet.codepages.js'), join(distRoot, 'sheet.codepages.js'))
   ])
 
   const contentTypes = new Map([

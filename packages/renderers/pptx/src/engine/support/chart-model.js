@@ -1,5 +1,6 @@
 import { extractChartData, extractScatterSeries } from './chart-data.js';
-import { extractChartOptions, extractChartLabels } from './chart-options.js';
+import { extractChartOptions, extractChartLabels, chartBoolean, chartStroke } from './chart-options.js';
+import { decodeXmlText } from './txml.js';
 import { extractChartFont } from './chart-font.js';
 
 const many = value => value == null ? [] : Array.isArray(value) ? value : [value];
@@ -12,6 +13,15 @@ const number = value => {
 const id = value => /^\d{1,10}$/.test(String(value)) && Number(value) <= 4294967295 ? String(Number(value)) : undefined;
 const flag = value => value === true || value === 1 || value === '1' || value === 'true';
 const text = value => typeof value === 'string' || typeof value === 'number' ? String(value).slice(0, 4096) : '';
+const innerPlot = layout => {
+  if (valueOf(layout, 'c:layoutTarget') !== 'inner' ||
+      valueOf(layout, 'c:xMode') !== 'edge' || valueOf(layout, 'c:yMode') !== 'edge' ||
+      valueOf(layout, 'c:wMode') === 'edge' || valueOf(layout, 'c:hMode') === 'edge') return;
+  const [x, y, width, height] = ['x', 'y', 'w', 'h'].map(key => number(valueOf(layout, 'c:' + key)));
+  if (x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= 1 && y + height <= 1) {
+    return { x, y, width, height };
+  }
+};
 const titleOf = title => {
   const tx = title?.['c:tx'];
   if (tx?.['c:rich']) {
@@ -42,7 +52,7 @@ export function extractChartModel(content, resolveColor, resolveFont) {
       } else if (chartType === 'bubbleChart') {
         const scale = number(valueOf(node, 'c:bubbleScale'));
         options.bubbleScale = scale >= 0 && scale <= 300 ? scale : 100;
-        options.showNegativeBubbles = flag(valueOf(node, 'c:showNegBubbles'));
+        options.showNegativeBubbles = chartBoolean(node, 'c:showNegBubbles') ?? false;
         options.sizeRepresents = valueOf(node, 'c:sizeRepresents') === 'w' ? 'w' : 'area';
       } else if (chartType.includes('3D')) {
         options.gapDepth = number(valueOf(node, 'c:gapDepth'));
@@ -69,11 +79,16 @@ export function extractChartModel(content, resolveColor, resolveFont) {
       const format = node?.['c:numFmt']?.attrs;
       const logBase = number(valueOf(scaling, 'c:logBase'));
       const crosses = valueOf(node, 'c:crosses');
+      const tickPosition = valueOf(node, 'c:tickLblPos');
       const rotation = number(node?.['c:txPr']?.['a:bodyPr']?.attrs?.rot);
       axes.push({
         id: axisId, kind,
         position: ['l', 'r', 't', 'b'].includes(position) ? position : undefined,
-        deleted: flag(valueOf(node, 'c:delete')),
+        deleted: chartBoolean(node, 'c:delete') ?? false,
+        tickPosition: ['low', 'high', 'nextTo', 'none'].includes(tickPosition) ? tickPosition : undefined,
+        hideTicks: valueOf(node, 'c:majorTickMark') === 'none',
+        stroke: chartStroke(node?.['c:spPr'], resolveColor),
+        midCategory: valueOf(node, 'c:crossBetween') === 'midCat',
         reversed: valueOf(scaling, 'c:orientation') === 'maxMin',
         min: number(valueOf(scaling, 'c:min')),
         max: number(valueOf(scaling, 'c:max')),
@@ -81,7 +96,7 @@ export function extractChartModel(content, resolveColor, resolveFont) {
         crossAxisId: id(valueOf(node, 'c:crossAx')),
         crosses: ['autoZero', 'min', 'max'].includes(crosses) ? crosses : undefined,
         crossesAt: number(valueOf(node, 'c:crossesAt')),
-        numberFormat: format ? { code: text(format.formatCode).slice(0, 512), sourceLinked: format.sourceLinked == null ? undefined : flag(format.sourceLinked) } : undefined,
+        numberFormat: format ? { code: decodeXmlText(text(format.formatCode).slice(0, 512)), sourceLinked: format.sourceLinked == null ? undefined : flag(format.sourceLinked) } : undefined,
         title: titleOf(node?.['c:title']),
         majorGridlines: node?.['c:majorGridlines'] != null,
         labelRotation: rotation !== undefined && Math.abs(rotation) <= 5400000 ? rotation / 60000 : undefined,
@@ -93,8 +108,9 @@ export function extractChartModel(content, resolveColor, resolveFont) {
   const view3D = view && {
     rotX: number(valueOf(view, 'c:rotX')), rotY: number(valueOf(view, 'c:rotY')),
     perspective: number(valueOf(view, 'c:perspective')), depthPercent: number(valueOf(view, 'c:depthPercent')),
-    rightAngleAxes: flag(valueOf(view, 'c:rAngAx')),
+    rightAngleAxes: chartBoolean(view, 'c:rAngAx') ?? false,
   };
   return { schemaVersion: 1, groups, axes, ...(view3D ? { view3D } : {}),
+    plot: innerPlot(plot?.['c:layout']?.['c:manualLayout']),
     title: titleOf(chart?.['c:title']), font: extractChartFont(space?.['c:txPr'], resolveColor, resolveFont) };
 }

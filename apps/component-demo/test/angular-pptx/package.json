@@ -11,9 +11,9 @@
     "@angular/compiler": "22.3.4",
     "@angular/core": "22.3.4",
     "@angular/platform-browser": "22.3.4",
-    "@file-viewer/web": "3.4.2",
-    "@file-viewer/preset-office": "3.4.2",
-    "file-viewer-copy-assets": "3.4.2",
+    "@file-viewer/web": "3.4.3",
+    "@file-viewer/preset-office": "3.4.3",
+    "file-viewer-copy-assets": "3.4.3",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },

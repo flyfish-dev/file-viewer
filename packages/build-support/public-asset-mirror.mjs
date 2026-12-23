@@ -4,7 +4,9 @@ import { join } from 'node:path'
 export const publicGeneratedCadWasmAliases = Object.freeze([
   '0.8.0/libredwg-web.wasm',
   '0.8.1/libredwg-web.wasm',
-  '0.8.3/libredwg-web.wasm'
+  '0.8.3/libredwg-web.wasm',
+  '0.8.4/libredwg-web.wasm',
+  '0.8.5/libredwg-web.wasm'
 ])
 
 // The public mirror does not track packages/components/web/viewer or

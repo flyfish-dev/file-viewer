@@ -6,6 +6,9 @@ import { parseSpreadsheetComments, readWorkbookNotes } from './commentParser.js'
 import type { CellObject, WorkBook, WorkSheet } from 'styled-exceljs';
 import { read, utils } from 'styled-exceljs';
 import SheetJsModel, { formatCellValue } from './SheetJsModel.js';
+import { readConditionalFormatting } from './conditionalFormatting.js';
+import type { SpreadsheetDisplayFormats } from './displayFormats.js';
+import type { StoredSheetLayout } from './sheetLayout.js';
 import { parseSpreadsheetCharts } from './chartParser.js';
 import {
   prepareSpreadsheetReadInput,
@@ -37,6 +40,7 @@ interface WorksheetWithDrawings {
 
 export interface SpreadsheetParserContext {
   workbook: WorkBook | null;
+  displayFormats?: SpreadsheetDisplayFormats;
   sheets: SheetDefinition[];
   charts: Record<string, SheetChartDefinition[]>;
   cellImages: Record<string, SheetCellImage[]>;
@@ -47,6 +51,7 @@ export interface SpreadsheetParserContext {
 export interface SpreadsheetWorkbookSource extends SpreadsheetTextSource {
   /** Retain truly empty sheets only for the opt-in Excel viewport grid. */
   includeEmptySheets?: boolean;
+  locale?: string;
   password?: string;
   signal?: AbortSignal;
 }
@@ -80,6 +85,7 @@ const readOptions = {
   type: 'array' as const,
   dense: true,
   cellDates: true,
+  cellNF: true,
   cellStyles: true,
   browserPixels: true,
   drawings: true,
@@ -551,7 +557,9 @@ const parseSheets = (context: SpreadsheetParserContext, includeEmptySheets = fal
         + `${bounds.declaredRowCount}x${bounds.declaredColCount} -> ${dataExtent.rows}x${dataExtent.cols}.`
       );
     }
+    const sheetLayout = (worksheet as { '!fileViewerLayout'?: StoredSheetLayout })['!fileViewerLayout'];
     result.push({
+      ...(sheetLayout?.showGridLines === false ? { showGridLines: false } : {}),
       dataExtent,
       visualExtent,
       visualMaterialization: getSheetMaterialization(visualExtent),
@@ -595,6 +603,7 @@ export const parseSpreadsheetWorkbook = async (
     context.workbook = optimized ?? readWorkbookWithMergeRecovery(input);
     const workbook = context.workbook;
     recoverUncachedFormulaValues(workbook);
+    context.displayFormats = { locale: source.locale, date1904: !!workbook.Workbook?.WBProps?.date1904 };
     const commentResult = await parseSpreadsheetComments(data, workbook).catch(error => {
       console.warn('[file-viewer] Spreadsheet comment parsing failed; continuing with notes.', error);
       return { comments: readWorkbookNotes(workbook), hasError: true };
@@ -612,6 +621,7 @@ export const parseSpreadsheetWorkbook = async (
           console.warn('[file-viewer] Spreadsheet cell image parsing failed; continuing with cell content.', error);
           return {};
         }),
+        readConditionalFormatting(data, workbook).catch(() => undefined),
       ]);
       context.charts = charts;
       context.cellImages = cellImages;
@@ -685,6 +695,7 @@ export const parseSpreadsheetSheet = (
       })];
     }
     const sheetModel = SheetJsModel.create(worksheet, {
+      displayFormats: context.displayFormats,
       startRow,
       pageSize,
       totalRows: sheetMeta?.rowCount,
@@ -740,6 +751,7 @@ export const parseSpreadsheetRegion = (
     const worksheet = definition && context.workbook?.Sheets?.[definition.name];
     if (!definition || !worksheet) throw new RangeError('Unknown source worksheet');
     const model = SheetJsModel.create(worksheet, {
+      displayFormats: context.displayFormats,
       charts: context.charts[definition.name], cellImages: context.cellImages[definition.name],
       defaultFont: readWorkbookDefaultFont(context.workbook),
     });
@@ -1034,7 +1046,7 @@ export const searchSpreadsheetWorkbook = (
     }
 
     const completed = visitWorksheetCells(worksheet, (cell, row, col) => {
-      const text = formatCellValue(cell);
+      const text = formatCellValue(cell, context.displayFormats);
       if (!text) {
         return true;
       }
@@ -1076,6 +1088,7 @@ export const handleSpreadsheetWorkerRequest = (
       return parseSpreadsheetWorkbook(context, request.payload?.workbook, {
         fileType: request.payload?.fileType,
         filename: request.payload?.filename,
+        locale: request.payload?.locale,
         textEncoding: request.payload?.textEncoding,
         includeEmptySheets: request.payload?.includeEmptySheets,
         password: request.payload?.password,

@@ -224,11 +224,11 @@ export default async function renderText(
     return renderLargeText(buffer, target, extension, context)
   }
   if (normalizedExtension === 'patch') {
-    const { default: renderPatch } = await import('./patch.js')
+    const { renderPatch } = await import('./gitPreview.js')
     return renderPatch(buffer, target, extension, context)
   }
   if (normalizedExtension === 'bundle' || normalizedExtension === 'bdl') {
-    const { default: renderGitBundle } = await import('./gitBundle.js')
+    const { renderGitBundle } = await import('./gitPreview.js')
     return renderGitBundle(buffer, target, extension, context)
   }
 

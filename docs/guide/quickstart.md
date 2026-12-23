@@ -495,3 +495,7 @@ Use `locale: 'ja-JP'` to force Japanese. The default `auto` mode checks the comp
 ### German locale
 
 Use `locale: 'de-DE'` to force German. The default `auto` mode checks the complete `navigator.languages` preference list and selects German for `de`, `de-DE`, and other German language tags. Unsupported browser locales fall back to English.
+
+## Next steps
+
+- Need higher Office fidelity? Explore the [Commercial Edition and its self-developed Office engine](https://office.flyfish.dev/en-US/?from=docs-quickstart)

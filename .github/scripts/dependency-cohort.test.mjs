@@ -169,13 +169,16 @@ test('docs and Vite physically install the declared PostCSS workspace cohort', (
   const css = '@media print { .slide { --page-color: #123; color: var(--page-color) } }'
   for (const load of [require, viteRequire]) {
     const parserRequire = createRequire(load.resolve('postcss/package.json'))
-    const idVersion = read('pnpm-workspace.yaml').match(/^  nanoid: (\S+)$/m)?.[1]
+    const idVersion = read('pnpm-workspace.yaml').match(/^ {2}nanoid: (\S+)$/m)?.[1]
     assert.equal(parserRequire('nanoid/package.json').version, idVersion)
     assert.match(parserRequire('nanoid').nanoid(8), /^[A-Za-z0-9_-]{8}$/)
     const atRule = load('postcss').parse(css).first
     assert.equal(atRule.name, 'media')
     assert.equal(atRule.params, 'print')
-    assert.deepEqual(atRule.first.nodes.map(({ prop }) => prop), ['--page-color', 'color'])
+    assert.deepEqual(
+      atRule.first.nodes.map(({ prop }) => prop),
+      ['--page-color', 'color']
+    )
   }
 })
 test('browser runtime builds use the same physical Vite cohort as public consumers', () => {
@@ -229,7 +232,11 @@ test('Demo query parsing uses the reviewed qs security patch without losing nest
     url: 'https://example.test/a+b.pptx?label=A%2BB',
     options: { ui: { locale: 'zh-CN' }, slides: ['1', '3'] }
   }
-  assert.deepEqual(qs.parse(qs.stringify(urlOptions)), urlOptions, 'Preserve signed URLs and nested viewer options')
+  assert.deepEqual(
+    qs.parse(qs.stringify(urlOptions)),
+    urlOptions,
+    'Preserve signed URLs and nested viewer options'
+  )
   for (const encodeValuesOnly of [false, true]) {
     assert.doesNotThrow(() =>
       qs.stringify({ a: [{ toString: 'untrusted' }] }, { arrayFormat: 'comma', encodeValuesOnly })
@@ -278,7 +285,9 @@ test('docs-site Next uses the reviewed sharp security runtime', async () => {
   const sharp = nextRequire('sharp')
   assert.equal(sharp.versions.sharp, patchedVersion, 'Unsafe Next sharp runtime')
   const pixel = Buffer.from([7, 19, 23, 255])
-  const png = await sharp(pixel, { raw: { width: 1, height: 1, channels: 4 } }).png().toBuffer()
+  const png = await sharp(pixel, { raw: { width: 1, height: 1, channels: 4 } })
+    .png()
+    .toBuffer()
   const decoded = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   assert.deepEqual([decoded.info.width, decoded.info.height, decoded.info.channels], [1, 1, 4])
   assert.deepEqual(decoded.data, pixel, 'The image codec loaded by Next must decode its own PNG')

@@ -52,8 +52,8 @@ try {
   await page.evaluate(async base64 => {
     const input = Uint8Array.from(atob(base64), char => char.charCodeAt(0)).buffer
     const host = document.getElementById('host')
-    window.handle = await word.render(input, host, { filename: 'image-fit.doc' })
-    window.zoom = word.findFileViewerZoomProvider(host)
+    window.handle = await window.word.render(input, host, { filename: 'image-fit.doc' })
+    window.zoom = window.word.findFileViewerZoomProvider(host)
     await Promise.all([...host.querySelectorAll('img')].map(image => image.decode()))
   }, bytes.toString('base64'))
 

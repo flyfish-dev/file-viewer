@@ -1,3 +1,4 @@
+import { sanitizeMsDocLinkHref } from '../sanitize.js';
 import { escapeHtml, slugify, twipsToPx } from '../core/utils.js';
 import { HIGHLIGHT_COLORS } from '../msdoc/constants.js';
 import { cssTextAlign, cssUnderline, cssVerticalAlign } from '../msdoc/properties.js';
@@ -73,30 +74,6 @@ function fontFamilyToCss(family: string, context: RenderContext): string {
   return [quoteCssString(family), ...fallbacks.map((name, index) =>
     index === fallbacks.length - 1 ? name : quoteCssString(name)
   )].join(',');
-}
-
-/**
- * Normalizes a document-provided hyperlink before it reaches generated HTML.
- * Internal bookmarks always remain available. External navigation is opt-in
- * and is still restricted to browser-safe schemes and relative paths.
- */
-export function sanitizeMsDocLinkHref(
-  href: string | undefined | null,
-  policy: ExternalLinkPolicy = 'block',
-): string | null {
-  const value = String(href ?? '')
-    .replace(/[\u0000-\u0020\u007f-\u009f]/g, '')
-    .trim();
-  if (!value) return null;
-  if (value.startsWith('#')) return value;
-  if (policy !== 'allow') return null;
-  if (/^(?:https?:|mailto:|tel:)/i.test(value)) return value;
-  if (value.startsWith('//') || value.includes('\\')) return null;
-  if (/^(?:\/|\.\/|\.\.\/)/.test(value) && !value.startsWith('//')) {
-    return value;
-  }
-  if (!/^[a-z][a-z\d+.-]*:/i.test(value)) return value;
-  return null;
 }
 
 function renderLink(content: string, href: string | null): string {

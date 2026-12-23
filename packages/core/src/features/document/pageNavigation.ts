@@ -4,6 +4,8 @@ import type { FileViewerViewState } from '../../contracts/types';
 export interface RenderedPageSource {
   kind: 'page' | 'slide';
   selector: string;
+  /** Stable page container when a renderer moves its slides into a presentation overlay. */
+  root?: HTMLElement;
   /** Presentations can move independently of the scroll position. */
   current?: () => number | undefined;
   select?: (page: number) => boolean;
@@ -25,12 +27,13 @@ export function createRenderedPageNavigation(
   host: HTMLElement, source: RenderedPageSource, scroller: () => HTMLElement,
   onStructureChange: () => void,
 ) {
+  const root = source.root ?? host;
   let pages: HTMLElement[] | undefined;
   let titles: readonly string[] = [];
   let explicitlySelected: { page: number; top: number } | undefined;
   const nodes = () => {
     if (!pages) {
-      pages = Array.from(host.querySelectorAll<HTMLElement>(source.selector));
+      pages = Array.from(root.querySelectorAll<HTMLElement>(source.selector));
       titles = Object.freeze(pages.map((node, i) => node.dataset.pageTitle?.trim() || String(i + 1)));
     }
     return pages;
@@ -45,7 +48,7 @@ export function createRenderedPageNavigation(
     explicitlySelected = undefined;
     onStructureChange();
   });
-  observer?.observe(host, { childList: true, subtree: true });
+  observer?.observe(root, { childList: true, subtree: true });
   return {
     state(): Pick<FileViewerViewState, 'page' | 'pageCount' | 'pageKind' | 'pageReady' | 'pageTitles'> {
       const list = nodes();

@@ -651,6 +651,8 @@ export default async function renderPptx(
       pageProvider = registerFileViewerGenericViewStateProvider({
         host: target, renderer: 'office-presentation',
         pages: {
+          // The same content moves into and out of fullscreen; the registered host stays put.
+          root: nextViewer.content,
           kind: 'slide', selector: '.flyfish-pptx-content > .flyfish-pptx-slide-slot,.flyfish-pptx-content > .slide',
           // In a slide show, changing a page must use the renderer. Scrolling a hidden slot
           // would not change the slide, and nextStep() would consume an animation instead.

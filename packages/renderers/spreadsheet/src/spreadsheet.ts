@@ -14,6 +14,7 @@ import {
   registerFileViewerViewStateProvider,
   registerFileViewerZoomProvider,
   resolveFileViewerColorScheme,
+  resolveFileViewerLocale,
   resolveFileViewerFitScale,
   resolveFileViewerRuntimeAssetBaseUrl,
   resolveFileViewerSpreadsheetWorkerUrl,
@@ -38,6 +39,7 @@ import { renderSpreadsheetChart } from './spreadsheet/chartRenderer.js';
 import { createSpreadsheetImageSourceResolver } from './spreadsheet/imageSource.js';
 import { shouldFillSpreadsheetViewport, SpreadsheetViewportFill } from './spreadsheet/viewport.js';
 import { getEffectiveFrozenRowCount, installFrozenRows } from './spreadsheet/frozenRows.js';
+import { installSheetGridlines } from './spreadsheet/gridlines.js';
 import { drawingContainsPoint, getDrawingPlacements, getDrawingPlacementStyle, type DrawingPlacement } from './spreadsheet/drawingPanes.js';
 import type { SheetCellMetadata, SheetChart, SheetComment, SheetDefinition, SheetImage, SheetModel } from './spreadsheet/worker/type.js';
 import {
@@ -1744,6 +1746,7 @@ const renderFileViewerSpreadsheet = async (
     });
     enableEVirtTableShadowEventTargeting(table.ctx);
     frozenRows = installFrozenRows(table, () => virtualState.freeze?.rows ?? 0);
+    installSheetGridlines(table, () => sheets.find(sheet => sheet.id === getActiveSheetId())?.showGridLines !== false);
     table.on('overlayerChange', () => {
       // A layout refresh can replace the queued draw. Wait for the table to
       // commit the clamped coordinates before returning the viewport state.
@@ -2606,6 +2609,7 @@ const renderFileViewerSpreadsheet = async (
       workbook: buffer,
       fileType: type,
       filename: context?.filename,
+      locale: context?.i18n?.locale || resolveFileViewerLocale(context?.options),
       textEncoding: context?.options?.spreadsheet?.textEncoding,
       includeEmptySheets: fillViewport,
       ...(password === undefined ? {} : { password }),

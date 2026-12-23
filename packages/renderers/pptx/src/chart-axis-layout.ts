@@ -23,12 +23,19 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
   let frame = 0, timer = 0, deadline = 0, stopped = false, flushing = false, passes = 0, inputKey = '', fitKey = '', observations = 0;
   const extra = emptySpace();
   const measured = new Map<string, { width: number; height: number; ticks: number[] }>();
+  let awaitingReveal = false, revealMutations: MutationObserver | undefined;
   const observed = new Map<SVGTextElement, { width?: number; height?: number; text: string | null }>();
   // FontFaceSet loadingdone is not emitted for every real font-load path in
   // WebKit. SVG text ResizeObserver supplies the actual glyph change instead.
   const observer = view.ResizeObserver ? new view.ResizeObserver(entries => {
     let changed = false, firstDelivery = false;
     for (const { target, contentRect } of entries) {
+      if (target === surface) {
+        // A prepared slide has no SVG geometry until its slot is displayed.
+        // Read/flush on the next layout frame, never inside the observer.
+        if (awaitingReveal && contentRect.width > 0 && contentRect.height > 0) schedule(0, false);
+        continue;
+      }
       const node = target as SVGTextElement;
       // Compare observer deliveries with observer deliveries, not a synchronous
       // getBBox read taken in a different SVG/layout phase (not equivalent in
@@ -62,6 +69,31 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     // Do not keep postponing an already scheduled pass during layout changes.
     if (external || (!timer && !frame)) schedule(Number(internal?.config.transition_duration) || 0, external);
   }) : undefined;
+  const scheduleReveal = () => { if (awaitingReveal) schedule(0, false); };
+  const stopWatchingReveal = () => {
+    awaitingReveal = false;
+    if (observer) observer.unobserve(surface);
+    else {
+      revealMutations?.disconnect();
+      revealMutations = undefined;
+      view.removeEventListener('resize', scheduleReveal);
+    }
+  };
+  const watchHiddenSurface = () => {
+    if (awaitingReveal) return;
+    awaitingReveal = true;
+    if (observer) { observer.observe(surface); return; }
+    // Older WebViews may lack ResizeObserver. Watch just this waiting
+    // chart's ancestors for an active slot, not the entire document subtree.
+    if (view.MutationObserver) {
+      revealMutations = new view.MutationObserver(scheduleReveal);
+      for (let node: Element | null = surface; node; ) {
+        revealMutations.observe(node, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+        node = node.parentElement || (node.getRootNode() as ShadowRoot).host || null;
+      }
+    }
+    view.addEventListener('resize', scheduleReveal);
+  };
   const visible = (node: SVGGraphicsElement) => view.getComputedStyle(node).visibility !== 'hidden';
   const diagnostic = (status: string, overflow = emptySpace()) => {
     surface.dataset.pptxChartLayoutStatus = status;
@@ -146,7 +178,22 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     if (stopped || !internal) return;
     observations++;
     const svg = surface.querySelector<SVGSVGElement>('svg');
-    if (!svg || !svg.getBoundingClientRect().width) { diagnostic('hidden'); return; }
+    const rect = svg?.getBoundingClientRect();
+    if (!svg || !rect?.width || rect.height === 0 || surface.isConnected === false) {
+      if (surface.isConnected === false || surface.getBoundingClientRect?.().width === 0 || rect?.height === 0) watchHiddenSurface();
+      diagnostic('hidden');
+      return;
+    }
+    if (awaitingReveal) {
+      stopWatchingReveal();
+      // Billboard sizes are fixed in slide coordinates. Its first render in
+      // display:none cannot measure data labels; repeat that render once with
+      // real glyphs without turning global auto-resize back on.
+      flushing = true;
+      try { internal.api.flush(); } finally { flushing = false; }
+      schedule(Number(internal.config.transition_duration) || 0, false);
+      return;
+    }
     const key = JSON.stringify([internal.state.current.width, internal.state.current.height,
       internal.config.padding, internal.config.axis_rotated, internal.config.legend_show, internal.config.legend_position,
       sides.map(side => internal.config[`padding_${side}`]),
@@ -232,6 +279,8 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     init(value: any) {
       if (!value?.axis || typeof value.getCurrentPaddingByDirection !== 'function' || !surface.querySelectorAll) return;
       internal = value;
+      const initial = surface.getBoundingClientRect?.();
+      if (surface.isConnected === false || initial?.width === 0 || initial?.height === 0) watchHiddenSurface();
       originalPadding = internal.getCurrentPaddingByDirection;
       wrappedPadding = function (this: any, side: typeof sides[number], ...args: any[]) {
         // Replace the library's character-count/rotation overflow estimate with
@@ -255,6 +304,7 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     invalidate() { Object.assign(extra, emptySpace()); measured.clear(); inputKey = fitKey = ''; },
     destroy() {
       stopped = true;
+      if (awaitingReveal) stopWatchingReveal();
       observer?.disconnect(); observed.clear();
       if (timer) view.clearTimeout(timer); if (frame) view.cancelAnimationFrame(frame);
       if (internal && internal.getCurrentPaddingByDirection === wrappedPadding) internal.getCurrentPaddingByDirection = originalPadding;

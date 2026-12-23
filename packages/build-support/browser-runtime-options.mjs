@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 
-const coreBrowserEntries = ['index', 'assets', 'headless', 'browser', 'export', 'print-mask']
+const coreBrowserEntries = ['index', 'assets', 'headless', 'browser', 'export', 'print-mask', 'text-encoding']
 
 function browserCoreEntries(root, { built = false } = {}) {
   return coreBrowserEntries.map((entry) => [
@@ -23,7 +23,7 @@ export function browserCorePlugin(root, options) {
   return {
     name: 'workspace-public-core-entries',
     setup(builder) {
-      builder.onResolve({ filter: /^@file-viewer\/core(?:\/(?:assets|headless|browser|export|print-mask))?$/ },
+      builder.onResolve({ filter: /^@file-viewer\/core(?:\/(?:assets|headless|browser|export|print-mask|text-encoding))?$/ },
         ({ path }) => ({ path: entries.get(path) }))
     }
   }

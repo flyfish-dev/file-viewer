@@ -34,6 +34,16 @@ const contrastRatio = (foreground: string, background: string): number => {
 }
 
 describe('demo file type helpers', () => {
+  it('uses a local file name literally and treats only URL strings as URLs', () => {
+    const file = { name: '季度报表 #2?价格%23.tsv' }
+    expect(fileNameOf(file)).toBe(file.name)
+    expect(extensionOf(file)).toBe('tsv')
+    expect(getFileIconMeta(file).family).toBe('sheet')
+    expect(extensionOf({ name: 'document%2Edocx' })).toBe('')
+    expect(extensionOf({ name: '方案#1.tar.gz' })).toBe('tar.gz')
+    expect(extensionOf('https://example.test/file%231.tsv?name=other.docx#end')).toBe('tsv')
+  })
+
   it('never throws on malformed percent-encoded paths', () => {
     expect(safeDecodeURIComponent('%')).toBe('%')
     expect(fileNameOf('/files/quarterly%report.docx?token=private')).toBe('quarterly%report.docx')

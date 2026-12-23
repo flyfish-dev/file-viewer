@@ -168,6 +168,7 @@ try {
       'docx-cover',
       'xls',
       'cad',
+      'cad-without-toolbar',
       ...(framework === 'react' ? ['psd', 'avro', 'step', 'xmind', 'ppt'] : [])
     ]) {
       const name = `${framework}-${kind}`
@@ -190,6 +191,8 @@ try {
       try {
         await page.goto(`http://127.0.0.1:${server.address().port}`)
         if (framework === 'react') await page.locator('#react').check()
+        // CAD export exercises visible host controls; other cases retain toolbar:false.
+        if (kind === 'cad') await page.locator('#cad-toolbar').check()
         const files = {
           doc: resolve(source, 'packages/renderers/doc/test/fixtures/github-255-revisions.doc'),
           'doc-native': resolve(nativeFixtures, 'native-revisions.doc'),
@@ -201,6 +204,7 @@ try {
           ),
           xls: sample('excel.xls'),
           cad: sample('drawing.dxf'),
+          'cad-without-toolbar': sample('drawing.dxf'),
           psd: sample('design.psd'),
           step: sample('model.step'),
           xmind: sample('mindmap.xmind'),
@@ -458,6 +462,27 @@ try {
             )
             details.push({ currentIndex: state.currentIndex, ...hit })
           }
+        } else if (kind === 'cad-without-toolbar') {
+          // A missing toolbar is only correct when the same DXF actually renders.
+          const shell = page.locator('.cad-shell')
+          details = await poll(
+            () =>
+              shell.evaluate((root) => {
+                const canvas = root.querySelector('.cad-viewer-canvas')
+                const drawn = [...root.querySelectorAll('.cad-inspector dt')]
+                  .find((label) => label.textContent.trim() === 'Drawn')
+                  ?.nextElementSibling?.textContent
+                return {
+                  width: canvas?.getBoundingClientRect().width || 0,
+                  height: canvas?.getBoundingClientRect().height || 0,
+                  drawn: Number(drawn) || 0
+                }
+              }),
+            (state) => state.width > 0 && state.height > 0 && state.drawn > 0,
+            'drawing rendered with host toolbar disabled'
+          )
+          assert.equal(await shell.locator('.cad-toolbar').count(), 0)
+          assert.equal(await shell.locator('.cad-color-mode, .cad-export-png, .cad-export-jpeg').count(), 0)
         } else if (kind === 'cad') {
           await page.locator('.cad-color-mode:not([disabled])').waitFor({ state: 'visible' })
           await page.locator('.cad-color-mode').click()

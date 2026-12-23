@@ -264,3 +264,7 @@ Historical packages remain synchronized:
 - `file-viewer3`
 
 New Vue 3 projects should use `@file-viewer/vue3`.
+
+## Next steps
+
+- Need higher Office fidelity? Explore the [Commercial Edition and its self-developed Office engine](https://office.flyfish.dev/en-US/?from=docs-quickstart)

@@ -14,12 +14,12 @@
     },
     {
       "sourcePath": "packages/components/web/viewer/wasm/cad/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "d14922ed5d23c2dc92babc06e83aabfed439cfd05008159d467ee8f89d19bb18",
-      "bytes": 3684,
+      "sha256": "29fcbc77fe34718966c59403846158453c71415665fa53152a761affe6d886a3",
+      "bytes": 6430,
       "kind": "generated-corresponding-source-offer",
-      "component": "CAD runtime@0.8.5",
+      "component": "CAD runtime@0.8.6",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/1f0f7cf2aca424efadea12ab5a60e11776ff6369 (SHA-256 34eb721c0cfdc515c6e84fbdb796885171ce973357aca146433dcc794ec0c1df). All 132 snapshot files were checked against the public archive, and the extracted sources were cold-built on Linux x86_64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/f2b582f77bd1b720de79ef07f39fd4c41b1b3887 (SHA-256 a68c02c193b99f0682ea93b21b43577f745817ca95679a01aad3ef25e87c8ffe). All 134 snapshot files and the standalone cold build were verified on Linux x64; anonymous HTTPS download matched byte-for-byte. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "initialOccurrences": 10
     },
     {
@@ -472,7 +472,7 @@
     },
     {
       "sourcePath": "packages/renderers/dicom/THIRD_PARTY_NOTICES.md",
-      "sha256": "cff1ffa03690bfb35c93a4e38d516db4c8cbf635ad6ce130fc2cebf676f6cbeb",
+      "sha256": "65982abd4889f9ac4497488cd9a3ab37135c11375768550531a6b973a874652e",
       "bytes": 15537,
       "kind": "generated-attribution-inventory",
       "component": "DICOM source inventory",

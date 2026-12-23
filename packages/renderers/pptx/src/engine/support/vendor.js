@@ -10192,6 +10192,10 @@ function getCssFontFamilies(fontName) {
   } else if (normalized === "calibri" || normalized === "calibri light" || normalized === "aptos" ||
       normalized === "aptos display" || normalized === "aptos narrow" || normalized === "aptos body") {
     fallbacks = [ "Helvetica Neue", "Arial", "sans-serif" ];
+  } else if (normalized === "inter") {
+    // Inter is often referenced but not embedded. Keep it first; when absent,
+    // do not let the browser substitute an unrelated, much wider default face.
+    fallbacks = [ "Arial", "Helvetica Neue", "Liberation Sans", "sans-serif" ];
   } else if (normalized === "aharoni") {
     fallbacks = [ "Arial", "Helvetica Neue", "sans-serif" ];
   } else if (normalized === "poppins bold" || normalized === "poppins extrabold") {

@@ -25,6 +25,43 @@ describe('Rendered page navigation', () => {
     nav.destroy();
   });
 
+  it('keeps the active deck navigable when fullscreen moves it outside its registered host', async () => {
+    const { panel } = twoPages();
+    const doc = panel.ownerDocument;
+    const content = doc.createElement('div');
+    content.append(...Array.from(panel.children));
+    panel.appendChild(content);
+    const overlay = doc.createElement('div');
+    doc.body.appendChild(overlay);
+    const otherDeck = doc.createElement('article');
+    otherDeck.className = 'page';
+    overlay.appendChild(otherDeck);
+
+    let selected = 1;
+    const nav = createRenderedPageNavigation(panel, {
+      kind: 'slide', root: content, selector: '.page',
+      current: () => selected,
+      select: page => { selected = page; return true; },
+    }, () => panel, () => {});
+    try {
+      expect(nav.state().pageCount).toBe(2);
+      overlay.appendChild(content);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(nav.state()).toMatchObject({ pageReady: true, pageCount: 2, page: 1 });
+      nav.select(2);
+      expect(nav.state().page).toBe(2);
+      const newSlide = doc.createElement('article');
+      newSlide.className = 'page';
+      content.appendChild(newSlide);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(nav.state().pageCount).toBe(3);
+      panel.appendChild(content);
+      expect(nav.state()).toMatchObject({ pageReady: true, pageCount: 3, page: 2 });
+    } finally {
+      nav.destroy();
+    }
+  });
+
   it('does not make a loading/empty surface or an unpaginated format look like 1/1', () => {
     const { panel } = twoPages();
     const nav = createRenderedPageNavigation(panel, { kind: 'slide', selector: '.missing' }, () => panel, () => {});

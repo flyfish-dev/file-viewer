@@ -21,6 +21,7 @@ zip.file('xl/worksheets/sheet1.xml', xml
   .replace(/<sheetData>[\s\S]*?<\/sheetData>/, '<sheetData><row r="1"><c r="A1"><v>42</v></c></row><row r="2000"><c r="A2000"><v>72</v></c></row></sheetData>'))
 await writeFile(join(root, 'remote.xlsx'), await zip.generateAsync({ type: 'nodebuffer' }))
 await copyFile(join(packageDir, 'dist/worker/sheet.worker.js'), join(root, 'sheet.worker.js'))
+await copyFile(join(packageDir, 'dist/worker/sheet.codepages.js'), join(root, 'sheet.codepages.js'))
 await writeFile(join(root, 'index.html'), '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>html,body,#app{height:100%;margin:0}#app{height:650px}</style><div id="app"></div><script type="module" src="/main.js"></script>')
 await build({
   stdin: { contents: `

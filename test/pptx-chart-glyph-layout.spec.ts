@@ -1,25 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createPptxAxisLayout } from '../packages/renderers/pptx/src/chart-axis-layout';
 
-function fixture(config: Record<string, unknown> = {}) {
+function fixture(config: Record<string, unknown> = {}, hidden = false, resizeObserver = true) {
   const timers = new Map<number, () => void>(), frames = new Map<number, () => void>();
-  let sequence = 0;
+  let sequence = 0, width = hidden ? 0 : 200;
+  let mutationCallback = () => {};
+  const mutations = { observe: vi.fn(), disconnect: vi.fn() };
   let resizeCallback: (entries: Array<{ target: unknown; contentRect: { width: number; height: number } }>) => void = () => {};
   const observer = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
   const matrix: any = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0,
     inverse() { return this; }, multiply() { return this; } };
   const view = {
-    ResizeObserver: vi.fn(function (callback: typeof resizeCallback) { resizeCallback = callback; return observer; }),
+    ResizeObserver: resizeObserver ? vi.fn(function (callback: typeof resizeCallback) { resizeCallback = callback; return observer; }) : undefined,
+    MutationObserver: vi.fn(function (callback: () => void) { mutationCallback = callback; return mutations; }),
+    addEventListener: vi.fn(), removeEventListener: vi.fn(),
     getComputedStyle: () => ({ visibility: 'visible', font: '22px serif', clipPath: 'none' }),
     setTimeout: vi.fn((cb: () => void) => { timers.set(++sequence, cb); return sequence; }),
     clearTimeout: (id: number) => timers.delete(id),
     requestAnimationFrame: (cb: () => void) => { frames.set(++sequence, cb); return sequence; },
     cancelAnimationFrame: (id: number) => frames.delete(id),
   };
-  const svg = { getBoundingClientRect: () => ({ width: 200 }), getScreenCTM: () => matrix, querySelectorAll: () => [] };
+  const svg = { getBoundingClientRect: () => ({ width, height: width }), getScreenCTM: () => matrix, querySelectorAll: () => [] };
   const node: any = { textContent: '完整的 Mixed label', getScreenCTM: () => matrix,
     getBBox: () => ({ x: 180, y: 20, width: 80, height: 22 }) };
-  const surface: any = { dataset: {}, ownerDocument: { defaultView: view },
+  const surface: any = { dataset: {}, ownerDocument: { defaultView: view }, isConnected: true,
+    getBoundingClientRect: () => ({ width, height: width }), getRootNode: () => ({}),
     querySelector: (selector: string) => selector === 'svg' ? svg : null,
     querySelectorAll: (selector: string) => selector.includes('axis-y') ? [] : [node] };
   node.parentElement = surface;
@@ -32,10 +37,49 @@ function fixture(config: Record<string, unknown> = {}) {
     for (const [id, cb] of [...frames]) { frames.delete(id); cb(); }
   };
   return { adapter, internal, surface, node, view, padding, max, timers, frames, step, observer,
+    mutations, show: (n: number) => { width = n; },
+    signalReveal: () => resizeCallback([{ target: surface, contentRect: { width, height: width } }]),
+    signalMutation: () => mutationCallback(),
     resize: () => resizeCallback([{ target: node, contentRect: node.getBBox() }]) };
 }
 
 describe('PPTX complete-glyph layout adapter', () => {
+  it('repositions a chart once on reveal, not on hidden deliveries or after disposal', () => {
+    const f = fixture({ padding_right: 5 }, true);
+    f.step();
+    expect(f.surface.dataset.pptxChartLayoutStatus).toBe('hidden');
+    expect(f.observer.observe).toHaveBeenCalledWith(f.surface);
+    f.signalReveal(); f.step();
+    expect(f.internal.api.flush).not.toHaveBeenCalled();
+
+    f.show(200); f.signalReveal(); f.signalReveal();
+    expect(f.internal.api.flush).not.toHaveBeenCalled(); // not in a ResizeObserver callback
+    f.step(); f.step(); f.signalReveal(); f.step();
+    expect(f.internal.api.flush).toHaveBeenCalledTimes(1);
+    expect(f.observer.unobserve).toHaveBeenCalledWith(f.surface);
+
+    f.show(0); f.adapter.redraw(); f.step();
+    f.surface.isConnected = false;
+    f.show(200); f.signalReveal(); f.step();
+    expect(f.internal.api.flush).toHaveBeenCalledTimes(1);
+    f.surface.isConnected = true; f.signalReveal(); f.adapter.destroy(); f.step();
+    expect(f.internal.api.flush).toHaveBeenCalledTimes(1);
+    expect(f.timers.size + f.frames.size).toBe(0);
+  });
+  it('recovers a hidden chart without ResizeObserver and releases its fallback listeners', () => {
+    const f = fixture({ padding_right: 5 }, true, false);
+    f.step(); f.signalMutation(); f.step();
+    expect(f.internal.api.flush).not.toHaveBeenCalled();
+    expect(f.mutations.observe).toHaveBeenCalledWith(f.surface, {
+      attributes: true, attributeFilter: ['class', 'style', 'hidden'],
+    });
+    f.show(200); f.signalMutation(); f.step(); f.step();
+    expect(f.internal.api.flush).toHaveBeenCalledTimes(1);
+    expect(f.mutations.disconnect).toHaveBeenCalledTimes(1);
+    expect(f.view.removeEventListener).toHaveBeenCalledWith('resize', expect.any(Function));
+    f.signalMutation(); f.step(); f.adapter.destroy();
+    expect(f.internal.api.flush).toHaveBeenCalledTimes(1);
+  });
   it('keeps explicit padding and height and diagnoses an unsatisfied frame', () => {
     const f = fixture({ padding_right: 5, axis_x_height: 12, axis_y_min: 0, axis_y_max: 100 });
     f.step();

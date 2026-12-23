@@ -1085,31 +1085,46 @@ export default async function renderArchive(
     nestedRendered = rendered;
   };
 
-  const extractEntryBuffer = async (entry: ArchiveEntryView) => {
+  const extractEntryBuffer = async (entry: ArchiveEntryView, previewBudget: number | null = maxEntryPreviewSize) => {
+    // An explicit ZIP download is not a preview. Keep ordinary larger downloads
+    // available, but never expand past a finite budget in the workerless decoder.
+    const limit = previewBudget ?? (entry.readWithinLimit ? Math.max(maxArchiveSize, maxEntryPreviewSize) : null);
+    const checkSize = (size: number) => {
+      if (limit !== null && size > limit) throw new RangeError(`Archive entry exceeds the configured limit of ${limit} bytes.`);
+    };
     // Only persist entries that the decoder confirms are unencrypted.
     // A password challenge can still arise while extracting an individual file.
     const keyFor = cacheKeyFor;
     const cacheKey = await keyFor?.(entry);
     if (cacheKey && keyFor === cacheKeyFor) {
       const cached = await readArchiveCache(cacheKey);
-      if (cached && keyFor === cacheKeyFor) return cached;
-    }
-
-    let file: File;
-    for (;;) {
-      try {
-        file = await entry.compressedFile.extract();
-        break;
-      } catch (reason) {
-        if (!archiveReader || !isArchivePasswordError(reason)) {
-          throw reason;
-        }
-        encrypted = true;
-        syncState();
-        await requestAndApplyPassword('extract-failed', entry, reason);
+      if (cached && keyFor === cacheKeyFor) {
+        checkSize(cached.byteLength);
+        return cached;
       }
     }
-    const entryBuffer = await file.arrayBuffer();
+
+    let entryBuffer: ArrayBuffer;
+    if (entry.readWithinLimit && limit !== null) {
+      entryBuffer = await entry.readWithinLimit(limit);
+    } else {
+      let file: File;
+      for (;;) {
+        try {
+          file = await entry.compressedFile.extract();
+          break;
+        } catch (reason) {
+          if (!archiveReader || !isArchivePasswordError(reason)) throw reason;
+          encrypted = true;
+          syncState();
+          await requestAndApplyPassword('extract-failed', entry, reason);
+        }
+      }
+      // The worker returns a File, whose size is available without copying it.
+      checkSize(file.size);
+      entryBuffer = await file.arrayBuffer();
+    }
+    checkSize(entryBuffer.byteLength);
 
     if (cacheKey && keyFor === cacheKeyFor) {
       await writeArchiveCache(cacheKey, entryBuffer);
@@ -1146,8 +1161,14 @@ export default async function renderArchive(
       // document even when the new one fails its size check or extraction.
       await clearNestedPreview();
       if (tooLarge || requestId !== previewSequence || context?.signal?.aborted) return;
+      let bytesLeft = maxEntryPreviewSize;
       const entryBuffer = shapefileEntries.length
-        ? await createShapefileBundleArchive(shapefileEntries, extractEntryBuffer)
+        ? await createShapefileBundleArchive(shapefileEntries, async component => {
+          // Sidecars share one selection budget even when their sizes were not listed.
+          const data = await extractEntryBuffer(component, bytesLeft);
+          bytesLeft -= data.byteLength;
+          return data;
+        })
         : await extractEntryBuffer(entry);
       if (requestId !== previewSequence || context?.signal?.aborted) {
         return;
@@ -1169,7 +1190,7 @@ export default async function renderArchive(
   const downloadEntry = async (entry: ArchiveEntryView) => {
     setLoading(true, () => t('archive.loading.exporting', { name: entry.name }));
     try {
-      const entryBuffer = await extractEntryBuffer(entry);
+      const entryBuffer = await extractEntryBuffer(entry, null);
       const url = URL.createObjectURL(new Blob([entryBuffer]));
       objectUrls.push(url);
       const link = documentRef.createElement('a');

@@ -2,7 +2,7 @@ import { normalizeFileViewerSourceUrl } from '@file-viewer/core'
 import type { FileViewerFileRef, FileViewerLifecycleContext } from '@file-viewer/core'
 import { computed, reactive, ref, watch } from 'vue'
 import type { Ref } from 'vue'
-import { useDemoFileTypes } from './useDemoFileTypes'
+import { useDemoFileTypes, type DemoFileTarget } from './useDemoFileTypes'
 
 const officeOrigin = 'https://demo.flyfish.group'
 const channel = 'file-viewer.office-handoff.v1'
@@ -109,7 +109,7 @@ interface OfficePreviewHandoffOptions {
   preview: Readonly<Ref<string>>
   viewerRevision: Readonly<Ref<number>>
   filename: Readonly<Ref<string>>
-  currentFileTarget: Readonly<Ref<string>>
+  currentFileTarget: Readonly<Ref<DemoFileTarget>>
   locale: Readonly<Ref<string>>
   theme: Readonly<Ref<string>>
 }

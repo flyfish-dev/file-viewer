@@ -293,6 +293,19 @@ export function useDemoViewerOptions(input: UseDemoViewerOptionsInput) {
     // Product mode owns a unified external toolbar. Standalone mode restores
     // the component toolbar so existing customer integrations keep working.
     options.toolbar = immersive ? runtime.toolbar ?? true : false
+    const illustratorToolbar = /^(?:ai|ait)$/i.test(input.previewType())
+    const cadToolbar = /^(?:dwg|dxf|dwf|dwfx)$/i.test(input.previewType())
+    if (!immersive && runtime.toolbar !== false && (illustratorToolbar || cadToolbar)) {
+      // Renderer toolbars own Illustrator artboard navigation and CAD color/layout/export.
+      // Hide only generic component actions, while preserving explicit host restrictions.
+      options.toolbar = {
+        ...(typeof runtime.toolbar === 'object' ? runtime.toolbar : {}),
+        download: false, print: false, exportHtml: false,
+        zoom: false, search: false, theme: false
+      }
+      // The product's action dock already owns zoom; don't add a second group.
+      if (illustratorToolbar) options.pdf = { ...options.pdf, zoomToolbar: false }
+    }
 
     // A disabled product watermark must be an explicit `false`; in immersive
     // mode an untouched runtime watermark passes through unchanged.

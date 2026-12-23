@@ -3,6 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyVirtualState, DEFAULT_SHEET_DEFAULTS, displayCellKey, RowState } from '../packages/renderers/spreadsheet/src/spreadsheet/state'
 import { createTableConfig, getDisplayColumns } from '../packages/renderers/spreadsheet/src/spreadsheet/view'
 
+function clippedText(cell: HTMLElement): HTMLElement {
+  // Text is clipped separately so authored border lines can extend to the cell edge.
+  expect(cell.style.overflow).toBe('visible')
+  const clip = cell.firstElementChild as HTMLElement
+  expect(clip.style.overflow).toBe('hidden')
+  expect(clip.style.position).toBe('absolute')
+  expect(['0', '0px']).toContain(clip.style.inset)
+  const text = clip.firstElementChild as HTMLElement
+  expect(text).not.toBeNull()
+  return text
+}
+
 interface FixtureOptions {
   rowHeights?: number[]
   colspan?: number
@@ -70,13 +82,13 @@ describe('merged spreadsheet cells across horizontal virtualization', () => {
       const cell = dom.window.document.querySelector<HTMLDivElement>('#cell')!
       render(cell)
       expect(cell.textContent).toBe('Merged heading')
-      const text = cell.firstElementChild as HTMLElement
+      const text = clippedText(cell)
       expect(text.style.width).toBe('750px')
       expect(text.style.left).toBe('-285px')
       expect(text.style.justifyContent).toBe('center')
       expect(text.style.whiteSpace).toBe('pre-wrap')
       expect(text.style.color).toBe('rgb(18, 52, 86)')
-      expect(cell.style.overflow).toBe('hidden')
+      expect(cell.style.overflow).toBe('visible')
       expect(f.config.BODY_CELL_FORMATTER_METHOD(f.params(2, 4, 4))).toBe('')
       expect(JSON.stringify(f.state.rows)).toBe(before)
       expect(f.state.rows[2].c3).toBeUndefined()
@@ -110,8 +122,8 @@ describe('merged spreadsheet cells across vertical virtualization', () => {
       const cell = dom.window.document.querySelector<HTMLDivElement>('#cell')!
       f.config.BODY_CELL_RENDER_METHOD(representative)(cell)
       expect(cell.textContent).toBe('Merged heading')
-      expect(cell.style.overflow).toBe('hidden')
-      const text = cell.firstElementChild as HTMLElement
+      expect(cell.style.overflow).toBe('visible')
+      const text = clippedText(cell)
       expect(text.style.top).toBe('-55px')
       expect(text.style.height).toBe('144px')
       expect(text.style.alignItems).toBe('center')
@@ -141,7 +153,7 @@ describe('merged spreadsheet cells across vertical virtualization', () => {
       const cell = dom.window.document.querySelector<HTMLDivElement>('#cell')!
       f.config.BODY_CELL_RENDER_METHOD(representative)(cell)
       expect(cell.textContent).toBe('Merged heading')
-      const text = cell.firstElementChild as HTMLElement
+      const text = clippedText(cell)
       expect(text.style.left).toBe('-285px')
       expect(text.style.width).toBe('750px')
       expect(text.style.top).toBe('-82.5px')
@@ -166,7 +178,7 @@ describe('merged spreadsheet cells across vertical virtualization', () => {
       const cell = dom.window.document.querySelector<HTMLDivElement>('#cell')!
       f.config.BODY_CELL_RENDER_METHOD(representative)(cell)
       expect(cell.textContent).toBe('Merged heading')
-      const text = cell.firstElementChild as HTMLElement
+      const text = clippedText(cell)
       expect(Number.parseFloat(text.style.top)).toBeCloseTo(-0.1)
       expect(Number.parseFloat(text.style.height)).toBeCloseTo(104.1)
     } finally { dom.window.close() }
@@ -184,7 +196,7 @@ describe('merged spreadsheet cells across vertical virtualization', () => {
       const cell = dom.window.document.querySelector<HTMLDivElement>('#cell')!
       f.config.BODY_CELL_RENDER_METHOD(scrollingAnchor)(cell)
       expect(cell.textContent).toBe('Merged heading')
-      expect((cell.firstElementChild as HTMLElement).style.top).toBe('-78px')
+      expect(clippedText(cell).style.top).toBe('-78px')
       const edges = Array.from(cell.children, element => (element as HTMLElement).style)
         .filter(style => style.borderTop)
       expect(edges).toHaveLength(1)

@@ -19,6 +19,21 @@
 - Expose the existing code/text and Markdown zoom providers through the shared capability declarations; retain provider-owned action limits (#483).
 - Run the existing PDF annotation regression and retain its reports and screenshots in Public CI (#440).
 
+## File Viewer v3.4.3
+
+Release candidate. File Viewer 3.4.3 has not been published yet.
+
+- Spreadsheet previews respect each worksheet's saved gridline setting. Wrapped rich text keeps its run-level sizing in merged cells, and supported conditional formats include positive data bars. This is not a full Excel formula engine.
+- A host toolbar can read the ready page, slide or sheet and set a one-based page number. In a PowerPoint presentation, moving to another slide remains separate from advancing an animation on the current slide.
+- Legacy Word previews restore supported floating pictures at their saved page position, including pictures placed behind document text.
+- Improve DOCX grouped drawings, fonts, and layered positioning with the same 0.3.47 engine in the main thread and a smaller offline Worker.
+- Preserve authored PowerPoint chart axes, visibility, data labels, and plot geometry.
+- Include registered preview formats in the Demo file picker and preserve literal local filenames.
+- The upstream DOCX, CAD and DWF projects have released `@file-viewer/docx@0.3.47`, `@flyfish-dev/cad-viewer@0.8.6` and `dwf-viewer@0.6.9`, respectively. Those are separate package releases.
+
+- Improve XLSX column widths using the workbook Normal font, including six-point font metrics (#608).
+- Preserve per-source Web Full options on connected custom elements, including legacy PowerPoint worker settings and renderer mode (#614).
+
 ## File Viewer v3.4.2
 
 - Embed a single PowerPoint slide in your own layout. Control slides and animation steps from your toolbar, keep two views in sync and decide which links can open.
