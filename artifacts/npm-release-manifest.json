@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "mode": "runtime-only",
-  "sourceCommit": "17306b108bf505cdddca137f479e5742ef117ac4",
-  "policyCatalogSha256": "839ac2ee9ffad5227c43ecb9ee787a1e5d2c09f7e285182c6ce28e7dbda9369b",
+  "sourceCommit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
+  "policyCatalogSha256": "5745a6cfaad19a5f40736affcdc5ae5287c612744f47075b8310b0d13d84e574",
   "version": "3.4.3",
-  "generatedAt": "2026-12-23T16:43:49.613Z",
+  "generatedAt": "2026-12-23T17:29:34.376Z",
   "packageCount": 89,
   "packages": [
     {
@@ -113,10 +113,10 @@
           "sha256": "e778b5aff2780a74da0c7877a7c033461fc5048510b6ccdf03c5f9620515b7ad"
         }
       },
-      "integrity": "sha512-OtaqIp8Ut0/ZH2HMV2YDWcv4obnFvDDA0g7P+q33W5YLe4fxlqHT8e1TSxLBnIdEN4wOLkonuJlw2Uc3bFAQFg==",
+      "integrity": "sha512-VPET7mQgvl7q9tNk8uTLBLoOUGJdLfnZWVd/k83dqqMi8pNHqqskQDzZA041HG3N798boRVk6ykabarrkL+jmQ==",
       "license": "Apache-2.0",
-      "tarballSize": 7119191,
-      "sha256": "d6dcaa0819a3001c5549e57ef70b01b7cd24f2f40b2c3112dadff4f434dd87bf",
+      "tarballSize": 7119209,
+      "sha256": "384a0b85ee4a679628e178af89c84ae1f31f3013facfbba67a40f8f3f1d6ea68",
       "entrypointCount": 3,
       "assetCount": 26,
       "fileCount": 33
@@ -151,10 +151,10 @@
           "sha256": "417f75ca2c64167ec1c2de2ee92c472587ef3970694dc702c8dd75c6b2561530"
         }
       },
-      "integrity": "sha512-F6v41GFfZyEV4uoMm5wD8PlsSYs8UfoDiUHAESakvfpK+qmTa7FmaNhzlTPXT0Qv4yTT1/U+dNeGz3QaGmVcWA==",
+      "integrity": "sha512-p1cHMQ04HMZgP9PhkkxnKp3ikDNJjnmHAaogFKeLRTCIavthaIjE5XCVSVfY/vDf+GaXE5Y6Vx+EKqcmfPvptA==",
       "license": "Apache-2.0",
-      "tarballSize": 17183015,
-      "sha256": "3e2a26e40a865ce4449703f8bf976cfb8e5499a12fe19bc8cb1d1947e2c9f6f5",
+      "tarballSize": 17183023,
+      "sha256": "59e4179c7fb891ab42632b0b7dd52ef13379bc7f813d862c2ec9240c1691c61f",
       "entrypointCount": 3,
       "assetCount": 26,
       "fileCount": 33
@@ -189,10 +189,10 @@
           "sha256": "aaf2f128a1469676a24a9c297d0568ac4ba54b911dd747ad13df917734097c62"
         }
       },
-      "integrity": "sha512-weaqilwT99Pr5nlmAqIaHlGAM1+mpmcd/QMlQNwC12hxHfxA1GBykyAesH9wdbsObGuQq/CE6VtLh6P7iEEoBQ==",
+      "integrity": "sha512-gC7GG3rBJ26DCmmZvejTFDgzwFWPvctxImKCan4vgSrX6rAQr+shaio716b/1WwfH1jzQm1s/x5mMEbFQaNdZQ==",
       "license": "Apache-2.0",
-      "tarballSize": 3178491,
-      "sha256": "ba996deff7bfc79670c49a12201303e2b200d2db77936f3a4cb770a649f9d8da",
+      "tarballSize": 3178488,
+      "sha256": "cc036a47cfcabfd1523a91a8046aa22256c0fc452ad554d41377470572d4c19b",
       "entrypointCount": 3,
       "assetCount": 9,
       "fileCount": 16
@@ -227,10 +227,10 @@
           "sha256": "22c4a9525435e2671f56733a7260443b4117ebdeb02b4f48f73efcdf422c30cd"
         }
       },
-      "integrity": "sha512-ACSoJ7M9d4JGBdvCx1zcPebbsfM+eJxIXYApNtQn4CyEv413jd37sZwqqzYOYegWZI0TAT89VtN5xCLC3FXuuQ==",
+      "integrity": "sha512-2AvJVwaVRDxXopDnEJWcqPQ+5chK1x3QU/bRUcuOOP2184y6WVJpLpMVP/R6+sZxSbL4l2PB+d2L2a5a3GcxNw==",
       "license": "Apache-2.0",
-      "tarballSize": 10857126,
-      "sha256": "cc82b808631567b55200d8bbdf7cd18f434a89a4b163b991c09d8c6a73e64de5",
+      "tarballSize": 10857127,
+      "sha256": "3fa7a33bc8f66f01d6e96afd19b0040ea4330a78e3adb4245632db404452a0dd",
       "entrypointCount": 3,
       "assetCount": 2408,
       "fileCount": 2415
@@ -265,10 +265,10 @@
           "sha256": "35fbec7a063a45b703a2b4c8394b3931b52f1641c8d37b57fae73cbf35885d8e"
         }
       },
-      "integrity": "sha512-sL+RPGzLnWQ9u6vsl86bxyG/rmSBk0e/hO70xt89nvKWj2bGrv0oXe1RqeDU5TCxO9qMrdwEy0zgX8uY5Y+dsw==",
+      "integrity": "sha512-YgkZeRmynuvak/52ixnxaH9uFJh9/VSmu0i68m70s6HrM035FiRZHr87yeugNn4ex/TrqbrEKqYg83S94UdOYg==",
       "license": "Apache-2.0",
       "tarballSize": 594523,
-      "sha256": "e754b03360aae390a2dfdd7a97e6c24cf271e7b0ed9b21b72ea19f404d223a7f",
+      "sha256": "b829f2d962b5595daf0825ff465798120c9b6dc0c4dcf432a19d1d13ecf09564",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 11
@@ -303,10 +303,10 @@
           "sha256": "0d804700acf892718fbb497d4c991396dde2530d86e67e6bd32dc446cc8e1ad4"
         }
       },
-      "integrity": "sha512-0avkSWyTGFhlyR2WEVxOIZ5Ql6379rZ0ZtDQu014JgV+mEsQ5QmMtNJwSoinWfff4+LSanuT5ZVpU36Xin9ebA==",
+      "integrity": "sha512-0lDAnWPuaFyIjBw+3xDLihj1RzpttU3i00bmvli1fJzeUN9nk4XRKhHirmQ8UTnOrcwRvztgjU0nBr8JPE6lYA==",
       "license": "Apache-2.0",
       "tarballSize": 560180,
-      "sha256": "73fdb322b3bb26bf6fd7b9118634f24d549cfdc054a8e41dd87b3d429c76ab28",
+      "sha256": "02f8be9945688c83f0d5d242f4e822684e2b3c3e51b9d95b35da2419e4a29aa6",
       "entrypointCount": 3,
       "assetCount": 98,
       "fileCount": 105
@@ -341,10 +341,10 @@
           "sha256": "f7d4213011db7105838a917613da84415d7f25ef94f5ac063678865658439a74"
         }
       },
-      "integrity": "sha512-P644HM+KEBob8lAQBV5nM4SmUnhq2xrYDhfO1iFUYdA57kj5/BbUqSYNDsK1+jO9RRxPwEfoAnFbj0GTWCZgJw==",
+      "integrity": "sha512-tkF3emI8Cp9Fa61rnN8l0osDHyoNOxx2EkvJrGeLYKtFkgCcaCrDMCP1oIYdYJMZfeb92sNi3yotQKgJunD7gA==",
       "license": "Apache-2.0",
-      "tarballSize": 199191,
-      "sha256": "dad68958b6fb67e009ed67081bd4d41fd5e9b2e1d14affd7a4f70cc1f21eda9c",
+      "tarballSize": 199190,
+      "sha256": "601613150124a6bd6373e3e4dc5497254488072b9b1924f73f28278bbaae3da6",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 11
@@ -379,10 +379,10 @@
           "sha256": "fee6818797928c31abba58a6caac8d69ef7de2c83957b165171027a3e364e434"
         }
       },
-      "integrity": "sha512-Zn3/T/UCrxrHYRxGR/QSbRUxyuzg+k62rgIEGvK+ia1SMdLpcfCq007UtFQeRH9231snp8XFV9/s2O86Apgh7w==",
+      "integrity": "sha512-wIPGz7kMR+8ECkQef9LEUlEJhRlgbw+Nxtm0nFEpITHP6Ez8Ng5xYDn9u6wdF2iu6TWFbiz6HWH2jrD10Dt88A==",
       "license": "Apache-2.0",
       "tarballSize": 244651,
-      "sha256": "e5d76717e13f97c644bc2170b1f944984428211200b0023ddf5de87973cfce93",
+      "sha256": "8fef41b4712f3e8989a7e85bdbdf1dc6d6bd5551bd8065ea0adba4fef1f02d60",
       "entrypointCount": 3,
       "assetCount": 21,
       "fileCount": 28
@@ -417,10 +417,10 @@
           "sha256": "087724214b3d004b6793ca0f867f24390d23191227a699e53011495be7dcfbd8"
         }
       },
-      "integrity": "sha512-XHVETOd27bLY5ZRMJ/oWk1bjgvQAXuL0vfwA7DR6wuWTEoHwLBm+cdhWH835ylFIFD/vblh1oYZcM/YY83UKMQ==",
+      "integrity": "sha512-39NipyFmtaZHTHyH8PJDZpCzpuzl14E0h3VHNEgmnMKRpe7V+gIlJBF4fSuap2bhPrtjj5TugLSu3U/Pfjsx/A==",
       "license": "Apache-2.0",
       "tarballSize": 281636,
-      "sha256": "47a61861cfbff7f6e2b2a7370e95f6a03adba7f2d8141542af884bb076e17358",
+      "sha256": "5dff51c703f6d7082934e8d95436502ac8fbf1e11fcc6e0121dbf49936b5dc3d",
       "entrypointCount": 3,
       "assetCount": 9,
       "fileCount": 19
@@ -455,10 +455,10 @@
           "sha256": "e9d0ee6f10796fbb00c00b110f5af396ac38a3306bde2e1c10085f5ca707553e"
         }
       },
-      "integrity": "sha512-T9h8/iontbt7jlfh47SJA6DgKXqnz/O5LusGREHWXpEOfDMpEk0kRoirNjT/IYS5X3dgpFwT7kO39lu+Q4bmYg==",
+      "integrity": "sha512-D3FScqwVFrCMleJuwte3upVBMOwfR+N8yqPfuoYLa8jrh8OXnhiBMoEK+T3QtF32arF7aFXP619VYBsQSYtVqw==",
       "license": "Apache-2.0",
-      "tarballSize": 343957,
-      "sha256": "220cda34ec2722b4b119b0faced8f2b53be7776c4ad902b4b1c88e6aceda749c",
+      "tarballSize": 343956,
+      "sha256": "217ad601bccc532aacf6e9f98d81e55533c1d9b3506e091d6b09ed14fd8c5469",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 11
@@ -493,10 +493,10 @@
           "sha256": "18f0638a5c041cc4e486a4d54597a0490d22b7b32105bab9e1156befeeaafad3"
         }
       },
-      "integrity": "sha512-4GJiAMW5DDvhzWjDOkOSqa6+zJEs6z4b3aoqiyomh5mdi31jm3n0odhSi44WTnhQiFqQaQ7SOHe0p1NxDxRYcA==",
+      "integrity": "sha512-3DdB8W/WuAPclr1ERKQkazWVjgwM6VOzZQabhjlwbtBOTrxd/VCDFNALMfUugMf96lmCJvqKCW7oxrST1w9/pg==",
       "license": "Apache-2.0",
-      "tarballSize": 17555451,
-      "sha256": "644d6476e758ee785c4635ef1949134d9e99ae8841b52b908ad1d51acbdd6704",
+      "tarballSize": 17555452,
+      "sha256": "b9cece24a5d984e1be4531014ff027fa04e8dff0989c2816839dafc547285107",
       "entrypointCount": 3,
       "assetCount": 32,
       "fileCount": 39
@@ -569,10 +569,10 @@
           "sha256": "e3995dd5fd29f6d8e611d0d4a7614b83e46cd85d3a771776044be968900de4f2"
         }
       },
-      "integrity": "sha512-9qLEicMYJOGqycwlgcIc7db3C1TsEMwvx967XgaJodjb2K3lAV2RInU/VaTGOwiC9B0cf3VQONPPgN+qe0u8tQ==",
+      "integrity": "sha512-ui5kXIEN/0+koxUrOmITyyOrisLcpkegqOCUyXOgDmpnduOl5Ao07VdoWNn1k6LhTalDVBzHVcbOYq3FBD58Wg==",
       "license": "Apache-2.0",
-      "tarballSize": 75552774,
-      "sha256": "64383afae7c1eda45a866c20b24d0e81e153b12cd467f1fec5104d4d3270e2bc",
+      "tarballSize": 75552840,
+      "sha256": "7580e42001be1395e36d3073bd01af9846091620db32118a092aa8fac0cdce06",
       "entrypointCount": 4,
       "assetCount": 2967,
       "fileCount": 2972
@@ -607,10 +607,10 @@
           "sha256": "90ecfceb3d1e1241101de11542290954741974c1644382ded1cff484da361bef"
         }
       },
-      "integrity": "sha512-VAyqxbaQ4wXOuP+iP2h7POiQG7voXYe8XUnBcOIsfwDi4IRsVi+MYLttT++dSj7BYVllSsQxya+AFopdXEKPKA==",
+      "integrity": "sha512-Uhqyiz+UHKukE3d229Swv4C0TtuGJOkQmrBqsWUCDWzghbbPUg+lboSGw8/Gjz7UFtME4W42HwWaBP/PlVTcyg==",
       "license": "Apache-2.0",
-      "tarballSize": 8047485,
-      "sha256": "499dec5ee1466278c913b45b940c3277b3a505506d353a0e0e50e2033b6d042d",
+      "tarballSize": 8047496,
+      "sha256": "b3f0ed7e8987b9fb516cc0d90d742b065e31119122fbec65fcaf77ceaff4209b",
       "entrypointCount": 4,
       "assetCount": 316,
       "fileCount": 321
@@ -1139,10 +1139,10 @@
           "sha256": "b1f11d330e307270a89759b72dbe62f8e0843067bfc06e5f5be3e668a982e903"
         }
       },
-      "integrity": "sha512-j/nH1gORcutDd+xQeyLFJQKUEgT1QMHuiJg24dv1Pw49uJCJINo6Q+r7HJwCUcrWjqcu4OhOSSBe52E8ASpTYQ==",
+      "integrity": "sha512-bF0papD4zE/QgABO15UVzXOT8tzEhhXfuAmkn4R5ZF/kJthxzdZ4dVCJc1cC0Df8S4cFdsmZTrIxDYU3+7Thig==",
       "license": "Apache-2.0",
-      "tarballSize": 26683,
-      "sha256": "e78cda09d4a486c1596923093311b00e96f5dea0cdfe8a11aa0481fe13a83fbf",
+      "tarballSize": 26682,
+      "sha256": "49968655482c829499787e32723723672ef20e0937c85e846703cf8f35158da3",
       "entrypointCount": 3,
       "assetCount": 6,
       "fileCount": 12
@@ -2660,10 +2660,10 @@
           "sha256": "e1d59d54a76944668c10f03f8410521289fa65a4eddcd7696651d9de56ab0f0a"
         }
       },
-      "integrity": "sha512-hfkPU0HSX7MTGSbQjPnqpZkqeh/z8Zt09mv7i3QXJMlnmnSfAqKzAljUiv1AW/ACc0B8kJW81vicFvs4sSdt1w==",
+      "integrity": "sha512-tqZ7rLoiEriRcLGGJ6Q0j1HZQ4mhwiAdtljmP6TknQurEt6xOPa4r33IZHGMWrLAipEEu/xM1nd1pdn/n2XGNA==",
       "license": "Apache-2.0",
-      "tarballSize": 75728289,
-      "sha256": "1c2b20657753bb850327ec79725d9f3b82f44996ceb87be1e43d4cde1196730f",
+      "tarballSize": 75728225,
+      "sha256": "1202b11fdd751984105c56ecaeb0204ac86ec518100673a8de2380c75d2736ea",
       "entrypointCount": 6,
       "assetCount": 2971,
       "fileCount": 2977
@@ -2698,10 +2698,10 @@
           "sha256": "828d057b5f8f543268f611e63ff245a596ca75c50fc17f20c9af5e59568a0aa4"
         }
       },
-      "integrity": "sha512-3SXtqNWOSxCsKA+NcaLEIhmiXfs0M2bZKPMzV6PxEvQDO9jCCqdrD8vX2KC26qVq/Jrb+qUfbCllaybYzWd28A==",
+      "integrity": "sha512-RC9HIxYsrki5aApIO8job1yKLSGnQGrHQSODi9auGIXPTYf0i7NVQyT2RMPs7CwwBmejFVqxic7pLOtT2MHwgg==",
       "license": "Apache-2.0",
-      "tarballSize": 37186362,
-      "sha256": "4d5582406450f485ffad234053ab67afb57527d999b1b1dc88b9bc54e6bafe3e",
+      "tarballSize": 37186383,
+      "sha256": "06b046424acf0f654e9b30949b4013481f36837259e36ab380a724f7b2fd32f5",
       "entrypointCount": 5,
       "assetCount": 523,
       "fileCount": 529

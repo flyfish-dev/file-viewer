@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "17306b108bf505cdddca137f479e5742ef117ac4",
-  "manifestSha256": "8b1bdd2c706694db5a1a08ba794f850dfe2c2f12faf454b19433a55d17c85272",
-  "tag": "v3.4.3-candidate-8b1bdd2c7066",
+  "sourceCommit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
+  "manifestSha256": "045b67f0d38ae4a1d444a739e99b7a0f54f2ad120cb0674a275121af65116a09",
+  "tag": "v3.4.3-candidate-045b67f0d38a",
   "registrySupport": [
     {
       "packageName": "@file-viewer/docx",

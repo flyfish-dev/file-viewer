@@ -1,9 +1,9 @@
 {
   "version": "3.4.3",
   "package": "@flyfish-group/file-viewer-workspace",
-  "generatedAt": "2026-12-23T17:03:32.731Z",
+  "generatedAt": "2026-12-23T17:47:23.295Z",
   "sourceBranch": "main",
-  "sourceCommit": "17306b108bf505cdddca137f479e5742ef117ac4",
+  "sourceCommit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
   "corePackage": {
     "packageName": "@file-viewer/core",
     "description": "Framework-neutral modular TypeScript file preview core with format registry, renderer orchestration, lifecycle APIs, search, zoom, print, and export.",

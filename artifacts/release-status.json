@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T17:03:47.695Z",
+  "generatedAt": "2026-12-23T17:47:42.751Z",
   "version": "3.4.3",
   "sourcePolicy": "private-complete-original-workspace",
   "openSourcePolicy": "public-open-source-main-repository",
@@ -8,23 +8,23 @@
     "repository": "https://git.flyfish.dev/flyfish-group/file-viewer.git",
     "branch": "main",
     "policy": "private-complete-original-workspace",
-    "authoritativeCommit": "17306b108bf505cdddca137f479e5742ef117ac4",
+    "authoritativeCommit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
     "localBranch": "main",
-    "localCommit": "17306b108bf505cdddca137f479e5742ef117ac4",
+    "localCommit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
     "inSync": true,
     "note": "Private Gitea main is the complete original aggregate workspace. The local checkout branch is only the execution context and can be transitional during branch cutover."
   },
   "local": {
     "branch": "main",
-    "commit": "17306b108bf505cdddca137f479e5742ef117ac4",
-    "shortCommit": "17306b108",
+    "commit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
+    "shortCommit": "fa19449f2",
     "dirty": false
   },
   "sourceRemote": {
     "url": "https://git.flyfish.dev/flyfish-group/file-viewer.git",
     "branch": "main",
     "ok": true,
-    "hash": "17306b108bf505cdddca137f479e5742ef117ac4",
+    "hash": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
     "error": ""
   },
   "openSourceMain": {
