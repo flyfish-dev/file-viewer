@@ -77,7 +77,7 @@
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.3",
     "@types/pako": "^2.0.4",
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "marked": "^18.4.2"
   },
   "devDependencies": {

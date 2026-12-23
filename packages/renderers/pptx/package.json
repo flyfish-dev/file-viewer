@@ -98,7 +98,7 @@
   },
   "dependencies": {
     "@types/d3-format": "^3.0.4",
-    "dompurify": "3.5.1"
+    "dompurify": "3.5.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
