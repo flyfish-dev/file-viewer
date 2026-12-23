@@ -42,6 +42,12 @@ const options = {
 - XLSX uses saved default and explicit column widths and point-based row heights. CSV/TSV retains content auto-fit and supports large decoded text without creating a second UTF-8 byte array.
 - Column units follow the workbook's Normal style. SimSun/NSimSun digit advances are converted from points before rounding; unmeasured custom fonts retain the standard fallback, so exact geometry can depend on the font.
 
+## XLSX display fidelity
+
+The preview preserves each worksheet's saved gridline visibility independently of authored cell borders. Wrapped rich text with explicit line breaks keeps the font sizes and line heights of each run, including in merged cells. Explicit Simplified Chinese weekday formats and the built-in short date in a Simplified Chinese viewer are formatted without changing stored values.
+
+Conditional display supports cell-value comparisons, a bounded subset of conditional expressions (including `AND`, `OR`, `ISBLANK`, `INT` and `WEEKDAY`), differential fills and positive data bars. Unsupported rules are not evaluated as arbitrary JavaScript or treated as a full Excel formula engine. Main-thread and Worker previews share the same logic; no remote resources are needed.
+
 ## Password-protected Excel files
 
 Enter the workbook password in the preview. A wrong password can be retried, and cancelling offers a way to start again. The file is decrypted in memory in the selected parser, and downloads continue to return the original file. Reopening an encrypted workbook starts a new password request.
@@ -93,3 +99,5 @@ Spreadsheet preview has moved completely out of `@file-viewer/core`. Core now on
 Saved formula results, including zero, remain authoritative. When an exporter omits the saved result, the preview can recover local/cross-sheet references, ranges, arithmetic/comparisons, `IF`, `ROUND`, `ROW` and `SUM` with a bounded offline evaluator. Cell number formats are retained.
 
 This is not a full Excel calculation engine. Cyclic, external, unsupported or over-budget formulas are displayed as their original `=formula` text instead of a fabricated zero. No JavaScript or remote formula resources are evaluated. Main-thread and Worker paths use the same recovery logic.
+
+Self-hosted spreadsheet Workers: copy both `dist/worker/sheet.worker.js` and `dist/worker/sheet.codepages.js` into the same directory. The second file is fetched only for legacy DBF/BIFF workbooks and is not needed for XLSX, ODS or CSV.

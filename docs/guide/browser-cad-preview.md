@@ -33,3 +33,8 @@ File Viewer's own source is Apache-2.0, but the DWG / DWF / DWFx runtimes (`@fly
 ## Limits
 
 This is a read-only preview for quick review, not CAD software. Fonts, linetypes and external references can differ from desktop CAD. See [Format Fidelity](/guide/format-fidelity).
+
+For a custom page, sheet or layout switcher, see [host-owned navigation](host-page-navigation.md).
+
+### What about a `.prt` part?
+File Viewer does not currently claim a general `.prt` importer. Siemens NX and PTC Creo both use that extension, and their native files are not interchangeable ([PTC's NX import documentation](https://support.ptc.com/help/creo/creo_pma/r12/usascii/data_exchange/interface/To_Import_a_UniGraphics_Part_or_Assembly_to.html)). When requesting support, include the authoring product, version, part/assembly and a small file you are allowed to share. Exporting STEP (.step/.stp) is a way to preview geometry today; changing a filename is not a conversion. Native assembly relationships, features or PMI are not implied by the exchange preview.

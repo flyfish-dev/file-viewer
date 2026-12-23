@@ -17,6 +17,7 @@ import {
   formatSvgPoints,
   getInverseCenteredShapeTransform,
   getArrowCalloutPath,
+  getRoundedRectanglePath,
   getTrapezoidPoints
 } from './geometry.js';
 import {
@@ -1499,7 +1500,11 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
           result += " <polyline points='" + ir + " " + it + "," + il + " " + ib + "' fill='none' stroke='" + border.color + "' stroke-width='" + border.width + "' stroke-dasharray='" + border.strokeDasharray + "' />";
         }
         break;
-      case "roundRect":
+      case "roundRect": {
+        const { adj } = getPresetGeometryAdjustments(node, { adj: 16667 });
+        result += "<path d='" + getRoundedRectanglePath(w, h, adj) + "' " + shapePaint + " />";
+        break;
+      }
       case "round1Rect":
       case "round2DiagRect":
       case "round2SameRect":
@@ -1531,7 +1536,6 @@ async function genShape(node, pNode, slideLayoutSpNode, slideMasterSpNode, id, n
         //console.log("shapType: ",shapType,",node: ",node )
         var tranglRott = "";
         switch (shapType) {
-          case "roundRect":
           case "flowChartAlternateProcess":
             shpTyp = "round";
             adjTyp = "cornrAll";
@@ -10188,6 +10192,10 @@ function getCssFontFamilies(fontName) {
   } else if (normalized === "calibri" || normalized === "calibri light" || normalized === "aptos" ||
       normalized === "aptos display" || normalized === "aptos narrow" || normalized === "aptos body") {
     fallbacks = [ "Helvetica Neue", "Arial", "sans-serif" ];
+  } else if (normalized === "inter") {
+    // Inter is often referenced but not embedded. Keep it first; when absent,
+    // do not let the browser substitute an unrelated, much wider default face.
+    fallbacks = [ "Arial", "Helvetica Neue", "Liberation Sans", "sans-serif" ];
   } else if (normalized === "aharoni") {
     fallbacks = [ "Arial", "Helvetica Neue", "sans-serif" ];
   } else if (normalized === "poppins bold" || normalized === "poppins extrabold") {

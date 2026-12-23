@@ -163,6 +163,11 @@ const copied = [
     'vendor/xlsx/sheet.worker.js'
   ),
   copyFile(
+    '@file-viewer/renderer-spreadsheet',
+    'dist/worker/sheet.codepages.js',
+    'vendor/xlsx/sheet.codepages.js'
+  ),
+  copyFile(
     '@flyfish-dev/cad-viewer',
     'dist/wasm/dwg-worker.js',
     'wasm/cad/dwg-worker.js',

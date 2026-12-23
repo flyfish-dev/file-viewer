@@ -1,6 +1,6 @@
 import type { Align, Column, VerticalAlign } from 'e-virt-table'
 import { ORDINARY_GRID_BUDGET } from './sourceRegion.js'
-import type { CellMerge, SheetFreezePane, SheetRichTextRun } from './worker/type.js'
+import type { CellMerge, SheetCellMetadata, SheetFreezePane, SheetRichTextRun } from './worker/type.js'
 
 export const WINDOW_SIZE = 500
 export const PREFETCH_AHEAD = 3
@@ -11,6 +11,14 @@ export const ROW_STATE_FIELD = '__s'
 
 export const getOrdinaryWindowSize = (columns: number) =>
   Math.min(WINDOW_SIZE, Math.max(1, Math.floor(ORDINARY_GRID_BUDGET.windowCells / Math.max(1, columns))))
+
+/** Start wide, dense sheets with one viewport, not an invisible 128k-cell
+ * transfer. Window/prefetch navigation still covers every stored cell. */
+export const getViewportWindowSize = (rows: number, cols: number, viewportRows: number) => {
+  const limit = getOrdinaryWindowSize(cols)
+  if (cols < 64 || rows * cols <= ORDINARY_GRID_BUDGET.windowCells) return limit
+  return Math.min(limit, Math.max(1, Math.ceil(viewportRows) + 6, Math.floor(12_000 / cols)))
+}
 
 export interface SheetDefaults {
   rowHeight: number
@@ -45,6 +53,7 @@ export interface CellBorderCache {
 
 export interface CellStyleCache {
   richText?: SheetRichTextRun[]
+  dataBar?: SheetCellMetadata['dataBar']
   backgroundColor?: string
   color?: string
   font?: string

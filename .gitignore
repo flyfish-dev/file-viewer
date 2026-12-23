@@ -59,6 +59,8 @@ apps/viewer-demo/public/file-viewer/
 /apps/viewer-demo/public/wasm/cad/0.8.0/libredwg-web.wasm
 /apps/viewer-demo/public/wasm/cad/0.8.1/libredwg-web.wasm
 /apps/viewer-demo/public/wasm/cad/0.8.3/libredwg-web.wasm
+/apps/viewer-demo/public/wasm/cad/0.8.4/libredwg-web.wasm
+/apps/viewer-demo/public/wasm/cad/0.8.5/libredwg-web.wasm
 apps/component-demo/public/example/word.docx
 apps/component-demo/public/example/pdf.pdf
 apps/component-demo/public/example/ppt.pptx

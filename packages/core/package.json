@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/core",
-  "version": "3.4.2",
+  "version": "3.4.3",
   "private": false,
   "type": "module",
   "description": "Framework-neutral TypeScript APIs for browser-side file preview, renderer presets, search, zoom, page navigation, print and export.",
@@ -56,6 +56,11 @@
       "types": "./dist/assets.d.ts",
       "import": "./dist/assets.js",
       "default": "./dist/assets.js"
+    },
+    "./text-encoding": {
+      "types": "./dist/text-encoding.d.ts",
+      "import": "./dist/text-encoding.js",
+      "default": "./dist/text-encoding.js"
     },
     "./headless": {
       "file-viewer-custom-locales": {

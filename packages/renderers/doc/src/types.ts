@@ -595,6 +595,8 @@ export interface TextInlineNode {
 }
 
 export interface ImageInlineNode {
+  /** A page-relative OfficeArt picture anchored to this character (all lengths in twips). */
+  floating?: { left: number; top: number; width: number; height: number; shapeId: number; layer: number };
   type: 'image';
   asset: ImageAsset;
   style: CharState;

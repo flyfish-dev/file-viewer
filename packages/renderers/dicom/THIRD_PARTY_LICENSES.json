@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "generatedFrom": {
     "packageName": "@file-viewer/renderer-dicom",
-    "packageVersion": "3.4.2",
+    "packageVersion": "3.4.3",
     "packageManager": "pnpm",
     "command": "pnpm --filter @file-viewer/renderer-dicom list --depth Infinity --json; direct runtime and bundled Cornerstone, dicom-parser, events and pako roots only"
   },
@@ -516,7 +516,7 @@
     },
     {
       "name": "@file-viewer/core",
-      "version": "3.4.2",
+      "version": "3.4.3",
       "license": "Apache-2.0",
       "direct": true,
       "optional": false,
@@ -528,7 +528,7 @@
     },
     {
       "name": "@file-viewer/renderer-dicom",
-      "version": "3.4.2",
+      "version": "3.4.3",
       "license": "Apache-2.0",
       "direct": false,
       "optional": false,
@@ -1440,7 +1440,7 @@
     },
     {
       "name": "nanoid",
-      "version": "3.3.18",
+      "version": "3.3.20",
       "license": "MIT",
       "direct": false,
       "optional": false,
@@ -1594,7 +1594,7 @@
     },
     {
       "name": "postcss",
-      "version": "8.5.34",
+      "version": "8.5.35",
       "license": "MIT",
       "direct": false,
       "optional": false,

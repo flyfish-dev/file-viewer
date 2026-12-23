@@ -41,6 +41,25 @@ async function fixture(values=[3,2,1],hole=75,angle=90) {
   zip.file('ppt/charts/chart3.xml',chart('barChart',`<c:barDir val="bar"/><c:grouping val="percentStacked"/>${ser(0,[1,2],'First')}${ser(1,[4,3],'Second')}<c:overlap val="100"/>`));
   return zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'});
 }
+async function positionedFixture() {
+  const zip = await JSZip.loadAsync(await fixture());
+  const plot = (series, grouping, ticks) => chart('barChart',
+    '<c:barDir val="col"/><c:grouping val="' + grouping + '"/>' + series +
+    '<c:axId val="1"/><c:axId val="2"/>', false)
+    .replace('<c:layout/>', '<c:layout><c:manualLayout><c:layoutTarget val="inner"/>' +
+      '<c:xMode val="edge"/><c:yMode val="edge"/><c:x val="0.05"/><c:y val="0.1"/>' +
+      '<c:w val="0.9"/><c:h val="0.75"/></c:manualLayout></c:layout>')
+    .replace('</c:plotArea>', '<c:catAx><c:axId val="1"/><c:delete val="0"/><c:axPos val="b"/>' +
+      '<c:tickLblPos val="' + ticks + '"/><c:crossAx val="2"/></c:catAx>' +
+      '<c:valAx><c:axId val="2"/><c:scaling><c:min val="-5"/><c:max val="5"/></c:scaling>' +
+      '<c:delete/><c:axPos val="l"/><c:crossAx val="1"/><c:crosses val="autoZero"/></c:valAx></c:plotArea>');
+  const row = (id, values, position) => ser(id, values, 'Totals', ['A', 'B']).replace('</c:ser>',
+    '<c:dLbls><c:numFmt formatCode="0.0&quot;u&quot;;(0.0&quot;u&quot;)"/>' +
+    '<c:dLblPos val="' + position + '"/><c:showVal/></c:dLbls></c:ser>');
+  zip.file('ppt/charts/chart1.xml', plot(row(0, [-2.24, 3.18], 'outEnd'), 'clustered', 'low'));
+  zip.file('ppt/charts/chart2.xml', plot(row(0, [1, 3], 'ctr') + row(1, [4, 2], 'ctr'), 'stacked', 'none'));
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
 async function comboFixture() {
   const zip=await JSZip.loadAsync(await fixture());
   const categories='<c:cat><c:multiLvlStrRef><c:f>Sheet1!A1:B2</c:f><c:multiLvlStrCache><c:ptCount val="2"/><c:lvl><c:pt idx="0"><c:v>四月</c:v></c:pt><c:pt idx="1"><c:v>五月</c:v></c:pt></c:lvl><c:lvl><c:pt idx="0"><c:v>2026</c:v></c:pt></c:lvl></c:multiLvlStrCache></c:multiLvlStrRef></c:cat>';
@@ -279,6 +298,80 @@ try {
       }, animatedQueue);
       assert.deepEqual(late, { states: [3, 4, 3, 1], destroyed: 1, attached: false });
     });
+    await check(`DPR ${dpr}: hidden first draw is cancellable and wakes once for real series/point cues`, async () => {
+      const animated = await JSZip.loadAsync(bytes);
+      await addGraphicBuilds(animated, 2, 2, [
+        '<a:chart bldStep="series" seriesIdx="1"/>',
+        '<a:chart bldStep="ptInSeries" seriesIdx="0" categoryIdx="1"/>',
+      ]);
+      // Exercise a chart both with and without the separately mounted legend.
+      if (dpr === 2) {
+        const part = 'ppt/charts/chart2.xml';
+        animated.file(part, (await animated.file(part).async('string')).replace('</c:chart>',
+          '<c:legend><c:legendPos val="t"/></c:legend></c:chart>'));
+      }
+      const messages = await mount(await animated.generateAsync({type:'nodebuffer'}), true);
+      const startErrors = errors.length;
+      const result = await page.evaluate(async ({messages, fallback}) => {
+        window.handle.destroy();
+        root.classList.add('is-presenting');
+        const slide = root.querySelectorAll('.slide')[1];
+        slide.classList.add('is-active-slide');
+        const message = messages[1];
+        const frame = [...slide.querySelectorAll('[id]')].find(n => n.id === message.data.chartID);
+        const previous = window.ResizeObserver;
+        if (fallback) window.ResizeObserver = undefined;
+        const attr = fallback ? 'data-pptx-static-hidden' : 'data-pptx-playback-hidden';
+        if (fallback) root.classList.add('flyfish-pptx-static');
+        let ready = 0, early = 0, handle, player;
+        const chartReady = () => { ++ready; if (!frame.querySelector('.bb-bar')) ++early; };
+        frame.addEventListener('pptxchartready', chartReady);
+        const tick = () => new Promise(done => requestAnimationFrame(done));
+        const mountOne = () => review.renderPptxPostProcessing({ MsgQueue: [message] }, slide);
+        const barCount = () => [...frame.querySelectorAll('.bb-bar')].filter(n =>
+          n.getBoundingClientRect().width && getComputedStyle(n).visibility === 'visible').length;
+        try {
+          slide.setAttribute(attr, '');
+          const hiddenWidth = frame.getBoundingClientRect().width;
+          handle = await mountOne(); await tick();
+          const hidden = [frame.querySelectorAll('svg').length, ready];
+          handle.destroy(); handle.destroy(); slide.removeAttribute(attr); await tick(); await tick();
+          const discarded = [frame.querySelectorAll('svg').length, ready];
+
+          slide.setAttribute(attr, ''); handle = await mountOne();
+          player = new review.PptxSlidePlayer(slide, timelines[1]); player.next();
+          slide.removeAttribute(attr);
+          for (let i = 0; i < 20 && !ready; ++i) await tick();
+          await tick();
+          const states = [barCount()];
+          player.next(); await tick(); states.push(barCount());
+          player.previous(); await tick(); states.push(barCount());
+          player.previous(); await tick(); states.push(barCount());
+          const button = frame.querySelector('.pptx-chart-legend button');
+          let legendReady = false;
+          if (button) {
+            button.click();
+            const toggled = button.getAttribute('aria-pressed') === 'false';
+            button.click();
+            legendReady = toggled && button.getAttribute('aria-pressed') === 'true';
+          }
+          const sameWidth = hiddenWidth > 0 && hiddenWidth === frame.getBoundingClientRect().width;
+          slide.setAttribute(attr, ''); slide.removeAttribute(attr); await tick(); await tick();
+          const revealed = [frame.querySelectorAll('svg').length, ready];
+          player.destroy(); handle.destroy();
+          handle = await mountOne();
+          return { hidden, discarded, revealed, states, sameWidth, legendReady, early,
+            visible: [frame.querySelectorAll('svg').length, ready] };
+        } finally {
+          player?.destroy(); handle?.destroy(); window.ResizeObserver = previous;
+          frame.removeEventListener('pptxchartready', chartReady); slide.removeAttribute(attr);
+          slide.classList.remove('is-active-slide'); root.classList.remove('is-presenting', 'flyfish-pptx-static');
+        }
+      }, {messages, fallback: dpr === 2});
+      assert.deepEqual(result, { hidden:[0,0], discarded:[0,0], revealed:[1,1], states:[3,4,3,1],
+        sameWidth:true, legendReady:dpr === 2, early:0, visible:[1,2] });
+      assert.deepEqual(errors.slice(startErrors), []);
+    });
     for(const [hole,values]of [[10,[7,0,0]],[90,[0,0,0]],[50,[-3,'#N/A',2]]]) {
       await mount(await fixture(values,hole,0));const current=(await geometry())[0];
       await check(`DPR ${dpr}: hole ${hole}, full circle, zero/error and negative-value boundaries`,()=>{
@@ -318,6 +411,60 @@ try {
         finally {clearTimeout(timer);viewer?.destroy();URL.revokeObjectURL(url);}
       },{base:bytes.toString('base64'),source:workerSource});
       assert.deepEqual(result,{slides:3,charts:3,arcs:3});assert.equal(await page.locator('.pptx-chart-surface').count(),0);
+    });
+    await page.evaluate(()=>{host.innerHTML='<div class="flyfish-pptx-content" id="root"></div>';});
+    await mount(await positionedFixture(), dpr === 2);
+    await check(`DPR ${dpr}: authored low axes, hidden value ticks and signed/stacked labels survive slide scaling`, async () => {
+      for (const scale of [1, .42]) {
+        const [mixed, stacked] = await page.evaluate(scale => {
+          root.style.transform = 'scale(' + scale + ')';
+          return calls.slice(0, 2).map(({options, instance}) => {
+            instance.flush();
+            const surface = options.bindto;
+            const visible = selector => [...surface.querySelectorAll(selector)].filter(node =>
+              node.textContent && getComputedStyle(node).visibility === 'visible' && node.getBoundingClientRect().height);
+            const bounds = node => {
+              const b = node.getBoundingClientRect();
+              return { top:b.top, bottom:b.bottom, middle:(b.top+b.bottom)/2, x:(b.left+b.right)/2 };
+            };
+            return {
+              values:visible('.bb-axis-y text').length, categories:visible('.bb-axis-x text').map(bounds),
+              zero:bounds(surface.querySelector('.bb-axis-x .domain')).middle,
+              labels:visible('.bb-text').map(node => ({ ...bounds(node), text:node.textContent })),
+              bars:[...surface.querySelectorAll('.bb-bar')].map(bounds)
+            };
+          });
+        }, scale);
+        assert.equal(mixed.values + stacked.values, 0);
+        assert.equal(stacked.categories.length, 0);
+        assert.equal(mixed.categories.length, 2);
+        assert.deepEqual(mixed.labels.map(l=>l.text), ['(2.2u)', '3.2u']);
+        assert.ok(Math.abs(mixed.zero - mixed.bars[0].top) < 2);
+        assert.ok(mixed.labels[0].top >= mixed.bars[0].bottom && mixed.labels[1].bottom <= mixed.bars[1].top);
+        assert.ok(mixed.categories[0].top > mixed.labels[0].bottom);
+        assert.equal(stacked.labels.length, 4);
+        stacked.labels.forEach((label, index) => {
+          assert.ok(Math.abs(label.middle - stacked.bars[index].middle) < 1);
+          assert.ok(Math.abs(label.x - stacked.bars[index].x) < 1);
+        });
+      }
+    });
+    await page.evaluate(()=>{root.style.transform='';});
+    await check(`DPR ${dpr}: a prepared hidden chart places signed labels when shown, without a host flush`, async () => {
+      await page.evaluate(() => { host.style.display = 'none'; });
+      try {
+        await mount(await positionedFixture(), dpr === 2);
+        await page.waitForFunction(() => calls[0]?.options.bindto.dataset.pptxChartLayoutStatus === 'hidden');
+        await page.evaluate(() => { host.style.display = ''; });
+        await page.waitForFunction(() => {
+          const surface = calls[0].options.bindto;
+          const bounds = selector => [...surface.querySelectorAll(selector)].map(n => n.getBoundingClientRect());
+          const [negative, positive] = bounds('.bb-bar');
+          const [negativeLabel, positiveLabel] = bounds('.bb-text');
+          return negative?.width && negativeLabel?.height && positiveLabel?.height
+            && negativeLabel.top >= negative.bottom && positiveLabel.bottom <= positive.top;
+        }, null, { timeout: 4000 });
+      } finally { await page.evaluate(() => { host.style.display = ''; }); }
     });
     const comboBytes=await comboFixture();
     await page.evaluate(()=>{host.innerHTML='<div class="flyfish-pptx-content" id="root"></div>';});

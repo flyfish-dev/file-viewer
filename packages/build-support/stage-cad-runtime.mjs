@@ -183,6 +183,24 @@ export async function stageInstalledCadRuntimeDirectory(targetDirectory, { capab
   const gpl = await readFile(retainedGpl)
   assert.equal(createHash('sha256').update(gpl).digest('hex'), retainedGplSha256, 'Retained original GPL text changed')
   files.set('GPL-3.0.txt', gpl)
+  // The standalone CAD package keeps original grants in dist/licenses. Our
+  // asset copies are flat, so preserve the native and SHX texts here, without
+  // duplicating the complete GPL and AGPL texts already shipped beside them.
+  const ownerGrants = join(packageRoot, 'dist/licenses')
+  const grantFile = async name => {
+    const path = join(ownerGrants, name)
+    assert.ok((await lstat(path)).isFile(), 'Missing upstream CAD grant: ' + name)
+    return readFile(path)
+  }
+  assert.ok((await grantFile('dwf-viewer-LICENSE.txt')).equals(files.get('LICENSE')), 'Reviewed DWF grant changed')
+  assert.ok((await grantFile('libredwg-web-GPL-3.0.txt')).equals(gpl), 'Reviewed native GPL grant changed')
+  const embeddedNotices = []
+  for (const name of ['dwf-viewer-NOTICE.txt', 'shx-parser-LICENSE.txt', 'jsmn-MIT.txt']) {
+    const original = await grantFile(name)
+    const text = original.toString('utf8')
+    assert.ok(original.length > 0 && Buffer.from(text).equals(original), 'Invalid upstream CAD grant: ' + name)
+    embeddedNotices.push(name, text, '')
+  }
   files.set('CORRESPONDING_SOURCE_NOTICE.txt', Buffer.from([
     'CAD runtime corresponding source',
     '',
@@ -193,6 +211,8 @@ export async function stageInstalledCadRuntimeDirectory(targetDirectory, { capab
     '',
     ...cadRuntimeSourceLines(version, CAD_INTEGRATION_SOURCE.dwfVersion, manifest.dependencies['@mlightcad/libredwg-web']),
     'Redistributors must retain LICENSE (AGPL-3.0), GPL-3.0.txt, NOTICE and this source notice.',
+    'Original upstream attribution retained in this flattened distribution:',
+    ...embeddedNotices,
     'The asset sources above cover the native owner runtimes. The File Viewer integration source offer follows.',
     '',
     cadIntegrationSourceNotice(owner.version),

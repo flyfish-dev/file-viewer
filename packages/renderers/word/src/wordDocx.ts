@@ -1,3 +1,4 @@
+import * as docxLibrary from '@file-viewer/docx'
 import { clampWordScale, isPositiveFinite, readWordFitViewport } from './wordViewport.js'
 import { readDocxFlowPaperHeight } from './docxExport.js'
 import { notifyDocumentProperties } from './docxProperties.js'
@@ -69,21 +70,6 @@ const resolveDocxLibrary = (module: DocxLibraryImport): DocxLibrary => {
   }
   return library
 }
-
-const loadLibrary = (() => {
-  const loader = {
-    module: null as null | Promise<DocxLibraryImport>,
-    async load() {
-      if (!this.module) {
-        this.module = import('@file-viewer/docx') as Promise<DocxLibraryImport>
-      }
-      return this.module
-    }
-  }
-  return async () => {
-    return resolveDocxLibrary(await loader.load())
-  }
-})()
 
 /**
  * DOCX / DOCM / DOTX / DOTM are OOXML packages, so a valid file must start
@@ -722,11 +708,15 @@ export default async function (
     context?.onProgressiveRender?.()
   }
   const docxOptions = createDocxOptions(target, context, notifyProgressiveRender)
-  const { defaultOptions, renderAsync, disposeRenderedDocument } = await loadLibrary()
+  const { defaultOptions, renderAsync, disposeRenderedDocument } = resolveDocxLibrary(docxLibrary as DocxLibraryImport)
 
   target.dataset.docxWorker = docxOptions.useWorker ? 'self' : 'false'
   target.dataset.docxDarkMode = docxOptions.darkMode ? 'true' : 'false'
-  const document = await renderAsync(buffer, target, undefined, { ...defaultOptions, ...docxOptions })
+  // Preview the saved document, not a Word session updating its fields.
+  // Engines before support for this optional hint ignore it. Explicitly
+  // disabling stored results still requests fresh document metadata.
+  const fieldDisplay = { preferStoredDocPropertyFields: docxOptions?.preserveComplexFieldResults !== false }
+  const document = await renderAsync(buffer, target, undefined, { ...defaultOptions, ...fieldDisplay, ...docxOptions })
   notifyProgressiveRender()
 
   const disposeResponsive = makeDocxResponsive(target, context)

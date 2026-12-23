@@ -11,6 +11,7 @@ type Options = {
   ready: Promise<void>;
   isVisibleSheet: (sheetId: number) => boolean;
   getScale: () => number;
+  resolvePage?: (page: number) => number | undefined;
   getState?: () => FileViewerViewState;
   restoreState?: (state: FileViewerViewState, isCurrent: () => boolean) => void | Promise<void>;
   fit?: FileViewerViewStateProvider['fit'];
@@ -142,6 +143,16 @@ export const createSpreadsheetRangeNavigation = (options: Options) => {
         };
         void options.ready.then(() => {
           if (!isCurrent()) return;
+          if (typeof state.page === 'number' && Number.isFinite(state.page) && !range && sheetId === undefined) {
+            const existing = options.getState?.();
+            const count = existing?.pageCount ?? 0;
+            const page = Math.max(1, Math.min(count, Math.trunc(state.page)));
+            const mapped = count ? options.resolvePage?.(page) : undefined;
+            if (mapped === undefined) { settle('rejected'); return; }
+            const changed = existing?.spreadsheet?.sheetId !== mapped;
+            state.spreadsheet = { ...state.spreadsheet, sheetId: mapped };
+            if (!applyOptions.action && changed) request.options.action = 'page-change';
+          }
           if (sheetId !== undefined && !options.isVisibleSheet(sheetId)) {
             settle('rejected');
             return;

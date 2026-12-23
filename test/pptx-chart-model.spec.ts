@@ -29,6 +29,55 @@ const libraries = { bar: () => 'bar', line: () => 'line', area: () => 'area' };
 
 afterEach(() => registerPptxChartRenderer(null));
 describe('DrawingML chart groups and metadata', () => {
+  it('distinguishes omitted booleans, shorthand true, explicit false and hidden tick text', () => {
+    const source = combo() as any;
+    const plot = source['c:chartSpace']['c:chart']['c:plotArea'];
+    plot['c:catAx']['c:delete'] = val(0);
+    plot['c:catAx']['c:tickLblPos'] = val('none');
+    plot['c:valAx'][0]['c:delete'] = { attrs: {} };
+    const group = plot['c:barChart'];
+    group['c:dLbls'] = { 'c:showVal': {}, 'c:dLbl': { 'c:idx': val(1), 'c:delete': {} },
+      'c:numFmt': { attrs: { formatCode: '&quot; &gt;&quot;#,##0' } } };
+    const model = JSON.parse(JSON.stringify(extractChartModel(source)));
+    expect(model.axes.map((axis: any) => axis.deleted)).toEqual([false, true, false]);
+    const { axis, data } = createPptxCartesianChart(model, libraries)!;
+    expect(axis.x).toMatchObject({ show: true, tick: { text: { show: false } } });
+    expect(axis.y).toMatchObject({ min: 0, max: 100, show: false });
+    expect(axis.y2?.show).toBe(true);
+    expect(data.labels.format(12000, data.columns[0][0], 0)).toBe(' >12,000');
+    expect(data.labels.format(30, data.columns[0][0], 1)).toBe('');
+  });
+  it('preserves source coordinates for reversed horizontal bars, point fills and layout fractions', () => {
+    const input = combo() as any;
+    const plot = input['c:chartSpace']['c:chart']['c:plotArea'];
+    const group = plot['c:barChart'];
+    group['c:barDir'] = val('bar');
+    group['c:ser'][0]['c:dPt'] = { 'c:idx': val(1), 'c:invertIfNegative': val('false'),
+      'c:spPr': { 'a:solidFill': {} } };
+    group['c:dLbls']['c:dLbl'] = { 'c:idx': val(1), 'c:showVal': val(0) };
+    const layout = { 'c:layoutTarget': val('inner'), 'c:xMode': val('edge'), 'c:yMode': val('edge'),
+      'c:x': val(.1), 'c:y': val(0), 'c:w': val(.9), 'c:h': val(.8) };
+    plot['c:layout'] = { 'c:manualLayout': layout };
+    const model = extractChartModel(input, () => '123456') as PptxChartModel;
+    expect(model.plot).toEqual({ x: .1, y: 0, width: .9, height: .8 });
+    const { data, axis, bar } = createPptxCartesianChart(model, libraries)!;
+    expect(axis.x.categories).toEqual(['五月', '四月']);
+    expect(data.columns[0].slice(1)).toEqual([30, 20]);
+    const id = data.columns[0][0];
+    expect(data.labels.format(30, id, 0)).toBe('');
+    expect(data.color('black', { id, index: 0, value: -5 })).toBe('#123456');
+    expect(bar?.width.ratio).toBeCloseTo(200 / 275);
+    layout['c:w'] = val(2);
+    expect(extractChartModel(input).plot).toBeUndefined();
+  });
+  it.each([
+    [-2.679, '0.0;-0.0', '-2.7'], [1, '0.0;-0.0', '1.0'],
+    [-1.251, '"$"0.0"B";"-$"0.0"B"', '-$1.3B'], [1200, '"+"#,##0"%"', '+1,200%'],
+    [0.26, '0%', '26%'], [26, '0"%"', '26%'], [0, '0;(0);"N;A"', 'N;A'],
+    [-6, '0.0;(0.0)', '(6.0)'], [2, '0"bad', '2'], [0, '0;-0;;', ''],
+  ] as const)('formats %s using %s', (number, code, expected) => {
+    expect(formatPptxChartNumber(number, code)).toBe(expected);
+  });
   it.each(['bar3DChart', 'area3DChart', 'line3DChart', 'stockChart', 'radarChart'])(
     'keeps %s visible to custom chart renderers without flattening the model', async chartType => {
       const chart = { 'c:view3D': { 'c:rotX': val(20), 'c:rotY': val(33), 'c:depthPercent': val(140) },

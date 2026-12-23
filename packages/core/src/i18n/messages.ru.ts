@@ -415,6 +415,10 @@ export const RU_RU_MESSAGES: Record<FileViewerMessageKey, string> = {
   'xmind.error.unrecognized':
     'Файл XMind не распознан: в ZIP отсутствуют content.json и content.xml.',
   'xmind.error.noCanvas': 'В этом файле XMind нет холста для предпросмотра.',
+  'cad.native.layouts': 'Компоновки',
+  'cad.native.warnings': 'предупреждения',
+  'cad.native.model': 'Структура модели',
+  'cad.native.nodes': 'узлы',
   'cad.toolbar.fit': 'Вписать',
   'cad.toolbar.zoomOut': 'Уменьшить',
   'cad.toolbar.zoomIn': 'Увеличить',

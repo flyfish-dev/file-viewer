@@ -1,3 +1,4 @@
+import { sanitizeMsDocLinkHref } from '../sanitize.js';
 import { escapeHtml, slugify, twipsToPx } from '../core/utils.js';
 import { HIGHLIGHT_COLORS } from '../msdoc/constants.js';
 import { cssTextAlign, cssUnderline, cssVerticalAlign } from '../msdoc/properties.js';
@@ -73,30 +74,6 @@ function fontFamilyToCss(family: string, context: RenderContext): string {
   return [quoteCssString(family), ...fallbacks.map((name, index) =>
     index === fallbacks.length - 1 ? name : quoteCssString(name)
   )].join(',');
-}
-
-/**
- * Normalizes a document-provided hyperlink before it reaches generated HTML.
- * Internal bookmarks always remain available. External navigation is opt-in
- * and is still restricted to browser-safe schemes and relative paths.
- */
-export function sanitizeMsDocLinkHref(
-  href: string | undefined | null,
-  policy: ExternalLinkPolicy = 'block',
-): string | null {
-  const value = String(href ?? '')
-    .replace(/[\u0000-\u0020\u007f-\u009f]/g, '')
-    .trim();
-  if (!value) return null;
-  if (value.startsWith('#')) return value;
-  if (policy !== 'allow') return null;
-  if (/^(?:https?:|mailto:|tel:)/i.test(value)) return value;
-  if (value.startsWith('//') || value.includes('\\')) return null;
-  if (/^(?:\/|\.\/|\.\.\/)/.test(value) && !value.startsWith('//')) {
-    return value;
-  }
-  if (!/^[a-z][a-z\d+.-]*:/i.test(value)) return value;
-  return null;
 }
 
 function renderLink(content: string, href: string | null): string {
@@ -369,6 +346,8 @@ function sanitizeAssetHref(href: string | undefined | null, context: RenderConte
   return null;
 }
 
+const pxFromTwips = (twips: number) => `${twips / 15}px`;
+
 function renderImageNode(node: Extract<InlineNode, { type: 'image' }>, context: RenderContext): string {
   const allowGeneratedVector = node.asset.meta?.vectorConverted === true;
   const src = sanitizeImageSource(
@@ -400,7 +379,13 @@ function renderImageNode(node: Extract<InlineNode, { type: 'image' }>, context: 
     return renderLink(inner, sanitizeMsDocLinkHref(node.href, context.externalLinkPolicy));
   }
 
-  const img = `<img class="msdoc-image" src="${escapeHtml(src)}" alt="" style="${styleObjectToCss(baseStyle)}">`;
+  if (node.floating) {
+    const f = node.floating;
+    Object.assign(baseStyle, { position: 'absolute', left: pxFromTwips(f.left), top: pxFromTwips(f.top),
+      width: pxFromTwips(f.width), height: pxFromTwips(f.height), 'max-width': 'none', 'z-index': f.layer,
+      'pointer-events': 'none' });
+  }
+  const img = `<img class="msdoc-image${node.floating ? ' msdoc-floating-picture' : ''}" src="${escapeHtml(src)}" alt="" style="${styleObjectToCss(baseStyle)}">`;
   return renderLink(img, sanitizeMsDocLinkHref(node.href, context.externalLinkPolicy));
 }
 
@@ -614,6 +599,7 @@ function renderAttachmentsBlock(block: AttachmentsBlock): string {
 export function defaultMsDocCss(): string {
   return `
 .msdoc-root{box-sizing:border-box;max-width:100%;padding:24px;background:#fff;color:#111;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.msdoc-root:has(.msdoc-floating-picture){position:relative;isolation:isolate}
 .msdoc-root *{box-sizing:border-box}
 .msdoc-paragraph{margin:0 0 8px;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
 .msdoc-line-at-least span,.msdoc-line-at-least ins,.msdoc-line-at-least del{line-height:normal}

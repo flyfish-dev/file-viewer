@@ -1,9 +1,14 @@
+import { ensureLegacySpreadsheetCodepages } from './legacyCodepages.js';
+import { prepareRepeatedBlankStyles, sharedBlankStyles } from './repeatedBlankStyles.js';
 import { assertSheetRegion, createSheetRegion, sourceToRegion, getSheetMaterialization, EXCEL_SOURCE_EXTENT, REGION_LIMIT, ORDINARY_GRID_BUDGET, OCCUPIED_INDEX_BUDGET } from '../../sourceRegion.js';
 import { readImageSourceProvenance, unknownSourceAnchor } from './sourceAnchor.js';
 import { parseSpreadsheetComments, readWorkbookNotes } from './commentParser.js';
 import type { CellObject, WorkBook, WorkSheet } from 'styled-exceljs';
 import { read, utils } from 'styled-exceljs';
 import SheetJsModel, { formatCellValue } from './SheetJsModel.js';
+import { readConditionalFormatting } from './conditionalFormatting.js';
+import type { SpreadsheetDisplayFormats } from './displayFormats.js';
+import type { StoredSheetLayout } from './sheetLayout.js';
 import { parseSpreadsheetCharts } from './chartParser.js';
 import {
   prepareSpreadsheetReadInput,
@@ -35,6 +40,7 @@ interface WorksheetWithDrawings {
 
 export interface SpreadsheetParserContext {
   workbook: WorkBook | null;
+  displayFormats?: SpreadsheetDisplayFormats;
   sheets: SheetDefinition[];
   charts: Record<string, SheetChartDefinition[]>;
   cellImages: Record<string, SheetCellImage[]>;
@@ -45,6 +51,7 @@ export interface SpreadsheetParserContext {
 export interface SpreadsheetWorkbookSource extends SpreadsheetTextSource {
   /** Retain truly empty sheets only for the opt-in Excel viewport grid. */
   includeEmptySheets?: boolean;
+  locale?: string;
   password?: string;
   signal?: AbortSignal;
 }
@@ -78,6 +85,7 @@ const readOptions = {
   type: 'array' as const,
   dense: true,
   cellDates: true,
+  cellNF: true,
   cellStyles: true,
   browserPixels: true,
   drawings: true,
@@ -314,6 +322,8 @@ const compactSparseExtent = (indices: number[], slack: number, gapMultiplier: nu
   return end + 1;
 };
 
+const blankStyleKinds = new WeakMap<object, 'default' | 'authored' | 'unknown'>();
+
 /** A default-looking comment stub must not erase authored or unrecognized formatting. */
 export const classifySpreadsheetCell = (value: unknown, defaultFont?: object) => {
   if (value == null) return { value: false, style: 'default' as const, visual: false };
@@ -321,6 +331,9 @@ export const classifySpreadsheetCell = (value: unknown, defaultFont?: object) =>
   const cell = value as Record<string, any>;
   const content = cell.v != null || cell.f != null || cell.F != null || !!cell.w || !!cell.r || !!cell.h || !!cell.l;
   const raw = cell.s;
+  const cacheable = !cell.c && typeof raw === 'object' && raw !== null && sharedBlankStyles.has(raw);
+  const cached = cacheable ? blankStyleKinds.get(raw) : undefined;
+  if (cached) return { value: content, style: cached, visual: content || cached !== 'default' };
   const sameFont = (left: any, right: any, depth = 0): boolean => {
     if (left === right) return true;
     if (depth > 4 || !left || !right || typeof left !== 'object' || typeof right !== 'object'
@@ -359,6 +372,7 @@ export const classifySpreadsheetCell = (value: unknown, defaultFont?: object) =>
       }
     }
   }
+  if (cacheable) blankStyleKinds.set(raw, style);
   return { value: content, style, visual: content || style !== 'default' };
 };
 
@@ -543,7 +557,9 @@ const parseSheets = (context: SpreadsheetParserContext, includeEmptySheets = fal
         + `${bounds.declaredRowCount}x${bounds.declaredColCount} -> ${dataExtent.rows}x${dataExtent.cols}.`
       );
     }
+    const sheetLayout = (worksheet as { '!fileViewerLayout'?: StoredSheetLayout })['!fileViewerLayout'];
     result.push({
+      ...(sheetLayout?.showGridLines === false ? { showGridLines: false } : {}),
       dataExtent,
       visualExtent,
       visualMaterialization: getSheetMaterialization(visualExtent),
@@ -575,9 +591,19 @@ export const parseSpreadsheetWorkbook = async (
   try {
     const data = await decryptSpreadsheetPackage(sourceBytes, source.fileType, source.password, source.signal);
     const input = prepareSpreadsheetReadInput(data, source);
-    context.workbook = readWorkbookWithMergeRecovery(input);
+    if (input.kind === 'binary') await ensureLegacySpreadsheetCodepages(input.data, source);
+    const compact = input.kind === 'binary' ? await prepareRepeatedBlankStyles(input.data).catch(() => undefined) : undefined;
+    let optimized: WorkBook | undefined;
+    if (compact) {
+      try {
+        const candidate = readWorkbookWithMergeRecovery({ kind: 'binary', data: compact.data });
+        if (compact.restore(candidate)) optimized = candidate;
+      } catch { /* The original bytes remain authoritative, including their diagnostics. */ }
+    }
+    context.workbook = optimized ?? readWorkbookWithMergeRecovery(input);
     const workbook = context.workbook;
     recoverUncachedFormulaValues(workbook);
+    context.displayFormats = { locale: source.locale, date1904: !!workbook.Workbook?.WBProps?.date1904 };
     const commentResult = await parseSpreadsheetComments(data, workbook).catch(error => {
       console.warn('[file-viewer] Spreadsheet comment parsing failed; continuing with notes.', error);
       return { comments: readWorkbookNotes(workbook), hasError: true };
@@ -595,6 +621,7 @@ export const parseSpreadsheetWorkbook = async (
           console.warn('[file-viewer] Spreadsheet cell image parsing failed; continuing with cell content.', error);
           return {};
         }),
+        readConditionalFormatting(data, workbook).catch(() => undefined),
       ]);
       context.charts = charts;
       context.cellImages = cellImages;
@@ -668,6 +695,7 @@ export const parseSpreadsheetSheet = (
       })];
     }
     const sheetModel = SheetJsModel.create(worksheet, {
+      displayFormats: context.displayFormats,
       startRow,
       pageSize,
       totalRows: sheetMeta?.rowCount,
@@ -723,6 +751,7 @@ export const parseSpreadsheetRegion = (
     const worksheet = definition && context.workbook?.Sheets?.[definition.name];
     if (!definition || !worksheet) throw new RangeError('Unknown source worksheet');
     const model = SheetJsModel.create(worksheet, {
+      displayFormats: context.displayFormats,
       charts: context.charts[definition.name], cellImages: context.cellImages[definition.name],
       defaultFont: readWorkbookDefaultFont(context.workbook),
     });
@@ -1017,7 +1046,7 @@ export const searchSpreadsheetWorkbook = (
     }
 
     const completed = visitWorksheetCells(worksheet, (cell, row, col) => {
-      const text = formatCellValue(cell);
+      const text = formatCellValue(cell, context.displayFormats);
       if (!text) {
         return true;
       }
@@ -1059,6 +1088,7 @@ export const handleSpreadsheetWorkerRequest = (
       return parseSpreadsheetWorkbook(context, request.payload?.workbook, {
         fileType: request.payload?.fileType,
         filename: request.payload?.filename,
+        locale: request.payload?.locale,
         textEncoding: request.payload?.textEncoding,
         includeEmptySheets: request.payload?.includeEmptySheets,
         password: request.payload?.password,

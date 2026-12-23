@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { delimiter, dirname, extname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { buildPackedIssueConsumer } from './build-packed-issue-consumer.mjs'
+import { assertAngularViteToolchain } from './lib/angular-toolchain.mjs'
 import { verifyAngularDevelopmentAssetModes } from './lib/angular-asset-modes.mjs'
 import { launchBrowserForTest } from '../../../packages/build-support/browser-test-launch.mjs'
 
@@ -87,7 +88,11 @@ const acceptedFixture = JSON.parse(
 assert.equal(report.angular, acceptedFixture.dependencies['@angular/core'])
 assert.equal(report.tooling.build, acceptedFixture.devDependencies['@angular/build'])
 assert.equal(report.tooling.cli, acceptedFixture.devDependencies['@angular/cli'])
-assert.equal(report.tooling.vite, acceptedFixture.overrides['@angular/build'].vite)
+assertAngularViteToolchain(
+  acceptedFixture,
+  consumerRequire('@angular/build/package.json').dependencies.vite,
+  report.tooling.vite
+)
 let dev,
   server,
   page,

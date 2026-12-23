@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-word",
-  "version": "3.4.2",
+  "version": "3.4.3",
   "private": false,
   "type": "module",
   "description": "Standalone DOCX, DOC, and OpenDocument renderer for File Viewer; RTF parsing is an explicit opt-in capability.",
@@ -84,14 +84,14 @@
     "verify:rtf-security": "npm exec --yes --package playwright@1.61.1 -- node scripts/verify-rtf-link-policy.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.2",
-    "@file-viewer/doc": "workspace:3.4.2",
-    "@file-viewer/docx": "0.3.45",
+    "@file-viewer/core": "workspace:3.4.3",
+    "@file-viewer/doc": "workspace:3.4.3",
+    "@file-viewer/docx": "0.3.47",
     "jszip": "3.10.2"
   },
   "devDependencies": {
     "rtf.js": "^3.0.9",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "typescript": "^6.0.3"
   },
   "fileViewer": {

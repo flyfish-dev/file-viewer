@@ -22,8 +22,10 @@ fails.
 
 The fixture keeps the Angular framework and compiler on one exact patch and
 the build tools and CLI on another, within the same release line. The npm
-overrides in [package.json](./package.json) apply only to `piscina` and `vite`
-under `@angular/build`, and to `@modelcontextprotocol/sdk` under `@angular/cli`.
+overrides in [package.json](./package.json) apply only to `piscina` under `@angular/build` and
+`@modelcontextprotocol/sdk` under `@angular/cli`. Do not override Vite: Angular
+pins its own tested release. The browser check verifies the installed Vite is
+that exact version and rejects the affected 8.3.0–8.3.6 release range.
 Run the consumer build and browser regressions whenever these pins change.
 
 The packed-consumer helper preserves these fixture-owned npm overrides. It does

@@ -66,17 +66,16 @@ export const renderFileViewerWordDoc: FileRenderHandler<FileViewerRenderedInstan
 ) => {
   const container = resolveWordContainer(buffer);
   if (container === 'html' || container === 'text') {
-    return import('./wordText.js').then(({ renderWordText }) =>
+    return import('./legacyWordPreview.js').then(({ renderWordText }) =>
       renderWordText(buffer, target, container, context));
   }
   if (container === 'wordml') {
-    return Promise.all([import('./wordMl.js'), import('./wordDocx.js')])
-      .then(async ([{ convertWordMlToDocx }, { default: renderWordDocx }]) =>
-        renderWordDocx(await convertWordMlToDocx(buffer, target), target, context));
+    return import('./openXmlWordPreview.js').then(async ({ convertWordMlToDocx, renderOfficeWord }) =>
+      renderOfficeWord(await convertWordMlToDocx(buffer, target), target, context));
   }
   return container === 'openxml'
-    ? import('./wordDocx.js').then(({ default: renderWordDocx }) => renderWordDocx(buffer, target, context, type))
-    : import('./wordDoc.js').then(({ default: renderWordDoc }) => renderWordDoc(buffer, target, context));
+    ? import('./openXmlWordPreview.js').then(({ renderOfficeWord }) => renderOfficeWord(buffer, target, context, type))
+    : import('./legacyWordPreview.js').then(({ renderBinaryWord }) => renderBinaryWord(buffer, target, context));
 };
 
 export const renderFileViewerOpenDocument: FileRenderHandler<FileViewerRenderedInstance, HTMLDivElement> = (

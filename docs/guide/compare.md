@@ -13,6 +13,14 @@ The open-source File Viewer and the commercial edition are not mutually exclusiv
 | Performance | A light core plus lazy renderer loading keeps most attachment centers responsive. Worker/WASM assets load on demand, while extreme large files should be validated with real samples | Large documents, large spreadsheets, and complex decks get Worker parsing, paginated or chunked rendering, virtual scrolling, caching, and memory tuning to keep the main thread smooth |
 | Licensing and support | File Viewer-authored code is Apache-2.0 and can be used in commercial products. The current `@file-viewer/ppt@1.0.2` renderer for `.ppt` and `.pot` is Apache-2.0 and adds no built-in watermark. Earlier native releases retain their license and watermark terms. Community issues, sponsorship, and priority support can help, but final launch validation remains with the product team | Commercial licensing, private delivery, priority support, sample regression, and custom compatibility work for teams that need clear ownership and timelines |
 
+<div className="fv-commercial-cta">
+  <div className="fv-commercial-cta__copy">
+    <strong>Need higher Office fidelity?</strong>
+    <span>The Commercial Edition adds the self-developed professional Office renderer to your existing File Viewer integration and keeps your component API and other renderers. The professional engine is commercially licensed, and priority support and private delivery are available by agreement.</span>
+  </div>
+  <a className="fv-commercial-cta__button" href="https://office.flyfish.dev/en-US/?from=docs-compare" target="_blank" rel="noopener noreferrer">Explore Commercial Edition &amp; Licensing<span aria-hidden="true">→</span></a>
+</div>
+
 ## Replacing the Office capability
 
 Commercial delivery provides a pluggable Office preset or renderer set. Your app keeps the same Vue, React, Svelte, jQuery, Web Component, or Vanilla JS component entry. Themes, watermarks, toolbar behavior, search, events, and non-Office formats stay on the same File Viewer contracts; only the Word, Excel, and PowerPoint rendering path switches to the commercial engine.

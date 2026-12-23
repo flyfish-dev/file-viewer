@@ -145,14 +145,14 @@ None of the Apache-2.0 dependencies in this closure publishes a top-level `NOTIC
 - `merge2@1.4.1` — https://github.com/teambition/merge2
 - `micromatch@4.0.8` — https://github.com/micromatch/micromatch
 - `mimic-fn@2.1.0` — https://github.com/sindresorhus/mimic-fn
-- `nanoid@3.3.18` — https://github.com/ai/nanoid
+- `nanoid@3.3.20` — https://github.com/ai/nanoid
 - `ndarray@1.0.19` — https://github.com/mikolalysenko/ndarray
 - `node-releases@2.0.58` — https://github.com/chicoxyzzy/node-releases
 - `npm-run-path@4.0.1` — https://github.com/sindresorhus/npm-run-path
 - `onetime@5.1.2` — https://github.com/sindresorhus/onetime
 - `path-key@3.1.1` — https://github.com/sindresorhus/path-key
 - `picomatch@2.3.2` — https://github.com/micromatch/picomatch
-- `postcss@8.5.34` — https://github.com/postcss/postcss
+- `postcss@8.5.35` — https://github.com/postcss/postcss
 - `postcss-value-parser@4.2.0` — https://github.com/TrySound/postcss-value-parser
 - `queue-microtask@1.2.3` — https://github.com/feross/queue-microtask
 - `reusify@1.1.0` — https://github.com/mcollina/reusify

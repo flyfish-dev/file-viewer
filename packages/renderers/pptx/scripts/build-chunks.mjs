@@ -14,7 +14,7 @@ const groups = {
   viewer: ['document', 'sanitize', 'slide-window', 'styles'],
   presentation: [],
   chart: [],
-  'chart-runtime': ['chart-axis-layout', 'chart-config', 'chart-legend', 'chart-special', 'chart-text'],
+  'chart-runtime': ['chart-axis-layout', 'chart-config', 'chart-legend', 'chart-placement', 'chart-special', 'chart-text'],
   playback: [
     'playback-camera', 'playback-color', 'playback-dissolve', 'playback-effects',
     'playback-geometry', 'playback-graphics', 'playback-text', 'playback-transitions',

@@ -37,12 +37,15 @@ export interface DemoFileIconMeta {
   readonly brand?: DemoBrandIconName
 }
 
+/** Strings are URLs or paths. Local names must never be URL-decoded. */
+export type DemoFileTarget = string | Pick<File, 'name'>
+
 export interface DemoFileTypesApi {
   readonly fileIconMeta: Readonly<Record<string, DemoFileIconMeta>>
-  extensionOf: (target: string) => string
-  fileNameOf: (target: string) => string
+  extensionOf: (target: DemoFileTarget) => string
+  fileNameOf: (target: DemoFileTarget) => string
   safeDecodeURIComponent: (value: string) => string
-  getFileIconMeta: (target: string) => DemoFileIconMeta
+  getFileIconMeta: (target: DemoFileTarget) => DemoFileIconMeta
 }
 
 export const COMPOUND_ARCHIVE_EXTENSIONS = ['tar.gz', 'tar.bz2', 'tar.xz', 'tar.zst'] as const
@@ -450,16 +453,17 @@ export const safeDecodeURIComponent = (value: string) => {
   }
 }
 
-export const fileNameOf = (target: string) => {
+export const fileNameOf = (target: DemoFileTarget) => {
   if (!target) {
     return ''
   }
+  if (typeof target !== 'string') return target.name
   const clean = withoutQueryOrHash(target).replace(/\\/g, '/')
   const rawFileName = clean.slice(clean.lastIndexOf('/') + 1) || clean
   return safeDecodeURIComponent(rawFileName)
 }
 
-export const extensionOf = (target: string) => {
+export const extensionOf = (target: DemoFileTarget) => {
   // Compound archives must be checked before the ordinary last-suffix rule.
   const fileName = fileNameOf(target).toLowerCase()
   for (const compoundExtension of COMPOUND_ARCHIVE_EXTENSIONS) {
@@ -471,7 +475,7 @@ export const extensionOf = (target: string) => {
   return dotIndex === -1 ? '' : fileName.slice(dotIndex + 1)
 }
 
-export const getFileIconMeta = (target: string): DemoFileIconMeta => {
+export const getFileIconMeta = (target: DemoFileTarget): DemoFileIconMeta => {
   const extension = extensionOf(target)
   return fileIconMeta[extension] ?? genericIconMeta(extension)
 }

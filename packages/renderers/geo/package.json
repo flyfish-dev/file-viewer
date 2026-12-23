@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-geo",
-  "version": "3.4.2",
+  "version": "3.4.3",
   "private": false,
   "type": "module",
   "description": "Standalone geospatial renderer plugin for File Viewer with GeoJSON, KML, GPX, SHP parsing, CRS normalization, MapLibre overlay rendering, SVG fallback, and offline-friendly lazy loading.",
@@ -61,9 +61,9 @@
     "verify:worker-source": "node scripts/build-worker.mjs --check && node --test scripts/maplibre-worker.test.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.2",
+    "@file-viewer/core": "workspace:3.4.3",
     "@tmcw/togeojson": "^7.1.4",
-    "maplibre-gl": "6.21.0",
+    "maplibre-gl": "6.22.0",
     "proj4": "^2.23.0",
     "shpjs": "^6.2.0"
   },

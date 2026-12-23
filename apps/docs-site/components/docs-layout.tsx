@@ -28,10 +28,21 @@ export function FileViewerDocsLayout({ children, locale }: { children: ReactNode
             </a>
           ),
           footer: (
-            <a key="docs-sidebar-footer" className="fv-sidebar-footer" href={site.productUrl} target="_blank" rel="noreferrer">
-              {chinese ? '访问产品官网' : 'Visit product website'}
-              <IconExternalLink size={15} stroke={1.8} aria-hidden="true" />
-            </a>
+            <div key="docs-sidebar-footer" className="fv-sidebar-footer-group">
+              <a className="fv-sidebar-footer" href={site.productUrl} target="_blank" rel="noreferrer">
+                {chinese ? '访问产品官网' : 'Visit product website'}
+                <IconExternalLink size={15} stroke={1.8} aria-hidden="true" />
+              </a>
+              <a
+                className="fv-sidebar-footer fv-sidebar-footer--commercial"
+                href={chinese ? 'https://office.flyfish.dev/?from=docs-sidebar' : 'https://office.flyfish.dev/en-US/?from=docs-sidebar'}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {chinese ? '商业版' : 'Commercial'}
+                <IconExternalLink size={15} stroke={1.8} aria-hidden="true" />
+              </a>
+            </div>
           ),
         }}
       >

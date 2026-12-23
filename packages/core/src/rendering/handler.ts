@@ -16,6 +16,7 @@ import {
   type MutableFileViewerRenderReadinessState,
 } from '../source/loading';
 import { findFileViewerViewStateProvider } from '../features/document/dom';
+import { renderedPageSource } from '../features/document/pageNavigation';
 import { registerFileViewerGenericViewStateProvider } from '../features/document/viewState';
 import type {
   FileRenderExportAdapter,
@@ -1088,6 +1089,7 @@ export const createFileRenderHandlerLoader = <
       : registerFileViewerGenericViewStateProvider({
         host: target,
         renderer: rendererId || source.extension,
+        pages: renderedPageSource(source.extension),
       });
     const viewStateProvider = existingProvider || genericViewStateProvider?.provider || null;
     if (context.options.initialViewState && viewStateProvider?.applyState) {

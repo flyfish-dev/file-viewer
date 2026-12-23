@@ -21,10 +21,14 @@ export interface PptxChartLabels {
   showPercent?: boolean;
   deleted?: boolean;
   position?: string;
+  offsetX?: number;
+  offsetY?: number;
   formatCode?: string;
   sourceLinked?: boolean;
   points?: Record<string, PptxChartLabels>;
 }
+
+interface PptxChartStroke { color?: string; width?: number }
 
 export interface PptxChartOptions {
   radarStyle?: 'standard' | 'marker' | 'filled';
@@ -40,7 +44,11 @@ export interface PptxChartOptions {
   overlap?: number;
   legend?: { show?: boolean; position?: string; overlay?: boolean; font?: PptxChartFont };
   labels?: PptxChartLabels;
-  series?: Array<{ color?: string; points?: Record<string, string>; labels?: PptxChartLabels }>;
+  series?: Array<{
+    color?: string; points?: Record<string, string>; labels?: PptxChartLabels;
+    stroke?: PptxChartStroke; markerSize?: number;
+    invertIfNegative?: boolean; pointInversions?: Record<string, boolean>;
+  }>;
 }
 
 export interface PptxChartSeries {
@@ -67,6 +75,10 @@ export interface PptxChartAxis {
   title?: string;
   majorGridlines: boolean;
   labelRotation?: number;
+  tickPosition?: 'low' | 'high' | 'nextTo' | 'none';
+  hideTicks?: boolean;
+  stroke?: PptxChartStroke;
+  midCategory?: boolean;
   font?: PptxChartFont;
 }
 
@@ -79,6 +91,7 @@ export interface PptxChartGroup {
 }
 
 export interface PptxChartModel {
+  plot?: { x: number; y: number; width: number; height: number };
   view3D?: { rotX?: number; rotY?: number; perspective?: number; depthPercent?: number; rightAngleAxes?: boolean };
   schemaVersion: 1;
   groups: PptxChartGroup[];

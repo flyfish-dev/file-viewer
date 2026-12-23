@@ -49,6 +49,14 @@ apps/viewer-demo/public/example/licenses/fox/CC0-1.0.txt -text whitespace=-blank
 apps/viewer-demo/public/example/licenses/fox/CC-BY-4.0.txt -text
 apps/viewer-demo/public/example/licenses/fox/UPSTREAM-README.md -text
 apps/viewer-demo/public/example/licenses/fox/metadata.json -text
+# These flattened CAD notices contain the original SHX MIT grant, including its final space.
+apps/viewer-demo/public/wasm/cad/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
+apps/viewer-demo/public/wasm/cad/0.8.0/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
+apps/viewer-demo/public/wasm/cad/0.8.1/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
+apps/viewer-demo/public/wasm/cad/0.8.3/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
+apps/viewer-demo/public/wasm/cad/0.8.4/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
+apps/viewer-demo/public/wasm/cad/0.8.5/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
+apps/viewer-demo/public/wasm/cad/0.8.6/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
 # Corresponding-source snapshots retain all original source and legal bytes.
 packages/build-support/cad-source-snapshots/** -text -whitespace
 # Preserve the fixed HEIC upstream originals, including the outer MIT's CRLF.

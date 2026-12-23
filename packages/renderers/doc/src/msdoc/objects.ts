@@ -698,6 +698,31 @@ export function extractPictureAsset(
 }
 
 
+/** Extract a bounded PNG/JPEG from a *particular* OfficeArtFBSE (MS-ODRAW
+ * 2.2.32). Embedded data belongs to this record; a delayed BLIP lives in
+ * WordDocument, not the table or Data stream (MS-DOC 2.1.1). */
+export function extractStoredPicture(entry: Uint8Array, word: Uint8Array, budget: number): ImageAsset | null {
+  const fbse = parseOfficeArtRecordHeader(entry, 0);
+  if (!fbse || fbse.recType !== OFFICEART_FBSE || fbse.recVer !== 2 || fbse.recLen < 36) return null;
+  const view = new DataView(entry.buffer, entry.byteOffset, entry.byteLength);
+  const type = entry[8], size = view.getUint32(28, true), embedded = 44 + entry[41]!;
+  if (![5, 6, 0x12].includes(type!) || !Number.isFinite(budget) || !size || size > budget ||
+      embedded > fbse.size || fbse.size !== entry.length) return null;
+  const local = embedded < fbse.size;
+  const stream = local ? entry : word;
+  const at = local ? embedded : view.getUint32(36, true);
+  const blip = parseOfficeArtRecordHeader(stream, at);
+  const expected = type === 6 ? OFFICEART_BLIP_PNG : type === 5 ? OFFICEART_BLIP_JPEG : OFFICEART_BLIP_JPEG_ALT;
+  if (!blip || blip.recVer !== 0 || blip.recType !== expected || blip.size !== size ||
+      blip.recLen < 17 || (local && at + size !== fbse.size)) return null;
+  // Verify that the declared offset identifies this entry's UID, not another picture.
+  for (let i = 0; i < 16; i++) if (entry[10 + i] !== stream[at + 8 + i]) return null;
+  const picture = extractBlipPayload(stream, at, blip);
+  const signature = type === 6 ? [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10] : [0xff, 0xd8, 0xff];
+  if (!picture || !startsWith(picture.bytes, signature)) return null;
+  return createImageAsset(picture, -1, { lcb: picture.bytes.length, cbHeader: 0, mm: MM_SHAPE, xExt: 0, yExt: 0 });
+}
+
 export function extractFbseImageAsset(
   drawingBytes: Uint8Array,
   offset: number,

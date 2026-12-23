@@ -1,0 +1,8 @@
+# Host-owned page navigation / 宿主接管翻页
+Set `pageControls: false` in the viewer options to hide the renderer’s built-in page controls; use `toolbar: false` when your app owns the entire toolbar. This does not disable keyboard, scroll, slide playback or the public API.
+
+Read `viewer.getViewState()` after mounting and on `view-state-change`. Until `pageReady === true`, disable the switcher: a loading/error state or unpaginated renderer has no navigable pages. A page-only command before readiness is not queued; use the viewer’s `initialViewState: { page: n }` for a starting position. Do not cache a previous file’s count. Once ready, `page` is **one-based**, `pageCount` is the number of navigable units and `pageTitles[page - 1]` is their display label (a number when no name is supplied). A one-page view is 1/1, not 0/0. For discrete navigation use `await viewer.applyViewState({page: n})`; finite integer targets are clamped to bounds. Reflect changes from the host or renderer on the `page-change` action. Sending the current page does not consume an animation or create another page change. A saved scroll snapshot retains its position within the page.
+
+`pageKind` distinguishes pages, slides, visible sheets and drawing layouts. ODT and opt-in RTF currently render a continuous article as one navigable unit, **not** the application's printed page count. In a presentation, navigation changes slides; the playback controls still advance animation steps. A drawing without trustworthy layout records is not advertised as paginated.
+
+宿主页码从 1 开始；确认 `pageReady` 后再设置页码。从 `pageTitles[page - 1]` 显示工作表、图纸布局或文档页的名称。单页显示 1/1，文档未就绪时禁用翻页。保存滚动位置和切换整页是两种不同的操作；动画步进也不是翻到下一张幻灯片。

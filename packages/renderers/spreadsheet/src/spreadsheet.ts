@@ -1,3 +1,4 @@
+import { largestWorksheetPart, STYLE_COMPACTION_MIN } from './spreadsheet/worksheetSize.js';
 import { applyAutoRowDrawingGeometry } from './spreadsheet/drawingAutoHeight.js';
 import { createAutoRowHeight } from './spreadsheet/autoRowHeight.js';
 import { createSpreadsheetComments, spreadsheetCommentsStyle } from './spreadsheet/comments.js';
@@ -13,6 +14,7 @@ import {
   registerFileViewerViewStateProvider,
   registerFileViewerZoomProvider,
   resolveFileViewerColorScheme,
+  resolveFileViewerLocale,
   resolveFileViewerFitScale,
   resolveFileViewerRuntimeAssetBaseUrl,
   resolveFileViewerSpreadsheetWorkerUrl,
@@ -37,6 +39,7 @@ import { renderSpreadsheetChart } from './spreadsheet/chartRenderer.js';
 import { createSpreadsheetImageSourceResolver } from './spreadsheet/imageSource.js';
 import { shouldFillSpreadsheetViewport, SpreadsheetViewportFill } from './spreadsheet/viewport.js';
 import { getEffectiveFrozenRowCount, installFrozenRows } from './spreadsheet/frozenRows.js';
+import { installSheetGridlines } from './spreadsheet/gridlines.js';
 import { drawingContainsPoint, getDrawingPlacements, getDrawingPlacementStyle, type DrawingPlacement } from './spreadsheet/drawingPanes.js';
 import type { SheetCellMetadata, SheetChart, SheetComment, SheetDefinition, SheetImage, SheetModel } from './spreadsheet/worker/type.js';
 import {
@@ -47,7 +50,7 @@ import {
   DEFAULT_SHEET_DEFAULTS,
   displayCellKey,
   getDataKey,
-  getOrdinaryWindowSize,
+  getViewportWindowSize,
   getWindowStart,
   INDEX_COLUMN_KEY,
   markWindowState,
@@ -659,11 +662,16 @@ const wrapAutoSpreadsheetWorker = (
 
 const createSpreadsheetWorkerFactory = (
   target: HTMLDivElement,
-  bufferByteLength: number,
+  buffer: ArrayBuffer,
   context?: FileRenderContext
 ): FileViewerWorkerFactory => {
   return () => {
-    if (!shouldUseSpreadsheetWorker(bufferByteLength, context)) {
+    // Small compressed workbooks can contain millions of bytes of XML. Respect
+    // explicit worker/threshold choices; inspect only the bounded ZIP directory.
+    const autoDense = getSpreadsheetWorkerMode(context) === 'auto'
+      && context?.options?.spreadsheet?.workerAutoThreshold === undefined
+      && largestWorksheetPart(buffer) >= STYLE_COMPACTION_MIN;
+    if (!autoDense && !shouldUseSpreadsheetWorker(buffer.byteLength, context)) {
       return createMainThreadSpreadsheetWorker(target);
     }
 
@@ -1007,7 +1015,7 @@ const renderFileViewerSpreadsheet = async (
   let renderedRows: unknown[] = [];
 
   const controller = createFileViewerWorkerController(
-    createSpreadsheetWorkerFactory(target, buffer.byteLength, context),
+    createSpreadsheetWorkerFactory(target, buffer, context),
     { logErrors: false }
   );
   const pendingSearchRequests = new Map<number, {
@@ -1016,16 +1024,26 @@ const renderFileViewerSpreadsheet = async (
   }>();
 
   const getActiveSheet = () => sheets.find(sheet => sheet.id === sheetIndex);
-  const getSheetTabs = () => {
-    const visible = sheets.filter(sheet => !sheet.hidden);
-    return visible.length ? visible : sheets;
+  const getSheetTabs = () => sheets.filter(sheet => !sheet.hidden);
+  const getSheetPageState = () => {
+    const visible = getSheetTabs();
+    const position = visible.findIndex(sheet => sheet.id === sheetIndex);
+    return {
+      pageReady: hasInitialWindow && position !== -1,
+      pageKind: 'sheet' as const,
+      page: position >= 0 ? position + 1 : undefined,
+      pageCount: visible.length,
+      pageTitles: visible.map(sheet => sheet.name),
+    };
   };
   const getActiveSheetId = () => sheetIndex ?? sheets[0]?.id;
   const rangeNavigation = createSpreadsheetRangeNavigation({
     ready: workbookReady,
     isVisibleSheet: id => sheets.some(sheet => sheet.id === id && !sheet.hidden),
     getScale: () => zoom,
+    resolvePage: page => getSheetTabs()[page - 1]?.id,
     getState: () => ({
+      ...getSheetPageState(),
       zoom: getZoomState(),
       scroll: readSpreadsheetScroll(),
       spreadsheet: { sheetId: getActiveSheetId() },
@@ -1353,6 +1371,7 @@ const renderFileViewerSpreadsheet = async (
     }
     t.bind(summary, node => { node.textContent = getStatusSummary(); });
 
+    setHidden(sheetTabsBar, context?.options?.pageControls === false);
     sheetTabsBar.replaceChildren(...getSheetTabs().map(sheet => {
       const button = documentRef.createElement('button');
       button.type = 'button';
@@ -1727,6 +1746,7 @@ const renderFileViewerSpreadsheet = async (
     });
     enableEVirtTableShadowEventTargeting(table.ctx);
     frozenRows = installFrozenRows(table, () => virtualState.freeze?.rows ?? 0);
+    installSheetGridlines(table, () => sheets.find(sheet => sheet.id === getActiveSheetId())?.showGridLines !== false);
     table.on('overlayerChange', () => {
       // A layout refresh can replace the queued draw. Wait for the table to
       // commit the clamped coordinates before returning the viewport state.
@@ -1736,6 +1756,16 @@ const renderFileViewerSpreadsheet = async (
         requestAnimationFrame(complete);
       }
       commentsView.restoreCellFocus();
+      // The table emits scroll before drawing its new rows. In particular a
+      // large scrollbar jump can leave the previous window loaded while the
+      // newly painted range still contains placeholders. Observe the committed
+      // row range as well, without refetching an unchanged painted viewport.
+      const body = table?.ctx.body;
+      if (body && virtualState.active) {
+        const head = Math.max(body.headIndex || 0, 0);
+        const tail = Math.max(body.tailIndex || head, head);
+        if (head !== viewportRange.start || tail !== viewportRange.end) scheduleViewportLoad();
+      }
     });
     table.on('drawView', () => {
       // Selection paints skip overlays. A pending programmatic scroll still
@@ -2232,7 +2262,9 @@ const renderFileViewerSpreadsheet = async (
     sheetDefaults = { ...DEFAULT_SHEET_DEFAULTS };
     sheetImages = [];
     sheetCharts = [];
-    virtualState = createEmptyVirtualState(getOrdinaryWindowSize(getActiveSheet()?.colCount ?? 0));
+    const active = getActiveSheet();
+    const viewportRows = Math.max(1, tableHost.clientHeight / Math.max(1, DEFAULT_SHEET_DEFAULTS.rowHeight * zoom));
+    virtualState = createEmptyVirtualState(getViewportWindowSize(active?.rowCount ?? 0, active?.colCount ?? 0, viewportRows));
     hasInitialWindow = false;
     resetViewportTracking();
     syncWindowStats();
@@ -2480,6 +2512,7 @@ const renderFileViewerSpreadsheet = async (
     renderChrome();
     startSheetSession();
     scrollActiveSheetIntoView();
+    rangeNavigation.notify('page-change', 'viewer');
   }
 
   controller.onWorkerEvent('searchWorkbook', ({ requestId, matches }: {
@@ -2576,6 +2609,7 @@ const renderFileViewerSpreadsheet = async (
       workbook: buffer,
       fileType: type,
       filename: context?.filename,
+      locale: context?.i18n?.locale || resolveFileViewerLocale(context?.options),
       textEncoding: context?.options?.spreadsheet?.textEncoding,
       includeEmptySheets: fillViewport,
       ...(password === undefined ? {} : { password }),

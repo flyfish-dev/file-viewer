@@ -551,7 +551,7 @@ const hasTextLayout = (style?: CellStyleCache) => {
 }
 
 const shouldRenderTextInOverlay = (style: CellStyleCache | undefined, column?: Column) => {
-  if (style?.richText?.length) {
+  if (style?.richText?.length || style?.dataBar) {
     return true
   }
   if (!hasTextLayout(style)) {
@@ -940,6 +940,24 @@ const createBorderLine = (
   return line
 }
 
+const splitRichTextLines = (runs: SheetRichTextRun[]) => {
+  const lines: SheetRichTextRun[][] = [[]]
+  let pendingCR = false
+  for (const run of runs) {
+    for (const part of run.text.split(/(\r\n|\r|\n)/)) {
+      if (!part) continue
+      if (part === '\n' && pendingCR) {
+        pendingCR = false
+        continue
+      }
+      pendingCR = part === '\r'
+      if (part === '\r' || part === '\n' || part === '\r\n') lines.push([])
+      else lines[lines.length - 1]!.push({ ...run, text: part })
+    }
+  }
+  return lines
+}
+
 export const createTextLayer = (
   documentRef: Document,
   value: unknown,
@@ -981,37 +999,49 @@ export const createTextLayer = (
       wordBreak: 'inherit'
     } satisfies Partial<CSSStyleDeclaration>)
 
-    style.richText.forEach((run) => {
-      const segment = documentRef.createElement('span')
-      segment.textContent = run.text
-      segment.dataset.fileViewerRichTextRun = 'true'
-      if (run.fontFamily) {
-        segment.style.fontFamily = run.fontFamily
+    const multiline = !!style.wrapText && style.richText.some(run => /[\r\n]/.test(run.text))
+    const lines = multiline ? splitRichTextLines(style.richText) : [style.richText]
+    for (const runs of lines) {
+      const line = multiline ? documentRef.createElement('span') : content
+      if (multiline) {
+        line.dataset.fileViewerRichTextLine = 'true'
+        // Inline runs, not the cell's base font, determine each explicit line's height.
+        Object.assign(line.style, { display: 'block', lineHeight: '0' })
+        content.appendChild(line)
       }
-      if (run.fontSize) {
-        segment.style.fontSize = `${run.fontSize}px`
+      for (const run of runs.length || !multiline ? runs : [{ text: '\u00a0' }]) {
+        const segment = documentRef.createElement('span')
+        segment.textContent = run.text
+        segment.dataset.fileViewerRichTextRun = 'true'
+        if (multiline) segment.style.lineHeight = String(CELL_LINE_HEIGHT)
+        if (run.fontFamily) {
+          segment.style.fontFamily = run.fontFamily
+        }
+        if (run.fontSize) {
+          segment.style.fontSize = `${run.fontSize}px`
+        }
+        if (run.color) {
+          segment.style.color = run.color
+        }
+        if (run.bold) {
+          segment.style.fontWeight = 'bold'
+        }
+        if (run.italic) {
+          segment.style.fontStyle = 'italic'
+        }
+        const decorations = [
+          run.underline ? 'underline' : '',
+          run.strike ? 'line-through' : ''
+        ].filter(Boolean)
+        if (decorations.length) {
+          segment.style.textDecoration = decorations.join(' ')
+        }
+        if (run.verticalAlign) {
+          segment.style.verticalAlign = run.verticalAlign
+        }
+        line.appendChild(segment)
       }
-      if (run.color) {
-        segment.style.color = run.color
-      }
-      if (run.bold) {
-        segment.style.fontWeight = 'bold'
-      }
-      if (run.italic) {
-        segment.style.fontStyle = 'italic'
-      }
-      const decorations = [
-        run.underline ? 'underline' : '',
-        run.strike ? 'line-through' : ''
-      ].filter(Boolean)
-      if (decorations.length) {
-        segment.style.textDecoration = decorations.join(' ')
-      }
-      if (run.verticalAlign) {
-        segment.style.verticalAlign = run.verticalAlign
-      }
-      content.appendChild(segment)
-    })
+    }
     text.appendChild(content)
   } else {
     text.textContent = getTextValue(value)
@@ -1055,21 +1085,48 @@ const renderCellOverlay = (
   textValue: unknown,
   renderText: boolean,
   overflowLayout: TextOverflowLayout | undefined,
-  zoomScale: number
+  zoomScale: number,
+  hideDataBar: boolean
 ) => {
   const documentRef = cellEl.ownerDocument
   cellEl.replaceChildren()
   Object.assign(cellEl.style, {
     pointerEvents: 'none',
-    overflow: overflowLayout ? 'hidden' : 'visible',
+    // Borders are centered on shared gridlines, half outside the cell. Clip
+    // only the text rectangle; clipping the container drops whole one-pixel
+    // borders when the real anchor scrolls offscreen at DPR 1.
+    overflow: 'visible',
     background: 'transparent'
   } satisfies Partial<CSSStyleDeclaration>)
 
   const fragment = documentRef.createDocumentFragment()
+  const dataBar = hideDataBar ? undefined : borderStyle.dataBar
+  if (dataBar) {
+    const fill = documentRef.createElement('div')
+    fill.dataset.fileViewerDataBar = 'true'
+    fill.setAttribute('aria-hidden', 'true')
+    Object.assign(fill.style, {
+      position: 'absolute',
+      top: '0',
+      bottom: '0',
+      left: `${dataBar.start}%`,
+      right: `${100 - dataBar.end}%`,
+      pointerEvents: 'none',
+      background: dataBar.gradient
+        ? `linear-gradient(to right, ${dataBar.color}, ${dataBar.color}33)`
+        : dataBar.color
+    } satisfies Partial<CSSStyleDeclaration>)
+    fragment.appendChild(fill)
+  }
   if (renderText) {
     const text = createTextLayer(documentRef, textValue, textStyle, scaleNumber(CELL_PADDING, zoomScale))
     applyOverflowLayout(text, overflowLayout)
-    fragment.appendChild(text)
+    if (overflowLayout) {
+      const clip = documentRef.createElement('div')
+      Object.assign(clip.style, { position: 'absolute', inset: '0', overflow: 'hidden' })
+      clip.appendChild(text)
+      fragment.appendChild(clip)
+    } else fragment.appendChild(text)
   }
   if (borderStyle.borderTop) {
     fragment.appendChild(createBorderLine(documentRef, 'top', borderStyle.borderTop))
@@ -1128,6 +1185,13 @@ export const normalizeCellStyle = (
 
   const style = meta.style || {}
   const nextStyle: CellStyleCache = {}
+  const dataBar = meta.dataBar
+  if (dataBar && /^#[0-9a-f]{6}$/i.test(dataBar.color) &&
+    Number.isFinite(dataBar.start) && Number.isFinite(dataBar.end) &&
+    dataBar.start >= 0 && dataBar.end <= 100 && dataBar.start < dataBar.end
+  ) {
+    nextStyle.dataBar = dataBar
+  }
   const richText = normalizeRichTextRuns(meta.richText)
   if (richText) {
     nextStyle.richText = richText
@@ -1181,7 +1245,7 @@ export const normalizeCellStyle = (
     nextStyle.shrinkToFit = true
   }
 
-  if (!nextStyle.richText?.length && !nextStyle.backgroundColor && !nextStyle.color && !nextStyle.font && !hasBorder(nextStyle) && !hasTextLayout(nextStyle)) {
+  if (!nextStyle.richText?.length && !nextStyle.dataBar && !nextStyle.backgroundColor && !nextStyle.color && !nextStyle.font && !hasBorder(nextStyle) && !hasTextLayout(nextStyle)) {
     return undefined
   }
 
@@ -1437,7 +1501,7 @@ export const createTableConfig = ({
         hasVisibleRows(projected.merge.row, frozenRows)
       if (hasFrozenColumn || hasFrozenRow) comment = undefined
     }
-    if (!hasBorder(style) && !renderText && !comment) {
+    if (!style?.dataBar && !hasBorder(style) && !renderText && !comment) {
       return undefined
     }
 
@@ -1466,7 +1530,8 @@ export const createTableConfig = ({
         mirror ? mirror.value : renderValue,
         renderText,
         mirror?.overflowLayout || overflowLayout,
-        normalizedScale
+        normalizedScale,
+        !!match
       )
       if (comment) {
         cellEl.style.pointerEvents = 'auto'

@@ -11,6 +11,7 @@
         <option>final</option>
         <option>original</option>
       </select>
+      <label><input id="cad-toolbar" type="checkbox" v-model="cadToolbar" />CAD toolbar</label>
       <label><input id="react" type="checkbox" v-model="reactMode" />React full</label>
       <label
         ><input id="deny-download" type="checkbox" v-model="denyDownload" />Cancel downloads</label
@@ -60,6 +61,7 @@ const file = ref<File>()
 const open = ref(true)
 const reviewMode = ref<'all' | 'final' | 'original'>('all')
 const reactMode = ref(false)
+const cadToolbar = ref(false)
 const reactHost = ref<HTMLElement>()
 const viewer = shallowRef<FileViewerPublicApi>()
 const reactViewer = React.createRef<FileViewerHandle>()
@@ -77,7 +79,7 @@ const options = computed(
       rendererMode: 'replace',
       theme: 'light',
       styleIsolation: 'shadow',
-      toolbar: false,
+      toolbar: cadToolbar.value,
       beforeOperation: (context: FileViewerOperationContext) => {
         operations.value.push(context.operation)
         return !(context.operation === 'download' && denyDownload.value)

@@ -13,6 +13,14 @@ File Viewer 的定位是企业后台、内网和私有化场景里的纯前端�
 | 性能 | 轻 core + renderer 按需加载，Worker/WASM 懒加载，适合大多数附件中心和在线预览；极端大文件需要结合真实样本做回归 | 针对大文档、大表格和复杂 PPT 做 Worker 解析、分页/分块渲染、虚拟滚动、缓存和内存调优，优先保障主线程流畅 |
 | 授权与支持 | Apache-2.0 开源，可用于商业项目；社区 issue、打赏和优先支持可协助定位，但上线验收与兼容性风险由项目自行把控 | 商业授权、私有交付、优先技术支持、样本回归和定制兼容路线，适合需要明确责任边界、交付周期和企业支持的场景 |
 
+<div className="fv-commercial-cta">
+  <div className="fv-commercial-cta__copy">
+    <strong>需要更高的 Office 还原度？</strong>
+    <span>商业版在现有 File Viewer 集成中接入自研专业 Office 渲染器，沿用组件接口和其他格式的渲染器；专业引擎按商业条款授权，可约定优先技术支持与私有化交付。</span>
+  </div>
+  <a className="fv-commercial-cta__button" href="https://office.flyfish.dev/?from=docs-compare" target="_blank" rel="noopener noreferrer">查看商业版与授权咨询<span aria-hidden="true">→</span></a>
+</div>
+
 ## 商业版替换 Office 能力的路线
 
 商业版交付时提供可插拔的 Office preset / renderer。业务侧保留原来的 Vue、React、Svelte、jQuery、Web Component 或 Vanilla JS 组件入口，也保留主题、水印、工具栏、搜索、事件和其它格式能力，只把 Word、Excel、PowerPoint 的渲染链路切到商业引擎。

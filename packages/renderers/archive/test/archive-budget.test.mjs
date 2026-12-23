@@ -96,6 +96,80 @@ test('ZIP extraction and fallback ignore TAR/GZIP-specific budgets', async () =>
   const buffer = await zip.generateAsync({ type: 'arraybuffer' });
   assert.deepEqual(await extract(await load(buffer, 'tiny.zip', { maxArchiveSize: 0, maxEntryPreviewSize: NaN })), text);
 });
+test('TAR header with a negative size lists the member once instead of looping', async () => {
+  // Number.parseInt('-1000', 8) is -512: the next header offset used to equal
+  // the current one, so the parser re-read the same header forever.
+  const negative = new Uint8Array(1024);
+  negative.set(new TextEncoder().encode('loop.txt'));
+  negative.set(new TextEncoder().encode('-1000\0'), 124);
+  negative[156] = 48;
+  const entries = await load(negative.buffer, 'loop.tar');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].size, 0);
+});
+test('TAR octal sizes keep parsing as before', async () => {
+  const entries = await load(tar.buffer, 'tiny.tar');
+  assert.equal(entries[0].size, 6);
+  assert.equal(new TextDecoder().decode(await extract(entries)), 'hello!');
+});
+// Patch the declared uncompressed size of the only member in a JSZip archive,
+// in both the local header (offset 22) and the central directory (offset 24).
+const withDeclaredZipSize = (buffer, declared) => {
+  const bytes = new Uint8Array(buffer.slice(0));
+  const view = new DataView(bytes.buffer);
+  for (let offset = 0; offset + 4 <= bytes.length; offset += 1) {
+    const signature = view.getUint32(offset, true);
+    if (signature === 0x04034b50) view.setUint32(offset + 22, declared, true);
+    if (signature === 0x02014b50) view.setUint32(offset + 24, declared, true);
+  }
+  return bytes.buffer;
+};
+test('ZIP member that inflates past its declared size is stopped at that size', async t => {
+  // 64 MiB of zeros deflates to about 64 KiB: several of JSZip's 16 KiB input
+  // chunks. Inflation can only stop between input chunks, so the member must
+  // span more than one for the early stop to show.
+  const memberSize = 64 * 1024 * 1024;
+  const zip = new JSZip();
+  zip.file('big.txt', new Uint8Array(memberSize));
+  const buffer = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+  const lying = withDeclaredZipSize(buffer, 1);
+  // Count the inflated bytes JSZip hands out for the member. JSZip's own size
+  // check only runs once the whole member is inflated; the preview path must
+  // stop long before that.
+  const zipObject = Object.getPrototypeOf((await JSZip.loadAsync(lying)).file('big.txt'));
+  const originalStream = zipObject.internalStream;
+  let inflatedBytes = 0;
+  t.mock.method(zipObject, 'internalStream', function (...args) {
+    const helper = originalStream.apply(this, args);
+    const on = helper.on;
+    helper.on = function (event, callback) {
+      if (event !== 'data') return on.call(this, event, callback);
+      return on.call(this, event, (chunk, ...rest) => {
+        inflatedBytes += chunk.byteLength;
+        return callback(chunk, ...rest);
+      });
+    };
+    return helper;
+  });
+  const entries = await load(lying, 'lying.zip');
+  assert.equal(entries[0].size, 1);
+  const refusal = await extract(entries).then(() => null, error => error);
+  t.diagnostic(`inflated ${inflatedBytes} of ${memberSize} bytes before refusing`);
+  assert.ok(inflatedBytes < memberSize / 2, `inflated ${inflatedBytes} of ${memberSize} bytes before refusing`);
+  assert.ok(refusal instanceof RangeError, `expected a RangeError, got ${refusal}`);
+  assert.match(refusal.message, /declared size of 1 bytes/);
+});
+test('ZIP member at exactly its declared size still extracts, deflated and stored', async () => {
+  const payload = new Uint8Array(256 * 1024).map((_, index) => index % 251);
+  for (const compression of ['DEFLATE', 'STORE']) {
+    const zip = new JSZip();
+    zip.file('exact.bin', payload);
+    const buffer = await zip.generateAsync({ type: 'arraybuffer', compression });
+    const entries = await load(buffer, 'exact.zip');
+    assert.equal(entries[0].size, payload.byteLength);
+    assert.deepEqual(await extract(entries), payload);
+  }
+});
 test('corrupt small GZIP rejects', async () => {
   await assert.rejects(load(Uint8Array.of(1, 2, 3).buffer, 'tiny.gz'));
 });

@@ -21,6 +21,8 @@ describe('spreadsheet passwords', () => {
     expect(Buffer.from(plain).equals(Buffer.from(fixture('plain')))).toBe(true)
   })
 
+  // Wrong and correct passwords each run the real Agile key derivation.
+  // Allow slower CI hosts to complete both without changing the fixture or assertions.
   it('reports wrong credentials and retries on the same Worker parser context', async () => {
     const workbook = fixture('agile')
     const context = createSpreadsheetParserContext()
@@ -38,7 +40,7 @@ describe('spreadsheet passwords', () => {
       type: 'searchWorkbook', payload: { query: 'Second sheet marker team' },
     })).toMatchObject([{ payload: { matches: [{ sheetName: 'Staff', row: 0, col: 0 }] } }])
     expect(Buffer.from(workbook).equals(Buffer.from(fixture('agile')))).toBe(true)
-  })
+  }, 15000)
 
   it('reports unsupported encryption before asking for a password', async () => {
     await expect(decryptSpreadsheetPackage(fixture('unsupported'), 'xlsx'))

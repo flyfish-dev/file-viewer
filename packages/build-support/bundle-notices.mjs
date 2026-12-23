@@ -7,7 +7,7 @@ import { correspondingSourceNotice } from './corresponding-source-notices.mjs'
 import { assertNoUnclaimedRuntime, readPrebundledNoticeReceipt } from './prebundled-notices.mjs'
 
 export const reviewedAgPsd = Object.freeze({
-  name: 'ag-psd', version: '34.2.4', license: 'MIT', file: 'ag-psd-MIT.txt',
+  name: 'ag-psd', version: '34.2.8', license: 'MIT', file: 'ag-psd-MIT.txt',
   sha256: '3907e1664a7d749644e33d1936ccad8c3d23df35277fca9ecec61146b46dc8fd'
 })
 

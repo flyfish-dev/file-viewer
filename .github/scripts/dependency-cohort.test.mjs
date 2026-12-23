@@ -3,6 +3,7 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { test } from 'node:test'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { assertAngularViteToolchain } from '../../apps/component-demo/scripts/lib/angular-toolchain.mjs'
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
 function angularCohort(manifest) {
   const dependencies = { ...manifest.dependencies, ...manifest.devDependencies }
@@ -43,8 +44,14 @@ function angularCohort(manifest) {
 const fixture = JSON.parse(read('apps/component-demo/test/angular-pptx/package.json'))
 test('cold Angular consumer pins coherent framework and tooling groups', () =>
   angularCohort(fixture))
-test('cold Angular consumer declares the reviewed Vite security runtime', () => {
-  assert.equal(fixture.overrides['@angular/build'].vite, '8.3.4')
+test('cold Angular consumer uses the patched Vite pinned by its builder', () => {
+  assertAngularViteToolchain(fixture, '8.3.8', '8.3.8')
+  assert.throws(() => assertAngularViteToolchain(fixture, '8.3.6', '8.3.6'), /patched Vite/)
+  assert.throws(() => assertAngularViteToolchain(fixture, '8.3.8', '8.3.7'), /Physical Vite/)
+  assert.throws(() => assertAngularViteToolchain(fixture, '^8.3.8', '8.3.8'), /exact Vite/)
+  const stale = structuredClone(fixture)
+  stale.overrides['@angular/build'].vite = '8.3.4'
+  assert.throws(() => assertAngularViteToolchain(stale, '8.3.8', '8.3.4'), /must not downgrade/)
 })
 
 test('only frozen CAD sources are excluded from npm updates', () => {
@@ -157,6 +164,22 @@ test('docs and Vite physically install the declared PostCSS workspace cohort', (
   )
   const viteRequire = createRequire(browserRequire.resolve('vite/package.json'))
   assert.equal(viteRequire('postcss/package.json').version, override)
+  // Both consumers must parse the same printable stylesheet, not merely report
+  // a matching version from an ancestor package.
+  const css = '@media print { .slide { --page-color: #123; color: var(--page-color) } }'
+  for (const load of [require, viteRequire]) {
+    const parserRequire = createRequire(load.resolve('postcss/package.json'))
+    const idVersion = read('pnpm-workspace.yaml').match(/^ {2}nanoid: (\S+)$/m)?.[1]
+    assert.equal(parserRequire('nanoid/package.json').version, idVersion)
+    assert.match(parserRequire('nanoid').nanoid(8), /^[A-Za-z0-9_-]{8}$/)
+    const atRule = load('postcss').parse(css).first
+    assert.equal(atRule.name, 'media')
+    assert.equal(atRule.params, 'print')
+    assert.deepEqual(
+      atRule.first.nodes.map(({ prop }) => prop),
+      ['--page-color', 'color']
+    )
+  }
 })
 test('browser runtime builds use the same physical Vite cohort as public consumers', () => {
   const runtime = JSON.parse(read('packages/renderers/dicom/package.json'))
@@ -192,9 +215,9 @@ test('root browser regression tools are declared without relying on an ancestor 
 })
 test('Demo query parsing uses the reviewed qs security patch without losing nested options', () => {
   const manifest = JSON.parse(read('apps/viewer-demo/package.json'))
-  assert.equal(manifest.dependencies.qs, '^6.17.1')
+  assert.equal(manifest.dependencies.qs, '^6.17.2')
   const require = createRequire(new URL('../../apps/viewer-demo/package.json', import.meta.url))
-  assert.equal(require('qs/package.json').version, '6.17.1')
+  assert.equal(require('qs/package.json').version, '6.17.2')
   const qs = require('qs')
   assert.deepEqual(
     qs.parse(
@@ -204,6 +227,15 @@ test('Demo query parsing uses the reviewed qs security patch without losing nest
       url: 'https://example.test/file.xlsx?sig=a%2Bb',
       options: { pdf: { streaming: 'false' }, ui: { locale: 'zh-CN' } }
     }
+  )
+  const urlOptions = {
+    url: 'https://example.test/a+b.pptx?label=A%2BB',
+    options: { ui: { locale: 'zh-CN' }, slides: ['1', '3'] }
+  }
+  assert.deepEqual(
+    qs.parse(qs.stringify(urlOptions)),
+    urlOptions,
+    'Preserve signed URLs and nested viewer options'
   )
   for (const encodeValuesOnly of [false, true]) {
     assert.doesNotThrow(() =>
@@ -228,11 +260,11 @@ test('DOMPurify manifests, override and installed runtimes use the reviewed secu
     assert.equal(require('dompurify').version, patchedVersion, `${path}: unsafe runtime`)
   }
 })
-test('docs-site Next uses the reviewed sharp security runtime', () => {
+test('docs-site Next uses the reviewed sharp security runtime', async () => {
   const docs = JSON.parse(read('apps/docs-site/package.json'))
   assert.equal(
     docs.dependencies.next,
-    '16.5.0',
+    '16.5.3',
     'Docs must declare the reviewed Next security release'
   )
   const docsRequire = createRequire(new URL('../../apps/docs-site/package.json', import.meta.url))
@@ -243,14 +275,22 @@ test('docs-site Next uses the reviewed sharp security runtime', () => {
   )
   assert.equal(
     docsRequire('next/package.json').version,
-    '16.5.0',
+    '16.5.3',
     'Installed Next must match the security declaration'
   )
   const patchedVersion = '0.35.6'
   const require = createRequire(new URL('../../apps/docs-site/package.json', import.meta.url))
   // Resolve through Next: a root dependency must not conceal its image-processing runtime.
   const nextRequire = createRequire(require.resolve('next/package.json'))
-  assert.equal(nextRequire('sharp').versions.sharp, patchedVersion, 'Unsafe Next sharp runtime')
+  const sharp = nextRequire('sharp')
+  assert.equal(sharp.versions.sharp, patchedVersion, 'Unsafe Next sharp runtime')
+  const pixel = Buffer.from([7, 19, 23, 255])
+  const png = await sharp(pixel, { raw: { width: 1, height: 1, channels: 4 } })
+    .png()
+    .toBuffer()
+  const decoded = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  assert.deepEqual([decoded.info.width, decoded.info.height, decoded.info.channels], [1, 1, 4])
+  assert.deepEqual(decoded.data, pixel, 'The image codec loaded by Next must decode its own PNG')
   const override = read('pnpm-workspace.yaml').match(/^  'sharp@<0\.35\.6': (\S+)$/m)?.[1]
   assert.equal(override, patchedVersion, 'Workspace override must retain the reviewed sharp fix')
 })

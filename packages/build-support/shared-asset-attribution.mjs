@@ -18,7 +18,7 @@ function cadOwnerMaterial(filename, sha256) {
   const grant = filename === 'LICENSE'
   const expected = grant
     ? 'd8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee'
-    : 'a6f4f2d3dacfe44c2d3c9f8860aa3b8a1f64d4d61b749f4c53af247dd9df4a83'
+    : 'a46f4dc79fb02193ae494273e7fecd66efe344fafd722760104a31a9a62d3f29'
   assert.equal(sha256, expected, `CAD ${filename} changed. Review the original material before staging.`)
   const version = CAD_INTEGRATION_SOURCE.cadVersion
   const owner = reviewedCadNativeSource('@flyfish-dev/cad-viewer ' + version)
@@ -43,6 +43,7 @@ export function canonicalRuntimePath(path, sourceRoot) {
     if (path.startsWith(`vendor/${renderer}/`) && /\.(?:wasm|js)$/.test(path)) return join(sourceRoot, `packages/renderers/${renderer}/dist`, path.slice(`vendor/${renderer}/`.length))
   }
   if (path === 'vendor/xlsx/sheet.worker.js') return join(sourceRoot, 'packages/renderers/spreadsheet/dist/worker/sheet.worker.js')
+  if (path === 'vendor/xlsx/sheet.codepages.js') return join(sourceRoot, 'packages/renderers/spreadsheet/dist/worker/sheet.codepages.js')
   // The CAD stager regenerates these compatibility copies before building the Demo.
   if (path.startsWith('wasm/cad/') && publicGeneratedCadWasmAliases.includes(path.slice('wasm/cad/'.length))) {
     return join(sourceRoot, 'apps/viewer-demo/public/wasm/cad/libredwg-web.wasm')

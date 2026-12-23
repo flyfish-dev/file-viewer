@@ -12,6 +12,7 @@ const workerNotices = [
   { runtime: 'vendor/iwork/iwork.worker.js', source: 'packages/renderers/iwork/dist/iwork.worker.js', grant: 'packages/renderers/iwork/dist/workers.THIRD_PARTY_LICENSES.txt' },
   { runtime: 'vendor/hangul/hangul.worker.js', source: 'packages/renderers/hangul/dist/hangul.worker.js', grant: 'packages/renderers/hangul/dist/workers.THIRD_PARTY_LICENSES.txt' },
   { runtime: 'vendor/xlsx/sheet.worker.js', source: 'packages/renderers/spreadsheet/dist/worker/sheet.worker.js', grant: 'packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt' },
+  { runtime: 'vendor/xlsx/sheet.codepages.js', retainWith: 'vendor/xlsx/sheet.worker.js', source: 'packages/renderers/spreadsheet/dist/worker/sheet.codepages.js', grant: 'packages/renderers/spreadsheet/dist/worker.THIRD_PARTY_LICENSES.txt' },
   { runtime: 'vendor/pptx/pptx.worker.js', source: 'packages/renderers/pptx/dist/worker/pptx.worker.js', grant: 'packages/renderers/pptx/dist/worker.THIRD_PARTY_LICENSES.txt' }
 ]
 export const builtWorkerSources = [
@@ -58,6 +59,14 @@ export function resolveRetainedAssetNoticeSource(asset, assets, { sourceRoot = w
 export function withRetainedAssetNoticeManifests(manifests) {
   return manifests.map(manifest => {
     const assets = [...manifest.assets]
+    // An older bootstrap manifest may list the Worker alone. Only spreadsheet
+    // profiles retain its lazy companion; unrelated asset packs stay unchanged.
+    if (manifest.rendererId === 'spreadsheet-openxml' && assets.some(asset => asset.defaultPath === 'vendor/xlsx/sheet.worker.js')
+        && !assets.some(asset => asset.defaultPath === 'vendor/xlsx/sheet.codepages.js')) {
+      assets.push({ id: 'spreadsheet-codepages', rendererId: manifest.rendererId, kind: 'script',
+        target: 'public', required: false, defaultPath: 'vendor/xlsx/sheet.codepages.js',
+        description: 'Legacy DBF and BIFF character tables loaded by the optional Spreadsheet worker.' })
+    }
     for (const asset of manifest.assets) {
       for (const extra of extraLegalAssets.filter(entry => entry.runtime === asset.defaultPath)) {
         if (!assets.some(entry => entry.defaultPath === extra.path)) assets.push({ id: `${asset.id}-${extra.path.split('/').at(-1)}`,
@@ -121,7 +130,7 @@ async function readRetainedWorkerSource(entry, sourceRoot) {
 export async function stageBuiltRetainedWorkers(viewerRoot, { sourceRoot = workspaceRoot } = {}) {
   const pending = []
   for (const entry of stagedWorkerSources) {
-    try { await stat(join(viewerRoot, entry.runtime)) } catch (error) {
+    try { await stat(join(viewerRoot, entry.retainWith || entry.runtime)) } catch (error) {
       if (error.code === 'ENOENT') continue
       throw error
     }

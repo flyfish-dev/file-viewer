@@ -1,3 +1,4 @@
+import { keynoteTextFamily } from './keynote-fonts.js';
 import {
   registerFileViewerZoomProvider,
   resolveFileViewerFitScale,
@@ -149,7 +150,7 @@ const renderScene = (
     element.className = 'iwork-text';
     Object.assign(element.style, {
       left: `${block.x}px`, top: `${block.y}px`, width: `${block.width}px`, height: `${block.height}px`,
-      fontSize: `${block.fontSize || 16}px`, fontFamily: block.fontFamily || 'inherit', color: block.color || 'inherit',
+      fontSize: `${block.fontSize || 16}px`, fontFamily: model.kind === 'keynote' ? keynoteTextFamily(block.fontFamily, element.ownerDocument) : block.fontFamily || 'inherit', color: block.color || 'inherit',
       fontWeight: block.bold ? '700' : '400', fontStyle: block.italic ? 'italic' : 'normal', textAlign: block.align || 'left',
       letterSpacing: block.letterSpacing == null ? 'normal' : `${block.letterSpacing}em`,
       lineHeight: block.lineHeight == null ? '1.15' : String(block.lineHeight),
@@ -160,20 +161,32 @@ const renderScene = (
       zIndex: String(block.zIndex ?? 2),
     });
     if (block.paragraphs?.length) {
-      block.paragraphs.forEach(paragraph => {
+      const paragraphs = block.paragraphs;
+      paragraphs.forEach((paragraph, index) => {
+        const previous = paragraphs[index - 1];
+        const marker = paragraph.marker;
         const paragraphElement = document.createElement('div');
         Object.assign(paragraphElement.style, {
           display: paragraph.bullet ? 'grid' : 'block',
-          gridTemplateColumns: paragraph.bullet ? '42px minmax(0, 1fr)' : '',
-          marginTop: `${paragraph.spaceBefore || 0}px`,
-          marginBottom: `${paragraph.spaceAfter || 0}px`,
+          gridTemplateColumns: paragraph.bullet ? `${marker?.textIndent ?? 42}px minmax(0, 1fr)` : '',
+          marginInlineStart: marker?.labelIndent == null ? '' : `${marker.labelIndent}px`,
+          // Apple treats these as paragraph gaps, not two additive margins.
+          // Keep the authored first and last margins around the block.
+          marginTop: `${previous ? Math.max(previous.spaceAfter || 0, paragraph.spaceBefore || 0) : paragraph.spaceBefore || 0}px`,
+          marginBottom: `${index === paragraphs.length - 1 ? paragraph.spaceAfter || 0 : 0}px`,
           color: paragraph.color || 'inherit',
           fontWeight: paragraph.bold ? '700' : 'inherit',
           fontStyle: paragraph.italic ? 'italic' : 'inherit',
         });
         if (paragraph.bullet) {
           const bullet = document.createElement('span');
-          bullet.textContent = '•';
+          bullet.textContent = marker?.label ?? '•';
+          if (marker?.scale != null) {
+            // Enlarge the label around the first text line, not the line box.
+            bullet.style.fontSize = `${marker.scale}em`;
+            bullet.style.lineHeight = `${(block.fontSize || 16) * (block.lineHeight ?? 1.15)}px`;
+            bullet.style.alignSelf = 'start';
+          }
           paragraphElement.appendChild(bullet);
         }
         const content = document.createElement('span');

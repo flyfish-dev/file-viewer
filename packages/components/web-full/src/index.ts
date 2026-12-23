@@ -106,8 +106,9 @@ export class FileViewerFullElement extends FileViewerElement {
     await super.load(withFullMountOptions(options))
   }
 
-  async update(options: ViewerMountOptions = {}): Promise<void> {
-    await super.update(withFullMountOptions(options))
+  async update(options?: ViewerMountOptions): Promise<void> {
+    // A connected source setter flushes its already-normalized state without arguments.
+    await super.update(options === undefined ? undefined : withFullMountOptions(options))
   }
 
   get source(): FileViewerElementSource {

@@ -1,5 +1,6 @@
 import { computed, readonly, ref, shallowRef } from 'vue'
 import type { ComputedRef, DeepReadonly, Ref, ShallowRef } from 'vue'
+import { extensionOf } from './useDemoFileTypes'
 
 export const DEMO_RECENT_FILES_STORAGE_KEY = 'file-viewer-demo:recent-files'
 export const DEMO_RECENT_FILES_STORAGE_VERSION = 1
@@ -115,15 +116,6 @@ const inferNameFromUrl = (url: string): string => {
   }
 }
 
-const inferTypeFromTarget = (target: string): string => {
-  const cleanTarget = target.split(/[?#]/, 1)[0] || ''
-  const name = cleanTarget.split('/').at(-1) || cleanTarget
-  const dotIndex = name.lastIndexOf('.')
-  return dotIndex > -1 && dotIndex < name.length - 1
-    ? name.slice(dotIndex + 1).toLowerCase()
-    : ''
-}
-
 const normalizeLimit = (value: number | undefined): number => {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return DEFAULT_DEMO_RECENT_FILES_LIMIT
@@ -193,7 +185,7 @@ const normalizeRecentFile = (
   }
 
   const type = cleanString(value.type, MAX_TYPE_LENGTH)
-    || inferTypeFromTarget(name)
+    || extensionOf(source === 'local' ? { name } : url || name)
   const iconTarget = cleanString(value.iconTarget, MAX_ICON_TARGET_LENGTH)
     || (source === 'local' ? name : url)
     || name

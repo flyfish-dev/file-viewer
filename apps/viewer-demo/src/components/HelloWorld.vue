@@ -315,7 +315,7 @@ const {
 const recentDisplayEntries = computed(() => (
   recentFiles.value.slice(0, 3).map(entry => ({
     ...entry,
-    ...getFileIconMeta(entry.iconTarget),
+    ...getFileIconMeta(entry.source === 'local' ? { name: entry.iconTarget } : entry.iconTarget),
     timeLabel: formatFileViewerDateTime(demoLocale.value, new Date(entry.timestamp), {
       hour: '2-digit', minute: '2-digit'
     }),
@@ -365,7 +365,7 @@ const activeIconMeta = computed(() => {
 // File wins over remote URLs; `preview` wins over the editable URL field.
 const currentFileTarget = computed(() => {
   if (file.value && filename.value) {
-    return filename.value
+    return { name: filename.value }
   }
   return preview.value || url.value || displayName.value
 })
@@ -429,8 +429,7 @@ const displayPath = computed(() => {
 })
 
 const previewType = computed(() => {
-  const name = displayName.value
-  const ext = extensionOf(name)
+  const ext = extensionOf(currentFileTarget.value)
   if (!ext) {
     return demoCopy.value.auto
   }
@@ -818,7 +817,7 @@ const stopDemoFileHandoff = demoFileHandoff.listen((body, target, options) => {
     clearPendingViewState()
   }
   if (body) {
-    filename.value = fileNameOf(body.name) || body.name || ''
+    filename.value = body.name || ''
     file.value = body
   }
   if (target) {
@@ -954,7 +953,7 @@ function activateLocalFile(value: File) {
   mobileActionsOpen.value = false
   recentLocalReselectName.value = ''
   resetViewerSearch()
-  filename.value = fileNameOf(value.name) || value.name
+  filename.value = value.name
   file.value = value
   const recent = rememberLocalFile(value, { iconTarget: value.name })
   if (recent) {

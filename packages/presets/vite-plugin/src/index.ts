@@ -2370,6 +2370,24 @@ async function copyKnownRendererAssets(targetRoot: string, rendererIds: readonly
       : undefined
   )
 
+  await push(
+    'spreadsheet-openxml',
+    'spreadsheet-codepages',
+    join(targetRoot, 'vendor/xlsx/sheet.codepages.js'),
+    () =>
+      copyFileIfPresent(
+        spreadsheetRoot ? join(spreadsheetRoot, 'dist/worker/sheet.codepages.js') : null,
+        join(targetRoot, 'vendor/xlsx/sheet.codepages.js')
+      ),
+    undefined,
+    spreadsheetRoot
+      ? {
+          sourcePackage: '@file-viewer/renderer-spreadsheet',
+          sourceVersion: spreadsheetVersion || undefined
+        }
+      : undefined
+  )
+
   const cadDependencyAnchors = ['@file-viewer/renderer-cad'] as const
   const cadRoot = resolvePackageRoot('@flyfish-dev/cad-viewer', cadDependencyAnchors)
   const cadRuntimeVersion = assertOwnedPackageVersion(

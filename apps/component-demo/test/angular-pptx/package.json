@@ -7,26 +7,25 @@
     "build": "ng build"
   },
   "dependencies": {
-    "@angular/common": "22.3.3",
-    "@angular/compiler": "22.3.3",
-    "@angular/core": "22.3.3",
-    "@angular/platform-browser": "22.3.3",
-    "@file-viewer/web": "3.4.2",
-    "@file-viewer/preset-office": "3.4.2",
-    "file-viewer-copy-assets": "3.4.2",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@file-viewer/web": "3.4.3",
+    "@file-viewer/preset-office": "3.4.3",
+    "file-viewer-copy-assets": "3.4.3",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },
   "devDependencies": {
-    "@angular/build": "22.3.1",
-    "@angular/cli": "22.3.1",
-    "@angular/compiler-cli": "22.3.3",
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
     "typescript": "6.0.3"
   },
   "overrides": {
     "@angular/build": {
-      "piscina": "5.3.2",
-      "vite": "8.3.4"
+      "piscina": "5.3.2"
     },
     "@angular/cli": {
       "@modelcontextprotocol/sdk": "1.31.0"

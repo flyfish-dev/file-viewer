@@ -7,7 +7,7 @@ import { join, posix } from 'node:path'
 export function parseReviewedSourceRetention(inventory) {
   assert.equal(
     createHash('sha256').update(inventory).digest('hex'),
-    'e062c8f5af7d5c50ea28dd2f719c0fda0dca7833c2abc15fae21f3b55d07bbb6',
+    'bab7e0de717870b79fa81723e3fc41a82a69b7e908f31aaa8621bb060e9f6d92',
     'Source retention policy changed; review the complete baseline and each removal'
   )
   const policy = JSON.parse(inventory)

@@ -41,6 +41,14 @@ export const viewport: Viewport = {
 export default function EnglishRootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-US" suppressHydrationWarning>
+      <head>
+        <meta name="google-adsense-account" content="ca-pub-4040295799247509" />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4040295799247509"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body>
         <Provider locale="en">
           <FileViewerDocsLayout locale="en">{children}</FileViewerDocsLayout>

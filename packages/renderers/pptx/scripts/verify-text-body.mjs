@@ -21,8 +21,8 @@ await check('Default and explicit-zero inset values',()=>{const a=getTextBodyMet
 await check('Per-attribute body inheritance and invalid coordinate protection',()=>{const a=getTextBodyMetrics(body({lIns:'0'}),body({rIns:'190500'}));assert.equal(a.right,190500);assert.equal(a.left,0);assert.equal(getTextBodyMetrics(body({lIns:'NaN',rIns:'1e300'})).left,91440)});
 await check('AutoFit modes, percentages and malformed factors',()=>{assert.equal(getTextBodyMetrics(body({}, {'a:spAutoFit':{}})).autofit,'shape');near(getTextBodyMetrics(body({}, {'a:normAutofit':{attrs:{fontScale:'87500'}}})).fontScale,.875);near(getTextBodyMetrics(body({}, {'a:normAutofit':{attrs:{fontScale:'87.5%'}}})).fontScale,.875);assert.equal(getTextBodyMetrics(body({}, {'a:noAutofit':{}}),body({}, {'a:normAutofit':{}})).autofit,'none');assert.equal(getTextBodyMetrics(body({}, {'a:normAutofit':{attrs:{fontScale:'Infinity'}}})).fontScale,1)});
 const A='http://schemas.openxmlformats.org/drawingml/2006/main',P='http://schemas.openxmlformats.org/presentationml/2006/main';
-const r=t=>`<a:r><a:rPr sz="900" baseline="0">${t.font ? `<a:latin typeface="${t.font}"/><a:ea typeface="Microsoft YaHei"/>` : ''}</a:rPr><a:t>${t.text ?? t}</a:t></a:r>`;
-const shape=(id,x,y,w,h,attrs,mode,text)=>`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fixture ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x*9525}" y="${y*9525}"/><a:ext cx="${w*9525}" cy="${h*9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr ${attrs}>${mode}</a:bodyPr><a:lstStyle/><a:p>${r(text)}</a:p></p:txBody></p:sp>`;
+const r=t=>`<a:r><a:rPr sz="${t.size ?? 900}" baseline="0"${t.bold ? ' b="1"' : ''}>${t.font ? `<a:latin typeface="${t.font}"/><a:ea typeface="Microsoft YaHei"/>` : ''}</a:rPr><a:t>${t.text ?? t}</a:t></a:r>`;
+const shape=(id,x,y,w,h,attrs,mode,text)=>`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Fixture ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x*9525}" y="${y*9525}"/><a:ext cx="${w*9525}" cy="${h*9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr ${attrs}>${mode}</a:bodyPr><a:lstStyle/><a:p>${Array.isArray(text) ? text.map(part => part === null ? '<a:br/>' : r(part)).join('') : r(text)}</a:p></p:txBody></p:sp>`;
 const zip=await JSZip.loadAsync(await makePresentation(JSZip));
 zip.file('ppt/slides/slide1.xml',`<p:sld xmlns:p="${P}" xmlns:a="${A}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
 ${shape(2,30,30,250,90,'lIns="190500" rIns="95250" tIns="47625" bIns="0" wrap="square"','<a:noAutofit/>','Text inset geometry')}
@@ -30,6 +30,10 @@ ${shape(3,30,150,100,14,'lIns="0" rIns="0" tIns="0" bIns="0" wrap="square"','<a:
 ${shape(4,30,210,250,60,'lIns="0" rIns="0" tIns="0" bIns="0"','<a:normAutofit fontScale="87500"/>','Fractional normal AutoFit')}
 ${shape(5,30,290,90,50,'lIns="0" rIns="0" tIns="0" bIns="0" wrap="none"','<a:noAutofit/>','No wrap keeps a single authored text line')}
 ${shape(6,30,360,250,50,'lIns="0" rIns="0" tIns="0" bIns="0"','<a:noAutofit/>',{font:'Arial Narrow',text:'Condensed sans serif'})}
+${shape(7,450,30,184,62,'lIns="0" rIns="0" tIns="0" bIns="0" wrap="square"','<a:noAutofit/>',{font:'Inter',text:'+8.4%',size:4000,bold:true})}
+${shape(8,450,102,184,36,'lIns="0" rIns="0" tIns="0" bIns="0" wrap="square"','<a:noAutofit/>',{font:'Arial',text:'Weekly change'})}
+${shape(9,450,160,78,100,'lIns="0" rIns="0" tIns="0" bIns="0" wrap="square"','<a:noAutofit/>',{font:'Times New Roman',text:'North station',size:1800})}
+${shape(10,450,280,190,110,'lIns="0" rIns="0" tIns="0" bIns="0" wrap="square"','<a:noAutofit/>',[{font:'Inter',text:'First'},null,{font:'Inter',text:'Second'}])}
 </p:spTree></p:cSld></p:sld>`);
 const fixture=await zip.generateAsync({type:'nodebuffer'});await fs.writeFile(path.join(out,'generated.pptx'),fixture);
 const bundle=await build({stdin:{resolveDir:pkg,contents:`
@@ -70,6 +74,24 @@ for(const dpr of [1,2]){
    const fonts=stack.replace(/["']/g,'').split(/,\s*/);
    assert.equal(fonts[0],'Arial Narrow');
    assert.ok(fonts.includes('Avenir Next Condensed') && fonts.indexOf('Avenir Next Condensed')<fonts.indexOf('Microsoft YaHei'),stack);
+ });
+ await check(`DPR ${dpr}: Inter fallback keeps a numeric run in its frame without disabling wrapping`,async()=>{
+   const result=await page.evaluate(()=>{
+     const shape=id=>root.querySelector(`div[data-office-shape="${id}"]`);
+     const text=s=>s.querySelector('.text-block');
+     const rect=(el,index)=>{const r=document.createRange();r.setStart(el.firstChild,index);r.setEnd(el.firstChild,index+1);return r.getBoundingClientRect()};
+     const metric=shape(7),run=text(metric),frame=metric.getBoundingClientRect(),first=rect(run,0),last=rect(run,run.textContent.length-1);
+     const normal=text(shape(9)),authored=[...shape(10).querySelectorAll('.text-block')];
+     return {stack:getComputedStyle(run).fontFamily.replace(/["']/g,'').split(/,\s*/),
+       metricFits:first.left>=frame.left-1 && last.right<=frame.right+1,
+       sameLine:Math.abs(first.top-last.top)<1,captionClear:last.bottom<text(shape(8)).getBoundingClientRect().top,
+       normalFont:getComputedStyle(normal).fontFamily,normalWrap:rect(normal,normal.textContent.length-1).top>rect(normal,0).top+4,
+       authorBreak:rect(authored[1],0).top>rect(authored[0],0).top+4};
+   });
+   assert.deepEqual(result.stack.slice(0,5),['Inter','Arial','Helvetica Neue','Liberation Sans','sans-serif']);
+   assert.ok(result.metricFits && result.sameLine && result.captionClear,JSON.stringify(result));
+   assert.ok(result.normalFont.startsWith('"Times New Roman"') || result.normalFont.startsWith('Times New Roman'));
+   assert.ok(result.normalWrap && result.authorBreak,JSON.stringify(result));
  });
  await check(`DPR ${dpr}: Repeated postprocessing is idempotent`,async()=>{const old=await page.locator('#root').textContent();await page.evaluate(async()=>{handle.destroy();handle=await review.renderPptxPostProcessing(null,root)});assert.equal(await page.locator('#root').textContent(),old);near(await page.locator('[data-pptx-autofit="shape"] .text-block').filter({hasText:'Preserve authored'}).first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)),12)});
  if(dpr===1) await page.screenshot({path:path.join(out,'generated.png')});

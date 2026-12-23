@@ -16,7 +16,7 @@ import type {
   FileViewerUiDensity,
   FileViewerViewState
 } from '@file-viewer/core'
-import { extensionOf, getFileIconMeta } from './useDemoFileTypes'
+import { extensionOf, getFileIconMeta, type DemoFileTarget } from './useDemoFileTypes'
 
 export type DemoSettingsTab = 'display' | 'toolbar' | 'formats'
 
@@ -40,7 +40,7 @@ export const wordPaginationKey = (type: string) =>
   ['doc', 'dot'].includes(type.toLowerCase()) ? 'docVisualPagination' : 'docxVisualPagination'
 
 export const resolveDemoFormatSettingsSection = (
-  target: string
+  target: DemoFileTarget
 ): DemoActiveFormatSettingsSection => {
   // Icon families cover most formats; explicit extensions disambiguate geo
   // files that intentionally share a broader visual family.

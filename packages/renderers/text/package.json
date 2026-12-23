@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-text",
-  "version": "3.4.2",
+  "version": "3.4.3",
   "private": false,
   "type": "module",
   "description": "Standalone code, text, and Markdown renderer for File Viewer; Mermaid, patch diff, and Git bundle tools are explicit opt-in capabilities.",
@@ -75,20 +75,20 @@
     "test:xml-profiles:browser": "node test/issue-305-xml-profiles.browser.mjs"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.2",
+    "@file-viewer/core": "workspace:3.4.3",
     "@types/pako": "^2.0.4",
     "dompurify": "3.5.1",
-    "marked": "^18.4.0"
+    "marked": "^18.4.2"
   },
   "devDependencies": {
     "@prettier/plugin-xml": "3.4.2",
-    "diff2html": "^3.8.16",
+    "diff2html": "^3.8.17",
     "esbuild": "0.28.2",
-    "highlight.js": "^11.11.1",
+    "highlight.js": "^11.13.0",
     "mermaid": "12.4.1",
     "pako": "^2.2.0",
-    "prettier": "3.10.2",
-    "jsdom": "^31.0.1",
+    "prettier": "3.10.3",
+    "jsdom": "^31.3.0",
     "typescript": "^6.0.3",
     "xmllint-wasm": "5.3.0",
     "xslt-polyfill": "1.0.37"

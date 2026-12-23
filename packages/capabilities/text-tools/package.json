@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/capability-text-tools",
-  "version": "3.4.2",
+  "version": "3.4.3",
   "private": false,
   "type": "module",
   "description": "Opt-in patch comparison and Git bundle inspection for File Viewer.",
@@ -35,12 +35,12 @@
     "type-check": "node ../../build-support/check-bundled-types.mjs"
   },
   "dependencies": {
-    "@file-viewer/renderer-text": "workspace:3.4.2",
+    "@file-viewer/renderer-text": "workspace:3.4.3",
     "pako": "^2.2.0"
   },
   "devDependencies": {
     "@types/pako": "^2.0.4",
-    "diff2html": "^3.8.16",
+    "diff2html": "^3.8.17",
     "esbuild": "0.28.2",
     "typescript": "^6.0.3"
   },

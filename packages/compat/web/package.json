@@ -1,6 +1,6 @@
 {
   "name": "@flyfish-group/file-viewer-web",
-  "version": "3.4.2",
+  "version": "3.4.3",
   "private": false,
   "type": "module",
   "description": "Private-deploy pure web component for File Viewer",
@@ -73,12 +73,12 @@
     "type-check": "tsc -b tsconfig.json"
   },
   "dependencies": {
-    "@file-viewer/web": "workspace:3.4.2"
+    "@file-viewer/web": "workspace:3.4.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
-    "vite": "8.4.1"
+    "vite": "8.4.4"
   },
   "license": "Apache-2.0"
 }

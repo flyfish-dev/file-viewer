@@ -91,7 +91,7 @@
 - KLayout 明确是 GDS 和 OASIS viewer/editor，可作为后续 OASIS 完整几何内核的行为对照: <https://www.klayout.de/intro.html>
 - LayoutEditor 对 OASIS 的说明确认它是用于光罩生产和层级 IC mask layout 的二进制格式，完整预览不应只靠字符串索引虚标: <https://layouteditor.org/layout/file-formats/oasis>
 - OASIS 公开生态里存在低层解析器，但不是完整 Web viewer，需要在解析层之上自行构建几何模型和渲染层: <https://github.com/EDDRSoftware/oasFileParser>
-- Cadence 对 OLB 的说明确认它是 OrCAD Capture symbol library，包含元件符号、pin 定义和属性等结构: <https://resources.pcb.cadence.com/blog/2024-pcb-schematic-file-formats>
+- Cadence 对 OLB 的说明确认它是 OrCAD Capture symbol library，包含元件符号、pin 定义和属性等结构: <https://read.uberflip.com/blog/2024-pcb-schematic-file-formats?hub_id=85433>
 - OpenOrCadParser 是 OrCAD DSN/OLB 二进制解析的 C++ 开源实现，说明 OLB 完整解析可行，但工程量和样本覆盖都应独立维护: <https://github.com/Werni2A/OpenOrCadParser>
 - OpenAllegroParser 是 Allegro 二进制解析的 C++ 开源路线，适合作为 DRA / PSM / PAD 后续 WASM 内核参考: <https://github.com/Werni2A/OpenAllegroParser>
 - OpenAllegroParser 的 padstack 研究说明部分新格式数据可能包含嵌入 ZIP/JSON 结构，后续可以作为 Allegro parser 的样本恢复线索: <https://github.com/Werni2A/OpenAllegroParser/blob/main/doc/pad.md>

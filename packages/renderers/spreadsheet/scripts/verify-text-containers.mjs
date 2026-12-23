@@ -81,7 +81,17 @@ await check('Text probing is bounded and whole-file decoding keeps a split UTF-8
   assert.equal(prepareSpreadsheetReadInput(utf8(text), {fileType:'xls'}).data,text);
 });
 
-await build({entryPoints:[path.join(root,'test/spreadsheet-text-containers/browser.ts')],outfile:path.join(output,'browser.js'),bundle:true,format:'iife',platform:'browser',logLevel:'warning'});
+// Exercise the actual package APIs, not an unversioned local browser fixture.
+await build({
+  stdin: {
+    contents: `export { renderFileViewerSpreadsheet } from '../dist/index.js';
+      export { createFileViewerDomSearchController } from '@file-viewer/core';`,
+    resolveDir: import.meta.dirname,
+  },
+  globalName: 'spreadsheetTextCheck',
+  outfile: path.join(output, 'browser.js'),
+  bundle: true, format: 'iife', platform: 'browser', logLevel: 'warning',
+});
 const browser = await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
 const errors = [], requests = [];
 try {

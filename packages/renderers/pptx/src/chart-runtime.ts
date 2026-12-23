@@ -5,6 +5,53 @@ import type { PptxChartMessage, PptxChartType } from './chart-types';
 export { renderSpecialChart } from './chart-special';
 import type { PptxChartLibraries } from './chart';
 
+/**
+ * Billboard detects a hidden bind element, but its default visibility observer
+ * cannot be cancelled when a slide is recycled. The chart owner instead waits
+ * for the same lazy first draw, including visibility inherited from a slide or
+ * an animation target. A hidden chart that is discarded never draws.
+ */
+function waitForPptxChartFirstDraw(surface: HTMLElement, draw: () => void): () => void {
+  const view = surface.ownerDocument.defaultView!;
+  let frame = 0, stopped = false;
+  const schedule = () => {
+    if (stopped || frame) return;
+    frame = view.requestAnimationFrame(() => {
+      frame = 0;
+      if (stopped || !surface.isConnected) return;
+      const { display, visibility } = view.getComputedStyle(surface);
+      const { width, height } = surface.getBoundingClientRect();
+      if (display === 'none' || visibility === 'hidden' || visibility === 'collapse' || width <= 0 || height <= 0) return;
+      stop();
+      draw();
+    });
+  };
+  const mutations = view.MutationObserver && new view.MutationObserver(schedule);
+  const resize = view.ResizeObserver && new view.ResizeObserver(schedule);
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    mutations?.disconnect();
+    resize?.disconnect();
+    view.removeEventListener('resize', schedule);
+    if (frame) view.cancelAnimationFrame(frame);
+  };
+  // Watching only the bind element misses inherited visibility. Observe the
+  // short ancestor chain (across the viewer shadow root), not every slide.
+  if (mutations) {
+    for (let node: Element | null = surface; node; ) {
+      mutations.observe(node, { attributes: true, attributeFilter: [
+        'class', 'style', 'hidden', 'data-pptx-playback-hidden', 'data-pptx-static-hidden',
+      ] });
+      node = node.parentElement || (node.getRootNode() as ShadowRoot).host || null;
+    }
+  }
+  resize?.observe(surface);
+  view.addEventListener('resize', schedule);
+  schedule();
+  return stop;
+}
+
 // Keep the optional Billboard layout engine out of text-only previews and
 // custom chart renderers. All DOM writes stay after the owner's recycle check.
 export function renderBillboardChart(
@@ -25,6 +72,9 @@ export function renderBillboardChart(
     // A selector makes Billboard query the main document. That misses chart
     // placeholders inside the viewer Shadow DOM and makes it fall back to body.
     bindto: chartTarget,
+    // Keep lazy rendering, but never leave a library-owned observer alive
+    // after this viewer has recycled an unrendered slide.
+    render: { observe: false },
     // The slide timeline owns animation. Billboard's default interpolation can
     // be interrupted by the size correction and leave axes between positions.
     transition: { duration: 0 },
@@ -265,9 +315,27 @@ export function renderBillboardChart(
       const plotSize = legend?.size();
       chart.size = plotSize && plotSize.width > 0 && plotSize.height > 0 ? plotSize : { width: logicalSize[0], height: logicalSize[1] };
       chart.resize = { auto: false };
+      // An inner manual layout is measured from the entire chart frame. A
+      // separate title/legend already consumes space in the automatic layout.
+      const box = model?.plot;
+      if (cartesian && box && !model?.title && options?.legend?.show === false) {
+        const { width, height } = chart.size;
+        const rotated = chart.axis.rotated;
+        // Billboard reserves 4px above vertical plots and 1–2px at hidden axes.
+        chart.padding = {
+          left: box.x * width,
+          top: Math.max(0, box.y * height - (rotated ? 0 : 4)),
+          right: Math.max(0, (1 - box.x - box.width) * width - (rotated ? 2 : chart.axis.y2?.show ? 0 : 1)),
+          bottom: Math.max(0, (1 - box.y - box.height) * height - (rotated && !chart.axis.y.show ? 1 : 0)),
+        };
+      }
     }
-    let instance: { destroy?: () => void } | undefined;
+    let instance: { destroy?: () => void; flush?: () => void } | undefined;
+    let cancelFirstDraw: (() => void) | undefined, disposed = false;
     const destroy = () => {
+      if (disposed) return;
+      disposed = true;
+      cancelFirstDraw?.();
       try {
         legend?.destroy();
       } finally {
@@ -276,8 +344,18 @@ export function renderBillboardChart(
     };
     try {
       instance = bb.generate(chart);
-      legend?.bind(instance);
-      notifyChartReady(chartTarget);
+      const ready = () => {
+        legend?.bind(instance);
+        notifyChartReady(chartTarget);
+      };
+      if (instance?.flush && !surface.querySelector('svg') && surface.ownerDocument.defaultView) {
+        cancelFirstDraw = waitForPptxChartFirstDraw(surface, () => {
+          if (disposed) return;
+          instance!.flush!();
+          // The player consumes this event once to bind series/point cues.
+          if (!disposed && surface.querySelector('svg')) ready();
+        });
+      } else ready();
       return { destroy };
     } catch (error) {
       destroy();

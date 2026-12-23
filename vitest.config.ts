@@ -18,6 +18,7 @@ export default defineConfig({
       '@file-viewer/core/assets': fileURLToPath(new URL('./packages/core/src/assets.ts', import.meta.url)),
       '@file-viewer/core/browser': fileURLToPath(new URL('./packages/core/src/browser.ts', import.meta.url)),
       '@file-viewer/core/headless': fileURLToPath(new URL('./packages/core/src/headless.ts', import.meta.url)),
+      '@file-viewer/core/text-encoding': fileURLToPath(new URL('./packages/core/src/text-encoding.ts', import.meta.url)),
       '@file-viewer/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
       '@file-viewer/vue3': fileURLToPath(
         new URL('./packages/components/vue3/src/package/index.ts', import.meta.url),

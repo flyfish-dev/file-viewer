@@ -415,6 +415,7 @@ try {
   }
   await copyFile(samplePath, join(distRoot, 'sample.xlsx'))
   await copyFile(spreadsheetWorkerEntry, join(distRoot, 'sheet.worker.js'))
+  await copyFile(join(dirname(spreadsheetWorkerEntry), 'sheet.codepages.js'), join(distRoot, 'sheet.codepages.js'))
 
   const contentTypes = new Map([
     ['.css', 'text/css; charset=utf-8'],

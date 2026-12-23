@@ -32,7 +32,7 @@ export const resolvePdfViewStateUpdate = (
     ? clampPdfScale(requestedScale, limits.minScale, limits.maxScale)
     : current.scale
   const page = Number.isFinite(requestedPage)
-    ? Math.min(current.pageCount, Math.max(1, Math.round(requestedPage)))
+    ? Math.min(current.pageCount, Math.max(1, Math.trunc(requestedPage)))
     : current.page
 
   return {

@@ -1,38 +1,22 @@
 import { computed, type Ref } from 'vue'
-import { edaExtensions, safeDecodeURIComponent } from '@/composables/useDemoFileTypes'
+import { DEFAULT_REGISTERED_EXTENSIONS } from '@file-viewer/core'
+import { extensionOf, safeDecodeURIComponent } from '@/composables/useDemoFileTypes'
 import {
   allDemoPresetFiles,
   sampleGroupsByLocale
 } from '@/data/demoSamples'
 import type { DemoLocale } from '@/composables/useDemoCopy'
 
-const extraUploadExtensions = [
-  'docm', 'dot', 'dotx', 'dotm', 'rtf', 'odt',
-  'xlt', 'xltx', 'xltm',
-  'ppt', 'pptm', 'potx', 'potm', 'ppsx', 'ppsm', 'odp',
-  'avif', 'jxl', 'heic', 'heif', 'webm', 'm3u8', 'mpeg', 'wav', 'oga', 'opus', 'm4a', 'aac', 'flac', 'weba', 'midi',
-  'glb', 'fbx', 'dae', '3ds', '3mf', 'amf', 'usd', 'usda', 'usdc', 'usdz', 'kmz',
-  'step', 'stp', 'iges', 'igs', 'ifc', 'las', 'laz', 'copc', 'geotiff', 'cog', 'cityjson', '3dtiles', '3tz',
-  '3dm', 'pcd', 'wrl', 'vrml', 'xyz', 'vtk', 'vtp', 'shp',
-  'zip', 'zipx', '7z', 'rar', 'tar', 'gz', 'gzip', 'tgz', 'bz2', 'bzip2', 'tbz', 'tbz2',
-  'xz', 'txz', 'lzma', 'zst', 'tzst', 'cab', 'ar', 'cpio', 'iso', 'xar', 'lha', 'lzh',
-  'jar', 'war', 'ear', 'apk', 'cbz', 'cbr', 'eml', 'msg', 'mbox', ...edaExtensions, 'xmind', 'typst',
-  'mermaid', 'mmd', 'plantuml', 'puml', 'patch', 'bundle', 'bdl',
-  'ttf', 'otf', 'woff', 'woff2', 'psd', 'ai', 'eps', 'parquet', 'avro', 'webarchive',
-  'bin', 'hex', 'elf', 'exe', 'dll', 'class', 'macho',
-  'dcm', 'dicom', 'p7m', 'p7s', 'p7b', 'p7c', 'cms', 'jws', 'jwt', 'asc', 'gpg', 'pgp', 'sig'
-]
+import extraUploadExtensions from '@/data/localFileAliases.json'
 
-// The file picker covers both visible samples and supported formats that do not
-// need a permanent demo fixture. Set removes overlaps between those sources.
+// A format can be registered without a sample. Keep both sources in the picker.
 export const demoUploadAccept = Array.from(new Set([
-  ...allDemoPresetFiles.map(item => {
-    const extension = item.url.split('.').pop()
-    return extension ? `.${extension}` : ''
-  }),
-  ...extraUploadExtensions.map(extension => `.${extension}`)
+  ...allDemoPresetFiles.map(item => extensionOf(item.url)),
+  ...DEFAULT_REGISTERED_EXTENSIONS,
+  ...extraUploadExtensions
 ]))
   .filter(Boolean)
+  .map(extension => `.${extension}`)
   .join(',')
 
 const localUrlBase = () => {

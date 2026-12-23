@@ -22,6 +22,8 @@ export interface ArchiveEntryView {
   lastModified?: number;
   depth: number;
   previewable: boolean;
+  /** Optional streaming reader for formats that can enforce a byte limit during extraction. */
+  readWithinLimit?: (maxBytes: number) => Promise<ArrayBuffer>;
   compressedFile: {
     name: string;
     size: number;

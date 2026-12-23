@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 
 const WORDML = 'http://schemas.microsoft.com/office/word/2003/wordml'
 const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -69,6 +68,7 @@ export async function convertWordMlToDocx(buffer: ArrayBuffer, target: HTMLEleme
   const defaultFonts = fontTable && Array.from(fontTable.children).find(child =>
     child.namespaceURI === WORDML && child.localName === 'defaultFonts')
 
+  const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
   const serializer = new Serializer()
   const overrides: Array<[string, string]> = []
