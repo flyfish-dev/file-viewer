@@ -79,6 +79,9 @@ describe('spreadsheet CSV / TSV text decoding', () => {
         setup(bundle) {
           // Match the custom-locale Core entrypoints selected by the Worker build
           // while retaining the real source graph for the decoder assertion.
+          bundle.onResolve({ filter: /^@file-viewer\/core\/text-encoding$/ }, () => ({
+            path: fileURLToPath(new URL('../packages/core/src/text-encoding.ts', import.meta.url)),
+          }))
           bundle.onResolve({ filter: /^@file-viewer\/core(?:\/headless)?$/ }, ({ path }) => ({
             path: fileURLToPath(new URL(path.endsWith('/headless')
               ? '../packages/core/src/custom-locales-headless.ts'

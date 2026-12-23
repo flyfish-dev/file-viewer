@@ -138,7 +138,7 @@ const bundle = await build({
       name: 'test-runtimes',
       setup(builder) {
         builder.onResolve(
-          { filter: /^@file-viewer\/core(?:\/(?:assets|headless|browser|export|print-mask))?$/ },
+          { filter: /^@file-viewer\/core(?:\/(?:assets|headless|browser|export|print-mask|text-encoding))?$/ },
           (args) => ({
             path: join(
               root,

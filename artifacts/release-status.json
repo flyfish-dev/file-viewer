@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T17:47:42.751Z",
+  "generatedAt": "2026-12-23T18:45:03.448Z",
   "version": "3.4.3",
   "sourcePolicy": "private-complete-original-workspace",
   "openSourcePolicy": "public-open-source-main-repository",
@@ -8,23 +8,23 @@
     "repository": "https://git.flyfish.dev/flyfish-group/file-viewer.git",
     "branch": "main",
     "policy": "private-complete-original-workspace",
-    "authoritativeCommit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
+    "authoritativeCommit": "d21d848c86488286c1d55acc52b7f7dc9c349d03",
     "localBranch": "main",
-    "localCommit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
+    "localCommit": "d21d848c86488286c1d55acc52b7f7dc9c349d03",
     "inSync": true,
     "note": "Private Gitea main is the complete original aggregate workspace. The local checkout branch is only the execution context and can be transitional during branch cutover."
   },
   "local": {
     "branch": "main",
-    "commit": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
-    "shortCommit": "fa19449f2",
+    "commit": "d21d848c86488286c1d55acc52b7f7dc9c349d03",
+    "shortCommit": "d21d848c8",
     "dirty": false
   },
   "sourceRemote": {
     "url": "https://git.flyfish.dev/flyfish-group/file-viewer.git",
     "branch": "main",
     "ok": true,
-    "hash": "fa19449f2af90729128f6059ce0aeeb302c50ee0",
+    "hash": "d21d848c86488286c1d55acc52b7f7dc9c349d03",
     "error": ""
   },
   "openSourceMain": {
@@ -43,11 +43,11 @@
       "error": ""
     },
     "inSync": false,
-    "syncMode": "stale",
-    "treeChecked": true,
-    "referenceTree": "631ed034c092f41e210d88d7191d77352c537adc",
-    "giteeTree": "dea9c935aefae52bdd7d61096092600fa128dd74",
-    "treeError": "",
+    "syncMode": "unchecked",
+    "treeChecked": false,
+    "referenceTree": "49ee3d0ed7353528c76794f847794a182851b49c",
+    "giteeTree": "",
+    "treeError": "local public repository 0d77b165833c does not match GitHub c27de0040ee7",
     "reportHashNote": "The open-source main repository mirrors the current public source tree and records the private source commit in the public commit body for traceability. The observed remote hash can trail until that mirror commit is pushed. Gitee can intentionally use a shallow snapshot commit; inSync is true when the file tree matches even if commit hashes differ. Use pnpm audit:ecosystem-status for live remote heads."
   },
   "githubRelease": {

@@ -476,19 +476,19 @@ test('DICOM source, built Viewer and packed owners retain distinct exact Worker-
     )
   )
   const source = {
-    path: 'served/bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc.js',
-    bytes: 3333954,
-    sha256: 'bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc'
+    path: 'served/8bbbee85e362a13ac08d474c1b9697c2a6968c280ab5efd96763cd2c79cc88ed.js',
+    bytes: 3329854,
+    sha256: '8bbbee85e362a13ac08d474c1b9697c2a6968c280ab5efd96763cd2c79cc88ed'
   }
   const packed = {
-    path: 'served/41b56acac50a311d310102d1cfcd158cadfb73a07b8464b9b30b156554c5ab2e.js',
-    bytes: 2962625,
-    sha256: '41b56acac50a311d310102d1cfcd158cadfb73a07b8464b9b30b156554c5ab2e'
+    path: 'served/06f155cc190ef42d38b76cac897994d2c3b70d74a6c88a36dbb7b49583a29995.js',
+    bytes: 2962613,
+    sha256: '06f155cc190ef42d38b76cac897994d2c3b70d74a6c88a36dbb7b49583a29995'
   }
   const viewer = {
-    path: 'served/5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88.js',
-    bytes: 3329982,
-    sha256: '5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88'
+    path: 'served/db09c24274f8451ace59fa7205c2932dbf4cba0f01b5422fe127aa52c899a506.js',
+    bytes: 3325874,
+    sha256: 'db09c24274f8451ace59fa7205c2932dbf4cba0f01b5422fe127aa52c899a506'
   }
   for (const [runId, count, asset] of [
     ['dicom-renderer', 27, source],
@@ -525,6 +525,37 @@ test('DICOM source, built Viewer and packed owners retain distinct exact Worker-
           required: viewerRequired.map((row) => ({ ...row, servedAssets: [incorrectScopeAsset] })),
           events: viewerEvents
         }),
+      /Independent required product bytes/
+    )
+  }
+})
+
+test('previous DICOM Worker bytes cannot satisfy the current exact owner contracts', async () => {
+  const plan = JSON.parse(
+    await readFile(
+      join(workspaceRoot, 'packages/build-support/browser-gates/prepack-browser-manifest.json')
+    )
+  )
+  for (const [runId, oldBytes, oldSha256] of [
+    ['dicom-renderer', 3333954, 'bc63e24952e9b47a591ff324585c3f7ecc2e3187aac606f5aa934865140d26fc'],
+    [
+      'unified-specialist-demo',
+      3329982,
+      '5df96e55112c40494cb5bb2565bc5f9c3a2f9c67670f8ad486fd22095cb1af88'
+    ],
+    [
+      'dicom-packed-browser',
+      2962625,
+      '41b56acac50a311d310102d1cfcd158cadfb73a07b8464b9b30b156554c5ab2e'
+    ]
+  ]) {
+    const asset = plan.requiredCases.find((row) => row.runId === runId).servedAssets[0]
+    const required = requiredPlan().map((row) => ({ ...row, servedAssets: [asset] }))
+    const staleEvents = actualEvents().map((row) =>
+      row.kind === 'served-runtime-asset' ? { ...row, bytes: oldBytes, sha256: oldSha256 } : row
+    )
+    assert.throws(
+      () => collect({ required, events: staleEvents }),
       /Independent required product bytes/
     )
   }
@@ -810,7 +841,8 @@ test('the current profile rejects superseded Playwright and independently measur
       738452,
       '52564ba755fde5bafcb89d875ea847452c49af76e686c1ee5c1e129276b06187'
     ],
-    ['issue-208-tiff', 83504, '84587f5b6f559e2efead4dbb63dfa399e716c347db61d6199172f52e6bf082d4']
+    ['issue-208-tiff', 83504, '84587f5b6f559e2efead4dbb63dfa399e716c347db61d6199172f52e6bf082d4'],
+    ['issue-208-tiff', 83066, '6da08af3fa208e2972d09ea417560b863b96b93399ec187417f279f39db90815']
   ]) {
     const asset = plan.requiredCases.find((row) => row.runId === runId).servedAssets[0]
     const required = requiredPlan().map((row) => ({ ...row, servedAssets: [asset] }))
@@ -1344,7 +1376,16 @@ test('the independent static manifest retains the whole original default matrix 
   validateManifest(manifest)
   assert.equal(manifest.runs.length, 22)
   assert.equal(manifest.requiredCases.length, 1398)
-  assert.equal(manifest.requiredCases.filter((row) => row.runId === 'issue-208-tiff').length, 3)
+  const tiffCases = manifest.requiredCases.filter((row) => row.runId === 'issue-208-tiff')
+  assert.equal(tiffCases.length, 3)
+  const currentTiff = {
+    path: 'served/895ef5686f8043fc4481ceec7696ebd06a72016eb25398fac85a87bac8b38a13.js',
+    bytes: 82871,
+    sha256: '895ef5686f8043fc4481ceec7696ebd06a72016eb25398fac85a87bac8b38a13'
+  }
+  assert(
+    tiffCases.every((row) => JSON.stringify(row.servedAssets) === JSON.stringify([currentTiff]))
+  )
   assert.equal(
     manifest.requiredCases.filter((row) => row.runId === 'signature-panel-suite').length,
     324
