@@ -420,8 +420,8 @@ try {
         assert.deepEqual(fetched, new Set(interactiveChunks))
         const worker = await page.evaluate(() => probeMapWorker())
         assert.deepEqual(worker, {
-          sha256: '1947797bfe7cb067e1ff63343d56dd83adfb21b410138873ae21cd11fa53f5a4',
-          type: 'text/javascript', bytes: 530275, urls: 1
+          sha256: '65e825b1f12883cab1778e687d9baa0a97dee2ced7c4f1a297d3c0bbb509e444',
+          type: 'text/javascript', bytes: 530579, urls: 1
         })
         report.cases.push({
           worker,

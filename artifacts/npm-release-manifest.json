@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "mode": "runtime-only",
-  "sourceCommit": "d21d848c86488286c1d55acc52b7f7dc9c349d03",
-  "policyCatalogSha256": "5d9aedf02e2ee1f04be2995b4acf20386526666a165619e0fc1f56445270b91b",
+  "sourceCommit": "13260db7f4f2949ff31efdf79c1369ac191a6dca",
+  "policyCatalogSha256": "8e5a33ed0474a9d937506664c9f6163f0195f74301f838bd998870661df8c8b9",
   "version": "3.4.3",
-  "generatedAt": "2026-12-23T18:23:29.395Z",
+  "generatedAt": "2026-12-23T19:33:25.778Z",
   "packageCount": 89,
   "packages": [
     {
