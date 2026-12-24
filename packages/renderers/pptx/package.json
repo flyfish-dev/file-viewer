@@ -98,7 +98,7 @@
   },
   "dependencies": {
     "@types/d3-format": "^3.0.4",
-    "dompurify": "3.5.1"
+    "dompurify": "3.5.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -108,7 +108,7 @@
     "dingbat-to-unicode": "^1.0.1",
     "esbuild": "^0.28.2",
     "jszip": "3.10.2",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "tinycolor2": "^1.6.0",
     "typescript": "^6.0.3",
     "utif": "^3.1.0"
