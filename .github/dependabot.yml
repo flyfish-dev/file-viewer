@@ -7,6 +7,7 @@ updates:
     # an archived manifest breaks its provenance. Update the live workspace.
     exclude-paths:
       - 'packages/build-support/cad-source-snapshots/**'
+      - 'packages/build-support/testdata/cad-source-legacy-3.3.3/**'
     schedule:
       interval: weekly
       day: monday

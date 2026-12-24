@@ -6,6 +6,7 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 
 import { join, resolve } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { spawn } from 'node:child_process'
+import { cadSnapshotMembers } from './lib/cad-source-layout.mjs'
 import { cadSourceSnapshotIdentifier } from '../../packages/build-support/cad-preferred-source.mjs'
 
 const commit = process.env.CAD_SOURCE_COMMIT || ''
@@ -102,7 +103,7 @@ assert.equal(
   revision,
   'CAD source revision differs from the requested snapshot'
 )
-const expectedPaths = [...manifest.files.map((file) => file.path), 'SOURCE_MANIFEST.json'].sort()
+const expectedPaths = cadSnapshotMembers(manifest)
 assert.deepEqual(
   await files(expectedRoot),
   expectedPaths,
