@@ -3,6 +3,8 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { CAD_PUBLIC_CORRESPONDING_SOURCE } from '../../packages/build-support/cad-source-offer.mjs'
+import { verifyCadSourceLayout } from './lib/cad-source-layout.mjs'
 import {
   parseReviewedSourceRetention,
   verifySourceRetention
@@ -16,6 +18,39 @@ test('source and public workspaces require the same reviewed removal list', asyn
   assert.throws(
     () => parseReviewedSourceRetention(JSON.stringify(policy, null, 2) + '\n'),
     /Source retention policy changed/
+  )
+})
+
+test('the checkout retains the active CAD manifest and permits the archive index', () => {
+  const active = CAD_PUBLIC_CORRESPONDING_SOURCE.buildDirectory
+  const snapshots = 'packages/build-support/cad-source-snapshots'
+  const tracked = [
+    `${snapshots}/README.md`,
+    `${active}/SOURCE_MANIFEST.json`,
+    `${active}/preferred-source/packages/core/src/index.ts`,
+    'packages/build-support/testdata/cad-source-legacy-3.3.3/build.mjs'
+  ]
+  const manifest = { files: [{ path: 'preferred-source/packages/core/src/index.ts' }] }
+  assert.doesNotThrow(() => verifyCadSourceLayout(tracked, manifest))
+  for (const stale of [`${active}-candidate/build.mjs`, `${snapshots}/temporary.txt`]) {
+    assert.throws(
+      () => verifyCadSourceLayout([...tracked, stale], manifest),
+      /outside the active CAD source/
+    )
+  }
+  for (const incomplete of [
+    tracked.slice(2),
+    tracked.filter((path) => !path.includes('src/index.ts')),
+    []
+  ]) {
+    assert.throws(
+      () => verifyCadSourceLayout(incomplete, manifest),
+      /differ from the active manifest/
+    )
+  }
+  assert.throws(
+    () => verifyCadSourceLayout([...tracked, `${active}/accidental/file`], manifest),
+    /differ from the active manifest/
   )
 })
 

@@ -57,7 +57,10 @@ test('cold Angular consumer uses the patched Vite pinned by its builder', () => 
 test('only frozen CAD sources are excluded from npm updates', () => {
   const root = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
   const block = root.match(/^    exclude-paths:\n((?:      - .+\n)+)/m)?.[1]
-  assert.equal(block, "      - 'packages/build-support/cad-source-snapshots/**'\n")
+  assert.deepEqual(block?.trimEnd().split('\n'), [
+    "      - 'packages/build-support/cad-source-snapshots/**'",
+    "      - 'packages/build-support/testdata/cad-source-legacy-3.3.3/**'"
+  ])
   assert.match(root, /security-updates:\s+applies-to: security-updates\s+patterns:\s+- '\*'/)
   assert.doesNotMatch(root, /dependency-name: ['"]?dompurify/)
 })

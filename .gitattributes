@@ -59,6 +59,7 @@ apps/viewer-demo/public/wasm/cad/0.8.5/CORRESPONDING_SOURCE_NOTICE.txt -text whi
 apps/viewer-demo/public/wasm/cad/0.8.6/CORRESPONDING_SOURCE_NOTICE.txt -text whitespace=-blank-at-eol
 # Corresponding-source snapshots retain all original source and legal bytes.
 packages/build-support/cad-source-snapshots/** -text -whitespace
+packages/build-support/testdata/cad-source-legacy-3.3.3/** -text -whitespace
 # Preserve the fixed HEIC upstream originals, including the outer MIT's CRLF.
 packages/renderers/image/THIRD_PARTY_NOTICES.md -text
 # Registry-reviewed DOMPurify grants retain their original bytes and whitespace.

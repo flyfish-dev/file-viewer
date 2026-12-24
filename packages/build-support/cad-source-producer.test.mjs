@@ -565,7 +565,7 @@ test('HEAD byte and mode binding detects both hidden-index flags and staged chan
 
 test('the retained qualified 3.3.3 snapshot still satisfies the legacy archive and input contracts', async t => {
   const directory = await temporary(t)
-  const oldRoot = join(root, 'packages/build-support/cad-source-snapshots/3.3.3')
+  const oldRoot = join(root, 'packages/build-support/testdata/cad-source-legacy-3.3.3')
   const oldManifest = JSON.parse(await readFile(join(oldRoot, 'SOURCE_MANIFEST.json')))
   const files = new Map()
   for (const path of [...oldManifest.files.map(entry => entry.path), 'SOURCE_MANIFEST.json'])

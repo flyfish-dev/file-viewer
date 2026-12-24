@@ -6,6 +6,7 @@ import {
   parseReviewedSourceRetention,
   verifySourceRetention
 } from '../../packages/build-support/source-retention.mjs'
+import { activeCadSource, verifyCadSourceLayout } from './lib/cad-source-layout.mjs'
 import { verifyPublicDocumentation } from './lib/public-documentation.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -46,6 +47,10 @@ const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 
   .toString()
   .split('\0')
   .filter(Boolean)
+const cadManifest = JSON.parse(
+  readFileSync(join(root, activeCadSource, 'SOURCE_MANIFEST.json'), 'utf8')
+)
+verifyCadSourceLayout(tracked, cadManifest)
 const inventory = readFileSync(join(root, 'ecosystem/source-retention.json'))
 const policy = parseReviewedSourceRetention(inventory)
 const retention = await verifySourceRetention({ root, tracked, policy })
