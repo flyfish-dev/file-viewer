@@ -9,42 +9,42 @@ const base = computed(() => props.isZh ? '/guides/' : '/en/guides/')
   <section class="guide-shelf" aria-labelledby="guide-shelf-title">
     <div class="guide-intro">
       <div>
-        <small>File Viewer / {{ isZh ? '预览指南' : 'Field guides' }}</small>
-        <h2 id="guide-shelf-title">{{ isZh ? '打开文件之后' : 'A closer look at your files' }}</h2>
+        <small>File Viewer / {{ isZh ? '预览指南' : 'Preview guides' }}</small>
+        <h2 id="guide-shelf-title">{{ isZh ? '预览时常见的问题' : 'Common preview questions' }}</h2>
       </div>
       <a :href="base">{{ isZh ? '全部指南' : 'Browse all guides' }} <ArrowUpRight :size="17" /></a>
     </div>
     <div class="guide-columns" v-if="isZh">
       <article>
-        <h3>合同换了一台电脑，怎么多了一页？</h3>
-        <p>同一段文字，换一种字体就可能多占一行。核对 Word 合同时，先找一个双方都能定位的条款，再对照签字栏和表格边界。需要固定页码时，可以把定稿导出为 PDF 一起核对。</p>
+        <h3>Word 合同怎么多了一页？</h3>
+        <p>换台电脑打开合同，签字栏就跑到了下一页。替代字体稍宽一点，就可能把前面的一个字挤到下一行。把两份文档并排打开，从第一处换行不同的地方往回找。</p>
         <a :href="base+'docx/'">对照 Word 排版 →</a>
       </article>
       <article>
-        <h3>一整张表缩在一屏里，怎么看？</h3>
-        <p>打开列数很多的工作簿，先用底部标签找到目标工作表。看清表头后再放大数值，沿着同一行横向移动。碰到合并的表头，先确认年份和单位，别把相邻两列的金额看反了。</p>
+        <h3>Excel 列太多，怎么看清金额？</h3>
+        <p>工作表缩到一屏能放下时，金额往往小得看不清。放大后沿着项目所在的行往右看，碰到合并的表头，再往上核对月份和单位。</p>
         <a :href="base+'xlsx/'">查看宽表 →</a>
       </article>
       <article>
-        <h3>选本地文件时，浏览器请求了什么？</h3>
-        <p>文件留在设备上，浏览器仍可能需要下载解析器、字体和图标。以一张 DWG 图纸为例，可以在开发者工具里分辨加载解码模块的请求，以及通过链接读取图纸的请求。</p>
+        <h3>打开本地文件会上传吗？</h3>
+        <p>选了本地文件，网络面板为什么还有动静？浏览器可能在下载字体或解析器。打开一张小表格，就能查清每条请求发了什么。</p>
         <a :href="base+'local-preview/'">检查网络请求 →</a>
       </article>
     </div>
     <div class="guide-columns" v-else>
       <article>
         <h3>Why did the signature move?</h3>
-        <p>A different font can push one word onto the next line, then move a signature onto another page. Compare a clause you can find in both copies of the contract. Check the last table and signature line against a PDF of the approved layout.</p>
+        <p>A missing font can push a word onto a new line and the signature block onto the next page. Open the preview beside Word’s Print Layout and find the first line that wraps differently.</p>
         <a :href="base+'docx/'">Check a Word layout →</a>
       </article>
       <article>
-        <h3>When a sheet barely fits</h3>
-        <p>A wide workbook can open at a scale that makes every column visible but every number tiny. Choose the right sheet, find the year and unit in the heading, then zoom in and follow a single row across the table.</p>
+        <h3>Which column am I reading?</h3>
+        <p>The whole sheet fits on screen, but the figures are tiny. Zoom in, follow the row across the sheet and check the month and units above the column.</p>
         <a :href="base+'xlsx/'">Read a wide spreadsheet →</a>
       </article>
       <article>
         <h3>What leaves the browser?</h3>
-        <p>Opening a local drawing may trigger requests for fonts and a CAD decoder. Use the Network panel to tell those requests apart from a download of the drawing itself, then repeat the check with a file from your own device.</p>
+        <p>The browser may download fonts or a decoder when you open a local file. Try a small spreadsheet and use the Network panel to see which requests carry file data.</p>
         <a :href="base+'local-preview/'">Inspect network activity →</a>
       </article>
     </div>

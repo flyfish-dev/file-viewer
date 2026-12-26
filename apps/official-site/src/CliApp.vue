@@ -104,25 +104,25 @@ const workflow = computed(() =>
         {
           index: '01',
           title: '创建项目',
-          text: '先选框架和已验证的框架版本，再选 File Viewer 版本、文件格式、包管理器和资源目录。确认计划后，create 生成可直接构建的项目。',
+          text: '选好框架和已验证的版本，再选 File Viewer 版本、文件格式、包管理器和资源目录。确认后，create 会生成一个可以直接构建的项目。',
           icon: Sparkles
         },
         {
           index: '02',
           title: '接入已有项目',
-          text: 'add 读取 package.json 和锁文件，识别框架、preset 或 Full 包、构建工具、静态目录和入口。支持 Vite、Vue CLI、Webpack、Next 和 Nuxt。无法确定怎么接入时，CLI 会给出手动步骤。',
+          text: 'add 会读取 package.json 和锁文件，检查框架、已装的 preset 或 Full 包、构建工具、静态目录和入口。它支持 Vite、Vue CLI、Webpack、Next 和 Nuxt。遇到无法判断的配置，会告诉你怎么手动接入。',
           icon: ScanSearch
         },
         {
           index: '03',
           title: '复制预览资源',
-          text: '按已选格式和功能复制所需的运行时文件。file-viewer-copy-assets 继续支持原有参数、环境变量、合并和安全清理。',
+          text: '只复制所选格式和功能用到的文件。原来的 file-viewer-copy-assets 参数、环境变量、合并方式和安全清理规则仍然有效。',
           icon: FolderCog
         },
         {
           index: '04',
           title: '准备离线安装包',
-          text: '从指定的 npm 源或私有源同时下载所需版本的 .tgz 文件，并生成完整性清单。在隔离网络里可按哈希校验后复用。',
+          text: '从 npm 或私有源下载指定版本的 .tgz 文件。把安装包和清单一起带进内网，就能按清单核对每个文件的哈希值。',
           icon: PackageCheck
         }
       ]
@@ -178,10 +178,10 @@ const profiles = computed(() => [
   {
     name: 'full',
     badge: isZh.value ? '完整安装' : 'Full installation',
-    title: isZh.value ? '安装 Full 和新增格式' : 'Install Full and the newer formats',
+    title: isZh.value ? '在 Full 包上增加格式' : 'Add formats to Full',
     text: isZh.value
-      ? '使用对应的 Full 包及其 preset-all、API 和运行时文件，再安装 DICOM 和数字签名容器。'
-      : 'Use the matching Full package with its preset-all, APIs, and runtime files, and add DICOM and digital-signature containers.',
+      ? '保留 Full 包自带的 preset-all、API 和运行时文件，另装 DICOM 和数字签名容器的渲染器。'
+      : 'Keep the Full package, including preset-all, its APIs and assets. Install separate renderers for DICOM and digital signature containers.',
     tone: 'full'
   },
   {
@@ -189,7 +189,7 @@ const profiles = computed(() => [
     badge: isZh.value ? '按需安装' : 'Selective installation',
     title: isZh.value ? '自行选择格式或功能' : 'Choose specific formats or features',
     text: isZh.value
-      ? '选择渲染器、格式或功能。相同的选项会生成相同的注册模块和资源清单。'
+      ? '只选项目要用的格式、渲染器和功能。选项不变，生成的注册代码和资源清单也不变。'
       : 'Select renderers, formats, or features. The same options generate the same registration module and asset plan.',
     tone: 'custom'
   }
@@ -265,8 +265,8 @@ async function copyCommand() {
           <p class="cli-hero-intro">
             {{
               isZh
-                ? '运行 create 新建项目，或在已有项目中运行 add。选好要预览的格式，CLI 就会准备依赖和运行时文件，并在修改前显示计划。现有 copy-assets 命令仍可直接复制资源。'
-                : 'Run create to start a project or add to set up an existing one. Choose the formats you need. The CLI shows what it will change before it installs dependencies and copies runtime files. Existing copy-assets commands still run directly.'
+                ? '新建项目用 create，已有项目用 add。选好格式后，CLI 会列出要安装的包和要复制的文件，等你确认再动手。只想复制资源，仍然可以用 copy-assets。'
+                : 'Use create for a new project or add for an existing one. Pick the file types you need, then review the packages and files before the CLI changes your project. To copy assets only, use copy-assets.'
             }}
           </p>
           <div class="cli-hero-actions">

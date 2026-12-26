@@ -42,7 +42,7 @@ const options = {
 }
 ```
 
-A `false` permission blocks both the built-in button and external API calls. Front-end watermarks and button permissions raise the bar but are not a security boundary; enforce access in your backend.
+A `false` permission blocks both the built-in button and external API calls. A watermark or a hidden button cannot stop someone who has the file URL. Check access on the server before returning the attachment.
 
 ## Intranet and offline
 

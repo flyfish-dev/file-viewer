@@ -12,12 +12,12 @@ const paths = new Map<PageId, string>([
 ])
 const labels = {
   zh: {
-    guides: { title: '文件预览指南', lead: '从一份真实文件开始。打开样例，跟着截图试一遍，再用自己的文件核对细节。' },
-    '404': { title: '找不到这个页面', lead: '请检查网址，或者从预览指南里找一份你想打开的文件。' }
+    guides: { title: '文件预览指南', lead: '选一种文件，跟着截图打开样例。遇到缺字、错行或加载失败时，可以对照自己的文件一步步排查。' },
+    '404': { title: '找不到这个页面', lead: '请检查网址，或从预览指南里选择要查看的文件格式。' }
   },
   en: {
-    guides: { title: 'File preview guides', lead: 'Open a sample, follow the screenshots and try the same checks with a file of your own.' },
-    '404': { title: 'Page not found', lead: 'Check the address or pick a file type from the preview guides.' }
+    guides: { title: 'File preview guides', lead: 'Choose a file type and follow the screenshots. Try the same steps with your file to track down missing text, layout changes or loading problems.' },
+    '404': { title: 'Page not found', lead: 'Check the URL or browse the preview guides by file type.' }
   }
 }
 

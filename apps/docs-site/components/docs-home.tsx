@@ -17,28 +17,28 @@ export function DocsHome({ locale }: { locale: 'en' | 'zh' }) {
   const routes = [
     {
       icon: IconTerminal2,
-      title: chinese ? '使用 CLI 创建或接入' : 'Create or integrate with the CLI',
-      text: chinese ? '选择框架、版本与格式，或检测现有项目后生成可审阅计划。' : 'Choose frameworks, versions, and formats, or inspect an existing project before applying a reviewable plan.',
+      title: chinese ? '用 CLI 新建或改造项目' : 'Use the CLI',
+      text: chinese ? '新项目可以直接选框架和格式。已有项目可以先查看 CLI 准备改哪些文件。' : 'Choose a framework and file types for a new app, or review the proposed changes to an existing one.',
       href: localePath(locale, 'guide/cli'),
     },
     {
       icon: IconBraces,
-      title: chinese ? '选择原生组件' : 'Choose a native component',
-      text: chinese ? 'Vanilla、Web Component、Vue、React、Svelte 与 jQuery。' : 'Vanilla, Web Component, Vue, React, Svelte, and jQuery.',
+      title: chinese ? '选一个组件' : 'Pick a component',
+      text: chinese ? '用原生 JavaScript 和 Web Component，或选择 Vue、React、Svelte、jQuery 对应的包。' : 'Use the Web Component with plain JavaScript or install the Vue, React, Svelte or jQuery package.',
       href: localePath(locale, 'guide/ecosystem'),
     },
     {
       icon: IconCloudLock,
-      title: chinese ? '完成私有部署' : 'Ship self-hosted',
-      text: chinese ? 'Worker、WASM、字体和 vendor 资源全部走本地同源路径。' : 'Keep Workers, WASM, fonts, and vendor assets on your own origin.',
+      title: chinese ? '部署到内网' : 'Host the files yourself',
+      text: chinese ? '把 Worker、WASM、字体和第三方资源放到自己的站点，断开公网也能预览。' : 'Keep Workers, WASM, fonts, and vendor assets on your own origin.',
       href: localePath(locale, 'guide/distribution'),
     },
   ];
 
   const guarantees = [
     [IconServerOff, chinese ? '不依赖服务端转码' : 'No conversion server'],
-    [IconFileSearch, chinese ? '真实格式能力矩阵' : 'Auditable format matrix'],
-    [IconLayersLinked, chinese ? '按需渲染与 Full 包并存' : 'Modular and Full paths'],
+    [IconFileSearch, chinese ? '各格式的支持范围' : 'Support by file type'],
+    [IconLayersLinked, chinese ? '按需安装或使用 Full 包' : 'Individual renderers or Full packages'],
     [IconStack2, chinese ? '静态 HTML 与原始 Markdown' : 'Static HTML and raw Markdown'],
   ] as const;
 
@@ -49,46 +49,46 @@ export function DocsHome({ locale }: { locale: 'en' | 'zh' }) {
           <div className="fv-home-hero__copy">
             <span className="fv-home-eyebrow">{chinese ? 'File Viewer 开发文档' : 'File Viewer developer documentation'}</span>
             <h1 id="fv-home-title">
-              {chinese ? '让文件留在浏览器，把预览能力交给产品。' : 'Preview private files. Keep every byte in the browser.'}
+              {chinese ? '在网页里预览文件' : 'Add file previews to your app'}
             </h1>
             <p>
               {chinese
-                ? '从原生组件开始，按业务文件类型选择 renderer、preset 或 Full 包，并把所有运行时资源部署到自己的同源地址。'
-                : 'Start with a native component, choose renderers, presets, or a Full package, and self-host every runtime asset on your own origin.'}
+                ? '选一个适合你项目的组件，传入文件或链接，就能在页面里看附件。可以用 Full 包试一试，也可以只安装需要的格式。'
+                : 'Pick a component and give it a file or URL. Try a Full package first, or install just the renderers you need.'}
             </p>
             <div className="fv-home-hero__actions">
               <a className="is-primary" href={localePath(locale, 'guide/quickstart')}>
-                {chinese ? '开始集成' : 'Start integrating'}
+                {chinese ? '快速开始' : 'Get started'}
                 <IconArrowRight size={17} stroke={2} aria-hidden="true" />
               </a>
               <a href={localePath(locale, 'guide/formats')}>
-                {chinese ? '查看格式矩阵' : 'Explore format coverage'}
+                {chinese ? '查看支持的格式' : 'Supported formats'}
               </a>
             </div>
           </div>
 
           <div className="fv-home-map" aria-label={chinese ? 'File Viewer 集成架构' : 'File Viewer integration architecture'}>
             <div className="fv-home-map__head">
-              <span>{chinese ? '推荐交付路径' : 'Recommended delivery path'}</span>
+              <span>{chinese ? '接入步骤' : 'How it works'}</span>
               <strong>{chinese ? '浏览器原生' : 'Browser-native'}</strong>
             </div>
             <ol>
               <li>
                 <span>01</span>
-                <div><strong>{chinese ? '组件层' : 'Component'}</strong><small>Web · Vue · React · Svelte</small></div>
+                <div><strong>{chinese ? '选择组件' : 'Component'}</strong><small>Web · Vue · React · Svelte</small></div>
               </li>
               <li>
                 <span>02</span>
-                <div><strong>{chinese ? '能力层' : 'Capability'}</strong><small>Renderer · Preset · Full</small></div>
+                <div><strong>{chinese ? '选择文件格式' : 'File formats'}</strong><small>Renderer · Preset · Full</small></div>
               </li>
               <li>
                 <span>03</span>
-                <div><strong>{chinese ? '资源层' : 'Runtime assets'}</strong><small>Worker · WASM · Fonts</small></div>
+                <div><strong>{chinese ? '部署资源' : 'Runtime assets'}</strong><small>Worker · WASM · Fonts</small></div>
               </li>
             </ol>
             <div className="fv-home-map__result">
               <span aria-hidden="true" />
-              <div><strong>{chinese ? '文件在本地完成解析与渲染' : 'Files parse and render locally'}</strong><small>{chinese ? '同源、离线优先、可私有化' : 'Same-origin · offline-first · self-hosted'}</small></div>
+              <div><strong>{chinese ? '浏览器直接打开文件' : 'The browser opens the file'}</strong><small>{chinese ? '资源可随应用一起部署' : 'Host the assets with your app'}</small></div>
             </div>
           </div>
         </section>
@@ -101,8 +101,8 @@ export function DocsHome({ locale }: { locale: 'en' | 'zh' }) {
 
         <section className="fv-home-routes" aria-labelledby="fv-home-routes-title">
           <div className="fv-home-section-heading">
-            <span className="fv-section-label">{chinese ? '清晰入口' : 'Clear entry points'}</span>
-            <h2 id="fv-home-routes-title">{chinese ? '选择与你当前目标最接近的路径' : 'Choose the path closest to your goal'}</h2>
+            <span className="fv-section-label">{chinese ? '接入指南' : 'Integration guides'}</span>
+            <h2 id="fv-home-routes-title">{chinese ? '从哪里开始？' : 'What do you want to do?'}</h2>
           </div>
           <div className="fv-home-route-grid">
             {routes.map(route => {
@@ -123,8 +123,8 @@ export function DocsHome({ locale }: { locale: 'en' | 'zh' }) {
 
         <section className="fv-home-guarantees" aria-labelledby="fv-home-guarantees-title">
           <div className="fv-home-section-heading">
-            <span className="fv-section-label">{chinese ? '工程边界' : 'Engineering guarantees'}</span>
-            <h2 id="fv-home-guarantees-title">{chinese ? '上线前能逐项核验' : 'Everything is verifiable before release'}</h2>
+            <span className="fv-section-label">{chinese ? '部署与使用' : 'Deployment'}</span>
+            <h2 id="fv-home-guarantees-title">{chinese ? '上线前要核对什么？' : 'What to check before launch'}</h2>
           </div>
           <div>
             {guarantees.map(([GuaranteeIcon, label]) => (

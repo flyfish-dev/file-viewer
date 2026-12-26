@@ -39,8 +39,8 @@ const nextTopic = topics[(topics.findIndex(t => t.id === id) + 1) % topics.lengt
         <h1>{{ page.title }}</h1>
         <p>{{ page.lead }}</p>
         <div v-if="topic" class="actions">
-          <a class="try" :href="demo + '&sample=' + topic.sample">{{ zh ? '打开演示样例' : 'Open sample' }} <ArrowUpRight :size="17" /></a>
-          <a :href="read(topic.doc)">{{ zh ? '查阅接入文档' : 'Read the docs' }} <ArrowUpRight :size="16" /></a>
+          <a class="try" :href="demo + '&sample=' + topic.sample">{{ zh ? '打开样例文件' : 'Open sample' }} <ArrowUpRight :size="17" /></a>
+          <a :href="read(topic.doc)">{{ zh ? '查看接入文档' : 'Read the docs' }} <ArrowUpRight :size="16" /></a>
         </div>
       </header>
 
@@ -60,11 +60,11 @@ const nextTopic = topics[(topics.findIndex(t => t.id === id) + 1) % topics.lengt
           <figcaption>{{ guide.caption }}</figcaption>
         </figure>
         <section v-if="guide.steps.length">
-          <h2>{{ zh ? '跟着样例试一遍' : 'Try it with the sample' }}</h2>
+          <h2>{{ zh ? '用样例试一试' : 'Try it with the sample' }}</h2>
           <p v-if="id !== 'local-preview'" class="local-tip">
-            {{ zh ? '试自己的文件时，点演示页顶部的「打开文件」，再点「从本机打开」。' :
+            {{ zh ? '想用自己的文件？点演示页顶部的「打开文件」，再选「从本机打开」。' :
               'To try your own document, select “Open file” in the demo toolbar, then “Open from this device”.' }}
-            <a :href="base + guidePath('local-preview')">{{ zh ? '文件会上传吗？' : 'What gets sent?' }}</a>
+            <a :href="base + guidePath('local-preview')">{{ zh ? '文件会上传吗？' : 'Is my file uploaded?' }}</a>
           </p>
           <ol><li v-for="step in guide.steps" :key="step">{{ step }}</li></ol>
         </section>
@@ -72,7 +72,7 @@ const nextTopic = topics[(topics.findIndex(t => t.id === id) + 1) % topics.lengt
           <img :src="'/guides/' + locale + '-dxf.webp'" width="1240" height="775" loading="lazy"
             :alt="zh ? 'DXF 平面图中的门扇开启弧线' : 'Door swing arcs on the DXF floor plan'" />
           <figcaption>
-            <a :href="demo + '&sample=dxf'">{{ zh ? '打开 DXF 样例，核对门扇开启弧线' : 'Open the DXF sample and check the door arcs' }} ↗</a>
+            <a :href="demo + '&sample=dxf'">{{ zh ? '打开 DXF 样例，看看门是往哪边开的' : 'Open the DXF sample and check the door arcs' }} ↗</a>
           </figcaption>
         </figure>
         <section v-for="[heading, paragraph] in guide.sections" :key="heading">

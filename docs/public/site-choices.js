@@ -8,8 +8,8 @@
   const privacy = (location.hostname === 'doc.file-viewer.app' || document.querySelector('[data-docs-privacy]')
     ? 'https://file-viewer.app' : '') + (zh ? '/privacy/' : '/en/privacy/')
   const text = zh
-    ? ['广告与 Cookie', '如果允许，Google 及合作伙伴可使用 Cookie 和设备信息来展示和衡量广告。拒绝后仍可使用本站。', '隐私政策', '拒绝', '允许', '关闭']
-    : ['Advertising cookies', 'With your permission, Google and its partners can use cookies and device information to serve and measure ads. You can use the site without ads.', 'Privacy policy', 'Decline', 'Allow', 'Close']
+    ? ['广告与 Cookie', '选择允许后，Google 及其合作伙伴可以用 Cookie 和设备信息展示广告、统计广告效果。选择拒绝也能继续使用本站。', '隐私政策', '拒绝', '允许', '关闭']
+    : ['Advertising cookies', 'If you allow ads, Google and its partners can use cookies and device information to show ads and measure how they perform. You can decline and keep using this site.', 'Privacy policy', 'Decline', 'Allow', 'Close']
   const sheet = document.createElement('style')
   sheet.textContent = `
     #fv-choices{position:fixed;inset:auto auto max(16px,env(safe-area-inset-bottom)) 16px;z-index:2147483600;

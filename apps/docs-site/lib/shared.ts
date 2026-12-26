@@ -6,9 +6,9 @@ export const site = {
   demoUrl: 'https://demo.file-viewer.app',
   githubUrl: 'https://github.com/flyfish-dev/file-viewer',
   description:
-    'Integrate File Viewer in browser applications with offline-first packages, on-demand renderers, self-hosting, and 306 registered file extensions.',
+    'Add File Viewer to your app, choose renderers and host the assets on your own network. Check support for 306 registered file extensions.',
   descriptionZh:
-    '在浏览器应用中集成 File Viewer，覆盖离线优先组件、按需渲染器、私有部署与 306 个已注册文件扩展名。',
+    '在网页里接入 File Viewer，按需安装渲染器，把静态资源部署到内网。可查阅 306 个文件扩展名的支持情况。',
 } as const;
 
 export function localePath(locale: 'en' | 'zh', path = '') {

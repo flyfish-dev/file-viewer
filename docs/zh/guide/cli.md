@@ -319,7 +319,7 @@ npx file-viewer-cli add . \
   --non-interactive
 ```
 
-离线目录包含所选能力所需的 File Viewer 自有包闭包、必要兼容包，以及供 `create-file-viewer` 使用的精确 `@file-viewer/cli`。它不会顺带镜像无关框架包或业务项目的全部第三方依赖；真正断网安装仍需为这些依赖准备包管理器 cache。npm、pnpm、Yarn Classic 与 Yarn Berry 都会收到各自正确的离线约束；Bun 仍需预热 cache。
+离线目录里有你选用的 File Viewer 包、这些包依赖的其他 File Viewer 包、必要的兼容包，以及与 `create-file-viewer` 配套的 `@file-viewer/cli`。无关的框架包和项目的其他第三方依赖需要提前缓存。工具会为 npm、pnpm、Yarn Classic 和 Yarn Berry 设置离线参数。使用 Bun 时，请先联网填充缓存。
 
 安装时 `--registry` 与 `--offline-dir` 互斥。只有根包选择、registry、文件名、版本和完整性哈希全部相同时，已有离线目录才会被复用。
 
