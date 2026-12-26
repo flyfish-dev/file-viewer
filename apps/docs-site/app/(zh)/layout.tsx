@@ -43,11 +43,6 @@ export default function ChineseRootLayout({ children }: { children: ReactNode })
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <meta name="google-adsense-account" content="ca-pub-4040295799247509" />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4040295799247509"
-          crossOrigin="anonymous"
-        />
       </head>
       <body>
         <Provider locale="zh">

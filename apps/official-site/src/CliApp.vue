@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { pageLanguage, type PageProps } from './page'
+import { useSubpageTheme } from './useSubpageTheme'
+import SiteLinks from './components/SiteLinks.vue'
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,54 +25,11 @@ import {
   TerminalSquare
 } from '@lucide/vue'
 
-type Locale = 'zh' | 'en'
 type TerminalExample = 'create' | 'add' | 'prepare'
 
-const locale = computed<Locale>(() => (window.location.pathname.startsWith('/en/') ? 'en' : 'zh'))
-const isZh = computed(() => locale.value === 'zh')
-const themePreferenceKey = 'flyfish-site-theme-preference'
-const search = new URLSearchParams(window.location.search)
-const requestedTheme = search.get('theme')
-const hasThemeOverride = requestedTheme === 'light' || requestedTheme === 'dark'
-let storedTheme: string | null = null
-try {
-  storedTheme = window.localStorage.getItem(themePreferenceKey)
-} catch {
-  // Fall back to the browser preference when storage is unavailable.
-}
-const theme = ref(
-  hasThemeOverride
-    ? requestedTheme
-    : storedTheme === 'light' || storedTheme === 'dark'
-      ? storedTheme
-      : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-)
-
-function applyTheme() {
-  document.documentElement.dataset.theme = theme.value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    'content', theme.value === 'dark' ? '#0f211f' : '#f5f1e9'
-  )
-}
-
-function toggleTheme() {
-  theme.value = theme.value === 'light' ? 'dark' : 'light'
-  applyTheme()
-  if (hasThemeOverride) {
-    const url = new URL(window.location.href)
-    url.searchParams.set('theme', theme.value)
-    window.history.replaceState(window.history.state, '', url)
-  }
-  try {
-    window.localStorage.setItem(themePreferenceKey, theme.value)
-  } catch {
-    // The current page can still change theme.
-  }
-}
-
-applyTheme()
-
-const themeQuery = computed(() => (hasThemeOverride ? `?theme=${theme.value}` : ''))
+const props = defineProps<PageProps>()
+const isZh = computed(() => pageLanguage(props.pathname) === 'zh')
+const { theme, themeQuery, toggleTheme } = useSubpageTheme('#f5f1e9', '#0f211f')
 const themeLabel = computed(() =>
   theme.value === 'dark'
     ? (isZh.value ? '切换到浅色主题' : 'Switch to light theme')
@@ -578,5 +538,6 @@ async function copyCommand() {
         >GitHub <ArrowRight :size="15"
       /></a>
     </footer>
+    <SiteLinks class="subpage-links" :is-zh="isZh" settings />
   </div>
 </template>

@@ -14,6 +14,7 @@ const server = externalUrl
 const baseUrl = externalUrl || `http://127.0.0.1:${server.httpServer.address().port}`
 const browser = await chromium.launch({
   headless: true,
+  executablePath: process.env.OFFICIAL_SITE_CHROMIUM_PATH,
   channel: process.env.OFFICIAL_SITE_BROWSER_CHANNEL
 })
 const qrPattern = /\/(?:wecom|updates|community)-[\w-]+\.webp(?:\?|$)/

@@ -83,6 +83,7 @@ try {
   ]) {
     const browser = await engine.launch({
       headless: true,
+      executablePath: engineName === 'chromium' ? process.env.OFFICIAL_SITE_CHROMIUM_PATH : process.env.OFFICIAL_SITE_WEBKIT_PATH,
       channel: engineName === 'chromium' ? process.env.OFFICIAL_SITE_BROWSER_CHANNEL : undefined
     })
     try {

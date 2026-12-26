@@ -44,6 +44,9 @@ import {
   Zap
 } from '@lucide/vue'
 import { FORMAT_CATALOG_SUMMARY } from './formatCatalog.generated'
+import { pageLanguage, type PageProps } from './page'
+import SiteLinks from './components/SiteLinks.vue'
+import GuideSection from './components/GuideSection.vue'
 import AFileStage from './components/AFileStage.vue'
 import BrowserCompatibility from './components/BrowserCompatibility.vue'
 import FormatExperience from './components/FormatExperience.vue'
@@ -133,7 +136,6 @@ const sitePreviewImageUrls = {
   zh: `${siteRootUrl}social-preview.png`,
   en: `${siteRootUrl}social-preview.png`
 } satisfies Record<Locale, string>
-const siteLocalePreferenceKey = 'flyfish-site-locale-preference'
 const siteThemePreferenceKey = 'flyfish-site-theme-preference'
 
 type SiteMetadata = {
@@ -175,7 +177,8 @@ hljs.registerLanguage('xml', xml)
 
 // Prerendered pages are static zh at "/" and en at "/en/". The same value is used by the
 // build-time prerender (no window) and by hydration, so the first client render matches the HTML.
-const locale = ref<Locale>(resolveBootLocale())
+const props = defineProps<PageProps>()
+const locale = computed<Locale>(() => pageLanguage(props.pathname))
 const siteTheme = ref<SiteTheme>('light')
 const siteMain = ref<HTMLElement | null>(null)
 const topbar = ref<HTMLElement | null>(null)
@@ -999,40 +1002,6 @@ const activeFlatNavId = computed<NavAnchorId | null>(() => {
   return null
 })
 
-function resolveBootLocale(): Locale {
-  const pathname =
-    typeof window !== 'undefined'
-      ? window.location.pathname
-      : ((globalThis as { __FV_SSR_PATH__?: string }).__FV_SSR_PATH__ ?? '/')
-  return resolveLocaleFromPathname(pathname) ?? 'zh'
-}
-
-function resolveLocaleFromPathname(pathname: string): Locale | undefined {
-  const normalizedPathname = pathname.toLowerCase()
-  if (normalizedPathname === '/en' || normalizedPathname.startsWith('/en/')) {
-    return 'en'
-  }
-  if (normalizedPathname === '/zh' || normalizedPathname.startsWith('/zh/')) {
-    return 'zh'
-  }
-  return undefined
-}
-
-function resolvePathForLocale(nextLocale: Locale) {
-  return nextLocale === 'en' ? '/en/' : '/'
-}
-
-function syncBrowserPathForLocale(nextLocale: Locale) {
-  const pathLocale = resolveLocaleFromPathname(window.location.pathname)
-  if ((nextLocale === 'zh' && pathLocale !== 'en') || pathLocale === nextLocale) {
-    return
-  }
-
-  const nextPath = resolvePathForLocale(nextLocale)
-  const nextUrl = `${nextPath}${window.location.search}${window.location.hash}`
-  window.history.replaceState(null, '', nextUrl)
-}
-
 function setMetaContent(selector: string, content: string) {
   const element = document.querySelector<HTMLMetaElement>(selector)
   if (element) {
@@ -1049,7 +1018,7 @@ function setLinkHref(selector: string, href: string) {
 
 function updateDocumentMetadata(nextLocale: Locale) {
   const metadata = siteMetadata[nextLocale]
-  const canonical = resolveCanonicalForCurrentPath()
+  const canonical = metadata.canonical
   const previewImageUrl = sitePreviewImageUrls[nextLocale]
   document.documentElement.lang = metadata.lang
   document.title = metadata.title
@@ -1068,64 +1037,13 @@ function updateDocumentMetadata(nextLocale: Locale) {
   setMetaContent('meta[name="twitter:image"]', previewImageUrl)
 }
 
-function readStoredLocalePreference(): Locale | undefined {
-  try {
-    const storedLocale = window.localStorage.getItem(siteLocalePreferenceKey)
-    return storedLocale === 'zh' || storedLocale === 'en' ? storedLocale : undefined
-  } catch {
-    return undefined
-  }
-}
-
-function writeStoredLocalePreference(nextLocale: Locale) {
-  try {
-    window.localStorage.setItem(siteLocalePreferenceKey, nextLocale)
-  } catch {
-    // Storage can be unavailable in privacy-restricted browsing modes.
-  }
-}
-
-function prefersChineseEnvironment() {
-  const languages = navigator.languages?.length
-    ? navigator.languages
-    : [navigator.language].filter(Boolean)
-  return languages.some((language) => language.toLowerCase().startsWith('zh'))
-}
-
-function resolveInitialLocale(): Locale {
-  const requested = new URLSearchParams(window.location.search).get('lang')
-  if (requested === 'zh-CN' || requested === 'zh') return 'zh'
-  if (requested === 'en-US' || requested === 'en') return 'en'
-  const pathLocale = resolveLocaleFromPathname(window.location.pathname)
-  if (pathLocale) {
-    return pathLocale
-  }
-
-  const storedLocale = readStoredLocalePreference()
-  if (storedLocale) {
-    return storedLocale
-  }
-
-  if (prefersChineseEnvironment()) {
-    return 'zh'
-  }
-
-  return 'en'
-}
-
-function resolveCanonicalForCurrentPath() {
-  return resolveLocaleFromPathname(window.location.pathname) === 'en' ? siteEnglishUrl : siteRootUrl
-}
-
-function toggleLocale() {
-  const nextLocale = isZh.value ? 'en' : 'zh'
-  navExplorerOpen.value = false
-  writeStoredLocalePreference(nextLocale)
-  locale.value = nextLocale
+function toggleLocale(event: MouseEvent) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
+  event.preventDefault()
   const url = new URL(window.location.href)
+  url.pathname = isZh.value ? '/en/' : '/'
   url.searchParams.delete('lang')
-  window.history.replaceState(null, '', url)
-  syncBrowserPathForLocale(nextLocale)
+  window.location.assign(url.href)
 }
 
 function selectQuickStart(index: number) {
@@ -1279,21 +1197,11 @@ function handleDemoFrameLoad() {
   demoFrameReady.value = true
 }
 
-watch(locale, (nextLocale) => {
-  demoFrameReady.value = false
-  updateDocumentMetadata(nextLocale)
-  void nextTick(requestPageNavStateUpdate)
-})
-
 watch(siteTheme, applyTheme)
 
 onMounted(async () => {
   siteTheme.value = resolveInitialTheme()
   applyTheme(siteTheme.value)
-  locale.value = resolveInitialLocale()
-  if (readStoredLocalePreference() || prefersChineseEnvironment()) {
-    syncBrowserPathForLocale(locale.value)
-  }
   updateDocumentMetadata(locale.value)
   void loadGithubStarCount()
   await nextTick()
@@ -1405,6 +1313,7 @@ onBeforeUnmount(() => {
         <a :href="commercialPageUrl">
           {{ isZh ? '商业版' : 'Commercial' }}
         </a>
+        <a :href="isZh ? '/guides/' : '/en/guides/'">{{ isZh ? '指南' : 'Guides' }}</a>
       </div>
       <button
         ref="navMenuButton"
@@ -1482,6 +1391,7 @@ onBeforeUnmount(() => {
             </span>
           </a>
         </div>
+        <SiteLinks :is-zh="isZh" />
       </section>
       <div class="topbar-actions">
         <button
@@ -1504,9 +1414,9 @@ onBeforeUnmount(() => {
           <GitHubMark />
           <span v-if="githubStarCount !== null" class="github-star-count" aria-hidden="true">{{ githubStarsLabel }}</span>
         </a>
-        <button class="language-toggle" type="button" :title="isZh ? 'Switch to English' : '切换到中文'" @click="toggleLocale">
+        <a class="language-toggle" :href="isZh ? '/en/' : '/'" :hreflang="isZh ? 'en' : 'zh-CN'" :title="isZh ? 'Switch to English' : '切换到中文'" @click="toggleLocale">
           {{ nextLocaleLabel }}
-        </button>
+        </a>
         <a class="topbar-action" :href="localizedDemoUrl" target="_blank" rel="noreferrer">
           <span class="topbar-action-label-full">{{ currentCopy.nav.demo }}</span>
           <span class="topbar-action-label-short">{{ isZh ? '演示' : 'Demo' }}</span>
@@ -1814,6 +1724,8 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
+    <GuideSection :is-zh="isZh" />
+
     <ProductResources
       :is-zh="isZh"
       :docs-url="docsUrl"
@@ -1834,7 +1746,7 @@ onBeforeUnmount(() => {
       <section class="support-channels" aria-labelledby="footer-contact-title">
         <h3 id="footer-contact-title">{{ isZh ? '联系团队' : 'Contact us' }}</h3>
         <template v-if="isZh">
-          <p class="support-scan-note">微信扫码，或在微信内长按识别。</p>
+          <p class="support-scan-note">微信扫码、长按识别，或发邮件到 <a href="mailto:admin@flyfish.dev">admin@flyfish.dev</a>。</p>
           <ul class="support-qr-grid">
             <li v-for="item in chineseContactItems" :key="item.id" class="support-qr-card">
               <div class="support-qr-copy">
@@ -1896,6 +1808,7 @@ onBeforeUnmount(() => {
           </a>
         </div>
       </section>
+      <SiteLinks :is-zh="isZh" settings />
       <div class="footer-bottom">
         <p>{{ currentCopy.footer }}</p>
         <div class="footer-badges" aria-label="File Viewer directory badges">
