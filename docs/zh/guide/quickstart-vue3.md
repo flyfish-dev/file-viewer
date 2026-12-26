@@ -178,7 +178,7 @@ function onChange(event: Event) {
 
 ### 放在弹窗或条件渲染中
 
-Vue3 组件可以直接放进 Element Plus `el-dialog`、抽屉、路由页签或 `v-if` 条件块。推荐让外层弹窗在关闭时真正销毁组件，例如 Element Plus 使用 `destroy-on-close`：
+Vue 3 组件可以放进 Element Plus 的 `el-dialog`、抽屉、路由页签或 `v-if` 条件块。关闭弹窗时建议销毁组件。使用 Element Plus 时，给弹窗加上 `destroy-on-close`。
 
 ```vue
 <script setup lang="ts">
@@ -286,7 +286,7 @@ file.value = new File([blob], 'contract.pdf', { type: blob.type })
 
 ### URL 方案要注意 CORS
 
-如果你使用 `url` 参数，本质上是在浏览器里请求目标文件。只要文件地址不可直接访问，或者服务端没有返回正确的跨域头，预览就会失败。这种场景建议由业务侧先完成鉴权下载，再切换到 `file` 参数。
+传入 `url` 后，浏览器会直接请求文件。地址无法访问或跨域响应头不正确时，预览会失败。如果文件需要登录才能下载，可以由应用先完成鉴权，再把下载的文件传给 `file`。
 
 ### 局部注册也可以
 
@@ -373,9 +373,9 @@ onBeforeUnmount(detach)
 
 Vue2.7 项目请使用 `@file-viewer/vue2.7`，Vue2.6 项目请使用 `@file-viewer/vue2.6`。历史包名 `@flyfish-group/file-viewer` 仍对应 Vue2.7 线。详细步骤见 [Vue2 集成](/zh/guide/quickstart-vue2)。
 
-## 更适合平台化的方案
+## 多个系统共用附件预览
 
-如果你正在做的是统一附件中心或多个系统共用预览能力，建议先统一到 core + 标准组件包的包线管理: Vanilla JS / Pure Web、Vue、React、jQuery、Svelte 使用同一套 options、事件和文件输入语义，业务侧只需要按技术栈选择对应标准组件包。完整矩阵见 [生态组件总览](/zh/guide/ecosystem)。
+各系统可以按自己的技术栈选择标准组件包。原生网页、Vue、React、jQuery 和 Svelte 共用同一套 `options`、事件和文件输入方式。完整矩阵见 [生态组件总览](/zh/guide/ecosystem)。
 
 ## 下一步建议
 

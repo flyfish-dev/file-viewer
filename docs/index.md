@@ -1,29 +1,29 @@
 ---
-description: "Build browser-native file preview with clear package choices, 306 registered extensions across 47 preview pipelines, and fully self-hosted runtime assets."
+description: "Add file previews to your app, choose a package and host the assets yourself. Check support for 306 registered extensions across 47 preview pipelines."
 ---
 
 # File Viewer Documentation
 
-File Viewer keeps private documents in the browser and avoids a server-side conversion pipeline. Start with a native component, add only the renderer capabilities you need, and publish every Worker, WASM, font, and vendor asset from your own origin.
+File Viewer opens files in your browser without a conversion server. Choose a component, install the renderers you need and serve workers, WASM, fonts and third-party assets from the same origin as your app.
 
-## Start with the right path
+## Where to start
 
 | Goal | Recommended guide |
 | --- | --- |
-| Run the shortest complete example | [Quickstart](/guide/quickstart) |
+| Run a working example | [Quickstart](/guide/quickstart) |
 | Integrate without a framework | [Vanilla JS and Web Component](/guide/quickstart-web) |
 | Choose standard, preset, or Full packages | [Ecosystem packages](/guide/ecosystem) |
-| Verify exact file coverage | [Supported formats](/guide/formats) |
+| Check support for a file type | [Supported formats](/guide/formats) |
 | Keep every runtime asset offline | [Distribution and self-hosting](/guide/distribution) |
 
 ## What the documentation covers
 
 - Browser-native integration for Vanilla JS, Web Component, Vue, React, Svelte, and jQuery.
-- Standard packages, modular renderers, product-shaped presets, and complete Full packages.
+- Standard packages, individual renderers, presets and Full packages.
 - PDF, Office, CAD, archives, email, media, drawing, code, 3D, and engineering formats.
 - Shadow DOM style isolation, theme tokens, toolbar customization, print, export, and search.
 - Docker, CDN/IIFE, private deployment, offline assets, and release verification.
 
-## Verify before you ship
+## Hosting the docs
 
-The documentation is generated as semantic static HTML. Every canonical page has its own title, description, Open Graph and X metadata, structured data, raw Markdown endpoint, and English/Chinese alternate. Search runs locally in the browser; the published site does not require a documentation server.
+You can host the docs as static HTML. Search runs in the browser. Each page has an English and a Chinese version, a link to the Markdown source, its own title and description, structured data and sharing metadata for Open Graph and X.

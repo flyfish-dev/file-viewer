@@ -3,8 +3,8 @@
 <div class="doc-kicker">Rendering Fidelity</div>
 
 <p class="doc-lead">
-  File Viewer by Flyfish 的目标不是“识别一个扩展名就算支持”，而是尽量让文件在浏览器里形成可理解、可操作、可交付的预览体验。
-  本页基于当前实现和公开生态调研，说明新增复杂格式的真实完整度、WASM / 手写解析可行性，以及后续需要独立维护的 renderer 方向。
+  同样能打开一个文件，有的格式可以逐页查看，有的只能提取文字或查看结构。
+  下表列出每种格式能看到什么、哪些细节会丢失，以及哪些功能还需要独立的渲染器或 WASM。
   依赖拆包和按需安装路线见 <a href="/zh/guide/on-demand-renderers">按需渲染架构计划</a>。
 </p>
 
@@ -58,7 +58,7 @@
 | --- | --- | --- |
 | XMind | `.xmind` 本质是 ZIP，现代 XMind 使用 `content.json`，经典 XMind 8 使用 `content.xml`；成熟 viewer 都以“解析包结构 + 可拖拽缩放画布”为体验基线 | `@ljheee/xmind-parser` 只保留在独立 `@file-viewer/renderer-mindmap` 内，core 默认安装不再携带脑图解析依赖；当前画布式平移和缩放由 `@panzoom/panzoom` 承接，并保留从空白画布或节点卡片起手拖拽、移动端双指缩放、键盘方向键、Ctrl/Command 滚轮锚点缩放、双击适配视图、容器 resize 自动适配和统一 toolbar 状态同步 |
 | OLB / DRA / PSM | Cadence 格式没有稳定官方 Web SDK；公开可用路线主要是 OpenOrCadParser / OpenAllegroParser 这类 C++ 解析器，后续可以 Emscripten/WASM 化或按样本逐步 TS 移植 | 当前只声明为结构预览，不虚标完整图形；底层能力已拆到 `@file-viewer/eda-orcad`，后续像 PPTX 一样长期维护 |
-| GDSII / OASIS | GDSII 已可按 record parser 生成 SVG/WebGL；OASIS 是 SEMI 二进制版图格式，支持压缩块、重复结构和更复杂索引，完整渲染更适合参考 KLayout/KWeb 或自研 WebGL/WASM pipeline | GDSII 当前提供 SVG 快速预览和大元素集 WebGL canvas；OASIS 可读文本夹具已可生成 SVG，真实二进制 OASIS 继续结构索引，底层能力已拆到 `@file-viewer/eda-layout`，后续做 WASM/增量渲染 |
+| GDSII / OASIS | GDSII 已可按 record parser 生成 SVG/WebGL；OASIS 是 SEMI 二进制版图格式，支持压缩块、重复结构和更复杂索引，完整渲染可参考 KLayout/KWeb，或用 WebGL/WASM 单独实现 | GDSII 当前提供 SVG 快速预览和大元素集 WebGL canvas；OASIS 可读文本夹具已可生成 SVG，真实二进制 OASIS 继续结构索引，底层能力已拆到 `@file-viewer/eda-layout`，后续做 WASM/增量渲染 |
 | STEP / STP、IGES / IGS、BREP | OpenCascade / OCCT WASM 在浏览器内解析 B-Rep 并输出 Three.js 可用网格 | `@file-viewer/geometry-engine` 已接入本地 OCCT Worker、runtime 和 WASM；`@file-viewer/renderer-3d` 保留装配层级、实例、法线和面颜色，并注册统一缩放 provider；重型内核不进入 core 默认路径 |
 | IFC | `@file-viewer/renderer-3d/ifc` 是显式、实验性的本地 That Open / `web-ifc` 可视预览入口 | 官方 Demo 自托管匹配的 Worker/WASM，并验证 IFC4、IFC4.3、适配视图、选择和属性面板；它不进入 core、默认组件或 Full 包，也不承诺 BIM 编辑或任意大型模型性能 |
 | 流式 Geo3D | 显式、实验性的 `@file-viewer/renderer-3d/geo3d` 入口，支持 LAS/LAZ/COPC、GeoTIFF/COG、CityJSON、3D Tiles 和 3TZ | 保留 COPC/COG/3D Tiles 的渐进和随机读取；检测地理标签后才接管 TIFF；3TZ 限制解压大小、数量并拒绝目录穿越和重复路径。解码资产需自托管，生产数据规模需实测；LAS/LAZ 转 COPC、GeoTIFF 转 COG 可改善流式读取 |
@@ -101,7 +101,7 @@
 - `occt-import-js` 已作为当前 STEP / IGES / BREP 浏览器 WASM 导入实现，并把网格交给 Three.js 渲染: <https://github.com/kovacsv/occt-import-js>
 - That Open `web-ifc` 生态提供 IFC 的 WASM 读取能力；That Open 的 IFC Loader 文档还建议把 IFC 转换成可复用 Fragments 资产，适合大 BIM 文件的二次加载优化: <https://github.com/thatopen/engine_web-ifc>
 - McNeel `rhino3dm.js` 基于 openNURBS 并随 `rhino3dm.wasm` 运行在浏览器和 Node.js，Three.js 也提供 Rhino3dmLoader，适合后续 3DM 独立几何 renderer: <https://github.com/mcneel/rhino3dm>
-- KLayout 明确定位为 GDS 和 OASIS viewer/editor；KWeb / KLayout Web Viewer 说明 GDS 在线浏览更适合按专业版图 viewer 路线独立演进: <https://www.klayout.de/intro.html>
+- [KLayout](https://www.klayout.de/intro.html) 可以查看和编辑 GDS 和 OASIS 版图。在线浏览 GDS 时，可参考 KWeb / KLayout Web Viewer 的实现。
 - KLayout 生态还有 `dump_oas_gds2` 这类低层 GDS2 / OASIS dump 工具，适合作为后续 WASM 化或测试对照样本路线: <https://github.com/klayoutmatthias/dump_oas_gds2>
 
 ## 后续验收 checklist

@@ -58,7 +58,7 @@ const comparisonRows = [
       ? '面向日常附件预览。DOCX 主要按阅读窗口重排，Excel 和 PowerPoint 支持常见工作表和幻灯片。'
       : 'Built for everyday previews. DOCX generally reflows to fit the viewer. Excel and PowerPoint support common worksheet and slide layouts.',
     commercial: isZh
-      ? '专业引擎侧重保留 Office 原件的分页与版式，包括 Word 页眉页脚、Excel 合并区域与图表，以及复杂幻灯片的图文布局。'
+      ? '重点还原 Word 的分页和页眉页脚、Excel 的合并单元格和图表，以及幻灯片里图片和文字的相对位置。'
       : 'The professional engine focuses on preserving the original Office layout, including Word pagination and headers, Excel merged cells and charts, and complex slide layouts.'
   },
   {
@@ -68,7 +68,7 @@ const comparisonRows = [
       ? '按格式加载渲染器和所需资源，适合在网页和附件列表中预览。'
       : 'Loads renderers and assets on demand for web pages and attachment lists.',
     commercial: isZh
-      ? '针对长文档、大工作簿和复杂演示稿优化，例如大型 DOCX 可以先显示首页，再继续排版。'
+      ? '打开较长的 DOCX 时，可以先读第一页，其余部分继续排版。大工作簿和复杂演示稿也有相应优化。'
       : 'Optimized for long documents, large workbooks, and complex decks. Large DOCX files can show the first page while the rest is still being laid out.'
   },
   {
@@ -78,7 +78,7 @@ const comparisonRows = [
       ? '可用现有组件和 preset 自行接入。预览在浏览器中完成，资源可自托管，也可部署到内网。'
       : 'Integrate with the viewer components and presets. Previews run in the browser, and assets can be self-hosted or deployed on a private network.',
     commercial: isZh
-      ? '在现有 File Viewer 集成中接入专业 Office 渲染器，沿用组件接口和其他格式的渲染器。可约定私有化交付和联调。'
+      ? '已接入 File Viewer 的项目可以沿用组件接口，只替换 Office 渲染器。其他格式照常使用原来的渲染器。私有部署和联调可另行约定。'
       : 'Add the professional Office renderer to your File Viewer integration and keep your component API and other renderers. Private delivery and integration assistance are available by agreement.'
   },
   {
@@ -88,7 +88,7 @@ const comparisonRows = [
       ? 'File Viewer 自有源码和软件包采用 Apache-2.0，可用于商业项目。随附依赖适用各自的许可证，可通过文档自助接入并在 GitHub 提交问题。'
       : 'File Viewer’s own source and packages use Apache-2.0 and can be used commercially. Bundled dependencies retain their licenses. Use the docs to integrate and GitHub to report issues.',
     commercial: isZh
-      ? '专业引擎按商业条款授权。优先技术支持、样本回归、定制兼容和响应时间可按项目约定。'
+      ? '专业引擎需要商业授权。双方可以约定用哪些样例做回归测试、需要适配哪些文件，以及技术支持的优先级和响应时间。'
       : 'The professional engine is commercially licensed. Priority support, sample-based regression testing, compatibility work, and response times can be agreed for your project.'
   }
 ]
@@ -160,8 +160,8 @@ const officeApps = [
           <p>
             {{
               isZh
-                ? '商业版是免费版的超集，包含免费版支持的全部格式，并为 Word、Excel 和 PowerPoint 提供专业预览和更高的版式还原度。'
-                : 'The commercial edition includes every format supported by the free edition and adds higher-fidelity previews for Word, Excel, and PowerPoint.'
+                ? '商业版保留免费版支持的全部格式。Word、Excel 和 PowerPoint 可以换用专业引擎，重点改善分页、表格和幻灯片布局。'
+                : 'Keep every format in the free edition and use a dedicated Office engine for Word pagination, Excel tables and PowerPoint layouts.'
             }}
           </p>
           <div class="commercial-actions">
@@ -264,7 +264,7 @@ const officeApps = [
         <p class="commercial-office-note">
           {{
             isZh
-              ? '专业引擎覆盖以上六种格式。DOCM、XLSM、PPTM、Office 模板等仍按免费版格式矩阵预览。可在计划部署的环境里，用实际文件核对版式和打开速度。'
+              ? '专业引擎用于上面六种格式。DOCM、XLSM、PPTM 和 Office 模板等仍用免费版的渲染器。建议在准备部署的环境中，拿常用文件试试排版和打开速度。'
               : 'The professional engine covers these six formats. DOCM, XLSM, PPTM, and Office templates follow the free edition’s format matrix. Check layout and load times with your files in your deployment environment.'
           }}
         </p>
@@ -276,7 +276,7 @@ const officeApps = [
           <p>
             {{
               isZh
-                ? '可以先试用业务中的合同、报表或演示稿。需要内网交付、优先支持或兼容性定制时，可联系团队确认授权和服务范围。'
+                ? '可以先用自己的合同、报表或演示稿试用。需要内网部署、优先支持或针对特定文件做适配时，请联系我们确认授权和服务范围。'
                 : 'Try the viewer with your contracts, reports, or decks. Contact the team to agree on licensing and service terms for private delivery, priority support, or compatibility work.'
             }}
           </p>

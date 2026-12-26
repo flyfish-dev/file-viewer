@@ -64,6 +64,6 @@ XSD 使用 `xmllint-wasm` 的 libxml2，XSLT 1.0 使用 `xslt-polyfill` 的 libx
 
 配置、样式表和引擎资源必须使用同源 HTTP(S)，不允许重定向。引擎地址只能由应用设置，不能由 XML 文件指定。输出经过清理后放入禁用脚本、禁用同源权限的 iframe，不执行应用代码，也不加载外部资源。
 
-默认上限也是硬上限：XML 4 MiB、单个 schema/样式表 2 MiB、输出 8 MiB、32 项配置、总资源 16 MiB。可通过 `xml.limits` 调低。默认超时 15 秒，`timeoutMs` 最多设为 60 秒；超时、取消或卸载时会终止 Worker。每个 WASM 引擎的线性内存最多 64 MiB。超限或不支持的文件回退到源码，不伪造校验成功。
+XML 文件最大 4 MiB，单个 schema 或样式表最大 2 MiB，输出最大 8 MiB。最多可设 32 项配置，加载的资源总计不能超过 16 MiB。`xml.limits` 只能调低这些上限。默认超时为 15 秒，`timeoutMs` 最多可设为 60 秒。超时、取消操作或卸载组件都会终止 Worker。每个 WASM 引擎最多使用 64 MiB 线性内存。文件超限或格式不受支持时，组件显示源码，不会报告校验成功。
 
 CSP 需允许同源资源、blob Worker 和 WASM 编译。部署到子目录时，保持 JavaScript、WASM 和许可证文件的相对位置，并调整上述两个引擎 URL。Demo 提供有效发票和校验失败发票，分别验证文档视图与源码回退。

@@ -102,7 +102,7 @@ DICOM 安装（包括 CLI `--profile full`）需要遵循包内 [DICOM 安装策
 
 这条规则适用于 `@file-viewer/web-full`、`@file-viewer/vue3-full`、`@file-viewer/vue2.7-full`、`@file-viewer/vue2.6-full`、`@file-viewer/react-full`、`@file-viewer/react-legacy-full`、`@file-viewer/jquery-full` 和 `@file-viewer/svelte-full`。
 
-保留现有 Full 包，只安装业务真正需要的专业 renderer。下面示例同时启用四个当前可选能力；不需要某项时，删除对应安装、import 和数组成员即可：
+保留现有 Full 包，按需安装额外的渲染器。下面的示例启用了四项可选功能。如果用不到其中某一项，去掉对应的安装命令、`import` 和数组成员即可。
 
 ```bash
 npm install @file-viewer/renderer-binary @file-viewer/renderer-design @file-viewer/renderer-dicom @file-viewer/renderer-signature
@@ -161,7 +161,7 @@ npx file-viewer-cli install --yes
 | 企业内网全格式平台              | 安装组件包 + `@file-viewer/preset-all` + asset copy CLI   | 一次性完整安装                  | chunk 按 renderer 拆分，避免首屏全部执行 |
 | 大型业务前端希望自动化          | `@file-viewer/vite-plugin` 自动发现已安装 preset，必要时配置 `formats` / `scan` | 由插件提示缺失 renderer         | 自动生成 virtual module 和部署 manifest  |
 
-因此“分包”不是让用户手动拼很多碎片，而是把默认能力变轻，把完整能力保留为 preset，把工程化项目交给插件自动装配。
+标准包只包含基础功能。需要一组格式时可以安装预设，使用 Vite 的项目还可以让插件自动生成导入代码。
 
 ## Vite 插件免配置自动装配
 
@@ -385,7 +385,7 @@ CHM 在独立 Worker 中本地解析。主题 HTML 会先清洗，再放入不�
 
 ## 缺失 renderer 的友好提示
 
-core 始终保留完整支持矩阵。用户打开矩阵内但当前项目未装配 renderer 的格式时，预览器会显示“需要装配预览能力”，并提示推荐安装的 preset / renderer 包，例如 `.pdf` 会引导安装 `@file-viewer/preset-office` 或 `@file-viewer/renderer-pdf`。只有真正不在支持矩阵中的扩展名才显示“不支持在线预览”，避免用户误以为产品不支持该格式。
+core 始终保留完整支持矩阵。用户打开矩阵内但当前项目未装配 renderer 的格式时，预览器会显示“需要装配预览能力”，并提示推荐安装的 preset / renderer 包，例如 `.pdf` 会引导安装 `@file-viewer/preset-office` 或 `@file-viewer/renderer-pdf`。只有扩展名不在支持列表中时，才会显示“不支持在线预览”。
 
 ## 用户接入方式
 
@@ -500,7 +500,7 @@ export const pdfRenderer: FileViewerRendererPlugin = {
 
 ## 自动装配设计
 
-`@file-viewer/vite-plugin` 是最终的工程化入口，目标不是替代显式 import，而是把显式 import 自动生成。
+`@file-viewer/vite-plugin` 会根据配置生成 `import` 语句。你也可以直接在代码里手写这些导入。
 
 ```ts
 fileViewerRenderers({
@@ -588,5 +588,5 @@ pnpm docs:build
 - GDSII 格式与 JS 解析参考: <https://layouteditor.org/layout/file-formats/gdsii>、<https://github.com/TinyTapeout/gdsii>
 
 <div class="doc-note">
-  这个计划的核心不是“拆很多包”本身，而是让用户用到什么才安装什么、打包什么、部署什么。完整能力仍然保留，但默认体验必须轻。
+  如果项目只看 PDF，就只安装和部署 PDF 预览所需的包和资源。以后要看其他格式，再加上对应的渲染器。
 </div>

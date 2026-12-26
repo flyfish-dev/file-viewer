@@ -1,6 +1,6 @@
 # Comparison
 
-File Viewer is a pure frontend file preview component for internal tools, intranet systems, and private deployments. It is designed for quick business-file preview, triage, search, print, export, and self-hosted delivery. It is not a professional editor, and it does not promise native-app fidelity for every complex file.
+Embed File Viewer in an internal app or host it on your intranet. People can review attachments, search, print and export from the browser. To edit a file or check a complex layout, open it in the application that created it.
 
 ## Open-source component vs commercial edition
 

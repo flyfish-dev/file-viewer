@@ -152,8 +152,8 @@ const siteMetadata = {
   zh: {
     lang: 'zh-CN',
     canonical: siteRootUrl,
-    title: 'File Viewer：纯前端文件预览组件，浏览器在线预览 Office、PDF、CAD',
-    description: `轻量级纯前端文件预览组件：嵌入业务系统，在浏览器里在线预览 Word、Excel、PPT、PDF、OFD 和 DWG 图纸，无需后端转码、无需安装插件，支持 Vue、React、Web Component，可内网离线私有化部署。${registeredExtensionCount} 个已注册扩展名（${stableExtensionCount} 个稳定、${experimentalExtensionCount} 个实验）。`,
+    title: 'File Viewer 文件预览组件 | 在浏览器中查看 Office、PDF 和 CAD',
+    description: `把 File Viewer 嵌入网页，直接预览 Word、Excel、PPT、PDF、OFD 和 CAD 图纸。无需服务器转码或安装插件。支持 Vue、React 和 Web Component，也可以部署到内网。已登记 ${registeredExtensionCount} 个扩展名，其中 ${stableExtensionCount} 个稳定支持，${experimentalExtensionCount} 个仍在试验中。`,
     ogLocale: 'zh_CN',
     ogLocaleAlternate: 'en_US',
     imageAlt: 'File Viewer：浏览器内预览文件，资源可自托管'
@@ -162,7 +162,7 @@ const siteMetadata = {
     lang: 'en',
     canonical: siteEnglishUrl,
     title: 'File Viewer for Office, PDF & CAD | Flyfish',
-    description: `Open-source browser file viewer for Office, PDF, CAD, archives, email, and ${registeredExtensionCount} registered extensions (${stableExtensionCount} stable, ${experimentalExtensionCount} experimental) across ${previewPipelineCount} lazy preview pipelines. No conversion server. Self-hosted and offline-ready.`,
+    description: `Preview Office files, PDFs, CAD drawings, archives and email in your browser. Host File Viewer on your own network without a conversion server. The catalog lists ${registeredExtensionCount} extensions (${stableExtensionCount} stable, ${experimentalExtensionCount} experimental).`,
     ogLocale: 'en_US',
     ogLocaleAlternate: 'zh_CN',
     imageAlt: 'File Viewer: local browser previews with self-hosted runtime assets'
@@ -331,7 +331,7 @@ const copy = {
     nav: { demo: '在线演示' },
     hero: {
       subtitle:
-        '嵌入业务系统的纯前端文件预览组件：在浏览器里直接看 Word、Excel、PPT、PDF 和 CAD 图纸，不用后端转码、不装插件，内网离线也能用。',
+        '把 File Viewer 嵌入网页，点开附件就能看 Word、Excel、PPT、PDF 和 CAD 图纸。不用装插件，部署到内网也能用。',
       secondary: '接入文档',
       proof: [
         `${stableExtensionCount} 个稳定扩展名`,
@@ -343,10 +343,10 @@ const copy = {
     demoIntro:
       '打开本地文件、粘贴文件链接，或从样例里选一份。可以翻页、缩放和切换主题，手机上也能用。',
     solutionsTitle: '常见用法',
-    solutionsIntro: '把预览放到原来处理文件的地方，比如审批页、图纸审核页或工单详情。',
+    solutionsIntro: '审批时读合同，审图时看图层，处理工单时查附件，都可以留在当前页面。',
     ecosystemTitle: '把预览接到你的项目里',
     ecosystemIntro:
-      '选你在用的框架，照着下面的安装命令和示例接入。Full 包自带全部格式预设。用 Vite 可以让插件自动复制资源，其他构建工具可以运行一次包里的复制命令。',
+      '选择框架，复制安装命令和示例代码。Full 包自带 preset-all。用 Vite 时，插件可以自动复制所需资源。其他构建工具可以用包里的复制命令。',
     supportTitle: '支持与联系',
     footer: 'File Viewer 由 Flyfish Dev 维护。项目源码和软件包采用 Apache-2.0，第三方依赖沿用各自的许可证。'
   },
@@ -354,7 +354,7 @@ const copy = {
     nav: { demo: 'Live demo' },
     hero: {
       subtitle:
-        'Open Office files, PDFs, CAD drawings, and archives. The browser processes the files. You can host the viewer on a private network or use it offline.',
+        'Open Office files, PDFs, CAD drawings and archives in your web app. Your browser handles the preview, even on a private network.',
       secondary: 'Integration docs',
       proof: [
         `${stableExtensionCount} stable extensions`,
@@ -369,7 +369,7 @@ const copy = {
     solutionsIntro: 'Add a preview where people already work with files, such as an approval page, a drawing review, or a support ticket.',
     ecosystemTitle: 'Add File Viewer to your project',
     ecosystemIntro:
-      'Pick your framework below for the install command and an example. Full packages include all presets. Let the Vite plugin copy the assets or run the included copy command for other build tools.',
+      'Select your framework for the install command and sample code. Full packages include preset-all. Use the Vite plugin to copy assets automatically or run the copy command with other build tools.',
     supportTitle: 'Support and contact',
     footer:
       'Flyfish Dev maintains File Viewer. The source and packages use Apache-2.0. Third-party dependencies use their own licenses.'
@@ -463,7 +463,7 @@ const scenarios = computed<Scenario[]>(() =>
         },
         {
           title: 'AI 文档工作台',
-          summary: '搜索、高亮、定位、导出 HTML 和文本切片为溯源、向量化与知识提取留好接口。',
+          summary: '用搜索和高亮找到引用的原文。需要建立向量索引时，可以导出 HTML 或分段提取文本。',
           icon: Sparkles
         }
       ]
@@ -501,7 +501,7 @@ const scenarios = computed<Scenario[]>(() =>
         {
           title: 'AI document workspaces',
           summary:
-            'Search, highlights, anchors, HTML export, and text chunks prepare the ground for citation and vector workflows.',
+            'Search and highlight the passage behind a citation. Export HTML or split the text into chunks for indexing.',
           icon: Sparkles
         }
       ]
@@ -556,7 +556,7 @@ const quickStartItems = computed<QuickStartItem[]>(() => [
       ? '创建项目或接入已有项目'
       : 'Create a project or add File Viewer to one',
     summary: isZh.value
-      ? 'CLI 可以新建项目，也能识别已有项目的框架。你可以选需要的格式、用私有 npm 源，或准备离线用的 tgz 包。原有 copy-assets 命令也能用。'
+      ? '用 CLI 新建项目或给已有项目加上预览。可以自己选格式、指定私有 npm 源，或提前下载离线安装包。原来的 copy-assets 命令仍可使用。'
       : 'The CLI can create a project or detect the framework in an existing one. You can pick formats, use a private registry, or prepare offline tgz packages. The copy-assets command still works.',
     language: 'Shell',
     highlightLanguage: 'bash',
@@ -929,8 +929,8 @@ const explorerPrimaryItems = computed<ExplorerItem[]>(() => [
   {
     href: '#demo',
     section: 'demo',
-    label: isZh.value ? '试用文件预览' : 'Try file preview',
-    note: isZh.value ? '打开本地文件或试用样例' : 'Open a local file or try a sample',
+    label: isZh.value ? '在线预览' : 'Try file preview',
+    note: isZh.value ? '打开本地文件或选择样例' : 'Open a local file or try a sample',
     icon: MonitorPlay
   },
   {
@@ -938,7 +938,7 @@ const explorerPrimaryItems = computed<ExplorerItem[]>(() => [
     section: 'formats',
     label: isZh.value ? '查文件格式' : 'Find supported formats',
     note: isZh.value
-      ? `${registeredExtensionCount} 个已注册扩展名，匹配 ${previewPipelineCount} 条预览链路`
+      ? `${registeredExtensionCount} 个扩展名，由 ${previewPipelineCount} 个预览模块处理`
       : `${registeredExtensionCount} registered extensions across ${previewPipelineCount} preview pipelines`,
     icon: FileText
   },

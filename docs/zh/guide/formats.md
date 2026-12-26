@@ -4,7 +4,7 @@
 
 <p class="doc-lead">
   唯一格式目录当前注册 <strong>306 个扩展名</strong>，覆盖 <strong>47 条预览链路</strong>：其中 <strong>256 个稳定</strong>、<strong>50 个实验</strong>。
-  这一页不是“计划支持什么”，而是以当前代码里已经注册好的渲染器为准，告诉你项目现在到底能处理哪些格式、分别走哪条渲染链路，以及在真实业务里应该怎么选。
+  在下表中查找文件扩展名，就能看到对应的渲染器、可以预览的内容和已知限制。
 </p>
 
 <div class="doc-shot">
@@ -45,7 +45,7 @@
 
 ## 当前支持矩阵
 
-| 分类 | 扩展名 | 渲染链路 | 当前表现 | 更适合的场景 |
+| 分类 | 扩展名 | 渲染链路 | 当前表现 | 常见用途 |
 | --- | --- | --- | --- | --- |
 | Word | `docx`、`docm`、`dotx`、`dotm` | `@file-viewer/renderer-word` + 自研 `@file-viewer/docx` | 文档阅读面跟随 viewer 主题，浅色下保留白色纸张，暗色下使用深色文档面；支持宽度自适应；根据 Worker 资产地址选择解析路径、真实浏览器 DOM 渲染、连续流式阅读、目录字段缓存和异步分批渲染，模板/宏格式按只读预览处理 | 新生成的 Word 文档、正式公文、Word 模板 |
 | Word | `doc`、`dot` | `@file-viewer/renderer-word` + `@file-viewer/doc` | 使用 Word 风格页面容器，页面居中显示在灰色工作台中，增强 CFB 容错和表格布局 | 存量老文档、Word 97-2003 模板、历史附件回溯 |
@@ -121,7 +121,7 @@
 - PPTX 默认通过 renderer 内部的模块 Worker 渐进解析；私有静态资源路径、旧 WebView、严格 CSP 或自托管 CDN 场景可以用 `options.presentation.workerUrl` / `options.presentation.workerType` 固定 Worker 地址和类型，避免运行时从错误路径加载。
 - PPTX 渲染器现在会按 DrawingML 的组合图形坐标系处理 `chOff/chExt`，组合内元素在缩放、旋转、翻转时会更接近 PowerPoint 中的位置关系。
 - 主题背景支持从 `fillStyleLst` / `bgFillStyleLst` 解析纯色、渐变、图片和平铺图案；PPTX 内嵌的 EMF 图片会尽量转换为 SVG 数据图，避免只显示空白占位。
-- 图片填充会处理 `srcRect` 裁剪信息，复杂模板里的裁切图、背景图和组合形状更适合作为真实业务样本回归。
+- 图片填充会读取 `srcRect` 的裁剪信息。验证复杂模板时，重点检查裁切图、背景图和组合形状。
 - `odp` 预览会按幻灯片尺寸显示文本框、母版背景、常见形状和内嵌图片。动画和转场暂不播放。
 
 #### 二进制 PPT 引擎许可边界
@@ -147,7 +147,7 @@
 - 邮件链路已拆为 `@file-viewer/renderer-email` 独立包；MBOX 会按 `From ` 分隔线识别邮件条目，并使用同一套 MIME 解析器读取首封邮件，适合邮件归档包的快速审阅。超大归档建议先在业务层拆分或提供索引，避免一次性把全部历史邮件拉入浏览器内存。
 - 邮件 HTML 正文渲染在隔离沙箱文档中，不执行脚本；如果你接收外部邮件，仍建议在业务层保留病毒扫描和附件白名单策略。
 - OLB / DRA 由 `@file-viewer/renderer-eda` 使用 `cfb` 读取常见复合文档容器，并按 OrCAD Capture 元件库、Allegro drawing / footprint / padstack 的内容习惯做结构树、对象候选、属性和诊断展示。标准 GDSII 会在浏览器内读取记录流，提取 library、structure、boundary、path、text、sref/aref 和坐标边界；小文件生成可滚动 SVG 版图预览，大元素集会使用 `@file-viewer/eda-layout` 生成 typed-array 批次并交给 WebGL canvas 渲染；复杂电气规则、版图几何校核、DRC/LVS 和专业编辑仍应交给 OrCAD / Allegro / KLayout 等专业工具。
-- OAS / OASIS 的二进制压缩和重复结构更复杂。当前内置能力已经能把项目内可读 OASIS 文本夹具渲染成 SVG 版图，真实 SEMI 二进制 OASIS 仍定位为安全结构索引和字符串/诊断预览，不会虚标为完整几何渲染。完整 OASIS 图形预览后续更适合像 `@file-viewer/pptx` 一样在独立 `@file-viewer/eda-layout` 包中持续维护，避免把专业版图内核塞进 core 首屏链路；详细路线见 [格式完整度与渲染路线](/zh/guide/format-fidelity)。
+- OAS / OASIS 文件中，项目自带的文本样例可生成 SVG 版图。对于采用 SEMI 二进制格式的文件，目前只能查看结构索引、字符串和诊断信息，无法还原完整的版图。后续图形预览计划放在独立的 `@file-viewer/eda-layout` 包中，避免增加首页加载量。详见 [格式完整度与渲染路线](/zh/guide/format-fidelity)。
 
 ### XMind 脑图
 
@@ -240,5 +240,5 @@
 如果文件扩展名没有命中已注册渲染器，组件会显示“不支持当前格式在线预览”的提示，引导用户下载后查看或转换格式。
 
 <div class="doc-note">
-  最稳妥的做法，不是只看这张表，而是把你业务里最关键的那几类真实文件各准备一份样本，走一遍本地 Demo 和接入页联调。这样你拿去对外说明时，底气会更足。
+  每种常用格式各选一份文件，分别在本地 Demo 和自己的页面打开，对照检查内容、排版和常用操作。
 </div>

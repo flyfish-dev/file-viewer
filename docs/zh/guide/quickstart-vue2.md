@@ -85,7 +85,7 @@ npx --no-install file-viewer-copy-assets ./public/file-viewer
 
 ## Vue 2.6 + Vue CLI 3 / webpack 4
 
-如果旧项目里“只要导入 `@file-viewer/preset-office` 就报错，注释掉就不报错”，通常不是 Vue2.6 组件失效，而是 `preset-office` 会把 PDF、Word、Excel、PPTX、OFD 等 renderer 依赖链一起纳入构建；Vue CLI 3 的 webpack 4 默认不转译 `node_modules`，也不理解部分 package `exports` 子路径和 `import.meta.url` worker 写法。
+如果旧项目一导入 `@file-viewer/preset-office` 就报错，先看 webpack 的报错位置。这个预设会把 PDF、Word、Excel、PPTX、OFD 等渲染器的依赖一起纳入构建。Vue CLI 3 使用的 webpack 4 默认不转译 `node_modules`，也无法识别部分 `exports` 子路径和用 `import.meta.url` 加载 Worker 的写法。
 
 仓库提供了一个独立可运行示例，技术栈按客户常见后台项目抽取：`vue@2.6`、`@vue/cli-service@3.1`、webpack 4、Element UI、Ant Design Vue 1.x、`babel-polyfill` 和 `@file-viewer/preset-office`。
 

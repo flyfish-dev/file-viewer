@@ -1,19 +1,18 @@
 # 组件用法
 
-<div class="doc-kicker">API At A Glance</div>
+<div class="doc-kicker">传入文件</div>
 
 <p class="doc-lead">
-  `file-viewer` 的 API 非常克制，目前真正需要记住的是两条输入路径：`url` 和 `file`，以及一个可选的 `options`。
-  但要把它接进真实业务里，光知道“有这两个参数”还不够，你还得知道渲染器是怎么识别文件类型的、什么时候该传 URL、什么时候应该先把结果包装成带扩展名的 `File`。
+  浏览器能直接访问文件时，传 `url`。用户从本机选了文件，或你的代码已经下载了附件，就传 `file`。保留文件名和扩展名，组件才能选对渲染器。需要调整工具栏或预览方式时，再传 `options`。
 </p>
 
-这套 API 在多个 npm 包中保持一致: Vanilla JS / Pure Web 使用 `@file-viewer/web`，Vue3 使用 `@file-viewer/vue3`，Vue2.7 使用 `@file-viewer/vue2.7`，Vue2.6 使用 `@file-viewer/vue2.6`，React 18/19 使用 `@file-viewer/react`，React 16.8/17 使用 `@file-viewer/react-legacy`，jQuery 使用 `@file-viewer/jquery`，Svelte 使用 `@file-viewer/svelte`。历史 `@flyfish-group/*` 包名继续同步维护。各标准组件包都使用原生挂载方式，保持一致的 options、事件和类型语义，完整选型见 [生态组件总览](/zh/guide/ecosystem)。
+各框架的组件使用同一套 API。原生网页用 `@file-viewer/web`，Vue3 使用 `@file-viewer/vue3`，Vue2.7 使用 `@file-viewer/vue2.7`，Vue2.6 使用 `@file-viewer/vue2.6`，React 18/19 使用 `@file-viewer/react`，React 16.8/17 使用 `@file-viewer/react-legacy`，jQuery 使用 `@file-viewer/jquery`，Svelte 使用 `@file-viewer/svelte`。历史 `@flyfish-group/*` 包名继续同步维护。各组件按所在框架的方式挂载，共用选项、事件和类型。包名和版本对照见 [生态组件总览](/zh/guide/ecosystem)。
 
 Vue3 和 Vue2 的安装器都会自动带上组件样式，不需要额外引入 CSS。
 
-## 先记住这 4 条规则
+## 组件怎样选择文件
 
-- 渲染器靠文件扩展名选择处理链路，所以文件名本身非常重要。
+- 组件根据文件扩展名选择渲染器。请保留原文件名。
 - 当 `file` 和 `url` 同时存在时，组件会优先渲染 `file`。
 - 如果你拿到的是 `Blob` 或 `ArrayBuffer`，推荐先包装成带扩展名的 `File` 再传入。
 - 组件会默认撑满父容器，所以父容器必须有明确高度。
@@ -47,7 +46,7 @@ if (!result.previewable) {
 }
 ```
 
-`supported` 表示当前能力列表是否包含该扩展名，`valid` 表示内容结构检查结论。`valid: null` 不是验证通过，而是该格式没有轻量结构校验或当前只有 URL、尚未读取内容；真正的 renderer 仍负责最终解析。对 Blob 形式的 ZIP/Office 文件，预检只读取 ZIP 尾部和 central directory 元数据，不会为了找包内文件名复制整份大文件。
+`supported` 表示当前能力列表是否包含该扩展名，`valid` 表示内容结构检查结论。`valid: null` 表示预检还没有结论。可能是该格式没有轻量结构校验，也可能只拿到了 URL，还没读取内容。文件最终由渲染器解析。对 Blob 形式的 ZIP/Office 文件，预检只读取 ZIP 尾部和 central directory 元数据，不会为了找包内文件名复制整份大文件。
 
 ## 行为规则
 
@@ -119,7 +118,7 @@ function onChange(event: Event) {
 
 ## 鉴权接口返回 Blob 时怎么接
 
-很多业务系统真正拿到的不是公开 URL，而是一个需要携带登录态的下载接口。这种情况下，推荐你先把 `Blob` 包成 `File`:
+如果下载附件需要登录，用应用自己的登录凭据请求文件。拿到 `Blob` 后，把它和原始文件名一起传给 `File` 构造函数。
 
 ```ts
 const response = await fetch('/api/preview/contract/123', {
@@ -149,7 +148,7 @@ const buffer = await sdk.downloadAttachment(id)
 file.value = new File([buffer], 'report.xlsx')
 ```
 
-这里最重要的不是 `ArrayBuffer` 本身，而是你给它补上的 `report.xlsx` 这个文件名。没有扩展名，渲染器就不知道该走哪条链路。
+`ArrayBuffer` 只包含文件内容。把文件名设为 `report.xlsx`，组件就能根据 `.xlsx` 选择表格渲染器。
 
 ## 预览器 options
 
@@ -347,7 +346,7 @@ const options = {
 | 只要一个格式 | 安装单 renderer，传 `options.renderers: [pdfRenderer]` |
 | 需要组合办公和工程 | `preset: [officePreset, engineeringPreset]` |
 | 打开支持矩阵内但未装配的格式 | 预览器会提示应安装的 preset / renderer |
-| 完全未知扩展名 | 才显示真正“不支持此格式” |
+| 完全未知扩展名 | 显示“不支持此格式” |
 
 图片水印可以传相对路径、业务内网 URL 或 data URL。开启图片水印时，文字水印不会重复绘制；纯离线部署建议使用随业务静态资源发布的图片或 data URL。
 
@@ -364,7 +363,7 @@ const options = {
 }
 ```
 
-当前浏览器端编译更适合单文件 Typst 源文档；如果文档依赖同目录图片、字体或拆分源码，建议在业务侧先打包成压缩包预览，保留完整项目结构后再选择内部 `.typ` 文件。部署到 Cloudflare Pages 这类有单文件大小限制的平台时，可以对 `typst_ts_web_compiler_bg.wasm` 做 Brotli 预压缩并通过静态响应头设置 `Content-Encoding: br`，示例发布脚本已经内置该处理。
+浏览器可以直接编译单个 Typst 源文件。如果文档依赖同目录图片、字体或拆分源码，建议在业务侧先打包成压缩包预览，保留完整项目结构后再选择内部 `.typ` 文件。部署到 Cloudflare Pages 这类有单文件大小限制的平台时，可以对 `typst_ts_web_compiler_bg.wasm` 做 Brotli 预压缩并通过静态响应头设置 `Content-Encoding: br`，示例发布脚本已经内置该处理。
 
 <div class="doc-note">
   性能敏感的 PDF 建议使用同源静态地址，并让文件服务支持 Range 请求。这样 PDF.js 可以先建立页面结构，再按需渲染当前页和附近页面；不支持 Range 时仍会走 PDF.js URL 渐进读取，避免外层预览器重复整包缓冲。鉴权接口、无后缀下载接口或跨域签名 URL 则建议继续由业务侧取回 Blob 后包装为 File，稳定性更高。
@@ -620,7 +619,7 @@ Vanilla JS / Pure Web、React、jQuery 和 Svelte 接入时，搜索和定位仍
 - 自定义工具栏可调用 `printRenderedHtml()` 直接打印，或 `printWithMask()` 进入遮罩/盖章设计后再打印；也可向 `printRenderedHtml({ mask })` 传入已有 `regions` 与 `stamps`。`stamps` 使用百分比 `left`、`top`、`width`、`height`，并支持 `pageIndex`、`opacity`、`rotate`、`alt` 与 `src`。
 - PDF 打印和导出 HTML 使用 PDF 专属导出适配器逐页生成完整页面，和当前滚动位置、当前可见页、导航窗格显隐状态都解耦，避免只输出当前页或被滚动容器截断。
 - Word 打印和导出会清理预览阶段的缩放、绝对定位、滚动容器和 Demo 全局布局样式，把 `.docx` / `.doc` 还原成完整白色文档内容，避免只打印当前视口或第一页。
-- 图片、Markdown、代码、PPTX、OFD、CAD、绘图、XMind、UMD、OLB/DRA/GDS/OASIS 等可以稳定克隆当前渲染结果的格式会保留打印按钮；Excel 当前使用 `styled-exceljs` + `e-virt-table` 虚拟渲染，完整工作表不会一次性存在于 DOM 中，因此表格、压缩包、邮件、EPUB、音视频、3D / 模型等更适合交互查看或原文件下载的格式会隐藏打印按钮。
+- 图片、Markdown、代码、PPTX、OFD、CAD、绘图、XMind、UMD、OLB/DRA/GDS/OASIS 等可以稳定克隆当前渲染结果的格式会保留打印按钮；Excel 当前使用 `styled-exceljs` + `e-virt-table` 虚拟渲染，完整工作表不会一次性存在于 DOM 中，因此表格、压缩包、邮件、EPUB、音视频、3D 模型等格式会隐藏打印按钮。你可以直接浏览，或在有权限时下载原文件。
 - 导出 HTML 会尽量克隆当前渲染结果，并把 canvas 转成图片，保证图纸、绘图、文档和代码在离线 HTML 中仍有可读内容。
 - CAD 会先重新绘制，再捕获当前相机视图 / 当前原生 DWF 页，合成 WebGL 线条和文字覆盖层。原色默认深色背景和自适应对比度，黑白模式默认白纸黑线，显式背景配置优先。原生 PNG/JPEG 下载保留文本/图片水印，经过所属组件的下载钩子，并同时要求下载与 HTML 导出权限；`cad.showImageExport: false` 可隐藏按钮。HTML 内嵌 PNG，打印可另存为 PDF；需要整图时先点击“适配”。这不是多图纸矢量 PDF 转换器。
 - DOCX 等预览链路若使用会话级 `blob:` 图片地址，导出/打印时会自动内联为 `data:` URL，避免下载后的 HTML 或打印窗口出现图片空白。
@@ -669,7 +668,7 @@ async function useLocal(blob: Blob) {
 
 `.ofd` 会使用 `DLTech21/ofd.js` 仓库源码在浏览器端解析，避开 npm dist 的授权 wasm 分支。CAD 文件会使用 `@flyfish-dev/cad-viewer`：`dwg` 通过 Worker + LibreDWG WASM 解析，`dxf` 使用 JavaScript parser，`dwf` / `dwfx` / `xps` 通过 native `dwf-viewer` 渲染 W2D/W3D/XPS 图形。私有化部署时请确认 viewer assets 目录下的 `wasm/cad/libredwg-web.js`、`wasm/cad/libredwg-web.wasm`、`wasm/cad/dwfv-render.wasm` 和 `wasm/cad/dwg-worker.js` 可访问；路径不同可通过 `options.cad.wasmPath` / `options.cad.workerUrl` / `options.cad.dwfWasmUrl` 覆盖。
 
-`.typ` / `.typst` 会直接读取源文件并加载 Typst WASM 编译、SVG 渲染和本地字体链路，组件会按 Typst 输出的页面元数据拆页显示。当前更适合单文件 Typst 文档；如果文档依赖外部图片、字体或拆分源码，建议用压缩包保留项目结构。
+`.typ` / `.typst` 会直接读取源文件并加载 Typst WASM 编译、SVG 渲染和本地字体链路，组件会按 Typst 输出的页面元数据拆页显示。单文件 Typst 文档可以直接预览。如果文档依赖外部图片、字体或拆分源码，建议用压缩包保留项目结构。
 
 `.xmind` 会使用 `@file-viewer/renderer-mindmap` + `@ljheee/xmind-parser` 解析 XMind 8 XML 和 XMind 2020+ JSON 文件包，并展示多 sheet、节点、标签、备注、链接、标记、目录侧栏。画布交互由轻量 `@panzoom/panzoom` 承接，支持拖拽平移、移动端双指缩放、适配画布、搜索和缩放。它是只读预览能力，不会修改脑图文件；需要编辑、协作批注或复杂布局重排时仍建议回到专业脑图软件。
 
@@ -677,7 +676,7 @@ async function useLocal(blob: Blob) {
 
 `.eml` 使用 `postal-mime`，`.msg` 按需加载内置 MAPI 读取器。邮件正文会在隔离沙箱文档中展示，附件可以下载，也可以继续在线预览。React、React Legacy、Vanilla JS 和 Web Component 会复用父预览器已经解析好的 renderer registry，不需要再写框架专用的嵌套预览桥接。使用轻量组件时，需要为希望在线预览的附件类型安装并注入相应 preset 或 renderer（例如 PDF 附件需要 PDF renderer）；Full 包已包含完整的标准 registry，无需额外配置。附件文件名始终按文本显示，不作为 HTML 解析。
 
-`.olb` 与 `.dra` 使用 `@file-viewer/renderer-eda` + `cfb` 做 OrCAD / Allegro 常见复合文档结构预览。标准 `.gds` 会读取 GDSII 记录流，提取库名、structure、boundary、path、文本和引用，并生成可滚动 SVG 版图预览；项目内可读 `.oas` / `.oasis` 文本夹具会输出 SVG 版图，真实 SEMI 二进制 OASIS 当前做安全结构索引、可读字符串和诊断信息。EDA 链路适合附件初筛和内容确认，不替代专业 EDA 软件里的封装编辑、版图编辑、DRC/LVS、规则校核和电气验证；完整 OASIS / Cadence 几何预览后续更适合拆成独立 WASM 按需包持续维护。
+`.olb` 与 `.dra` 使用 `@file-viewer/renderer-eda` + `cfb` 做 OrCAD / Allegro 常见复合文档结构预览。标准 `.gds` 会读取 GDSII 记录流，提取库名、structure、boundary、path、文本和引用，并生成可滚动 SVG 版图预览；项目内可读 `.oas` / `.oasis` 文本夹具会输出 SVG 版图，真实 SEMI 二进制 OASIS 当前做安全结构索引、可读字符串和诊断信息。EDA 链路适合附件初筛和内容确认，不替代专业 EDA 软件里的封装编辑、版图编辑、DRC/LVS、规则校核和电气验证；完整 OASIS / Cadence 几何预览后续可拆成独立的 WASM 包，按需加载。
 
 3D 模型使用 `@file-viewer/renderer-3d` + Three.js loaders，支持 `glb/gltf/obj/stl/ply/fbx/dae/3ds/3mf/amf/usd/usda/usdc/usdz/kmz/pcd/wrl/vrml/xyz/vtk/vtp`。如果模型有外部贴图、材质或 `.bin`，远程 `url` 预览会按原始文件目录继续加载；本地上传时更推荐使用单文件 `.glb`。`step/stp`、`iges/igs` 和 `brep` 已通过 `@file-viewer/geometry-engine` 接入浏览器本地 OpenCascade Worker/WASM，解析后直接构建 Three.js 装配层级和网格，并复用全局统一缩放。默认离线资产位于 `wasm/model/`；子路径或独立资产域名可通过 `options.model.workerUrl`、`options.model.runtimeUrl`、`options.model.wasmUrl` 覆盖。需要 IFC 可视预览时，显式安装并注册 `@file-viewer/renderer-3d/ifc`，再自托管匹配的 That Open / `web-ifc` Worker、WASM 和许可证资产；官方 Demo 已验证 IFC4、IFC4.3、适配视图、选择与属性面板。该实验性路径不进入默认 preset、Full 包或 core，3DM 仍只提供签名识别和专业内核接入说明。
 

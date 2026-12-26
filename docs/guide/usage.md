@@ -1,14 +1,14 @@
 # Component Options
 
-<div class="doc-kicker">One Options Contract</div>
+<div class="doc-kicker">Viewer options</div>
 
 <p class="doc-lead">
-  Vanilla JS, Vue, React, Svelte, jQuery, and custom core integrations share the same viewer options, renderer assembly model, lifecycle hooks, operation guards, and controller semantics.
+  Pass a URL the browser can read, or a File with its original extension. Vanilla JS, Vue, React, Svelte, jQuery and custom integrations share the same options, renderers, lifecycle hooks, operation guards and controller API.
 </p>
 
-## Minimal Options Shape
+## Choose file formats
 
-Standard component packages stay lightweight. Install a component package for your stack, then assemble concrete file-format capability through `options.preset` or `options.renderers`.
+Install the standard component for your framework. Use `options.preset` for a group of formats or `options.renderers` to select individual renderers.
 
 ```ts
 import officePreset from '@file-viewer/preset-office'

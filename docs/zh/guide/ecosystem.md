@@ -494,7 +494,7 @@ $('#viewer').fileViewer('searchDocument', '发票')
 $('#viewer').fileViewer('zoomIn')
 ```
 
-如果页面已经有全局 jQuery，插件包会尽量自动挂载；显式调用 `installJQueryFileViewer($)` 更稳，也更适合模块化项目。
+页面上已有全局 jQuery 时，插件会尝试自动挂载。如果你用模块导入 jQuery，请调用 `installJQueryFileViewer($)`，把项目中使用的 jQuery 实例传进去。
 
 完整格式矩阵使用 `@file-viewer/jquery-full`，无需再 import preset。Vite 保持 `copyAssets:true`；非 Vite jQuery 项目运行 Full 包自带的 `npx --no-install file-viewer-copy-assets ./public/file-viewer`。
 

@@ -3,8 +3,8 @@
 <div class="doc-kicker">Get Running Fast</div>
 
 <p class="doc-lead">
-  If your first goal is to see the viewer running, this page starts with the shortest runnable path.
-  Pick the native component package first, then add the preset or renderer that matches your file types; after that, tune on-demand assembly, offline assets, and toolbar behavior.
+  Open a file in your app with the Web Component or a component for your framework.
+  Choose a preset for the formats you use, then set up local assets and the toolbar.
 </p>
 
 ## Five-step Integration
@@ -27,7 +27,7 @@ This page keeps the shortest runnable paths. See [Component Options](/guide/usag
 
 Installing a standard component package such as `@file-viewer/vue3`, `@file-viewer/react`, or `@file-viewer/web` is the lightest path. It gives you the native framework component, types, controller APIs, and the core foundation; it does not install every heavy PDF, Office, CAD, Typst, archive, or engineering renderer by default.
 
-If you want to validate the complete official demo capability first, use a full package. Full packages already include `@file-viewer/preset-all`; do not install or pass another preset. Complete npm support also includes matching Worker, WASM, font, and vendor assets: Vite publishes them automatically, while other build tools run the same-version CLI included by every full package. For CDN / script-tag pages, prefer `@file-viewer/web-full`: direct jsDelivr/unpkg usage, or an intact mirror of the complete `dist/` directory, resolves every asset relative to the script URL and needs no copy command.
+To try the formats in `@file-viewer/preset-all`, install a Full package. It already includes this preset. Install any specialist renderers you need separately. Complete npm support also includes matching Worker, WASM, font, and vendor assets: Vite publishes them automatically, while other build tools run the same-version CLI included by every full package. For CDN / script-tag pages, prefer `@file-viewer/web-full`: direct jsDelivr/unpkg usage, or an intact mirror of the complete `dist/` directory, resolves every asset relative to the script URL and needs no copy command.
 
 | Mode | Install | Notes |
 | --- | --- | --- |
