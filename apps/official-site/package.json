@@ -8,6 +8,7 @@
     "build": "vue-tsc --noEmit -p tsconfig.json && vite build && node scripts/prerender.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "verify:responsive": "node scripts/verify-responsive-layout.mjs",
+    "verify:reading": "node scripts/verify-reading.mjs",
     "verify:contact": "node scripts/verify-contact-qr.mjs"
   },
   "dependencies": {

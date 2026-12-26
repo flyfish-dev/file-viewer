@@ -1,7 +1,8 @@
-import { createApp } from 'vue'
+import { mountPage } from './page'
+import '../../../docs/public/site-choices.js'
 
 import CommercialApp from './CommercialApp.vue'
 import './site-theme.css'
 import './commercial.css'
 
-createApp(CommercialApp).mount('#app')
+mountPage(CommercialApp)

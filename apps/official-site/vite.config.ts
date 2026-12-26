@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
-import { rm } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -7,8 +7,35 @@ import vue from '@vitejs/plugin-vue'
 const resolveSiteFile = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
+  appType: 'mpa',
+  // The Flutter quickstart is a code sample embedded in a string, not a JS dependency.
+  optimizeDeps: { exclude: ['package:file_viewer_flutter/file_viewer_flutter.dart'] },
   plugins: [
     vue(),
+    {
+      name: 'reading-pages',
+      apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use(async (req, res, next) => {
+          try {
+            const path = req.url?.split('?')[0] ?? '/'
+            if (path === '/site-choices.js') {
+              res.setHeader('Content-Type', 'text/javascript')
+              res.end(await readFile(resolveSiteFile('../../docs/public/site-choices.js')))
+              return
+            }
+            if (!req.headers.accept?.includes('text/html')) return next()
+            const { readingRoutes, renderReading } = await server.ssrLoadModule('/src/reading/render.ts')
+            const route = readingRoutes.includes(path) ? path : path + '/'
+            if (!readingRoutes.includes(route)) return next()
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.end(await renderReading(route))
+          } catch (error) {
+            next(error)
+          }
+        })
+      }
+    },
     {
       name: 'omit-personal-donation-qr-assets',
       apply: 'build',

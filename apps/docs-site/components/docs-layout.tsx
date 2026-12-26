@@ -1,3 +1,4 @@
+import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { IconExternalLink, IconShieldCheck } from '@tabler/icons-react';
@@ -10,6 +11,7 @@ export function FileViewerDocsLayout({ children, locale }: { children: ReactNode
   const chinese = locale === 'zh';
   return (
     <>
+      <Script id="fv-document-choices" src="/site-choices.js" strategy="afterInteractive" />
       <SiteHeader locale={locale} />
       <DocsLayout
         {...baseOptions(locale)}
@@ -29,6 +31,12 @@ export function FileViewerDocsLayout({ children, locale }: { children: ReactNode
           ),
           footer: (
             <div key="docs-sidebar-footer" className="fv-sidebar-footer-group">
+              <a className="fv-sidebar-footer" data-docs-privacy="" href={site.productUrl + (chinese ? '/privacy/' : '/en/privacy/')}>
+                {chinese ? '隐私政策' : 'Privacy'}
+              </a>
+              <a className="fv-sidebar-footer" data-cookie-settings="" href={site.productUrl + (chinese ? '/privacy/#cookies' : '/en/privacy/#cookies')}>
+                {chinese ? 'Cookie 设置' : 'Cookie settings'}
+              </a>
               <a className="fv-sidebar-footer" href={site.productUrl} target="_blank" rel="noreferrer">
                 {chinese ? '访问产品官网' : 'Visit product website'}
                 <IconExternalLink size={15} stroke={1.8} aria-hidden="true" />

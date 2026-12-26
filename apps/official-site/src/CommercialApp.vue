@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
+import { pageLanguage, type PageProps } from './page'
+import { useSubpageTheme } from './useSubpageTheme'
+import SiteLinks from './components/SiteLinks.vue'
 import {
   ArrowUpRight,
   Check,
@@ -12,67 +15,14 @@ import {
 } from '@lucide/vue'
 import { FORMAT_CATALOG_SUMMARY } from './formatCatalog.generated'
 
-type Theme = 'light' | 'dark'
-
-const isZh = !window.location.pathname.startsWith('/en/')
-const themePreferenceKey = 'flyfish-site-theme-preference'
-const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
-const requestedTheme = new URLSearchParams(window.location.search).get('theme')
-
-function isTheme(value: string | null): value is Theme {
-  return value === 'light' || value === 'dark'
-}
-
-function readThemePreference() {
-  try {
-    const storedTheme = window.localStorage.getItem(themePreferenceKey)
-    if (isTheme(storedTheme)) return storedTheme
-  } catch {
-    // Storage may be unavailable in private browsing.
-  }
-}
-
-const keepThemeInUrl = ref(isTheme(requestedTheme))
-let preferredTheme = isTheme(requestedTheme) ? requestedTheme : readThemePreference()
-const theme = ref<Theme>(preferredTheme ?? (systemTheme.matches ? 'dark' : 'light'))
-const themeQuery = computed(() => (keepThemeInUrl.value ? `?theme=${theme.value}` : ''))
+const props = defineProps<PageProps>()
+const isZh = pageLanguage(props.pathname) === 'zh'
+const { theme, themeQuery, toggleTheme } = useSubpageTheme('#f4f8f6', '#06191d')
 const themeLabel = computed(() =>
   theme.value === 'dark'
     ? (isZh ? '切换到浅色主题' : 'Switch to light theme')
     : (isZh ? '切换到深色主题' : 'Switch to dark theme')
 )
-
-watch(theme, (nextTheme) => {
-  document.documentElement.dataset.theme = nextTheme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    'content', nextTheme === 'dark' ? '#06191d' : '#f4f8f6'
-  )
-}, { immediate: true })
-
-function onSystemThemeChange(event: MediaQueryListEvent) {
-  if (!preferredTheme) theme.value = event.matches ? 'dark' : 'light'
-}
-
-onMounted(() => systemTheme.addEventListener('change', onSystemThemeChange))
-onBeforeUnmount(() => systemTheme.removeEventListener('change', onSystemThemeChange))
-
-function toggleTheme() {
-  const nextTheme = theme.value === 'light' ? 'dark' : 'light'
-  preferredTheme = nextTheme
-  theme.value = nextTheme
-
-  try {
-    window.localStorage.setItem(themePreferenceKey, nextTheme)
-  } catch {
-    keepThemeInUrl.value = true
-  }
-
-  if (keepThemeInUrl.value) {
-    const url = new URL(window.location.href)
-    url.searchParams.set('theme', nextTheme)
-    window.history.replaceState(window.history.state, '', url)
-  }
-}
 
 const homeUrl = computed(() => (isZh ? '/' : '/en/') + themeQuery.value)
 const switchLocaleUrl = computed(() => (isZh ? '/en/commercial/' : '/commercial/') + themeQuery.value)
@@ -346,5 +296,6 @@ const officeApps = [
       <a :href="communityUrl">{{ isZh ? 'GitHub 社区支持' : 'GitHub community support' }}</a>
       <span>© 2026 Flyfish Dev</span>
     </footer>
+    <SiteLinks class="subpage-links" :is-zh="isZh" settings />
   </div>
 </template>
