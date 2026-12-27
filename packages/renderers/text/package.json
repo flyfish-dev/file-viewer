@@ -77,12 +77,12 @@
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.3",
     "@types/pako": "^2.0.4",
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "marked": "^18.4.2"
   },
   "devDependencies": {
     "@prettier/plugin-xml": "3.4.2",
-    "diff2html": "^3.8.17",
+    "diff2html": "^3.8.24",
     "esbuild": "0.28.2",
     "highlight.js": "^11.13.0",
     "mermaid": "12.4.1",

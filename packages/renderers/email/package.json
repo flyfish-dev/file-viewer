@@ -74,12 +74,12 @@
   },
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.3",
-    "postal-mime": "4.2.1"
+    "postal-mime": "4.3.0"
   },
   "devDependencies": {
     "@kenjiuno/msgreader": "1.29.0",
     "esbuild": "0.28.2",
-    "iconv-lite": "0.6.3",
+    "iconv-lite": "0.7.3",
     "typescript": "^6.0.3"
   },
   "fileViewer": {

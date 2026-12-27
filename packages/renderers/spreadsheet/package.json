@@ -92,7 +92,7 @@
   "dependencies": {
     "@file-viewer/core": "workspace:3.4.3",
     "@xmldom/xmldom": "^0.9.12",
-    "e-virt-table": "1.4.18",
+    "e-virt-table": "1.4.19",
     "jszip": "3.10.2",
     "styled-exceljs": "0.21.7",
     "tinycolor2": "^1.6.0",
