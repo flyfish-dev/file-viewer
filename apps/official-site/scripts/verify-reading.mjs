@@ -60,14 +60,27 @@ for (const path of missingPaths) {
   assert.doesNotMatch(missing, /google-adsense-account|rel="canonical"/)
 }
 
-async function session(browser, locale, javaScriptEnabled = true) {
+// Exercise the published CMP's contract without recording consent or serving ads.
+const consentFixture = fn => '(' + fn.toString() + ')()'
+const outsideRegion = consentFixture(() => {
+  window.__tcfapi = (name, version, notify) => notify({ gdprApplies: false, cmpStatus: 'loaded' }, true)
+  for (const callback of window.googlefc.callbackQueue) callback.CONSENT_API_READY?.()
+})
+
+async function session(browser, locale, javaScriptEnabled = true, fixture = outsideRegion) {
   const context = await browser.newContext({
     javaScriptEnabled, locale, colorScheme: 'dark', reducedMotion: 'reduce',
     serviceWorkers: 'block', viewport: { width: 1280, height: 820 }
   })
   const ads = []
+  const messages = []
   await context.route(url => ![site, docs].includes(url.origin), route => {
     const url = new URL(route.request().url())
+    if (url.origin === 'https://fundingchoicesmessages.google.com') {
+      messages.push(url.pathname)
+      if (!fixture) return route.abort()
+      return route.fulfill({ contentType: 'application/javascript', body: fixture })
+    }
     if (url.origin === 'https://pagead2.googlesyndication.com' && url.pathname === '/pagead/js/adsbygoogle.js') {
       ads.push(url.searchParams.get('client'))
       return route.fulfill({ contentType: 'application/javascript', body: '/* ad request intercepted */' })
@@ -82,7 +95,7 @@ async function session(browser, locale, javaScriptEnabled = true) {
       errors.push(page.url() + ': ' + message.text().slice(0, 250))
     }
   })
-  return { page, ads, context }
+  return { page, ads, messages, context }
 }
 
 async function checkLayout(page, path, width) {
@@ -156,7 +169,7 @@ async function checkLanguage(browser, zh, name) {
 }
 
 async function checkAdvertising(browser, url, zh) {
-  const { context, page, ads } = await session(browser, zh ? 'en-US' : 'zh-CN')
+  const { context, page, ads, messages } = await session(browser, zh ? 'en-US' : 'zh-CN')
   // Let Next finish its same-origin sidebar prefetch before a deliberate document reload.
   const settled = async () => {
     if (url.startsWith(docs + '/')) await page.waitForLoadState('networkidle')
@@ -176,6 +189,7 @@ async function checkAdvertising(browser, url, zh) {
     await box.waitFor({ state: 'attached' })
     assert.ok(await box.isHidden())
     assert.deepEqual(ads, [], url)
+    assert.deepEqual(messages, [], url)
     await settings.click()
     await box.locator('[value=yes]').click()
     await ad.waitFor({ state: 'attached' })
@@ -183,6 +197,7 @@ async function checkAdvertising(browser, url, zh) {
     await box.locator('[value=yes]').click()
     assert.equal(await ad.count(), 1, url)
     assert.deepEqual(ads, [publisher], url)
+    assert.deepEqual(messages, ['/i/' + publisher.slice(3)], url)
     await settled()
     await page.reload()
     await ad.waitFor({ state: 'attached' })
@@ -191,8 +206,69 @@ async function checkAdvertising(browser, url, zh) {
     await Promise.all([page.waitForEvent('domcontentloaded'), box.locator('[value=no]').click()])
     await box.waitFor({ state: 'attached' })
     assert.deepEqual(ads, [publisher, publisher], url)
+    assert.equal(messages.length, 2)
     assert.equal(await ad.count(), 0, url)
     await settled()
+  } finally {
+    await context.close()
+  }
+}
+
+async function checkConsentFlow(browser, url) {
+  const fixture = consentFixture(() => {
+    window.__tcfapi = (name, version, notify) => {
+      if (name !== 'addEventListener' || version !== 2) throw Error('Missing TCF listener')
+      window.sendDecision = (storage, vendor) => notify({
+        cmpStatus: 'loaded', gdprApplies: true, eventStatus: 'useractioncomplete',
+        purpose: { consents: { 1: storage } }, vendor: { consents: { 755: vendor } }
+      }, true)
+      notify({ gdprApplies: false, cmpStatus: 'loading' }, true)
+      notify({ gdprApplies: true, eventStatus: 'cmpuishown' }, true)
+    }
+    window.googlefc.showRevocationMessage = () => { window.reopened = true }
+    for (const callback of window.googlefc.callbackQueue) callback.CONSENT_API_READY?.()
+  })
+  const { context, page, ads, messages } = await session(browser, 'en-US', true, fixture)
+  const settings = page.locator('[data-cookie-settings]:visible').last()
+  try {
+    await page.goto(url)
+    await page.locator('#fv-choices [value=yes]').click()
+    await page.waitForFunction(() => !!window.sendDecision)
+    assert.deepEqual(ads, [])
+    await page.evaluate(() => { window.sendDecision(false, true); window.sendDecision(true, false) })
+    assert.equal(await page.locator('script[src*="adsbygoogle.js"]').count(), 0)
+    await settings.click()
+    await page.locator('#fv-choices [value=manage]').click()
+    assert.ok(await page.evaluate(() => window.reopened))
+    await page.evaluate(() => { window.sendDecision(true, true); window.sendDecision(true, true) })
+    await page.locator('script[src*="adsbygoogle.js"]').waitFor({ state: 'attached' })
+    await page.waitForLoadState('networkidle')
+    assert.deepEqual(ads, [publisher])
+    assert.equal(messages.length, 1)
+    await Promise.all([page.waitForEvent('domcontentloaded'), page.evaluate(() => window.sendDecision(false, false))])
+    await page.waitForFunction(() => !!window.sendDecision)
+    assert.equal(await page.locator('script[src*="adsbygoogle.js"]').count(), 0)
+    assert.deepEqual(ads, [publisher])
+  } finally {
+    await context.close()
+  }
+}
+
+async function checkUnavailable(browser, url, preview) {
+  const { context, page, ads, messages } = await session(browser, 'en-US', true, preview ? outsideRegion : null)
+  try {
+    await page.goto(url + (preview ? '?fc=alwaysshow&fctype=gdpr' : ''))
+    const box = page.locator('#fv-choices')
+    await box.locator('[value=yes]').click()
+    await box.locator('[role=status]').filter({ hasText: preview ? 'preview' : 'try again' }).waitFor()
+    assert.equal(await box.locator('[value=yes]').innerText(), 'Try again')
+    if (preview) assert.equal(await page.evaluate(() => localStorage.getItem('fv-ad-choice-v1')), null)
+    if (captures) await box.screenshot({ path: captures + '/' + browser.browserType().name() + (preview ? '-preview' : '-unavailable') + '.png' })
+    assert.equal(messages.length, 1)
+    assert.deepEqual(ads, [])
+    await box.locator('[value=no]').click()
+    await page.waitForLoadState('networkidle')
+    assert.deepEqual(ads, [])
   } finally {
     await context.close()
   }
@@ -204,6 +280,8 @@ for (const engine of [chromium, webkit]) {
   })
   try {
     if (engine === chromium) await noScript(browser)
+    for (const url of [site + '/en/', docs + '/guide/usage']) await checkConsentFlow(browser, url)
+    for (const preview of [true, false]) await checkUnavailable(browser, site + '/en/', preview)
     for (const zh of [true, false]) {
       const base = zh ? '/' : '/en/'
       await checkLanguage(browser, zh, engine.name())
