@@ -7,7 +7,9 @@
   const zh = document.documentElement.lang.startsWith('zh')
   const privacy = (location.hostname === 'doc.file-viewer.app' || document.querySelector('[data-docs-privacy]')
     ? 'https://file-viewer.app' : '') + (zh ? '/privacy/' : '/en/privacy/')
-  const preview = new URLSearchParams(location.search).get('fc') === 'alwaysshow'
+  const params = new URLSearchParams(location.search)
+  const preview = params.get('fc') === 'alwaysshow'
+  const inspect = preview && params.get('cmpdebug') === '1'
   const text = zh ? {
     title: '广告与 Cookie', privacy: '隐私政策', no: '拒绝', yes: '允许', close: '关闭',
     body: '如果您允许，Google 和合作伙伴可以用 Cookie 和设备信息展示广告、统计效果。Google 可能会另行征求您的同意。拒绝也能正常阅读。',
@@ -60,8 +62,20 @@
   let choice
   let started = false
   let failed = false
+  let retryDownload
   let ad
   try { choice = localStorage.getItem(key) } catch { /* No persisted permission. */ }
+
+  // This one-shot flag restores the panel, never permission. Only a saved
+  // affirmative choice can restart an initialized CMP on a fresh document.
+  const retryKey = 'fv-cmp-retry-ui'
+  let retrying = false
+  if (!preview && choice === 'yes') {
+    try {
+      retrying = sessionStorage.getItem(retryKey) === '1'
+      if (retrying) sessionStorage.removeItem(retryKey)
+    } catch { /* The settings button remains available without storage. */ }
+  }
 
   function updateAds(permitted) {
     if (choice !== 'yes' || preview || failed) return
@@ -82,32 +96,77 @@
   function startConsent(interactive = false) {
     if (!publisher || choice !== 'yes' || started || window.top !== window) return
     started = true
-    status.textContent = text.loading
-    const timer = setTimeout(unavailable, 10000)
-    function unavailable() {
+    let timer
+    let scriptState = 'pending'
+    let apiReady = false
+    // Optional, local-only diagnostics for a forced preview. Don't expose
+    // request URLs, cookie values, consent strings or publisher identifiers.
+    function diagnose(reason, data) {
+      if (!inspect) return
+      const diagnostic = document.createElement('span')
+      diagnostic.style.cssText = 'display:block;color:inherit;margin-top:6px;white-space:normal;overflow-wrap:anywhere;font:12px/1.5 monospace'
+      const render = value => {
+        const display = value?.displayStatus
+        const gdpr = value?.gdprApplies
+        // The timing entry need not exist yet during the script's own callback.
+        const seen = reason === 'timeout' && window.performance?.getEntriesByType?.('resource')
+          .some(resource => resource.name.startsWith('https://fundingchoicesmessages.google.com/f/'))
+        diagnostic.textContent = [
+          reason, 'script=' + (apiReady ? 'loaded' : scriptState), 'api=' + (apiReady ? 'ready' : 'waiting'),
+          ...(reason === 'timeout' ? ['messageTiming=' + (seen ? 'seen' : 'unknown')] : []),
+          'displayStatus=' + (['disabled', 'hidden', 'visible'].includes(display) ? display : 'unknown'),
+          'gdprApplies=' + (typeof gdpr === 'boolean' ? gdpr : 'unknown')
+        ].join(' ')
+      }
+      render(data)
+      status.append(diagnostic)
+      try {
+        window.__tcfapi?.('ping', 2, result => { if (result) render(result) })
+      } catch { /* A broken API cannot change the decision. */ }
+    }
+    function waitForMessage() {
+      failed = false
+      retryDownload = undefined
+      status.textContent = text.loading
+      allow.disabled = retrying
+      if (retrying) box.hidden = false
+      timer = setTimeout(() => unavailable('timeout'), 10000)
+    }
+    function unavailable(reason = 'api-error') {
       clearTimeout(timer)
       if (failed || choice !== 'yes') return
       failed = true
       status.textContent = text.unavailable
+      diagnose(reason)
+      allow.disabled = false
       allow.textContent = text.retry
       manage.hidden = true
-      if (interactive || preview) box.hidden = false
+      if (interactive || preview || retrying) box.hidden = false
       if (ad) location.reload()
+    }
+    function finishWait() {
+      clearTimeout(timer)
+      allow.disabled = false
+      allow.textContent = text.yes
+      if (retrying) box.hidden = true
+      retrying = false
     }
     function onConsent(data, success) {
       if (failed || choice !== 'yes') return
       if (!success || !data || data.cmpStatus === 'error') return unavailable()
       if (data.eventStatus === 'cmpuishown') {
-        clearTimeout(timer)
+        finishWait()
+        status.textContent = ''
         box.hidden = true
         return
       }
       if (data.cmpStatus !== 'loaded') return
       if (data.gdprApplies === false) {
-        clearTimeout(timer)
+        finishWait()
         status.textContent = preview ? text.inactive : ''
         if (preview) {
           failed = true
+          diagnose('inactive', data)
           allow.textContent = text.retry
           box.hidden = false
         } else updateAds(true)
@@ -115,7 +174,7 @@
       }
       if (data.gdprApplies !== true) return
       if (!['tcloaded', 'useractioncomplete'].includes(data.eventStatus)) return
-      clearTimeout(timer)
+      finishWait()
       manage.hidden = typeof window.googlefc.showRevocationMessage !== 'function'
       // Purpose 1 (device storage) and Google Advertising Products (vendor 755).
       // Google evaluates the full TCF record for any further processing.
@@ -124,20 +183,36 @@
       updateAds(allowed)
     }
     const fc = window.googlefc = window.googlefc || {}
+    waitForMessage()
     fc.callbackQueue = fc.callbackQueue || []
     fc.callbackQueue.push({
       CONSENT_API_READY() {
-        if (failed || choice !== 'yes') return
+        if (failed || choice !== 'yes' || apiReady) return
+        apiReady = true
         if (typeof window.__tcfapi !== 'function') return unavailable()
         try { window.__tcfapi('addEventListener', 2, onConsent) } catch { unavailable() }
       }
     })
-    if (document.querySelector('script[src^="https://fundingchoicesmessages.google.com/i/"]')) return
-    const tag = document.createElement('script')
-    tag.async = true
-    tag.src = 'https://fundingchoicesmessages.google.com/i/' + encodeURIComponent(publisher.replace(/^ca-/, ''))
-    tag.onerror = unavailable
-    document.head.append(tag)
+    function download() {
+      if (document.querySelector('script[src^="https://fundingchoicesmessages.google.com/i/"]')) return
+      scriptState = 'pending'
+      const tag = document.createElement('script')
+      tag.async = true
+      tag.src = 'https://fundingchoicesmessages.google.com/i/' + encodeURIComponent(publisher.replace(/^ca-/, ''))
+      tag.onload = () => { scriptState = 'loaded' }
+      tag.onerror = () => {
+        scriptState = 'error'
+        tag.remove()
+        // A failed download has not run. Reuse the one registered callback.
+        retryDownload = () => {
+          waitForMessage()
+          download()
+        }
+        unavailable('download-error')
+      }
+      document.head.append(tag)
+    }
+    download()
   }
   function dismiss() {
     box.hidden = true
@@ -163,7 +238,16 @@
       if (choice === 'yes' && !manage.hidden) window.googlefc?.showRevocationMessage?.()
       return
     }
-    if (action === 'yes' && failed) return location.reload()
+    if (action === 'yes' && failed) {
+      if (choice !== 'yes') return location.reload()
+      retrying = true
+      if (retryDownload) return retryDownload()
+      // Never insert a second copy of an SDK that may already be running.
+      if (!preview) {
+        try { sessionStorage.setItem(retryKey, '1') } catch { /* No permission is inferred. */ }
+      }
+      return location.reload()
+    }
     const revoke = choice === 'yes' && action === 'no'
     choice = action
     if (!preview) {
@@ -181,5 +265,5 @@
     else startConsent()
   })
   if (publisher && choice !== 'yes' && choice !== 'no') box.hidden = false
-  startConsent()
+  startConsent(retrying)
 })()

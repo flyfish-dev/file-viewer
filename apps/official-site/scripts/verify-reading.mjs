@@ -78,8 +78,9 @@ async function session(browser, locale, javaScriptEnabled = true, fixture = outs
     const url = new URL(route.request().url())
     if (url.origin === 'https://fundingchoicesmessages.google.com') {
       messages.push(url.pathname)
-      if (!fixture) return route.abort()
-      return route.fulfill({ contentType: 'application/javascript', body: fixture })
+      const body = typeof fixture === 'function' ? fixture(messages.length) : fixture
+      if (!body) return route.abort()
+      return route.fulfill({ contentType: 'application/javascript', body })
     }
     if (url.origin === 'https://pagead2.googlesyndication.com' && url.pathname === '/pagead/js/adsbygoogle.js') {
       ads.push(url.searchParams.get('client'))
@@ -257,16 +258,86 @@ async function checkConsentFlow(browser, url) {
 async function checkUnavailable(browser, url, preview) {
   const { context, page, ads, messages } = await session(browser, 'en-US', true, preview ? outsideRegion : null)
   try {
-    await page.goto(url + (preview ? '?fc=alwaysshow&fctype=gdpr' : ''))
+    await page.goto(url + (preview ? '?fc=alwaysshow&fctype=gdpr&cmpdebug=1' : ''))
     const box = page.locator('#fv-choices')
     await box.locator('[value=yes]').click()
     await box.locator('[role=status]').filter({ hasText: preview ? 'preview' : 'try again' }).waitFor()
     assert.equal(await box.locator('[value=yes]').innerText(), 'Try again')
-    if (preview) assert.equal(await page.evaluate(() => localStorage.getItem('fv-ad-choice-v1')), null)
+    if (preview) {
+      assert.equal(await page.evaluate(() => localStorage.getItem('fv-ad-choice-v1')), null)
+      assert.match(await box.locator('[role=status]').innerText(), /gdprApplies=false/)
+    }
     if (captures) await box.screenshot({ path: captures + '/' + browser.browserType().name() + (preview ? '-preview' : '-unavailable') + '.png' })
     assert.equal(messages.length, 1)
     assert.deepEqual(ads, [])
     await box.locator('[value=no]').click()
+    await page.waitForLoadState('networkidle')
+    assert.deepEqual(ads, [])
+  } finally {
+    await context.close()
+  }
+}
+
+async function checkMessageRetry(browser, url) {
+  const { context, page, messages, ads } = await session(browser, 'en-US', true, n => n === 1 ? null : outsideRegion)
+  const box = page.locator('#fv-choices')
+  try {
+    await page.goto(url)
+    await box.locator('[value=yes]').click()
+    await box.getByText('Try again', { exact: true }).waitFor()
+    assert.deepEqual(ads, [])
+    await page.evaluate(() => { window.originalArticle = document.body })
+    await box.locator('[value=yes]').click()
+    await page.locator('script[src*="adsbygoogle.js"]').waitFor({ state: 'attached' })
+    assert.ok(await page.evaluate(() => window.originalArticle === document.body), 'Retry replaced the whole page')
+    assert.equal(messages.length, 2)
+    assert.deepEqual(ads, [publisher])
+    assert.equal(await page.locator('script[src*="fundingchoicesmessages.google.com"]').count(), 1)
+    assert.ok(await box.isHidden())
+  } finally {
+    await context.close()
+  }
+}
+
+async function checkMessageTimeout(browser, url, preview) {
+  // The SDK can finish loading without delivering a usable TCF event.
+  const waiting = consentFixture(() => {
+    window.__tcfapi = (name, version, send) => {
+      if (name === 'ping') return send({ cmpStatus: 'loaded', displayStatus: 'disabled', gdprApplies: true })
+      window.lateDecision = () => send({ cmpStatus: 'loaded', gdprApplies: false }, true)
+    }
+    for (const cb of window.googlefc.callbackQueue) cb.CONSENT_API_READY?.()
+  })
+  const { context, page, messages, ads } = await session(browser, 'en-US', true, waiting)
+  const box = page.locator('#fv-choices')
+  try {
+    await page.goto(url + (preview ? '?fc=alwaysshow&fctype=gdpr&cmpdebug=1' : '?cmpdebug=1'))
+    await box.waitFor()
+    // A reload while Next is prefetching the sidebar aborts those requests in WebKit.
+    await page.waitForLoadState('networkidle')
+    await page.clock.install()
+    await box.locator('[value=yes]').click()
+    await page.waitForFunction(() => !!window.lateDecision)
+    await page.clock.fastForward(11000)
+    await box.getByText('Try again', { exact: true }).waitFor()
+    await page.evaluate(() => window.lateDecision())
+    assert.equal(await page.locator('script[src*="adsbygoogle.js"]').count(), 0)
+    const note = await box.locator('[role=status]').innerText()
+    if (preview) {
+      assert.match(note, /timeout script=loaded api=ready messageTiming=unknown displayStatus=disabled gdprApplies=true/)
+      assert.equal(await page.evaluate(() => localStorage.getItem('fv-ad-choice-v1')), null)
+    } else {
+      assert.doesNotMatch(note, /displayStatus|timeout/)
+      await Promise.all([page.waitForEvent('domcontentloaded'), box.locator('[value=yes]').click()])
+      await page.waitForFunction(() => !!window.lateDecision)
+      await box.locator('[role=status]').filter({ hasText: 'Loading Google' }).waitFor()
+      await page.waitForLoadState('networkidle')
+      await page.clock.fastForward(11000)
+      await box.getByText('Try again', { exact: true }).waitFor()
+      assert.equal(messages.length, 2)
+    }
+    if (preview) await box.locator('[value=no]').click()
+    else await Promise.all([page.waitForEvent('domcontentloaded'), box.locator('[value=no]').click()])
     await page.waitForLoadState('networkidle')
     assert.deepEqual(ads, [])
   } finally {
@@ -280,6 +351,8 @@ for (const engine of [chromium, webkit]) {
   })
   try {
     if (engine === chromium) await noScript(browser)
+    await checkMessageRetry(browser, site + '/en/')
+    for (const preview of [true, false]) await checkMessageTimeout(browser, docs + '/guide/usage', preview)
     for (const url of [site + '/en/', docs + '/guide/usage']) await checkConsentFlow(browser, url)
     for (const preview of [true, false]) await checkUnavailable(browser, site + '/en/', preview)
     for (const zh of [true, false]) {
