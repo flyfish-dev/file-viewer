@@ -1,6 +1,6 @@
 import type { ParsedEmailView } from './email.js';
 import type { MsgNotice } from './msgMessages.js';
-import { openMsgContainer, MAX_MSG_BYTES, MAX_ATTACHMENTS, MAX_RECIPIENTS, type MsgStream } from './msgCfb.js';
+import { openMsgContainer, MAX_MSG_BYTES, MAX_ATTACHMENTS, MAX_RECIPIENTS, type MsgStorage, type MsgStream } from './msgCfb.js';
 import { createEmailImageResource, normalizeEmailResourceId } from './emailHtml.js';
 import { decompressMsgRtf, extractMsgRtf } from './msgRtf.js';
 import { decodeEmailHtmlBytes, msgCodepageLabel } from './msgEncoding.js';
@@ -252,6 +252,24 @@ export function captureMsgProperty(
   fields[name] = value;
 }
 
+// Some exporters omit PidTagMessageCodepage (0x3FFD). Fall back to the ANSI
+// code page declared in the compressed RTF header (e.g. \ansicpg936).
+function msgRtfCodepage(message: MsgStorage): number | undefined {
+  const stream = message.children.find(
+    (item): item is MsgStream => !('children' in item) && /^__substg1\.0_10090102$/i.test(item.name)
+  );
+  if (!stream || stream.size > MAX_BODY_CHARS) return undefined;
+  try {
+    const rtf = decompressMsgRtf(stream.read());
+    const head = new TextDecoder('windows-1252').decode(rtf.subarray(0, 4096));
+    const match = /\\ansicpg(\d{1,5})(?!\d)/.exec(head);
+    const codepage = match ? Number(match[1]) : 0;
+    return codepage > 0 ? codepage : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function parseMsg(
   buffer: ArrayBuffer,
   filename: string,
@@ -260,7 +278,8 @@ export async function parseMsg(
   signal?: AbortSignal
 ): Promise<ParsedEmailView> {
   signal?.throwIfAborted();
-  const { message, info: { messageCodepage } } = openMsgContainer(buffer);
+  const { message, info } = openMsgContainer(buffer);
+  const messageCodepage = info.messageCodepage || msgRtfCodepage(message);
   const module = await import('./msgReader.js');
   const label = msgCodepageLabel(messageCodepage);
   const ansiEncoding = messageCodepage

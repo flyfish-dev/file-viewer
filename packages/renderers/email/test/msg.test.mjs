@@ -533,3 +533,24 @@ test('embedded MSG: enforce attachment limits before opening the child', () => {
   for (let i = 0; i <= 1024; i++) streams[embeddedPath + '__attach_version1.0_#' + i + '/' + rootProps] = new Uint8Array(8);
   assert.throws(() => inspectMsgContainer(writeCompoundFile(streams)), /recipient\/attachment limit/);
 });
+
+test('installed reader: missing PidTagMessageCodepage falls back to the RTF header code page', { skip: unitOnly && 'installed parser integration' }, async t => {
+  const gbk = Uint8Array.of(0xb9, 0xab, 0xca, 0xbd, 0x3a, 0x20, 0xd6, 0xd0, 0xce, 0xc4, 0x00); // "公式: 中文"
+  const rtf = String.raw`{\rtf1\ansi\ansicpg936{\fonttbl{\f0\fswiss\fcharset134 Simsun;}}\f0 \'b9\'ab\'ca\'bd: \'d6\'d0\'ce\'c4}`;
+  const parsed = await parseMsg(createMsgFixture({
+    attachments: false, html: false, ansi: true, ansiBytes: gbk, representedAnsi: gbk, omitMessageCodepage: true, rtf, compressedRtf: true,
+  }), 'mail.msg', ...resources(t));
+  assert.equal(parsed.subject, '公式: 中文');
+  assert.equal(parsed.text, '公式: 中文');
+  assert.equal(parsed.from[0]?.name, '公式: 中文');
+});
+
+test('installed reader: explicit PidTagMessageCodepage takes precedence over RTF header code page', { skip: unitOnly && 'installed parser integration' }, async t => {
+  const gbk = Uint8Array.of(0xd6, 0xd0, 0xce, 0xc4, 0x00); // "中文" in GBK (cp936)
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl{\f0 Arial;}}\f0 hello}`;
+  const parsed = await parseMsg(createMsgFixture({
+    attachments: false, html: false, ansi: true, ansiCodepage: 936, ansiBytes: gbk, rtf, compressedRtf: true,
+  }), 'mail.msg', ...resources(t));
+  assert.equal(parsed.subject, '中文');
+  assert.equal(parsed.text, '中文');
+});
