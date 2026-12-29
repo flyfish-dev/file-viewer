@@ -35,6 +35,10 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600, must-revalidate
 
+/schemas/*
+  Content-Type: application/schema+json; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
+
 /software.json
   Content-Type: application/json; charset=utf-8
   Cache-Control: public, max-age=3600, must-revalidate

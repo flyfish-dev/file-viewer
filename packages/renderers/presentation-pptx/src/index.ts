@@ -438,18 +438,27 @@ export default async function renderPptx(
   context?.registerThumbnailAdapter?.({
     captureSource: 'embedded',
     beforeCapture: async ({ signal }) => {
-      const hasFirstVisual = () => Boolean(
-        viewer?.thumbnailDataUrl || surface.querySelector('.slide, .flyfish-pptx-thumbnail')
-      );
+      const hasFirstVisual = () => {
+        if (viewer?.thumbnailDataUrl) return true;
+        const first = surface.querySelector('.slide, .flyfish-pptx-thumbnail');
+        if (!first) return false;
+        // The live chart may be measurable but still paint-gated while its
+        // axis labels and plot settle. Do not capture a permanently blank chart
+        // in the thumbnail. Hidden authored shapes and later slides must not
+        // delay the cover; the generator already supplies a bounded abort signal.
+        return !Array.from(first.querySelectorAll<HTMLElement>('[data-pptx-chart-arranging]')).some(chart =>
+          chart.clientWidth > 0 && chart.clientHeight > 0 &&
+          targetWindow?.getComputedStyle(chart).visibility !== 'hidden'
+        );
+      };
       while ((state === 'loading' || (state === 'ready' && !hasFirstVisual())) && !disposed) {
-        if (signal?.aborted) {
-          throw signal.reason;
-        }
+        signal?.throwIfAborted();
         await new Promise(resolve => {
           if (targetWindow) targetWindow.setTimeout(resolve, 16);
           else setTimeout(resolve, 16);
         });
       }
+      signal?.throwIfAborted();
       if (state === 'error') {
         throw new Error(errorMessage || t('presentation.error.parseFailed'));
       }

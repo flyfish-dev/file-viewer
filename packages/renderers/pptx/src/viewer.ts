@@ -9,7 +9,7 @@ import type { PptxSlidePlayback } from './playback-types';
 import type { PptxPresentationState } from './presentation';
 import { hasInlinePicturePayload, preparePptxSlide, sanitizePptxCss, sanitizePptxMarkup } from './sanitize';
 import { ensurePptxViewerStyles, pptxViewerCss } from './styles';
-import type { PptxDiagnosticError, PptxSlideSize, PptxViewerOptions, PptxWorkerMessage } from './types';
+import type { PptxDiagnosticError, PptxSlideSize, PptxStepState, PptxViewerOptions, PptxWorkerMessage } from './types';
 import { createPptxWorker } from './worker';
 import { selectSlideWindow, type SlideWindowOptions } from './slide-window';
 
@@ -158,6 +158,7 @@ export class PptxViewer {
   private readonly buffer: ArrayBuffer | PptxDocument;
   private readonly sourceNumbers: number[] = [];
   private currentNumber = 0;
+  private lastStepState?: PptxStepState;
   private releaseRequest?: () => void;
   private resolveReady!: () => void;
   private rejectReady!: (error: unknown) => void;
@@ -239,12 +240,41 @@ export class PptxViewer {
     return this.currentNumber || this.sourceNumbers[0] || 1;
   }
 
+  get stepState(): PptxStepState {
+    const show = !this.disposed && this.presentation?.active ? this.presentation : null;
+    const position = show ? show.slideNumber - 1 : this.sourceNumbers.indexOf(this.slideNumber);
+    const available = !this.disposed && position >= 0 && position < this.sourceNumbers.length;
+    const stepIndex = show?.stepIndex ?? 0, stepCount = show?.stepCount ?? 0;
+    return {
+      slideNumber: this.sourceNumbers[position] ?? this.slideNumber, stepIndex, stepCount,
+      canPrevStep: available && (stepIndex > 0 || position > 0),
+      canNextStep: available && (stepIndex < stepCount || position + 1 < this.sourceNumbers.length),
+    };
+  }
+
+  get canPrevStep() { return this.stepState.canPrevStep; }
+  get canNextStep() { return this.stepState.canNextStep; }
+
+  /** @internal A click step can change without changing the current page. */
+  emitStepChange() {
+    const notify = this.options.onStepChange;
+    if (!notify || this.disposed || !this.completed) return;
+    const state = this.stepState, previous = this.lastStepState;
+    if (previous && previous.slideNumber === state.slideNumber && previous.stepIndex === state.stepIndex &&
+        previous.stepCount === state.stepCount && previous.canPrevStep === state.canPrevStep &&
+        previous.canNextStep === state.canNextStep) return;
+    // Keep our comparison snapshot independent of host code and reentrant navigation.
+    this.lastStepState = { ...state };
+    notify(state);
+  }
+
   private notifySlide(position: number) {
     const number = this.sourceNumbers[position - 1];
     if (!this.disposed && number && number !== this.currentNumber) {
       this.currentNumber = number;
       this.options.onSlideChange?.(number);
     }
+    this.emitStepChange();
   }
 
   goToSlide(number: number): boolean {
@@ -403,6 +433,7 @@ export class PptxViewer {
   emitPresentationChange(state: PptxPresentationState) {
     this.scheduleSlideWindowUpdate();
     if (state.active) this.notifySlide(state.slideNumber);
+    else this.emitStepChange();
     this.options.onPresentationChange?.(state);
   }
 
@@ -586,9 +617,10 @@ export class PptxViewer {
           this.slidePlayback.set(this.totalSlides, message.playback);
         }
         if (this.shouldWindowSlides()) {
-          this.appendWindowedSlide(html, this.totalSlides);
+          this.appendWindowedSlide(html, this.totalSlides, message.pageTitle);
         } else {
           const element = appendHtml(this.content, html);
+          if (message.pageTitle) element?.setAttribute('data-page-title', message.pageTitle);
           this.configureLinks(element);
           if (!failed) this.hydrateMedia(element);
           this.scheduleResize();
@@ -699,8 +731,10 @@ export class PptxViewer {
     );
   }
 
-  private appendWindowedSlide(html: string, slideNumber: number) {
+  private appendWindowedSlide(html: string, slideNumber: number, pageTitle?: string) {
     const record = this.createWindowedSlideRecord(html, slideNumber || this.slideRecords.length + 1);
+    // Keep the title on the stable shell even when the slide body is unmounted.
+    if (pageTitle) record.slot.dataset.pageTitle = pageTitle;
     this.slideRecords.push(record);
     this.content.append(record.slot);
 
@@ -1116,6 +1150,9 @@ export class PptxViewer {
     // A cloned canvas has no pixels. The authored SVG and model poster are
     // already in this snapshot, so discard only the live rendering layers.
     content.querySelectorAll('canvas[data-pptx-backdrop], canvas[data-pptx-model-scene], div[data-pptx-duotone]').forEach(element => element.remove());
+    // Snapshots have no active layout observer to reveal a chart prepared
+    // during this export. Never serialize a transient screen-only paint gate.
+    content.querySelectorAll('[data-pptx-chart-arranging]').forEach(chart => chart.removeAttribute('data-pptx-chart-arranging'));
     content.querySelectorAll('[data-pptx-static-hidden]').forEach(element => element.remove());
     content.querySelectorAll('[data-pptx-playback-text]').forEach(element => element.replaceWith(element.textContent ?? ''));
     content.querySelectorAll('[data-pptx-playback-hidden], .is-transition-outgoing').forEach(element => {
@@ -1160,6 +1197,7 @@ export class PptxViewer {
     }
     this.scheduleResize();
     this.resolveReady();
+    this.emitStepChange();
     this.options.onRenderComplete?.();
   }
 

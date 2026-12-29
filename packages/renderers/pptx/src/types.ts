@@ -79,6 +79,17 @@ export interface PptxDiagnosticError {
   hint?: string;
 }
 
+/** The next/previous commands follow the selected pages and their playable click steps. */
+export interface PptxStepState {
+  /** One-based original slide number, including in a filtered deck. */
+  readonly slideNumber: number;
+  /** Consumed manual steps on this slide. Timed entrances and object triggers are separate. */
+  readonly stepIndex: number;
+  readonly stepCount: number;
+  readonly canPrevStep: boolean;
+  readonly canNextStep: boolean;
+}
+
 export interface PptxViewerOptions extends PptxDocumentOptions {
   /** The host owns the controls, keyboard and gestures in single mode. */
   mode?: 'list' | 'single';
@@ -89,6 +100,8 @@ export interface PptxViewerOptions extends PptxDocumentOptions {
   interactive?: boolean;
   externalLinkPolicy?: 'allow' | 'block';
   onSlideChange?: (slideNumber: number) => void;
+  /** Called for the initial playable position and subsequent step or page changes. */
+  onStepChange?: (state: PptxStepState) => void;
   /** Return false to handle navigation entirely in the host. */
   onInternalSlideLink?: (slideNumber: number) => boolean | void;
   styleRoot?: ShadowRoot;
@@ -119,6 +132,8 @@ export interface PptxWorkerMessage {
   data?: unknown;
   slide_num?: number;
   file_name?: string;
+  /** Authored name or title for host-owned slide navigation. */
+  pageTitle?: string;
   charts?: PptxChartCollection;
   playback?: PptxSlidePlayback;
 }

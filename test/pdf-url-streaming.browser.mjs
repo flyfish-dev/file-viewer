@@ -168,7 +168,11 @@ const serve = async (req,res) => {
     res.on('finish',()=>{entry.completed=true});
     res.setHeader('Accept-Ranges','bytes');res.setHeader('Content-Type','application/pdf');
     const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+    if (url.searchParams.has('fail-response')) {entry.status=503;res.writeHead(503).end();return;}
     if (match) {
+      if(url.searchParams.has('range-delay'))await new Promise(resolve=>setTimeout(resolve,300));
+      if(res.destroyed)return;
+      if(url.searchParams.has('fail-range')) {entry.status=503;res.writeHead(503).end();return;}
       const start=+match[1],end=Math.min(match[2]?+match[2]:data.length-1,data.length-1);
       if(start>end){entry.status=416;res.writeHead(416).end();return;}
       entry.status=206;entry.bytes=end-start+1;res.writeHead(206,{'Content-Range':`bytes ${start}-${end}/${data.length}`,'Content-Length':end-start+1});res.end(data.subarray(start,end+1));return;
@@ -182,6 +186,13 @@ const serve = async (req,res) => {
   }
   try {
     if (url.pathname === '/') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%}#host{height:740px;width:1000px}</style><div id="host"></div><script type="module" src="/browser/entry.js"></script>');return;}
+    if(url.pathname==='/pdfjs/legacy/build/pdf.test-range-reader.mjs'){
+      // Expose the real staged internal reader only inside the browser test.
+      // This keeps the shipped PDF.js exports intact and lets us control a
+      // pre-pull cancellation independently of Worker message timing.
+      res.setHeader('Content-Type','text/javascript');
+      res.end((await readFile(path.join(runtime,'legacy/build/pdf.mjs'),'utf8'))+'\nexport { PDFFetchStreamReader, PDFFetchStreamRangeReader, cancelFetchStreamReader };\n');return;
+    }
     let base,relative;
     if(url.pathname.startsWith('/browser/')){base=bundleDir;relative=url.pathname.slice(9);}
     else if(url.pathname.startsWith('/pdfjs/')){base=runtime;relative=url.pathname.slice(7);}
@@ -324,6 +335,100 @@ for(const browserName of (process.env.FILE_VIEWER_TEST_BROWSERS || 'chromium,web
         report.cases.push({browser:browserName,wrapper,mode:'replace-and-unmount-during-transport',before,network:structuredClone(requests.filter(r=>r.id===oldId||r.id===newId||r.id===disposeId)),status:'passed'});console.log('PASS',oldId);
       }finally{await page.close();}
     }
+    // A Range fetch starts in its reader constructor; a Worker may cancel it
+    // before the first Pull ever calls read(). Exercise that real Fetch abort
+    // deterministically, not by relying on the host scheduling race.
+    const transportPage=await browser.newPage(),transportErrors=[];
+    transportPage.on('pageerror',error=>transportErrors.push(error.message));
+    try {
+      await transportPage.goto(origins[0]+'/');
+      await transportPage.evaluate(async()=>{
+        const {PDFFetchStreamReader,PDFFetchStreamRangeReader,AbortException}=await import('/pdfjs/legacy/build/pdf.test-range-reader.mjs');
+        window.rangeLifecycle={
+          create(url){this.reader=new PDFFetchStreamRangeReader({_source:{url,withCredentials:false},headers:new Headers(),_responseOrigin:location.origin},0,65536);},
+          createFull(url){this.reader=new PDFFetchStreamReader({_source:{url,withCredentials:false,disableRange:false,disableStream:false,rangeChunkSize:65536},isHttp:true,headers:new Headers(),_responseOrigin:null});},
+          headers(){return this.reader.headersReady;},
+          abortFetch(){this.reader._abortController.abort();},
+          read(){return this.reader.read().then(()=>({resolved:true}),error=>({name:error.name,status:error.status??null,message:error.message}));},
+          cancel(){this.reader.cancel(new AbortException('Explicitly cancelled by the test transport.'));},
+          start(){this.pending=this.read();},
+          wait(){return this.pending;}
+        };
+      });
+      const abandonId=browserName+'-range-abandoned-before-pull';
+      await transportPage.evaluate(url=>window.rangeLifecycle.create(url),origins[0]+'/large.pdf?case='+abandonId+'&range-delay=1');
+      await assertRequest(abandonId);
+      await transportPage.evaluate(()=>{window.rangeLifecycle.cancel();window.rangeLifecycle.cancel();});
+      await transportPage.waitForTimeout(450);
+      assert.deepEqual(transportErrors,[], 'Explicit cancellation before first pull must not orphan range readiness rejection');
+      const abandoned=await transportPage.evaluate(()=>window.rangeLifecycle.read());
+      assert.equal(abandoned.name,'AbortError','A later read must still see the original fetch rejection');
+
+      const activeId=browserName+'-range-read-before-cancel';
+      await transportPage.evaluate(url=>{window.rangeLifecycle.create(url);window.rangeLifecycle.start();},origins[0]+'/large.pdf?case='+activeId+'&range-delay=1');
+      await assertRequest(activeId);await transportPage.evaluate(()=>window.rangeLifecycle.cancel());
+      const canceled=await transportPage.evaluate(()=>window.rangeLifecycle.wait());
+      assert.equal(canceled.name,'AbortError','An outstanding read must retain its cancellation rejection');
+
+      const failureId=browserName+'-range-active-http-503';
+      await transportPage.evaluate(url=>{window.rangeLifecycle.create(url);window.rangeLifecycle.start();},origins[0]+'/large.pdf?case='+failureId+'&fail-range=1');
+      await assertRequest(failureId);
+      const failed=await transportPage.evaluate(()=>window.rangeLifecycle.wait());
+      assert.equal(failed.name,'ResponseException');assert.equal(failed.status,503);
+      await transportPage.waitForTimeout(100);
+      assert.deepEqual(transportErrors,[],'Handled active failures must not create extra unhandled rejections');
+
+      // The actual full Reader can be canceled again by transport destruction
+      // after its own Fetch has already aborted. Force that legal lifecycle
+      // ordering using the native network response, not a fabricated rejected
+      // promise, then verify repeated cancel is harmless.
+      const fullId=browserName+'-full-already-aborted';
+      await transportPage.evaluate(url=>{window.rangeLifecycle.createFull(url);return window.rangeLifecycle.headers();},origins[0]+'/large.pdf?case='+fullId);
+      await assertRequest(fullId);
+      await transportPage.evaluate(()=>window.rangeLifecycle.abortFetch());
+      const fullAborted=await transportPage.evaluate(()=>window.rangeLifecycle.read());
+      assert.equal(fullAborted.name,'AbortError');
+      await transportPage.evaluate(()=>{window.rangeLifecycle.cancel();window.rangeLifecycle.cancel();});
+      await transportPage.waitForTimeout(450);
+      assert.deepEqual(transportErrors,[],'Repeated cancellation of an already aborted Fetch reader must not reject detached native cancellation promises');
+      report.transportControls ||= [];
+      report.transportControls.push({browser:browserName,abandoned,canceled,failed,fullAborted,network:structuredClone(requests.filter(r=>[abandonId,activeId,failureId,fullId].includes(r.id)))});
+      console.log('PASS',browserName+'-range-cancellation-and-network-controls');
+    } finally {await transportPage.close();}
+    // A non-Abort native stream failure must not become silently successful.
+    // Deliberately error a real ReadableStream to test that narrow boundary.
+    const unexpectedPage=await browser.newPage(),unexpectedErrors=[];
+    unexpectedPage.on('pageerror',error=>unexpectedErrors.push(error.message));
+    try {
+      await unexpectedPage.goto(origins[0]+'/');
+      const aborted=await unexpectedPage.evaluate(async()=>{
+        const {cancelFetchStreamReader}=await import('/pdfjs/legacy/build/pdf.test-range-reader.mjs');
+        const stream=new ReadableStream({start(controller){controller.error(new Error('Unexpected cancellation control'));}});
+        const controller=new AbortController();
+        cancelFetchStreamReader(stream.getReader(),'Explicit cancel',controller);
+        return controller.signal.aborted;
+      });
+      assert.equal(aborted,true);
+      await unexpectedPage.waitForTimeout(100);
+      // Playwright's WebKit pageerror message retains the native "Error:"
+      // prefix; Chromium exposes the same message without that prefix.
+      const expected=browserName==='webkit'?'Error: Unexpected cancellation control':'Unexpected cancellation control';
+      assert.deepEqual(unexpectedErrors,[expected],'An unrelated native cancellation rejection must remain visible');
+      report.transportControls.push({browser:browserName,unexpectedCancelError:unexpectedErrors[0]});
+    } finally {await unexpectedPage.close();}
+    const failurePage=await browser.newPage(),failureErrors=[];
+    failurePage.on('pageerror',error=>failureErrors.push(error.message));
+    try {
+      const id=browserName+'-react-active-http-503';
+      await failurePage.goto(origins[0]+'/');await failurePage.waitForFunction(()=>!!window.fixture);
+      await failurePage.evaluate(url=>window.fixture.mount('react',{url},{streaming:true}),origins[0]+'/large.pdf?case='+id+'&fail-response=1');
+      await assertRequest(id);
+      await failurePage.waitForFunction(()=>window.fixture.element('.pdf-state--error')?.textContent.includes('503'));
+      assert.equal(await failurePage.evaluate(()=>window.fixture.visible()),false);
+      assert.deepEqual(failureErrors,[],'Active HTTP failure must reach the renderer UI normally');
+      report.transportControls.push({browser:browserName,activeHostFailure:'HTTP 503',network:structuredClone(requests.filter(r=>r.id===id))});
+      console.log('PASS',id);
+    } finally {await failurePage.close();}
   }finally{await browser.close();}
 }
 assert.ok(workers.length>=report.cases.length,'Each real consumer creates a PDF Worker');

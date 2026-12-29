@@ -3,6 +3,7 @@ import { cleanTextControlChars, pushWarning, shallowEqual, uniqueId } from '../c
 import { parseClx, buildPieceTextCache, getTextByCp, splitParagraphRanges } from './clx.js';
 import { DOC_CONTROL } from './constants.js';
 import { parseFib } from './fib.js';
+import { readHeaderFooterDirectory } from './header-footer.js';
 import { readTextboxSections } from './sections.js';
 import { readFloatingPictures } from './floating-pictures.js';
 import { readTextboxLayout } from './textboxes.js';
@@ -865,7 +866,8 @@ export function parseMsDoc(input: ArrayBuffer | Uint8Array | ArrayBufferView, op
 
   const styles = parseStyles(tableBytes, fib.fibRgFcLcb);
   const fonts = parseFonts(tableBytes, fib.fibRgFcLcb);
-  const relevantStoryEnd = Math.max(mainStory.cpEnd, ...supplementalTextStories.map((story) => story.cpEnd));
+  const header = stories.find(story => story.kind === 'header' && story.cpEnd > story.cpStart);
+  const relevantStoryEnd = Math.max(mainStory.cpEnd, header?.cpEnd ?? 0, ...supplementalTextStories.map((story) => story.cpEnd));
   const chpxRuns = readChpxRuns(wordBytes, tableBytes, fib, clx)
     .filter((run) => run.cpStart < relevantStoryEnd)
     .map((run) => ({ ...run, cpEnd: Math.min(run.cpEnd, relevantStoryEnd) }));
@@ -963,15 +965,43 @@ export function parseMsDoc(input: ArrayBuffer | Uint8Array | ArrayBufferView, op
   });
 
   normalizeRowEndOnlyTables(paragraphs);
-  const sections = options.includePageGeometry
+  const sections = (options.includePageGeometry || header)
     ? textboxLayout?.sections ?? readTextboxSections(wordBytes, tableBytes, fib.fibRgFcLcb, warnings)
     : [];
+  const directory = header && readHeaderFooterDirectory(tableBytes, fib.fibRgFcLcb, documentText,
+    header.cpStart, header.cpEnd - header.cpStart, sections.length, warnings);
+  let headerFooters: MsDocParseResult['headerFooters'];
+  if (directory && header) {
+    // PAPX and CHPX use document-global CPs, unlike the PLC's story-relative CPs.
+    // Both cursors move forward once across all authored slots, independently of body textboxes.
+    const headerRanges = buildStoryParagraphRanges(header, documentText, papxRuns);
+    const headerChars = { index: 0 };
+    let cursor = 0;
+    const formatted = directory.ranges.map(({ start, end }) => {
+      const models: ParagraphModel[] = [];
+      while (cursor < headerRanges.length && headerRanges[cursor]!.cpEnd <= start) cursor++;
+      for (let i = cursor; i < headerRanges.length && headerRanges[i]!.cpStart < end; i++) {
+        const source = headerRanges[i]!;
+        const cpStart = Math.max(start, source.cpStart), cpEnd = Math.min(end, source.cpEnd);
+        if (cpStart >= cpEnd) continue;
+        const last = documentText[cpEnd - 1];
+        const terminator = last === DOC_CONTROL.paragraph || last === DOC_CONTROL.cellMark ? last : '';
+        const raw = documentText.slice(cpStart, cpEnd - (terminator ? 1 : 0));
+        models.push(buildParagraphModel({ ...source, cpStart, cpEnd, terminator }, raw,
+          styles, fonts, chpxRuns, resolveAsset, headerChars));
+      }
+      normalizeRowEndOnlyTables(models);
+      return buildBlocks(models);
+    });
+    headerFooters = { evenAndOdd: directory.evenAndOdd, sections: directory.sections, stories: formatted };
+  }
   const pageSections: NonNullable<MsDocParseResult['pageSections']> = [];
   let nextSection = 0;
-  const blocks = buildBlocks(paragraphs, sections.length ? (blockIndex, cp) => {
+  const blocks = buildBlocks(paragraphs, options.includePageGeometry && sections.length ? (blockIndex, cp) => {
     const previous = nextSection;
     while (nextSection < sections.length && sections[nextSection]!.mainCpRange.start <= cp) nextSection++;
-    if (nextSection > previous) pageSections.push({ blockIndex, section: sections[nextSection - 1]! });
+    if (nextSection > previous) pageSections.push({ blockIndex, section: sections[nextSection - 1]!,
+      ...(headerFooters ? { headerFooterIndex: nextSection - 1 } : {}) });
   } : undefined);
   if (textboxLayout) {
     const framesById = new Map(textboxLayout.frames.map(f => [f.id, f]));
@@ -1040,6 +1070,7 @@ export function parseMsDoc(input: ArrayBuffer | Uint8Array | ArrayBufferView, op
     version: 1,
     ...(textboxLayout ? { textboxLayout } : {}),
     ...(pageSections.length ? { pageSections } : {}),
+    ...(headerFooters ? { headerFooters } : {}),
     warnings,
     meta: {
       fib: {

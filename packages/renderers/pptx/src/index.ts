@@ -18,6 +18,7 @@ export type {
   NativePptxEngineOptions,
   PptxDocumentOptions,
   PptxSlideSummary,
+  PptxStepState,
   PptxDiagnosticError,
   PptxDiagnosticErrorCode,
   PptxFitMode,

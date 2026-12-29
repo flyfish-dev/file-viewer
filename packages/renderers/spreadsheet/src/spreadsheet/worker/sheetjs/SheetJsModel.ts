@@ -1,5 +1,6 @@
 import { assertSheetRegion, regionIntersects, ORDINARY_GRID_BUDGET } from '../../sourceRegion.js'
 import { getConditionalCellMetadata } from './conditionalFormatting.js'
+import { sharedBlankStyles } from './repeatedBlankStyles.js'
 import { localizedCellText, type SpreadsheetDisplayFormats } from './displayFormats.js'
 import { readImageRowAnchors } from './drawingRowAnchor.js'
 import type {
@@ -473,6 +474,9 @@ const fixMatrix = (data: string[][], colLen: number) => {
 
 export default class SheetJsModel implements SheetModel {
 
+  // Scoped to one read-only model: its default font and worksheet never change.
+  private readonly blankBaseStyles = new WeakMap<object, { className?: string; style?: Record<string, string> }>()
+
   private readonly _ws: WorkSheet
 
   private readonly displayFormats?: SpreadsheetDisplayFormats
@@ -787,7 +791,40 @@ export default class SheetJsModel implements SheetModel {
     const { '!cols': cols = [], '!rows': rows = [] } = this.ws as WorkSheet & {
       '!cols'?: SheetColumnMeta[], '!rows'?: SheetRowMeta[]
     }
-    const inheritedStyle = mergeStyle(cols[colIndex]?.s, rows[rowIndex]?.s, cell?.s as CellStyle | undefined)
+    const columnStyle = cols[colIndex]?.s, rowStyle = rows[rowIndex]?.s
+    const sourceStyle = cell?.s
+    // Compaction proves these blank cells share one read-only XF. A row/column
+    // override or table stripe is position-dependent, so use the original path
+    // in those cases. Conditional formatting is always evaluated per address.
+    const cacheKey = cell?.t === 'z' && sourceStyle && typeof sourceStyle === 'object' &&
+      !columnStyle && !rowStyle && !this.ws['!tables']?.length && sharedBlankStyles.has(sourceStyle)
+      ? sourceStyle : undefined
+    let base = cacheKey && this.blankBaseStyles.get(cacheKey)
+    if (!base) {
+      base = this.resolveBaseCellStyle(rowIndex, colIndex, cell, columnStyle, rowStyle)
+      if (cacheKey) this.blankBaseStyles.set(cacheKey, base)
+    }
+    const { className, style: nativeStyle } = base
+    const conditional = getConditionalCellMetadata(this.ws, rowIndex, colIndex)
+    // Customers may modify their parsed model. Do not expose the cached
+    // style object or alias the writable style of a neighboring cell.
+    const style = conditional?.style ? { ...nativeStyle, ...conditional.style }
+      : cacheKey && nativeStyle ? { ...nativeStyle } : nativeStyle
+    const richText = parseCellRichText(cell)
+    if (!className && !style && !richText?.length && !conditional?.dataBar) return undefined
+    return {
+      ...(className ? { className } : {}),
+      style: style || {},
+      ...(conditional?.dataBar ? { dataBar: conditional.dataBar } : {}),
+      ...(richText?.length ? { richText } : {})
+    }
+  }
+
+  private resolveBaseCellStyle(
+    rowIndex: number, colIndex: number, cell: CellObject | undefined,
+    columnStyle: CellStyle | undefined, rowStyle: CellStyle | undefined
+  ) {
+    const inheritedStyle = mergeStyle(columnStyle, rowStyle, cell?.s as CellStyle | undefined)
     const rawStyle = resolveTableCellStyle(this.ws, rowIndex, colIndex, inheritedStyle)
     let displayStyle = rawStyle
     // Resolve table styles first: even a cell absent from a sparse worksheet
@@ -816,16 +853,7 @@ export default class SheetJsModel implements SheetModel {
     }
     const className = alignToClassName(rawStyle?.alignment)
     const nativeStyle = getCellStyle(displayStyle)
-    const conditional = getConditionalCellMetadata(this.ws, rowIndex, colIndex)
-    const style = conditional?.style ? { ...nativeStyle, ...conditional.style } : nativeStyle
-    const richText = parseCellRichText(cell)
-    if (!className && !style && !richText?.length && !conditional?.dataBar) return undefined
-    return {
-      ...(className ? { className } : {}),
-      style: style || {},
-      ...(conditional?.dataBar ? { dataBar: conditional.dataBar } : {}),
-      ...(richText?.length ? { richText } : {})
-    }
+    return { className, style: nativeStyle }
   }
 
   private getCell() {

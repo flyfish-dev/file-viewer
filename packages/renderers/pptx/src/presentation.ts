@@ -133,6 +133,10 @@ export class PptxPresentation {
     return this.current;
   }
 
+  /** Read the bound click sequence, not the unfiltered timing XML. */
+  get stepIndex() { return this.player?.stepIndex ?? 0; }
+  get stepCount() { return this.player?.stepCount ?? 0; }
+
   get state(): PptxPresentationState {
     return { active: this.active, slideNumber: this.current, total: this.viewer.slideCount };
   }
@@ -415,6 +419,7 @@ export class PptxPresentation {
     const duration = this.player?.next();
     if (duration !== undefined) {
       this.scheduleAutoAdvance(duration);
+      this.viewer.emitStepChange();
       return;
     }
     if (this.current < this.viewer.slideCount) {
@@ -425,6 +430,7 @@ export class PptxPresentation {
   previous() {
     if (this.player?.previous()) {
       this.clearAdvanceTimer();
+      this.viewer.emitStepChange();
       return;
     }
     if (this.current > 1) {

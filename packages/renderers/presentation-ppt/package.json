@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-ppt",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "private": false,
   "type": "module",
   "description": "Optional standalone renderer for legacy binary PowerPoint PPT and POT files.",
@@ -55,10 +55,11 @@
   ],
   "scripts": {
     "build": "tsc -b tsconfig.json",
+    "verify:host-slide-titles": "node scripts/verify-host-slide-titles.mjs",
     "type-check": "tsc -b tsconfig.json"
   },
   "dependencies": {
-    "@file-viewer/core": "workspace:3.4.3",
+    "@file-viewer/core": "workspace:3.4.4",
     "@file-viewer/ppt": "1.0.2"
   },
   "devDependencies": {

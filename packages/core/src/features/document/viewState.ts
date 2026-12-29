@@ -1,6 +1,7 @@
 import {
   findFileViewerViewStateProvider,
   findFileViewerZoomProvider,
+  isFileViewerScrollableElement,
   registerFileViewerViewStateProvider,
   resolveFileViewerScrollContainer,
   unregisterFileViewerViewStateProvider,
@@ -175,20 +176,25 @@ export const registerFileViewerGenericViewStateProvider = ({
       return scrollTarget() || host;
     }
     const candidate = scrollTarget || resolveFileViewerScrollContainer(host) || host;
-    if (!pages || scrollTarget || candidate.scrollHeight > candidate.clientHeight + 1) return candidate;
-    // Document/slide surfaces are frequently auto-height. Its actual scrollport
-    // belongs to the embedder, outside the renderer's auto-height shell.
-    for (let parent = host.parentElement; parent && parent !== host.ownerDocument.body; parent = parent.parentElement) {
-      if (parent.scrollHeight <= parent.clientHeight + 1) continue;
-      const overflow = ownerWindow?.getComputedStyle(parent).overflowY;
-      if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') return parent;
+    if (!pages || scrollTarget || isFileViewerScrollableElement(candidate, { minScrollRange: 1 })) {
+      return candidate;
+    }
+    // An overflow:visible surface can report a tall scrollHeight without accepting
+    // scrollTop. Follow its actual viewport, including an embedder's shadow host.
+    const parentOf = (element: HTMLElement): HTMLElement | null =>
+      element.parentElement || (element.getRootNode() as ShadowRoot).host as HTMLElement || null;
+    for (let parent = parentOf(host); parent && parent !== host.ownerDocument.body; parent = parentOf(parent)) {
+      if (isFileViewerScrollableElement(parent, { minScrollRange: 1 })) return parent;
     }
     return candidate;
   };
 
   const getZoomProvider = () => findFileViewerZoomProvider(host);
   const pageNavigation = pages
-    ? createRenderedPageNavigation(host, pages, resolveScrollTarget, () => emit('init'))
+    ? createRenderedPageNavigation(host, pages, resolveScrollTarget, () => {
+        syncOuterScrollTarget();
+        emit('init');
+      })
     : undefined;
   lastPage = pageNavigation?.state().page;
 
@@ -366,10 +372,17 @@ export const registerFileViewerGenericViewStateProvider = ({
     passive: true,
   });
 
-  const outerScrollTarget = pageNavigation && resolveScrollTarget();
-  if (outerScrollTarget && !host.contains(outerScrollTarget)) {
-    outerScrollTarget.addEventListener('scroll', scheduleScrollChange, { passive: true });
+  let outerScrollTarget: HTMLElement | undefined;
+  function syncOuterScrollTarget() {
+    const next = pageNavigation && resolveScrollTarget();
+    const outer = next && !host.contains(next) ? next : undefined;
+    if (outer === outerScrollTarget) return;
+    outerScrollTarget?.removeEventListener('scroll', scheduleScrollChange);
+    outerScrollTarget = outer;
+    outerScrollTarget?.addEventListener('scroll', scheduleScrollChange, { passive: true });
   }
+  // A hidden mount may not have a scrollport until the renderer inserts real pages.
+  syncOuterScrollTarget();
   const zoomProvider = getZoomProvider();
   unsubscribeZoom = zoomProvider?.subscribe?.(() => {
     emit('zoom-change', 'viewer');

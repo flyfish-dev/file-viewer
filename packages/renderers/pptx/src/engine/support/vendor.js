@@ -10,7 +10,7 @@ import { extractChartModel } from './chart-model.js';
 import { decodeXmlText } from './txml.js';
 import { drawingLinkAttributes, resolveSlideLink, slideLinkAttributes } from './slide-links.js';
 import tinycolor from 'tinycolor2'
-import { readXmlFile } from './package-parts.js';
+import { readXmlFile, slidePageTitle } from './package-parts.js';
 import * as dingbatToUnicode from "dingbat-to-unicode";
 import { imageDimensions, loadImage } from './image-resource.js';
 import {
@@ -170,7 +170,8 @@ export async function processSingleSlide(deck, path, index) {
   await prepareModelAssets(slide, playback?.transition);
   // Independent clip clocks must not postpone advance or consume clicks.
   const timing = slide.clips ? { ...playback, modelClips: {actions:slide.clips,duration:0} } : playback;
-  return { html, playback:timing, media: slide.media, models: slide.models, charts: slide.charts };
+  return { html, pageTitle: slidePageTitle(slideContent, parts.slideLayoutTables), playback:timing,
+    media: slide.media, models: slide.models, charts: slide.charts };
 }
 
 async function renderTree(tree, slide, source) {

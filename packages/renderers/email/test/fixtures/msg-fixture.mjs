@@ -142,25 +142,41 @@ export function rtfEnvelope(rtf, compressed = false) {
   v.setUint32(12, crc >>> 0, true); bytes.set(payload, 16); return bytes;
 }
 
+function writeProperties(streams, path, headerSize, entries, recipientCount = 0, attachmentCount = 0, strictStrings = false) {
+  const data = new Uint8Array(headerSize + entries.length * 16), v = dataView(data);
+  if (headerSize >= 24) for (const [offset, value] of [[8, recipientCount], [12, attachmentCount], [16, recipientCount], [20, attachmentCount]]) v.setUint32(offset, value, true);
+  entries.forEach(([tag, value], index) => {
+    const p = headerSize + index * 16; v.setUint32(p, tag, true); v.setUint32(p + 4, 6, true);
+    const type = tag & 0xffff;
+    if (type === 3) v.setUint32(p + 8, value, true);
+    else if (type === 0xb) v.setUint16(p + 8, Number(value), true);
+    else if (type === 0x40) v.setBigUint64(p + 8, BigInt(value), true);
+    else if (type !== 0xd) {
+      let bytes = type === 0x1f ? u16(value) : typeof value === 'string' ? utf8(value) : value;
+      // MS-OXMSG 2.4.2.2: the property size counts the terminator; the
+      // single-value stream itself need not store it. Keep the old fixtures intact.
+      const end = strictStrings ? (type === 0x1f ? 2 : type === 0x1e ? 1 : 0) : 0;
+      if (end && bytes.length >= end && bytes.subarray(-end).every(byte => byte === 0)) bytes = bytes.subarray(0, -end);
+      streams[path + '__substg1.0_' + tag.toString(16).padStart(8, '0').toUpperCase()] = bytes;
+      v.setUint32(p + 8, bytes.length + end, true);
+    }
+  });
+  streams[path + '__properties_version1.0'] = data;
+}
+
+// Small authored messages with exact MAPI tags, including absent vs. explicit zero.
+export function createPropertyMsgFixture(entries, recipientEntries = []) {
+  const streams = {};
+  writeProperties(streams, '', 32, entries, recipientEntries.length, 0, true);
+  recipientEntries.forEach((row, i) => writeProperties(streams,
+    `__recip_version1.0_#${i.toString(16).padStart(8, '0')}/`, 8, row, 0, 0, true));
+  for (const tag of ['00020102', '00030102', '00040102']) streams['__nameid_version1.0/__substg1.0_' + tag] = new Uint8Array();
+  return writeCompoundFile(streams);
+}
+
 export function createMsgFixture(options = {}) {
   const streams = {};
-  const properties = (path, headerSize, entries, recipientCount = 0, attachmentCount = 0) => {
-    const data = new Uint8Array(headerSize + entries.length * 16), v = dataView(data);
-    if (headerSize >= 24) for (const [offset, value] of [[8, recipientCount], [12, attachmentCount], [16, recipientCount], [20, attachmentCount]]) v.setUint32(offset, value, true);
-    entries.forEach(([tag, value], index) => {
-      const p = headerSize + index * 16; v.setUint32(p, tag, true); v.setUint32(p + 4, 6, true);
-      const type = tag & 0xffff;
-      if (type === 3) v.setUint32(p + 8, value, true);
-      else if (type === 0xb) v.setUint16(p + 8, Number(value), true);
-      else if (type === 0x40) v.setBigUint64(p + 8, BigInt(value), true);
-      else if (type !== 0xd) {
-        const bytes = type === 0x1f ? u16(value) : typeof value === 'string' ? utf8(value) : value;
-        streams[path + '__substg1.0_' + tag.toString(16).padStart(8, '0').toUpperCase()] = bytes;
-        v.setUint32(p + 8, bytes.length, true);
-      }
-    });
-    streams[path + '__properties_version1.0'] = data;
-  };
+  const properties = (...args) => writeProperties(streams, ...args);
   const message = (path, inner = false) => {
     const ansi = !inner && options.ansi;
     const subject = inner ? 'Nested message' : options.subject || 'MSG preview — 中文 日本語';
@@ -172,7 +188,7 @@ export function createMsgFixture(options = {}) {
       { name: 'Nested message', inner: true },
     ];
     if (!inner && options.largeAttachment) attachments.push({ name: 'large.bin', mime: 'application/octet-stream', content: new Uint8Array(options.largeAttachment) });
-    const entries = [[0x001a001f, 'IPM.Note'], [0x0c1a001f, 'Sender'], [0x0c1f001f, '/O=TEST/OU=EXCHANGE/CN=SENDER'], [0x5d01001f, 'sender@example.test'], [0x3ffd0003, ansi ? options.ansiCodepage || 936 : 65001], [0x3fde0003, options.internetCodepage || 65001], [0x00390040, BigInt(Date.UTC(2026, 8, 18) + 11644473600000) * 10000n]];
+    const entries = [[0x001a001f, 'IPM.Note'], [0x0c1a001f, 'Sender'], [0x0c1f001f, '/O=TEST/OU=EXCHANGE/CN=SENDER'], [0x5d01001f, 'sender@example.test'], ...(options.omitMessageCodepage ? [] : [[0x3ffd0003, ansi ? options.ansiCodepage || 936 : 65001]]), [0x3fde0003, options.internetCodepage || 65001], [0x00390040, BigInt(Date.UTC(2026, 8, 18) + 11644473600000) * 10000n]];
     if (!inner && options.representedAnsi) entries.push([0x0042001e, options.representedAnsi]);
     if (ansi) {
       const bytes = options.ansiBytes || Uint8Array.of(0xd6, 0xd0, 0xce, 0xc4, 0);

@@ -2,7 +2,7 @@ import type { MsgFields, MsgReaderLike } from './msg.js';
 import type { MsgStorage, MsgStream } from './msgCfb.js';
 import { decode } from './msgCodec.js';
 import { embeddedMessage } from './msgEmbedded.js';
-export { decode, resolveEncoding } from './msgCodec.js';
+export { decode, resolveEncoding, strictDecoder } from './msgCodec.js';
 
 // MS-OXPROPS. Read only properties consumed by the email view. In particular,
 // attachment content is a lazy stream, never a string or a metadata field.
@@ -48,6 +48,11 @@ export default class MsgReader implements MsgReaderLike {
     private limit: number,
     private ansiEncoding: string | undefined,
     private supplemental: (fields: MsgFields, tag: number, stream: MsgStream) => void,
+    private bodyHints?: {
+      plain?: (bytes: Uint8Array) => string | undefined;
+      html?: (bytes: Uint8Array) => string | undefined;
+      fromRtf?: (bytes: Uint8Array, previous: string) => string | undefined;
+    },
   ) {}
 
   private attach(fields: MsgFields, load: () => Uint8Array) {
@@ -93,11 +98,14 @@ export default class MsgReader implements MsgReaderLike {
         const key = strings[tag >>> 16];
         if (!key) this.supplemental(fields, tag, item);
         else {
+          const raw = item.read();
           const charset = type === 0x1f ? 'utf-16le' : this.ansiEncoding;
-          fields[key] = decode(item.read(), charset).split('\0', 1)[0];
+          const previous = decode(raw, charset);
+          const declaredBody = key === 'body' ? this.bodyHints?.plain : key === 'bodyHtml' ? this.bodyHints?.html : undefined;
+          const value = !charset ? declaredBody?.(raw) ?? (key !== 'bodyHtml' ? this.bodyHints?.fromRtf?.(raw, previous) : undefined) : undefined;
+          fields[key] = (value ?? previous).split('\0', 1)[0];
         }
       } else if (tag === 0x10130102) fields.html = item.read();
-      else if (tag === 0x10090102) fields.compressedRtf = item.read();
       else if (kind === 'attachment' && tag === 0x37010102) {
         fields.contentLength = item.size;
         this.attach(fields, item.read);

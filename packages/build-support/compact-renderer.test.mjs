@@ -74,3 +74,71 @@ test('do not write linked outputs', async t => {
     assert.deepEqual(await readFile(source), original)
   }
 })
+
+const viewportUtility = `
+export function isPositiveFinite(value) {
+  return Number.isFinite(value) && value > 0;
+}
+export function clampWordScale(value, minimum, maximum) {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+export function readWordFitViewport(target, request) {
+  var _a, _b;
+  const width = (_a = request.viewportWidth) !== null && _a !== void 0 ? _a : target.clientWidth;
+  const height = (_b = request.viewportHeight) !== null && _b !== void 0 ? _b : target.clientHeight;
+  if (![width, height, target.clientWidth, target.clientHeight].every(isPositiveFinite)) {
+    return null;
+  }
+  return { width, height };
+}
+`
+const viewportEntry = `import { clampWordScale, readWordFitViewport } from './wordViewport.js';
+export const fit = (target, request, value) => [readWordFitViewport(target, request), clampWordScale(value, 0.24, 3)];`
+async function wordViewportFixture(t, code = {}, name = '@file-viewer/renderer-word') {
+  const root = await fixture(t, {
+    wordDoc: viewportEntry,
+    wordDocx: viewportEntry,
+    wordViewport: viewportUtility,
+    ...code
+  }, ['!dist/wordDoc.d.ts', '!dist/wordDocx.d.ts', '!dist/wordViewport.d.ts', '!dist/wordViewport.js'])
+  const path = join(root, 'package.json')
+  const pkg = JSON.parse(await readFile(path, 'utf8'))
+  await writeFile(path, JSON.stringify({ ...pkg, name }))
+  return root
+}
+
+test('inline the bounded stateless viewport utility into exactly the two lazy Word owners', async t => {
+  const root = await wordViewportFixture(t)
+  const original = await readFile(join(root, 'dist/index.js'))
+  await compactRenderer(root)
+  assert.deepEqual(await readFile(join(root, 'dist/index.js')), original)
+  await unlink(join(root, 'dist/wordViewport.js'))
+  for (const name of ['wordDoc', 'wordDocx']) {
+    const path = join(root, 'dist', name + '.js')
+    assert.doesNotMatch(await readFile(path, 'utf8'), /wordViewport\.js/)
+    const { fit } = await import(pathToFileURL(path))
+    assert.deepEqual(fit({ clientWidth: 640, clientHeight: 480 }, { viewportHeight: 320 }, 7),
+      [{ width: 640, height: 320 }, 3])
+    assert.deepEqual(fit({ clientWidth: 0, clientHeight: 480 }, { viewportWidth: 640 }, 0.01), [null, 0.24])
+  }
+})
+
+test('reject additional, missing, dynamic, oversized or stateful Word viewport leaf owners', async t => {
+  for (const [code, name] of [
+    [{ optional: viewportEntry }],
+    [{ wordDocx: 'export {}' }],
+    [{ wordDocx: 'export const load = () => import("./wordViewport.js")' }],
+    [{ wordViewport: 'let counter = 0;\n' + viewportUtility }],
+    [{ wordViewport: viewportUtility + '\n// ' + 'x'.repeat(1024) }],
+    [{ wordViewport: viewportUtility.replace('return { width, height };', 'return import("./optional.js");') }],
+    [{ wordViewport: viewportUtility.replace('return { width, height };',
+      'readWordFitViewport.cached = { width, height }; return readWordFitViewport.cached;') }],
+    [{}, 'example']
+  ]) {
+    const root = await wordViewportFixture(t, code, name)
+    const path = join(root, 'dist/wordDoc.js')
+    const before = await readFile(path)
+    await assert.rejects(compactRenderer(root))
+    assert.deepEqual(await readFile(path), before)
+  }
+})

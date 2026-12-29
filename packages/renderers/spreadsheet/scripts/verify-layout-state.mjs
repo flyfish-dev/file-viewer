@@ -49,7 +49,7 @@ const bundle = await build({stdin:{contents:`import render from ${JSON.stringify
 }]});
 const tableInputs = Object.keys(bundle.metafile.inputs).map(input=>path.resolve(root,input)).filter(input=>input.startsWith(tableRoot+path.sep));
 assert.ok(tableInputs.length>0, 'The actual browser bundle must use the verified physical e-virt-table package');
-const browser = await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
+const browser = await chromium.launch({headless:true,chromiumSandbox:process.env.PLAYWRIGHT_CHROMIUM_SANDBOX==='1',executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
 const errors = [], requests = [];
 const page = await browser.newPage({viewport:{width:1100,height:800}});
 page.on('pageerror', e=>errors.push(e.message));
@@ -61,9 +61,9 @@ await page.addScriptTag({content:bundle.outputFiles[0].text});
 async function load(bytes, resizing=true) {
   await page.evaluate(()=>{window.layoutHandle?.unmount();document.querySelector('#host').replaceChildren()});
   await page.evaluate(async({bytes,resizing})=>{
-    window.layoutHandle=await layoutTestRender(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)).buffer,document.querySelector('#host'),'xlsx',{filename:'layout.xlsx',options:{spreadsheet:{worker:false,...(resizing?{resizableColumns:true,resizableRows:true}:{})}}});
+    window.layoutHandle=await globalThis.layoutTestRender(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)).buffer,document.querySelector('#host'),'xlsx',{filename:'layout.xlsx',options:{spreadsheet:{worker:false,...(resizing?{resizableColumns:true,resizableRows:true}:{})}}});
   },{bytes:bytes.toString('base64'),resizing});
-  await page.waitForFunction(()=>__layoutSubject.getState().active && __layoutSubject.getState().rows.some(r=>r.__s===2));
+  await page.waitForFunction(()=>globalThis.__layoutSubject.getState().active && globalThis.__layoutSubject.getState().rows.some(r=>r.__s===2));
   // Wait beyond the renderer's final 700 ms first-paint stabilization pass.
   await page.waitForTimeout(750);
   await zoom(1);
@@ -74,27 +74,28 @@ async function zoom(value) {
 async function select(name) { await page.getByRole('button',{name,exact:true}).click(); await paint(); }
 async function state() {
   return page.evaluate(()=>{
-    const table=__layoutSubject.getTable();const s=__layoutSubject.getState();
+    const table=globalThis.__layoutSubject.getTable();const s=globalThis.__layoutSubject.getState();
     return {rows:s.rows.slice(0,4).map((r,i)=>({base:r.__baseHeight,display:r._height,position:table.getPositionForRowIndex(i).height})),columns:table.ctx.header.leafCellHeaders.map(c=>({key:c.key,width:c.width})),value:s.rows[0]?.c0,zoom:document.querySelector('.excel-wrapper').__flyfishViewerZoomProvider.getState().zoom};
   });
 }
 async function drag(kind, index, delta) {
   const point = await page.evaluate(({kind,index})=>{
-    const t=__layoutSubject.getTable(), rect=t.ctx.stageElement.getBoundingClientRect();
+    const t=globalThis.__layoutSubject.getTable(), rect=t.ctx.stageElement.getBoundingClientRect();
     if(kind==='column') {const c=t.ctx.header.leafCellHeaders[index+1];return {x:rect.x+c.drawX+c.width,y:rect.y+c.drawY+c.height/2};}
     const r=t.ctx.body.renderRows.find(r=>r.rowIndex===index);if(!r)throw Error('Target row not visible');
     const c=r.cells.find(c=>c.rowspan===1 && c.width>24);if(!c)throw Error('No resizable row boundary');
     return {x:rect.x+c.drawX+c.width/2,y:rect.y+r.y-t.ctx.scrollY+r.height};
   },{kind,index});
   await page.mouse.move(point.x-10,point.y-5);await page.mouse.move(point.x,point.y);await paint();
-  assert.equal(await page.evaluate(()=>__layoutSubject.getTable().ctx.stageElement.style.cursor),kind==='row'?'row-resize':'col-resize');
+  assert.equal(await page.evaluate(()=>globalThis.__layoutSubject.getTable().ctx.stageElement.style.cursor),kind==='row'?'row-resize':'col-resize');
   await page.mouse.down();await page.mouse.move(point.x+(kind==='column'?delta:0),point.y+(kind==='row'?delta:0),{steps:5});await page.mouse.up();await paint();
 }
 try {
   await load(await fixture());
   let first,second,resized;
   await check('Authored row metrics survive initial layout and explicit 100% zoom',async()=>{
-    first=await state();assert.deepEqual(first.rows.map(r=>r.base),[30,31,32,33]);assert.ok(first.rows.every(r=>r.base===r.position));
+    // The authored ht values (30–33 pt) use points, while the table stores CSS px.
+    first=await state();assert.deepEqual(first.rows.map(r=>r.base),[40,42,43,44]);assert.ok(first.rows.every(r=>r.base===r.position));
   });
   await check('Real pointer column drag updates displayed width',async()=>{
     const before=await state();await drag('column',0,48);const after=await state();assert.equal(after.columns[1].width,before.columns[1].width+48);
@@ -118,20 +119,20 @@ try {
   await check('Delayed window/structure hydration does not overwrite resized row metrics',async()=>{
     const before=await state();
     await page.evaluate(()=>{
-      const s=__layoutSubject.getState();const data=s.rows.slice(0,4).map(r=>s.dataKeys.map(k=>r[k]??''));
-      const window={meta:{startRow:0,endRow:4},data,rowHeights:[30,31,32,33],structure:{rowHeights:[30,31,32,33]}};
-      __layoutSubject.applyWindowRows(window);__layoutSubject.applyStructureRowHeights(window.structure.rowHeights);
+      const s=globalThis.__layoutSubject.getState();const data=s.rows.slice(0,4).map(r=>s.dataKeys.map(k=>r[k]??''));
+      const window={meta:{startRow:0,endRow:4},data,rowHeights:[40,42,43,44],structure:{rowHeights:[40,42,43,44]}};
+      globalThis.__layoutSubject.applyWindowRows(window);globalThis.__layoutSubject.applyStructureRowHeights(window.structure.rowHeights);
     });
     const after=await state();assert.equal(after.rows[1].base,before.rows[1].base);assert.equal(after.rows[1].display,before.rows[1].display);
   });
   await check('Rapid cached tab changes display only the final selected sheet',async()=>{
     await page.evaluate(()=>{for(const name of ['Second','First','Second'])Array.from(document.querySelectorAll('button')).find(b=>b.textContent===name).click()});await paint();
     assert.equal((await state()).rows[0].base,second.rows[0].base);
-    const value=await page.evaluate(()=>__layoutSubject.getTable().ctx.database.getAllRowsData()[0]);assert.ok(Object.values(value).includes('Sheet 2 row 1'));
+    const value=await page.evaluate(()=>globalThis.__layoutSubject.getTable().ctx.database.getAllRowsData()[0]);assert.ok(Object.values(value).includes('Sheet 2 row 1'));
   });
   await page.screenshot({path:path.join(output,'sheet-layout.png')});
   await check('Resizing remains opt-in',async()=>{
-    await load(await fixture(),false);const flags=await page.evaluate(()=>{const c=__layoutSubject.getTable().ctx.config;return [c.ENABLE_RESIZE_COLUMN,c.ENABLE_RESIZE_ROW]});assert.deepEqual(flags,[false,false]);
+    await load(await fixture(),false);const flags=await page.evaluate(()=>{const c=globalThis.__layoutSubject.getTable().ctx.config;return [c.ENABLE_RESIZE_COLUMN,c.ENABLE_RESIZE_ROW]});assert.deepEqual(flags,[false,false]);
   });
   // Optional private original-file acceptance; no source names or cell values are
   // written to reports. The original has one sheet; switching uses fixture().

@@ -1,42 +1,55 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createPptxAxisLayout } from '../packages/renderers/pptx/src/chart-axis-layout';
 
-function fixture(config: Record<string, unknown> = {}, hidden = false, resizeObserver = true) {
-  const timers = new Map<number, () => void>(), frames = new Map<number, () => void>();
-  let sequence = 0, width = hidden ? 0 : 200;
+// A transformed host can have a zero-sized screen rectangle without losing its SVG layout box.
+function fixture(config: Record<string, unknown> = {}, hidden = false, resizeObserver = true,
+  geometry: { zeroScreenScale?: boolean; glyphTranslateX?: number; hasAxis?: boolean } = {}) {
+  const timers = new Map<number, { callback: () => void; due: number }>(), frames = new Map<number, () => void>();
+  let sequence = 0, clock = 0, width = hidden ? 0 : 200;
   let mutationCallback = () => {};
   const mutations = { observe: vi.fn(), disconnect: vi.fn() };
   let resizeCallback: (entries: Array<{ target: unknown; contentRect: { width: number; height: number } }>) => void = () => {};
   const observer = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
-  const matrix: any = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0,
-    inverse() { return this; }, multiply() { return this; } };
+  function translation(x = 0): { a: number; b: number; c: number; d: number; e: number; f: number;
+    inverse(): ReturnType<typeof translation>; multiply(right: { e: number }): ReturnType<typeof translation> } {
+    return { a: 1, b: 0, c: 0, d: 1, e: x, f: 0,
+      inverse: () => translation(-x), multiply: right => translation(x + right.e) };
+  }
+  const screenRect = () => ({ width: geometry.zeroScreenScale ? 0 : width, height: geometry.zeroScreenScale ? 0 : width });
+  const screenMatrix = (x = 0) => geometry.zeroScreenScale ? null : translation(x);
   const view = {
     ResizeObserver: resizeObserver ? vi.fn(function (callback: typeof resizeCallback) { resizeCallback = callback; return observer; }) : undefined,
     MutationObserver: vi.fn(function (callback: () => void) { mutationCallback = callback; return mutations; }),
     addEventListener: vi.fn(), removeEventListener: vi.fn(),
     getComputedStyle: () => ({ visibility: 'visible', font: '22px serif', clipPath: 'none' }),
-    setTimeout: vi.fn((cb: () => void) => { timers.set(++sequence, cb); return sequence; }),
+    setTimeout: vi.fn((callback: () => void, delay = 0) => { timers.set(++sequence, { callback, due: clock + delay }); return sequence; }),
     clearTimeout: (id: number) => timers.delete(id),
     requestAnimationFrame: (cb: () => void) => { frames.set(++sequence, cb); return sequence; },
     cancelAnimationFrame: (id: number) => frames.delete(id),
   };
-  const svg = { getBoundingClientRect: () => ({ width, height: width }), getScreenCTM: () => matrix, querySelectorAll: () => [] };
-  const node: any = { textContent: '完整的 Mixed label', getScreenCTM: () => matrix,
+  const svg = { get clientWidth() { return width; }, get clientHeight() { return width; },
+    getBoundingClientRect: screenRect, getCTM: () => translation(), getScreenCTM: vi.fn(() => screenMatrix()),
+    ownerSVGElement: null, querySelectorAll: () => [] };
+  const node: any = { textContent: '完整的 Mixed label', ownerSVGElement: svg,
+    getCTM: () => translation(geometry.glyphTranslateX), getScreenCTM: vi.fn(() => screenMatrix(geometry.glyphTranslateX)),
     getBBox: () => ({ x: 180, y: 20, width: 80, height: 22 }) };
   const surface: any = { dataset: {}, ownerDocument: { defaultView: view }, isConnected: true,
-    getBoundingClientRect: () => ({ width, height: width }), getRootNode: () => ({}),
+    get clientWidth() { return width; }, get clientHeight() { return width; },
+    getBoundingClientRect: screenRect, getRootNode: () => ({}),
     querySelector: (selector: string) => selector === 'svg' ? svg : null,
     querySelectorAll: (selector: string) => selector.includes('axis-y') ? [] : [node] };
   node.parentElement = surface;
   const padding = vi.fn(() => 30), max = vi.fn(() => ({ width: 10, height: 10, ticks: [10] }));
   const internal: any = { config, axis: { getMaxTickSize: max }, getCurrentPaddingByDirection: padding,
-    state: { current: { width: 200, height: 200 }, width: 170, height: 170 }, api: { flush: vi.fn() } };
+    state: { hasAxis: geometry.hasAxis ?? false, current: { width: 200, height: 200 }, width: 170, height: 170 },
+    api: { flush: vi.fn() } };
   const adapter = createPptxAxisLayout(surface); adapter.init(internal);
-  const step = () => {
-    for (const [id, cb] of [...timers]) { timers.delete(id); cb(); }
+  const step = (milliseconds = 0) => {
+    clock += milliseconds;
+    for (const [id, timer] of [...timers]) if (timer.due <= clock) { timers.delete(id); timer.callback(); }
     for (const [id, cb] of [...frames]) { frames.delete(id); cb(); }
   };
-  return { adapter, internal, surface, node, view, padding, max, timers, frames, step, observer,
+  return { adapter, internal, surface, svg, node, view, padding, max, timers, frames, step, observer,
     mutations, show: (n: number) => { width = n; },
     signalReveal: () => resizeCallback([{ target: surface, contentRect: { width, height: width } }]),
     signalMutation: () => mutationCallback(),
@@ -44,6 +57,45 @@ function fixture(config: Record<string, unknown> = {}, hidden = false, resizeObs
 }
 
 describe('PPTX complete-glyph layout adapter', () => {
+  it('measures local transformed glyphs while the embedding screen scale is zero', () => {
+    const f = fixture({}, false, true, { zeroScreenScale: true, glyphTranslateX: -70, hasAxis: true });
+    expect(f.svg.getBoundingClientRect().width).toBe(0);
+    expect(f.svg.clientWidth).toBe(200);
+    expect(f.surface.dataset.pptxChartArranging).toBe('');
+    // Right edge is 180 + 80 - 70 = 190, inside the 200-unit chart.
+    for (let i = 0; i < 4; i++) f.step();
+    expect(f.internal.axis.getMaxTickSize('x').width).toBe(80);
+    expect(f.surface.dataset.pptxChartLayoutStatus).toBe('contained');
+    expect(f.surface.dataset.pptxChartArranging).toBeUndefined();
+    expect(f.node.getScreenCTM).not.toHaveBeenCalled();
+    expect(f.observer.observe).not.toHaveBeenCalledWith(f.surface);
+    expect(f.timers.size + f.frames.size).toBe(0);
+    f.adapter.destroy();
+  });
+  it('compares different SVG viewports using their shared screen coordinate system', () => {
+    const f = fixture({ padding_right: 5 });
+    f.node.ownerSVGElement = {}; // A nested viewport, not the chart root.
+    f.node.getScreenCTM.mockReturnValue(f.svg.getCTM().inverse().multiply({ e: -70 }));
+    for (let i = 0; i < 4; i++) f.step();
+    expect(f.node.getScreenCTM).toHaveBeenCalled();
+    expect(f.svg.getScreenCTM).toHaveBeenCalled();
+    expect(f.surface.dataset.pptxChartLayoutStatus).toBe('contained');
+    f.adapter.destroy();
+  });
+  it('presents an unsettled chart after 1500ms without cancelling its pending measurements', () => {
+    const f = fixture({ padding_right: 5 }, false, true, { hasAxis: true });
+    f.adapter.redraw(2000); f.step(1000);
+    f.adapter.redraw(2000); f.step(499);
+    expect(f.surface.dataset.pptxChartArranging).toBe('');
+    expect(f.internal.api.flush).not.toHaveBeenCalled();
+    f.step(1);
+    expect(f.surface.dataset.pptxChartArranging).toBeUndefined();
+    expect(f.surface.dataset.pptxChartLayoutStatus).toBe('pending');
+    f.step(2000);
+    expect(f.surface.dataset.pptxChartLayoutStatus).toBe('explicit-space-overflow');
+    expect(f.timers.size + f.frames.size).toBe(0);
+    f.adapter.destroy();
+  });
   it('repositions a chart once on reveal, not on hidden deliveries or after disposal', () => {
     const f = fixture({ padding_right: 5 }, true);
     f.step();

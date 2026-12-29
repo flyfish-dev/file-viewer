@@ -121,7 +121,7 @@ const compiled=await build({plugins:[sourceCore],stdin:{resolveDir:packageDir,co
  window.calls=[];
  registerPptxChartLibraryLoader(async()=>({billboard:{...billboard,default:{generate(options){
    const instance=(billboard.default||billboard).generate(options);
-   calls.push({options,instance});return instance;
+   window.calls.push({options,instance});return instance;
  }}},d3Format}));
  window.review={process,registerPptxChartRenderer,renderPptxPostProcessing,createDefaultPptxOptions,pptxViewerCss,sanitizePptxMarkup,sanitizePptxCss,PptxViewer,PptxSlidePlayer};
 `},bundle:true,platform:'browser',format:'iife',write:false,logLevel:'warning'});
@@ -141,19 +141,19 @@ try {
     async function mount(bytes,worker=false) {
       return page.evaluate(async({base64,worker,workerSource})=>{
         window.handle?.destroy();window.calls.length=0;document.querySelectorAll('style[data-runtime]').forEach(s=>s.remove());root.replaceChildren();
-        const messages=[],request={type:'processPPTX',data:Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer,options:review.createDefaultPptxOptions()};
+        const messages=[],request={type:'processPPTX',data:Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer,options:window.review.createDefaultPptxOptions()};
         if(worker) {
           const url=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'})),w=new Worker(url);let timer;
           try {await new Promise((resolve,reject)=>{timer=setTimeout(()=>reject(Error('Worker timeout')),30000);w.onmessage=e=>{messages.push(e.data);if(e.data.type==='ExecutionTime')resolve();else if(/error/i.test(e.data.type))reject(Error(JSON.stringify(e.data)));};w.onerror=e=>reject(Error(e.message));w.postMessage(request,[request.data]);});}
           finally {clearTimeout(timer);w.terminate();URL.revokeObjectURL(url);}
-        } else {let receive;review.process(cb=>receive=cb,m=>messages.push(m));await receive(request);}
+        } else {let receive;window.review.process(cb=>receive=cb,m=>messages.push(m));await receive(request);}
         const errors=messages.filter(m=>/error/i.test(m.type));if(errors.length)throw Error(JSON.stringify(errors));
-        const style=document.createElement('style');style.dataset.runtime='true';style.textContent=review.pptxViewerCss+review.sanitizePptxCss(document,messages.find(m=>m.type==='globalCSS')?.data||'');document.head.append(style);
+        const style=document.createElement('style');style.dataset.runtime='true';style.textContent=window.review.pptxViewerCss+window.review.sanitizePptxCss(document,messages.find(m=>m.type==='globalCSS')?.data||'');document.head.append(style);
         const slides = messages.filter(m=>m.type==='slide');
-        for(const m of slides)root.append(review.sanitizePptxMarkup(document,m.data));
+        for(const m of slides)root.append(window.review.sanitizePptxMarkup(document,m.data));
         window.timelines = slides.map(m=>m.playback);
         const queue=messages.find(m=>m.type==='ExecutionTime')?.charts;
-        window.handle=await review.renderPptxPostProcessing(queue,root);await document.fonts.ready;await new Promise(r=>setTimeout(r,500));
+        window.handle=await window.review.renderPptxPostProcessing(queue,root);await document.fonts.ready;await new Promise(r=>setTimeout(r,500));
         return queue.MsgQueue;
       },{base64:bytes.toString('base64'),worker,workerSource});
     }
@@ -164,7 +164,7 @@ try {
       assert.equal(queue[0].data.chartOptions.holeSize,75);assert.equal(queue[0].data.chartOptions.firstSliceAngle,90);
       assert.equal(queue[1].data.chartOptions.grouping,'stacked');assert.equal(queue[2].data.chartOptions.grouping,'percentStacked');
     });
-    async function geometry() {return page.evaluate(()=>calls.map(({options:o,instance})=>({
+    async function geometry() {return page.evaluate(()=>window.calls.map(({options:o,instance})=>({
       type:o.data.type,groups:o.data.groups,names:o.data.names,columns:o.data.columns,colors:o.data.colors,
       normal:instance.config('data.stack.normalize'),legend:instance.config('legend.show'),
       arcs:[...o.bindto.querySelectorAll('.bb-arc')].map(p=>({d:p.getAttribute('d'),fill:getComputedStyle(p).fill})),
@@ -200,7 +200,7 @@ try {
       await slide.locator('.bb-event-rect').first().hover();
       await page.waitForTimeout(100);
       const state=await page.evaluate(()=>{
-        const target=calls[1].options.bindto;
+        const target=window.calls[1].options.bindto;
         const tooltip=target.querySelector('.bb-tooltip-container');
         const focus=target.querySelector('.bb-xgrid-focus');
         const line=focus?.querySelector('line');
@@ -216,7 +216,7 @@ try {
       assert.equal(errors.length,errorCount,'hover must not raise a library error');
       await page.mouse.move(1190,0);
     });
-    await page.evaluate(()=>{const target=calls[0].options.bindto.parentElement;target.style.width='280px';target.style.height='240px';calls[0].instance.resize({width:280,height:240});});
+    await page.evaluate(()=>{const target=window.calls[0].options.bindto.parentElement;target.style.width='280px';target.style.height='240px';window.calls[0].instance.resize({width:280,height:240});});
     await page.waitForTimeout(100);const resized=await geometry();
     await check(`DPR ${dpr}: ring keeps its fractional hole after a narrow-container resize`,()=>{assert.equal(resized[0].arcs.length,3);for(const arc of resized[0].arcs)assert.ok(Math.abs(ratio(arc)-0.75)<0.0001);});
     if(dpr===1)await page.locator('.slide').first().screenshot({path:path.join(output,'generated.png')});
@@ -233,7 +233,7 @@ try {
         const run = async (index, selector) => {
           const slide = root.querySelectorAll('.slide')[index];
           slide.classList.add('is-active-slide');
-          const player = new review.PptxSlidePlayer(slide, timelines[index]);
+          const player = new window.review.PptxSlidePlayer(slide, window.timelines[index]);
           const count = async () => {
             await new Promise(resolve => requestAnimationFrame(resolve));
             if (!slide.getClientRects().length) throw Error('The chart slide must be active and laid out');
@@ -262,7 +262,7 @@ try {
         window.handle.destroy();
         root.classList.add('is-presenting');
         slide.classList.add('is-active-slide');
-        const player = new review.PptxSlidePlayer(slide, timelines[1]);
+        const player = new window.review.PptxSlidePlayer(slide, window.timelines[1]);
         let handle;
         let destroyed = 0;
         const count = async () => {
@@ -270,13 +270,13 @@ try {
           return [...plot.querySelectorAll('.bb-chart-bars .bb-bar')].filter(node =>
             node.getBoundingClientRect().width > 0 && getComputedStyle(node).visibility === 'visible').length;
         };
-        review.registerPptxChartRenderer(async (_model, frame) => {
+        window.review.registerPptxChartRenderer(async (_model, frame) => {
           await new Promise(resolve => requestAnimationFrame(resolve));
           frame.append(plot);
           return { destroy() { plot.remove(); destroyed++; } };
         });
         try {
-          const pending = review.renderPptxPostProcessing({ MsgQueue: messages }, slide);
+          const pending = window.review.renderPptxPostProcessing({ MsgQueue: messages }, slide);
           player.next();
           handle = await pending;
           const states = [await count()];
@@ -291,7 +291,7 @@ try {
         } finally {
           player.destroy();
           handle?.destroy();
-          review.registerPptxChartRenderer(null);
+          window.review.registerPptxChartRenderer(null);
           slide.classList.remove('is-active-slide');
           root.classList.remove('is-presenting');
         }
@@ -327,7 +327,7 @@ try {
         const chartReady = () => { ++ready; if (!frame.querySelector('.bb-bar')) ++early; };
         frame.addEventListener('pptxchartready', chartReady);
         const tick = () => new Promise(done => requestAnimationFrame(done));
-        const mountOne = () => review.renderPptxPostProcessing({ MsgQueue: [message] }, slide);
+        const mountOne = () => window.review.renderPptxPostProcessing({ MsgQueue: [message] }, slide);
         const barCount = () => [...frame.querySelectorAll('.bb-bar')].filter(n =>
           n.getBoundingClientRect().width && getComputedStyle(n).visibility === 'visible').length;
         try {
@@ -339,7 +339,7 @@ try {
           const discarded = [frame.querySelectorAll('svg').length, ready];
 
           slide.setAttribute(attr, ''); handle = await mountOne();
-          player = new review.PptxSlidePlayer(slide, timelines[1]); player.next();
+          player = new window.review.PptxSlidePlayer(slide, window.timelines[1]); player.next();
           slide.removeAttribute(attr);
           for (let i = 0; i < 20 && !ready; ++i) await tick();
           await tick();
@@ -407,18 +407,18 @@ try {
     await check(`DPR ${dpr}: public viewer loads the actual Worker and chart capability, then disposes`,async()=>{
       const result=await page.evaluate(async({base,source})=>{
         window.handle?.destroy();root.replaceChildren();const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));let viewer,timer;window.calls.length=0;
-        try {let done,fail;const finish=new Promise((r,j)=>{done=r;fail=j;});viewer=await review.PptxViewer.open(Uint8Array.from(atob(base),c=>c.charCodeAt(0)).buffer,host,{fitMode:'none',lazySlides:false,workerFactory:()=>new Worker(url),onError:fail,onSlideError:(_,e)=>fail(e),onRenderComplete:done});await Promise.race([finish,new Promise((_,j)=>timer=setTimeout(()=>j(Error('Public viewer timeout')),30000))]);return {slides:viewer.slideCount,charts:calls.length,arcs:host.querySelectorAll('.bb-arc').length};}
+        try {let done,fail;const finish=new Promise((r,j)=>{done=r;fail=j;});viewer=await window.review.PptxViewer.open(Uint8Array.from(atob(base),c=>c.charCodeAt(0)).buffer,document.getElementById('host'),{fitMode:'none',lazySlides:false,workerFactory:()=>new Worker(url),onError:fail,onSlideError:(_,e)=>fail(e),onRenderComplete:done});await Promise.race([finish,new Promise((_,j)=>timer=setTimeout(()=>j(Error('Public viewer timeout')),30000))]);return {slides:viewer.slideCount,charts:window.calls.length,arcs:document.getElementById('host').querySelectorAll('.bb-arc').length};}
         finally {clearTimeout(timer);viewer?.destroy();URL.revokeObjectURL(url);}
       },{base:bytes.toString('base64'),source:workerSource});
       assert.deepEqual(result,{slides:3,charts:3,arcs:3});assert.equal(await page.locator('.pptx-chart-surface').count(),0);
     });
-    await page.evaluate(()=>{host.innerHTML='<div class="flyfish-pptx-content" id="root"></div>';});
+    await page.evaluate(()=>{document.getElementById('host').innerHTML='<div class="flyfish-pptx-content" id="root"></div>';});
     await mount(await positionedFixture(), dpr === 2);
     await check(`DPR ${dpr}: authored low axes, hidden value ticks and signed/stacked labels survive slide scaling`, async () => {
       for (const scale of [1, .42]) {
         const [mixed, stacked] = await page.evaluate(scale => {
           root.style.transform = 'scale(' + scale + ')';
-          return calls.slice(0, 2).map(({options, instance}) => {
+          return window.calls.slice(0, 2).map(({options, instance}) => {
             instance.flush();
             const surface = options.bindto;
             const visible = selector => [...surface.querySelectorAll(selector)].filter(node =>
@@ -451,23 +451,23 @@ try {
     });
     await page.evaluate(()=>{root.style.transform='';});
     await check(`DPR ${dpr}: a prepared hidden chart places signed labels when shown, without a host flush`, async () => {
-      await page.evaluate(() => { host.style.display = 'none'; });
+      await page.evaluate(() => { document.getElementById('host').style.display = 'none'; });
       try {
         await mount(await positionedFixture(), dpr === 2);
-        await page.waitForFunction(() => calls[0]?.options.bindto.dataset.pptxChartLayoutStatus === 'hidden');
-        await page.evaluate(() => { host.style.display = ''; });
+        await page.waitForFunction(() => window.calls[0]?.options.bindto.dataset.pptxChartLayoutStatus === 'hidden');
+        await page.evaluate(() => { document.getElementById('host').style.display = ''; });
         await page.waitForFunction(() => {
-          const surface = calls[0].options.bindto;
+          const surface = window.calls[0].options.bindto;
           const bounds = selector => [...surface.querySelectorAll(selector)].map(n => n.getBoundingClientRect());
           const [negative, positive] = bounds('.bb-bar');
           const [negativeLabel, positiveLabel] = bounds('.bb-text');
           return negative?.width && negativeLabel?.height && positiveLabel?.height
             && negativeLabel.top >= negative.bottom && positiveLabel.bottom <= positive.top;
         }, null, { timeout: 4000 });
-      } finally { await page.evaluate(() => { host.style.display = ''; }); }
+      } finally { await page.evaluate(() => { document.getElementById('host').style.display = ''; }); }
     });
     const comboBytes=await comboFixture();
-    await page.evaluate(()=>{host.innerHTML='<div class="flyfish-pptx-content" id="root"></div>';});
+    await page.evaluate(()=>{document.getElementById('host').innerHTML='<div class="flyfish-pptx-content" id="root"></div>';});
     if(dpr===1)await writeFile(path.join(output,'issue-385-combo.pptx'),comboBytes);
     const comboQueue=await mount(comboBytes,true);
     await check(`DPR ${dpr}: real PPTX Worker preserves all combo series and axis/category metadata`,()=>{
@@ -483,7 +483,7 @@ try {
     });
     await check(`DPR ${dpr}: actual Billboard SVG renders bars plus line, dual axes and data labels`,async()=>{
       const state=await page.evaluate(()=>{
-        const {options:o}=calls[0];return {types:Object.values(o.data.types),axes:Object.values(o.data.axes),
+        const {options:o}=window.calls[0];return {types:Object.values(o.data.types),axes:Object.values(o.data.axes),
           bars:o.bindto.querySelectorAll('.bb-chart-bars .bb-bar').length,
           lines:o.bindto.querySelectorAll('.bb-chart-lines .bb-line').length,
           labels:[...o.bindto.querySelectorAll('.bb-chart-texts text')].map(node=>node.textContent),
@@ -497,13 +497,13 @@ try {
       assert.ok(state.secondary.includes('100.0%'));assert.ok(state.primary.includes('100'));
     });
     await check(`DPR ${dpr}: custom renderer receives the Worker model and disposes without rereading the ZIP`,async()=>{
-      await page.evaluate(()=>{window.models=[];window.customDestroyed=0;review.registerPptxChartRenderer((model,target)=>{
-        models.push(model);target.textContent='Custom chart';return {destroy(){customDestroyed++;}};
+      await page.evaluate(()=>{window.models=[];window.customDestroyed=0;window.review.registerPptxChartRenderer((model,target)=>{
+        window.models.push(model);target.textContent='Custom chart';return {destroy(){window.customDestroyed++;}};
       });});
       await mount(comboBytes,true);
       const result=await page.evaluate(()=>{
-        const model=models[0];handle.destroy();review.registerPptxChartRenderer(null);
-        return {groups:model.groups.length,axes:model.axes.length,libraryCalls:calls.length,destroyed:customDestroyed};
+        const model=window.models[0];window.handle.destroy();window.review.registerPptxChartRenderer(null);
+        return {groups:model.groups.length,axes:model.axes.length,libraryCalls:window.calls.length,destroyed:window.customDestroyed};
       });
       assert.deepEqual(result,{groups:2,axes:3,libraryCalls:0,destroyed:3});
     });
@@ -516,7 +516,7 @@ try {
         let logicalWidth;
         for(const scale of [.5,1,1.5]) {
           const state=await page.evaluate(scale=>{
-            const {options:o}=calls[0],target=o.bindto.closest('.block');
+            const {options:o}=window.calls[0],target=o.bindto.closest('.block');
             target.closest('.slide').style.transform=`scale(${scale})`;
             target.closest('.slide').style.transformOrigin='0 0';
             const rect=node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height};};
@@ -539,6 +539,14 @@ try {
           logicalWidth??=state.svgWidth;assert.equal(state.svgWidth,logicalWidth);
           if(worker&&position==='b') {
             const target=page.locator('.pptx-chart-surface').first();
+            // A measurable SVG may still be transparent during its first layout.
+            // Hover only pixels a user could actually interact with. A chart
+            // that never becomes visible must still fail the bounded test.
+            await page.waitForFunction(()=>{
+              const surface=document.querySelector('.pptx-chart-surface');
+              return surface && !surface.hasAttribute('data-pptx-chart-arranging') &&
+                getComputedStyle(surface).opacity==='1' && surface.querySelector('.bb-bar')?.getBoundingClientRect().width>0;
+            },undefined,{timeout:5000});
             const bar=await target.locator('.bb-bar').first().boundingBox();
             assert.ok(bar&&bar.width>0&&bar.height>0);
             await page.mouse.move(bar.x+bar.width/2,bar.y+bar.height/2);
@@ -557,7 +565,7 @@ try {
     }
     await mount(await longCategoryFixture(),true);
     await check(`DPR ${dpr}: long CJK categories auto-rotate without dropping ticks`,async()=>{
-      const ticks=await page.evaluate(()=>[...calls[0].options.bindto.querySelectorAll('.bb-axis-x .tick text')].map(node=>({text:node.textContent,transform:node.getAttribute('transform')})));
+      const ticks=await page.evaluate(()=>[...window.calls[0].options.bindto.querySelectorAll('.bb-axis-x .tick text')].map(node=>({text:node.textContent,transform:node.getAttribute('transform')})));
       assert.equal(ticks.length,8);assert.ok(ticks.every(tick=>/很长的中文类别名称/.test(tick.text)&&/rotate\(60\)/.test(tick.transform)),JSON.stringify(ticks));
       if(dpr===1)await page.locator('.slide').first().screenshot({path:path.join(output,'long-cjk-categories.png')});
     });
@@ -566,7 +574,7 @@ try {
       await check(`DPR ${dpr}, overlay legend ${position}: Worker metadata and full plot area are preserved`,async()=>{
         assert.equal(overlayQueue[0].data.chartOptions.legend.overlay,true);
         const result=await page.evaluate(()=>{
-          const surface=calls[0].options.bindto,frame=surface.closest('.block'),legend=frame.querySelector('.pptx-chart-legend');
+          const surface=window.calls[0].options.bindto,frame=surface.closest('.block'),legend=frame.querySelector('.pptx-chart-legend');
           return {legendPosition:getComputedStyle(legend).position,labels:legend.querySelectorAll('button').length,
             width:Number(surface.querySelector('svg').getAttribute('width')),height:Number(surface.querySelector('svg').getAttribute('height')),
             frameWidth:Number.parseFloat(frame.style.width),frameHeight:Number.parseFloat(frame.style.height)};
@@ -575,7 +583,7 @@ try {
         assert.equal(result.width,result.frameWidth);assert.equal(result.height,result.frameHeight);
       });
     }
-    await page.evaluate(()=>handle.destroy());
+    await page.evaluate(()=>window.handle.destroy());
     await check(`DPR ${dpr}: chart text styles and external legend resources are released`,async()=>{
       assert.equal(await page.locator('.pptx-chart-surface,.pptx-chart-layout,style[data-pptx-chart-fonts]').count(),0);
     });

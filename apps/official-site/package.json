@@ -1,11 +1,11 @@
 {
   "name": "@flyfish-group/file-viewer-site",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vue-tsc --noEmit -p tsconfig.json && vite build && node scripts/prerender.mjs",
+    "build": "node --test scripts/public-schemas.test.mjs && vue-tsc --noEmit -p tsconfig.json && vite build && node scripts/prerender.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "verify:responsive": "node scripts/verify-responsive-layout.mjs",
     "verify:reading": "node scripts/verify-reading.mjs",

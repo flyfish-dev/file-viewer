@@ -104,6 +104,26 @@ export function readTextboxSections(
             case 0x900c:
               s.columnSpaceTwips = i16();
               break;
+            case 0x3011: // sprmSFPgnRestart
+              s.restartPageNumbering = v.getUint8(at) !== 0;
+              break;
+            case 0x501c: // sprmSPgnStart97, the legacy 16-bit operand
+              s.pageNumberStart ??= u16();
+              break;
+            case 0x7044: { // sprmSPgnStart supersedes its Word 97 equivalent.
+              const start = v.getUint32(at, true);
+              if (start <= 0x7ffffffe) s.pageNumberStart = start;
+              break;
+            }
+            case 0x300a: // sprmSFTitlePage
+              s.differentFirstPage = v.getUint8(at) !== 0;
+              break;
+            case 0xb017: // sprmSDyaHdrTop
+              s.headerDistanceTwips = u16();
+              break;
+            case 0xb018: // sprmSDyaHdrBottom
+              s.footerDistanceTwips = u16();
+              break;
             case 0x3009:
               s.breakKind = v.getUint8(at);
               break;

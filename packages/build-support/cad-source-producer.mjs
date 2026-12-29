@@ -136,7 +136,7 @@ function refreshCoreSanitizer(files, manifest, prior) {
   const after = manifest.dependencies?.[name]
   if (before === after) return
   assert.ok(before === '3.4.17' && after === '3.4.18' || before === '3.4.18' && after === '3.5.0' ||
-    before === '3.5.0' && after === '3.5.1',
+    before === '3.5.0' && after === '3.5.1' || before === '3.5.1' && after === '3.5.2',
     'CAD external dependencies changed; review a new standalone lock before generating: packages/core/package.json dependencies')
 
   // Each accepted transition has a pinned npm tarball. See reviews/dompurify-*.json
@@ -157,6 +157,10 @@ function refreshCoreSanitizer(files, manifest, prior) {
     '3.5.1': {
       resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz',
       integrity: 'sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg=='
+    },
+    '3.5.2': {
+      resolved: 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.2.tgz',
+      integrity: 'sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg=='
     }
   }
   const packageJson = JSON.parse(files.get('package.json'))

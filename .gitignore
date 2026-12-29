@@ -23,6 +23,17 @@
 /ecosystem/release-matrix.schema.json
 /ecosystem/release-status.schema.json
 /test/fixtures/pptx-chart-model-3.2.2.png
+/.github/evidence/demo-floating-reader.jpg
+/.github/evidence/demo-product-introduction.png
+/apps/component-demo/test/evidence/github-398/chromium-vue-minimum.png
+/apps/component-demo/test/evidence/github-398/chromium-web-maximum.png
+/apps/component-demo/test/evidence/github-398/webkit-pdf-zoom-hidden.png
+/apps/official-site/review/homepage-a-desktop.jpg
+/packages/renderers/email/test/evidence/github-563-nested-msg.png
+/packages/renderers/pptx/test/evidence/embed-after.png
+/packages/renderers/pptx/test/evidence/embed-before.png
+/packages/renderers/word/test/evidence/doc-pagination-after.png
+/packages/renderers/word/test/evidence/doc-pagination-before.png
 node_modules/
 **/dist/
 !/apps/viewer-demo/public/wasm/cad/dist/

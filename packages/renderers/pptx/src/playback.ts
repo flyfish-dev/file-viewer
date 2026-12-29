@@ -275,6 +275,8 @@ export class PptxSlidePlayer {
     this.resetVisibility();
   }
 
+  get stepIndex() { return this.index; }
+  get stepCount() { return this.steps.length; }
   get hasNext() { return this.index < this.steps.length; }
 
   get firstModel() {

@@ -48,6 +48,8 @@ The preview preserves each worksheet's saved gridline visibility independently o
 
 Conditional display supports cell-value comparisons, a bounded subset of conditional expressions (including `AND`, `OR`, `ISBLANK`, `INT` and `WEEKDAY`), differential fills and positive data bars. Unsupported rules are not evaluated as arbitrary JavaScript or treated as a full Excel formula engine. Main-thread and Worker previews share the same logic; no remote resources are needed.
 
+Large or unusually complex conditional-format metadata is deliberately optional in preview. When a rule cannot be evaluated within the preview limits, affected cells keep their values, base formatting and any already-known higher-priority styles; the preview does not guess what later rules would have done. A diagnostic is emitted at most once per workbook for those limits.
+
 ## Password-protected Excel files
 
 Enter the workbook password in the preview. A wrong password can be retried, and cancelling offers a way to start again. The file is decrypted in memory in the selected parser, and downloads continue to return the original file. Reopening an encrypted workbook starts a new password request.

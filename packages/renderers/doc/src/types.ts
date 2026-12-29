@@ -735,9 +735,19 @@ export interface MsDocStyleSummary {
   next?: number;
 }
 
+export type MsDocHeaderFooterKind = 'oddHeader' | 'evenHeader' | 'firstHeader' | 'oddFooter' | 'evenFooter' | 'firstFooter';
+
+/** Reusable per-section running stories. Body block indices and counts exclude these. */
+export interface MsDocHeaderFooters {
+  evenAndOdd: boolean;
+  sections: Partial<Record<MsDocHeaderFooterKind, number>>[];
+  stories: MsDocBlock[][];
+}
+
 export interface MsDocParseResult {
+  headerFooters?: MsDocHeaderFooters;
   /** Top-level block boundaries, not inferred page numbers or rendered coordinates. */
-  pageSections?: Array<{ blockIndex: number; section: MsDocSectionGeometry }>;
+  pageSections?: Array<{ blockIndex: number; section: MsDocSectionGeometry; headerFooterIndex?: number }>;
   textboxLayout?: MsDocTextboxLayout;
   kind: 'msdoc';
   version: number;
@@ -750,6 +760,8 @@ export interface MsDocParseResult {
 }
 
 export interface MsDocRenderResult {
+  /** Same indices/policies as parsed.headerFooters, formatted with this render's review and link options. */
+  headerFooterHtml?: string[];
   html: string;
   css: string;
   /** Authored page geometry used by the HTML, not an automatic Word paginator. */
@@ -895,6 +907,11 @@ export interface MsDocSectionGeometry {
   columnsMinusOne?: number;
   columnSpaceTwips?: number;
   breakKind?: number;
+  differentFirstPage?: boolean;
+  restartPageNumbering?: boolean;
+  pageNumberStart?: number;
+  headerDistanceTwips?: number;
+  footerDistanceTwips?: number;
   orientation?: number;
   status: 'explicit' | 'partial' | 'invalid';
   unknownSprms: number[];

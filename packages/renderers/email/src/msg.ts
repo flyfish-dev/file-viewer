@@ -2,7 +2,7 @@ import type { ParsedEmailView } from './email.js';
 import type { MsgNotice } from './msgMessages.js';
 import { openMsgContainer, MAX_MSG_BYTES, MAX_ATTACHMENTS, MAX_RECIPIENTS, type MsgStream } from './msgCfb.js';
 import { createEmailImageResource, normalizeEmailResourceId } from './emailHtml.js';
-import { decompressMsgRtf, extractMsgRtf } from './msgRtf.js';
+import { decompressMsgRtf, extractMsgRtf, MAX_MSG_RTF_BYTES } from './msgRtf.js';
 import { decodeEmailHtmlBytes, msgCodepageLabel } from './msgEncoding.js';
 
 // Keep the reader and the single-byte tables as separate browser entries.
@@ -107,6 +107,52 @@ function assertFieldTree(root: MsgFields) {
   }
 }
 
+/** Expand and validate the root RTF once; normalization reuses these bytes and bodies. */
+async function prepareRtf(source: MsgStream | Uint8Array, page?: number) {
+  try {
+    if ('read' in source && source.size > MAX_MSG_RTF_BYTES + 16) throw new Error('Invalid Outlook RTF: compressed size limit');
+    const bytes = decompressMsgRtf('read' in source ? source.read() : source);
+    return { bytes, ...await extractMsgRtf(bytes, page, loadCodepages) };
+  } catch (error) {
+    return { error };
+  }
+}
+
+// Some producers omit PidTagMessageCodepage but declare the encoding at the
+// start of a valid RTF document. Only accept the canonical ANSI prologue,
+// never a font declaration, quoted text, binary payload or later body group.
+function rootAnsiPage(bytes: Uint8Array): number | undefined {
+  const header = String.fromCharCode(...bytes.subarray(0, 4096));
+  const hit = /^\{\\rtf1[ \r\n]*\\ansi[ \r\n]*\\ansicpg([1-9]\d{0,4})(?=[\\{}\s])/.exec(header);
+  const page = hit && Number(hit[1]);
+  return page && page <= 65535 && page !== 1200 && page !== 1201 ? page : undefined;
+}
+
+// A document's RTF page governs RTF, not the MAPI envelope. Accept a weak
+// hint for an individual field only if its decoded text independently repeats
+// a complete non-ASCII word in the visible RTF and the existing value does not.
+const EVIDENCE_CHARS = 8192;
+function visibleWords(value: string): string[] {
+  // Ignore a token cut off by the sampling limit. Limit matching work per field.
+  const prefix = value.slice(0, EVIDENCE_CHARS + 1).split('\0', 1)[0];
+  const sample = prefix.slice(0, EVIDENCE_CHARS);
+  const words: string[] = [];
+  for (const hit of sample.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) {
+    const word = hit[0];
+    if (prefix.length > sample.length && hit.index! + word.length === sample.length) break;
+    if (/[\u0080-\uffff]/.test(word) && [...word].length >= 2) words.push(word);
+  }
+  return words;
+}
+function witnessedDecoder(words: ReadonlySet<string>, strict: (bytes: Uint8Array) => string | undefined) {
+  const seen = (value: string) => visibleWords(value).some(word => words.has(word));
+  return (bytes: Uint8Array, previous: string) => {
+    if (!words.size || !/[\u0080-\uffff]/.test(previous.slice(0, EVIDENCE_CHARS)) || seen(previous)) return;
+    const decoded = strict(bytes);
+    return decoded !== undefined && decoded !== previous && seen(decoded) ? decoded : undefined;
+  };
+}
+
 /** Exported only from the internal module for deterministic normalization tests. */
 export async function normalizeMsg(
   reader: MsgReaderLike,
@@ -114,7 +160,8 @@ export async function normalizeMsg(
   filename: string,
   objectUrls: string[],
   cidUrls: Map<string, string>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  preparedRtf?: Awaited<ReturnType<typeof prepareRtf>>
 ): Promise<ParsedEmailView> {
   signal?.throwIfAborted();
   if (fields.error || fields.dataType !== 'msg') throw new Error(string(fields.error) || 'The file does not contain a readable Outlook message.');
@@ -145,17 +192,14 @@ export async function normalizeMsg(
   signal?.throwIfAborted();
   let text = string(fields.body);
   let rtf: ArrayBuffer | undefined;
-  if (fields.compressedRtf?.length) {
-    try {
-      const uncompressed = decompressMsgRtf(fields.compressedRtf);
-      const extracted = await extractMsgRtf(uncompressed, fields.messageCodepage, loadCodepages);
-      text ||= extracted.text;
-      html ||= extracted.html || '';
-      rtf = copy(uncompressed);
-    } catch (error) {
-      if (!html && !text) throw error;
-      warnings.push('email.msg.rtfUnavailable');
-    }
+  const bodyRtf = preparedRtf ?? (fields.compressedRtf?.length ? await prepareRtf(fields.compressedRtf, fields.messageCodepage) : undefined);
+  if (bodyRtf && 'error' in bodyRtf) {
+    if (!html && !text) throw bodyRtf.error;
+    warnings.push('email.msg.rtfUnavailable');
+  } else if (bodyRtf) {
+    text ||= bodyRtf.text;
+    html ||= bodyRtf.html || '';
+    rtf = copy(bodyRtf.bytes);
   }
   signal?.throwIfAborted();
   let inlineBytes = 0;
@@ -260,20 +304,45 @@ export async function parseMsg(
   signal?: AbortSignal
 ): Promise<ParsedEmailView> {
   signal?.throwIfAborted();
-  const { message, info: { messageCodepage } } = openMsgContainer(buffer);
+  const { message, info: { messageCodepage, internetCodepage } } = openMsgContainer(buffer);
   const module = await import('./msgReader.js');
-  const label = msgCodepageLabel(messageCodepage);
-  const ansiEncoding = messageCodepage
-    ? await module.resolveEncoding(label, `cp${messageCodepage}`, loadCodepages)
+  const rootStream = (tag: string) => message.children.find((item): item is MsgStream =>
+    'read' in item && item.name.toUpperCase() === '__SUBSTG1.0_' + tag);
+  const rtfStream = rootStream('10090102');
+  const bodyRtf = rtfStream?.size ? await prepareRtf(rtfStream, messageCodepage) : undefined;
+  const resolve = (page?: number, optional = false) => page
+    ? module.resolveEncoding(msgCodepageLabel(page), `cp${page}`, loadCodepages, optional)
     : undefined;
+  // Zero means the folder's page, not an absent tag. A standalone .msg has no
+  // folder context. Do not guess over explicit metadata (including zero).
+  const missing = messageCodepage === undefined;
+  const isAnsi = (item: { name: string }) => /^__substg1\.0_[a-f0-9]{4}001e$/i.test(item.name);
+  // Unicode-only messages need no extra decoder, even when an old font table
+  // happens to advertise a legacy page. Embedded messages get their own pass.
+  const hasAnsi = missing && bodyRtf && 'bytes' in bodyRtf && message.children.some(item =>
+    'read' in item ? isAnsi(item) : /^__(?:recip|attach)_version1\.0/.test(item.name) && item.children.some(isAnsi));
+  const hint = hasAnsi ? rootAnsiPage(bodyRtf.bytes) : undefined;
+  const declared = await resolve(messageCodepage);
+  const words = new Set(hint && bodyRtf && 'bytes' in bodyRtf ? visibleWords(bodyRtf.text) : []);
+  const weak = words.size ? await resolve(hint, true) : undefined;
+  const fromRtf = weak ? witnessedDecoder(words, module.strictDecoder(weak)) : undefined;
+  // InternetCodepage can describe HTML *or* the text body; it never describes
+  // the subject/addresses. With both bodies present, keep it scoped to HTML.
+  const htmlString8 = missing && !!internetCodepage && rootStream('1013001E');
+  const plainOnly = missing && !!internetCodepage && rootStream('1000001E') && !htmlString8 && !rootStream('10130102') && !rootStream('1013001F');
+  const bodyPage = htmlString8 || plainOnly ? await resolve(internetCodepage, true) : undefined;
+  const body = bodyPage ? module.strictDecoder(bodyPage) : undefined;
   signal?.throwIfAborted();
-  const decodeAnsi = ansiEncoding ? (bytes: Uint8Array) => module.decode(bytes, ansiEncoding) : undefined;
-  const reader = new module.default(message, MAX_MSG_BYTES, ansiEncoding,
-    (fields, tag, stream) => captureMsgProperty(fields, tag, stream, decodeAnsi));
+  const western = fromRtf ? new TextDecoder('windows-1252') : undefined;
+  const decodeAnsi = declared ? (bytes: Uint8Array) => module.decode(bytes, declared)
+    : fromRtf ? (bytes: Uint8Array) => { const previous = western!.decode(bytes); return fromRtf(bytes, previous) ?? previous; } : undefined;
+  const reader = new module.default(message, MAX_MSG_BYTES, declared,
+    (fields, tag, stream) => captureMsgProperty(fields, tag, stream, decodeAnsi),
+    { plain: plainOnly ? body : undefined, html: htmlString8 ? body : undefined, fromRtf });
   const initialUrls = objectUrls.length;
   const initialCids = new Map(cidUrls);
   try {
-    return await normalizeMsg(reader, reader.getFileData(), filename, objectUrls, cidUrls, signal);
+    return await normalizeMsg(reader, reader.getFileData(), filename, objectUrls, cidUrls, signal, bodyRtf);
   } catch (error) {
     objectUrls.splice(initialUrls).forEach(url => URL.revokeObjectURL(url));
     cidUrls.clear();
