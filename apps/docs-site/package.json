@@ -11,8 +11,8 @@
     "type-check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@fumadocs/language": "0.2.22",
-    "@tabler/icons-react": "3.59.0",
+    "@fumadocs/language": "0.2.23",
+    "@tabler/icons-react": "3.62.0",
     "cnfast": "^0.2.0",
     "flexsearch": "0.8.212",
     "fumadocs-core": "16.19.11",
