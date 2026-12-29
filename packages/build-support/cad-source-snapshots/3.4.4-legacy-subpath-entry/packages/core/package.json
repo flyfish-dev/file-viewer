@@ -144,6 +144,8 @@
     "headless.d.ts",
     "print-mask.js",
     "print-mask.d.ts",
+    "text-encoding.js",
+    "text-encoding.d.ts",
     "vendor",
     "README.md",
     "README.en.md",

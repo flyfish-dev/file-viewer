@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "releaseVersion": "3.4.4",
-  "priorArchiveSha256": "fbd91518ee5558b9276efd7d44e68dbf6bd3439184b033358f51d9a8a6491219",
+  "sourceRevision": "legacy-subpath-entry",
+  "priorArchiveSha256": "264acae4a408759f9292eba462f8fac80a43721bdab843aeee06339e0711f84f",
   "preferredSourceInputs": [
     {
       "path": "packages/components/web-full/scripts/offline-asset-sanitize.mjs",
@@ -18,8 +19,8 @@
     {
       "path": "packages/core/package.json",
       "hashMode": "json",
-      "sha256": "325b5036a05618353c76f02b4e62cdb3effbd610e188e914b539cd433fa582ca",
-      "archiveSha256": "03bdd125dd2ce29709def25d0b7bf0594d637ea05fcf105fd3562d8d9fe5eaf8"
+      "sha256": "b06c3f7156c1f0d08a985804f9876bb7371d1610caa7f3d4495575f36a4733c6",
+      "archiveSha256": "33957fb74d7fbfaf01fdfa72db4731cd2894dccd9ad02a1918a6796acd78c47a"
     },
     {
       "path": "packages/core/scripts/build-locale-exports.mjs",
@@ -586,6 +587,18 @@
       "archiveSha256": "c6c14b40095fa0eac3b381ba0ea44a292f24aab791b8ec0f70c9a00e80eaec8f"
     },
     {
+      "path": "packages/core/text-encoding.d.ts",
+      "hashMode": "bytes",
+      "sha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9",
+      "archiveSha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9"
+    },
+    {
+      "path": "packages/core/text-encoding.js",
+      "hashMode": "bytes",
+      "sha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6",
+      "archiveSha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6"
+    },
+    {
       "path": "packages/core/tsconfig.json",
       "hashMode": "json",
       "sha256": "bf42a86d380d1011fffbe212a114e7658472c584a504975706343f1e2f961765",
@@ -630,16 +643,6 @@
   ],
   "manifestNormalization": [
     {
-      "path": "package-lock.json",
-      "kind": "reviewed-core-dependency",
-      "package": {
-        "name": "dompurify",
-        "version": "3.5.2",
-        "resolved": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.2.tgz",
-        "integrity": "sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg=="
-      }
-    },
-    {
       "path": "packages/core/package.json",
       "kind": "standalone-npm-manifest",
       "omitted": [
@@ -677,7 +680,7 @@
     {
       "path": "README.md",
       "kind": "generated-source-instructions",
-      "retainedPriorReadme": "PRIOR_QUALIFICATION_3.4.3-core-text-encoding_README.md"
+      "retainedPriorReadme": "PRIOR_QUALIFICATION_3.4.4_README.md"
     }
   ],
   "producerInputs": [
@@ -699,8 +702,8 @@
       "path": "packages/build-support/cad-preferred-source.mjs",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "cc37fb0f1ef76b1e6b49ffbbdda7d91c727dc0e6",
-      "sha256": "d6b783ee7ced84d1537a8b27b95a56e923bf9b3fa371643b3e0ff84baea86b40"
+      "gitBlob": "26f9b88c43c4cc49ccc3d39e2a8b4c273628ac85",
+      "sha256": "0457cacf2c1701adc69a77509f375e6bd93d6bbe2cbc1e5a067e897a0e0827e3"
     },
     {
       "path": "packages/build-support/cad-rebuild-toolchain.mjs",
@@ -713,8 +716,8 @@
       "path": "packages/build-support/cad-source-offer.mjs",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "b48d614d8f444be06fe4812fe38b5b875f884182",
-      "sha256": "f190f0af4d6aed416ac19f21a0dfc2816453894ee95cd4e9e7f5481cdbe941f4"
+      "gitBlob": "a32c62335a4c30e23cb8af0eef114dace5b12c87",
+      "sha256": "6c3117e7b45c46bf592489c2b2c57eac5629734eac606b9f2a9be878170cebc4"
     },
     {
       "path": "packages/build-support/cad-source-producer.mjs",
@@ -748,8 +751,8 @@
       "path": "packages/core/package.json",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "ea5d871be2dabd05e0a4f37de7c7666bc0b953f6",
-      "sha256": "48480a7522cbb9ab903b351d5642695deef1e6e10397d76816fc07e032016917"
+      "gitBlob": "854ab6ac4d623978e024e85ef7fdbdb7b6e22351",
+      "sha256": "c93c9d930404a12d5b99b99c9a4f710b9e8b115f911c34e094c8973c1df801a1"
     },
     {
       "path": "packages/core/scripts/build-locale-exports.mjs",
@@ -1410,6 +1413,20 @@
       "sha256": "c6c14b40095fa0eac3b381ba0ea44a292f24aab791b8ec0f70c9a00e80eaec8f"
     },
     {
+      "path": "packages/core/text-encoding.d.ts",
+      "gitMode": "100644",
+      "workingMode": "100644",
+      "gitBlob": "c13137c172c7165e4da5dba1706d8814137bd64b",
+      "sha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9"
+    },
+    {
+      "path": "packages/core/text-encoding.js",
+      "gitMode": "100644",
+      "workingMode": "100644",
+      "gitBlob": "e92e2e5f1e1e4ca6867ed392d384e0ca6aa9bc32",
+      "sha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6"
+    },
+    {
       "path": "packages/core/tsconfig.json",
       "gitMode": "100644",
       "workingMode": "100644",
@@ -1420,8 +1437,8 @@
       "path": "packages/renderers/cad/CORRESPONDING_SOURCE.zip",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "be071f221c5adf5446baa2018c86fc63e474ef96",
-      "sha256": "fbd91518ee5558b9276efd7d44e68dbf6bd3439184b033358f51d9a8a6491219"
+      "gitBlob": "eee6a8c837e62ee17bdcd32750f3fc7b1c1a4d88",
+      "sha256": "264acae4a408759f9292eba462f8fac80a43721bdab843aeee06339e0711f84f"
     },
     {
       "path": "packages/renderers/cad/package.json",
@@ -1476,7 +1493,7 @@
   "controllerInputs": [
     {
       "path": "packages/build-support/cad-source-offer.mjs",
-      "sha256": "f190f0af4d6aed416ac19f21a0dfc2816453894ee95cd4e9e7f5481cdbe941f4"
+      "sha256": "6c3117e7b45c46bf592489c2b2c57eac5629734eac606b9f2a9be878170cebc4"
     },
     {
       "path": "packages/build-support/cad-corresponding-source.mjs",
@@ -1484,7 +1501,7 @@
     },
     {
       "path": "packages/build-support/cad-preferred-source.mjs",
-      "sha256": "d6b783ee7ced84d1537a8b27b95a56e923bf9b3fa371643b3e0ff84baea86b40"
+      "sha256": "0457cacf2c1701adc69a77509f375e6bd93d6bbe2cbc1e5a067e897a0e0827e3"
     },
     {
       "path": "packages/build-support/cad-rebuild-toolchain.mjs",
@@ -1603,6 +1620,10 @@
       "sha256": "1f4b5a42e989b17f8ad3af36d5d722942a0ffc97aa43eb373871cf2c6eeb5938"
     },
     {
+      "path": "PRIOR_QUALIFICATION_3.4.4_README.md",
+      "sha256": "6ec84cff4d11f6be4eded1a41779bd25777a4fdb3a5d8e2d4668daf645d34b43"
+    },
+    {
       "path": "PRIOR_SOURCE_ARCHIVE_LICENSE_NOTICES.txt",
       "sha256": "88a262e964e7baf9378ba99141827fe2e73a8d49c58d803ff8fba4b6c9d4195c"
     },
@@ -1612,7 +1633,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "6ec84cff4d11f6be4eded1a41779bd25777a4fdb3a5d8e2d4668daf645d34b43"
+      "sha256": "15acc43c00af7df611e7d7edf4b334cad993beae2a435538c6f5cf0802bdb8fd"
     },
     {
       "path": "build.mjs",
@@ -1640,7 +1661,7 @@
     },
     {
       "path": "packages/core/package.json",
-      "sha256": "03bdd125dd2ce29709def25d0b7bf0594d637ea05fcf105fd3562d8d9fe5eaf8"
+      "sha256": "33957fb74d7fbfaf01fdfa72db4731cd2894dccd9ad02a1918a6796acd78c47a"
     },
     {
       "path": "packages/core/scripts/build-locale-exports.mjs",
@@ -2017,6 +2038,14 @@
     {
       "path": "packages/core/src/viewer/state.ts",
       "sha256": "c6c14b40095fa0eac3b381ba0ea44a292f24aab791b8ec0f70c9a00e80eaec8f"
+    },
+    {
+      "path": "packages/core/text-encoding.d.ts",
+      "sha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9"
+    },
+    {
+      "path": "packages/core/text-encoding.js",
+      "sha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6"
     },
     {
       "path": "packages/core/tsconfig.json",
