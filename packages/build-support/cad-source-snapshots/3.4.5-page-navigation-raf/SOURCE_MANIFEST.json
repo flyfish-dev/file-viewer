@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "releaseVersion": "3.4.5",
-  "priorArchiveSha256": "b83936d397ca122daa612517083b446fc5a4f5ef2075b122daf90ececa2934b0",
+  "sourceRevision": "page-navigation-raf",
+  "priorArchiveSha256": "44bae5b6b684c6ee7d94e4cae6d6abc648e9bdc115c37fc7215b05bf1d03a71f",
   "preferredSourceInputs": [
     {
       "path": "packages/components/web-full/scripts/offline-asset-sanitize.mjs",
@@ -198,8 +199,8 @@
     {
       "path": "packages/core/src/features/document/pageNavigation.ts",
       "hashMode": "bytes",
-      "sha256": "b234591114c48bac9fecf0f406176bdec4cfb9f92e8a07e5cd5aefd458c13a89",
-      "archiveSha256": "b234591114c48bac9fecf0f406176bdec4cfb9f92e8a07e5cd5aefd458c13a89"
+      "sha256": "8297e8efe725b2dc37e9af4d736530bb3c3b516f9237bb873b42f82db35ffd8e",
+      "archiveSha256": "8297e8efe725b2dc37e9af4d736530bb3c3b516f9237bb873b42f82db35ffd8e"
     },
     {
       "path": "packages/core/src/features/document/search.ts",
@@ -679,7 +680,7 @@
     {
       "path": "README.md",
       "kind": "generated-source-instructions",
-      "retainedPriorReadme": "PRIOR_QUALIFICATION_3.4.4-legacy-subpath-entry_README.md"
+      "retainedPriorReadme": "PRIOR_QUALIFICATION_3.4.5_README.md"
     }
   ],
   "producerInputs": [
@@ -715,8 +716,8 @@
       "path": "packages/build-support/cad-source-offer.mjs",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "d0ab42cbb781e11dc83410dffecfb21daefef982",
-      "sha256": "ef7aa58f7ebbecdb651163083fa4cb78397b011b7d78fed7012692ed5d897a40"
+      "gitBlob": "2a0733b3f811222507266d4fca0f74ae6f772b82",
+      "sha256": "e3bba971689d7f419834782f0b56c4b30b157f1883b9a7060e622664b283173f"
     },
     {
       "path": "packages/build-support/cad-source-producer.mjs",
@@ -960,8 +961,8 @@
       "path": "packages/core/src/features/document/pageNavigation.ts",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "dcf0188dc21eb84ac12eb54af70a4bd697942891",
-      "sha256": "b234591114c48bac9fecf0f406176bdec4cfb9f92e8a07e5cd5aefd458c13a89"
+      "gitBlob": "cb1ad4ccf5a8b4edafb5f6b0bca455232ee88a9d",
+      "sha256": "8297e8efe725b2dc37e9af4d736530bb3c3b516f9237bb873b42f82db35ffd8e"
     },
     {
       "path": "packages/core/src/features/document/search.ts",
@@ -1436,8 +1437,8 @@
       "path": "packages/renderers/cad/CORRESPONDING_SOURCE.zip",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "e16e7c3896ca63c93acf65eb22daf6ec1ea2575c",
-      "sha256": "b83936d397ca122daa612517083b446fc5a4f5ef2075b122daf90ececa2934b0"
+      "gitBlob": "34fc631a23da794d4375b329e33bd7a1608947bd",
+      "sha256": "44bae5b6b684c6ee7d94e4cae6d6abc648e9bdc115c37fc7215b05bf1d03a71f"
     },
     {
       "path": "packages/renderers/cad/package.json",
@@ -1492,7 +1493,7 @@
   "controllerInputs": [
     {
       "path": "packages/build-support/cad-source-offer.mjs",
-      "sha256": "ef7aa58f7ebbecdb651163083fa4cb78397b011b7d78fed7012692ed5d897a40"
+      "sha256": "e3bba971689d7f419834782f0b56c4b30b157f1883b9a7060e622664b283173f"
     },
     {
       "path": "packages/build-support/cad-corresponding-source.mjs",
@@ -1516,8 +1517,8 @@
     }
   ],
   "runtime": {
-    "bytes": 863287,
-    "sha256": "5c83176fd01270d35aa03e937332b906bdeb1f21264d8bd8763dafc791bde604"
+    "bytes": 863478,
+    "sha256": "b31097ec1eb77738c32bd2936f8eb3db2052a43edcd536b6f149ecf039d4496f"
   },
   "upstream": "upstream-sources.json; all original license texts retained",
   "toolchain": {
@@ -1627,6 +1628,10 @@
       "sha256": "6ec84cff4d11f6be4eded1a41779bd25777a4fdb3a5d8e2d4668daf645d34b43"
     },
     {
+      "path": "PRIOR_QUALIFICATION_3.4.5_README.md",
+      "sha256": "2aa0a06f3874e1a59d554fdf11679dfc75a4bc5cf9e065bd436a74f7921a6f85"
+    },
+    {
       "path": "PRIOR_SOURCE_ARCHIVE_LICENSE_NOTICES.txt",
       "sha256": "88a262e964e7baf9378ba99141827fe2e73a8d49c58d803ff8fba4b6c9d4195c"
     },
@@ -1636,7 +1641,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "2aa0a06f3874e1a59d554fdf11679dfc75a4bc5cf9e065bd436a74f7921a6f85"
+      "sha256": "6e90004a2a66dab8b2ead6fc7289de3fc8408861157b78ab2b44112d4f3cd31d"
     },
     {
       "path": "build.mjs",
@@ -1784,7 +1789,7 @@
     },
     {
       "path": "packages/core/src/features/document/pageNavigation.ts",
-      "sha256": "b234591114c48bac9fecf0f406176bdec4cfb9f92e8a07e5cd5aefd458c13a89"
+      "sha256": "8297e8efe725b2dc37e9af4d736530bb3c3b516f9237bb873b42f82db35ffd8e"
     },
     {
       "path": "packages/core/src/features/document/search.ts",

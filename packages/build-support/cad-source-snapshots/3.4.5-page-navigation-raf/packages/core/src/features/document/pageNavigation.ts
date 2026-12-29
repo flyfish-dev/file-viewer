@@ -55,18 +55,35 @@ export function createRenderedPageNavigation(
   };
 
   let lastLayoutReady = isReady();
-  const ResizeObserverCtor = host.ownerDocument.defaultView?.ResizeObserver;
+  const view = host.ownerDocument.defaultView;
+  const ResizeObserverCtor = view?.ResizeObserver;
   // Observe only stable layout boundaries and the first real page, not every
   // slide or lazy canvas. Notify just on a readiness transition.
   const resizeTargets = new Set<HTMLElement>();
+  let cancelResizeFrame: (() => void) | undefined;
   const resizeObserver = ResizeObserverCtor && new ResizeObserverCtor(() => {
-    if (destroyed) return;
-    const ready = isReady();
-    syncResizeTargets();
-    if (ready === lastLayoutReady) return;
-    lastLayoutReady = ready;
-    if (!ready) explicitlySelected = undefined;
-    onStructureChange();
+    if (destroyed || cancelResizeFrame || !view) return;
+    // A presentation can switch back to a scrollport above the observed page
+    // shells. Observing that shallower ancestor during ResizeObserver delivery
+    // defers its notification and causes a native loop error. Host change
+    // listeners can also affect layout. Reconcile both outside delivery.
+    const refresh = () => {
+      cancelResizeFrame = undefined;
+      if (destroyed) return;
+      const ready = isReady();
+      syncResizeTargets();
+      if (ready === lastLayoutReady) return;
+      lastLayoutReady = ready;
+      if (!ready) explicitlySelected = undefined;
+      onStructureChange();
+    };
+    if (view.requestAnimationFrame) {
+      const frame = view.requestAnimationFrame(refresh);
+      cancelResizeFrame = () => view.cancelAnimationFrame(frame);
+    } else {
+      const timer = view.setTimeout(refresh, 0);
+      cancelResizeFrame = () => view.clearTimeout(timer);
+    }
   });
   function syncResizeTargets() {
     if (!resizeObserver) return;
@@ -143,6 +160,8 @@ export function createRenderedPageNavigation(
     },
     destroy() {
       destroyed = true;
+      cancelResizeFrame?.();
+      cancelResizeFrame = undefined;
       observer?.disconnect();
       resizeObserver?.disconnect();
       resizeTargets.clear();
