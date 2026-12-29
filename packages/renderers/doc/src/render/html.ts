@@ -730,6 +730,7 @@ export function renderMsDoc(parsed: MsDocParseResult, options: MsDocRenderOption
     html,
     css,
     ...(layoutPages ? { layoutPages } : {}),
+    ...(parsed.headerFooters ? { headerFooterHtml: parsed.headerFooters.stories.map(renderBlocks) } : {}),
     warnings,
     meta: parsed.meta,
     assets: parsed.assets || [],

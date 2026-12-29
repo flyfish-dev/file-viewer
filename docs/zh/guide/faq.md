@@ -63,11 +63,11 @@ description: "快速排查 File Viewer 组件选型、Full 包资源、Worker/WA
 
 不要单独安装另一个版本的 `preset-all` 或复制工具，否则容易出现 API、Worker 和 WASM 版本不一致。
 
-## 如何确认 DOCX 0.3.31 修复已经生效
+## 如何核对已部署的 DOCX 引擎与离线 Worker 版本
 
-当前 Word renderer 的主线程和离线 Worker 均使用 `@file-viewer/docx@0.3.47`。中西文混排时，中文等东亚文字按文档指定的东亚字体渲染。它包含日文文字、VML 文本框、Apache POI `w:hMerge`、多分节浮动图形、复杂框架、定位页面、修订、段落标记和软换行修复，并默认阻断文档中的外部资源。
+本源码构建中的 Word renderer 在主线程和离线 Worker 均锁定 `@file-viewer/docx@0.3.48`。如果你安装的是其他 File Viewer 版本，先检查项目实际安装的 `@file-viewer/renderer-word` 声明的 DOCX 依赖及解析后的版本，例如执行 `npm ls @file-viewer/docx`。引擎按文件定义的东亚字体渲染中西文混排，包含日文文字、VML 文本框、Apache POI `w:hMerge`、多分节浮动图形、复杂框架、定位页面、修订、段落标记及软换行修复，并默认阻断文档中的外部资源。
 
-升级后需要重新发布同版本 viewer assets，并在浏览器网络面板确认 `vendor/docx/docx.worker.js?file-viewer-docx=0.3.47`（可能位于自定义 `file-viewer/` 基址下）真实返回 JavaScript。不要混用旧版本 Worker；如果仍看到旧布局，请清理 CDN 或 Service Worker 缓存后重新加载文档。
+重新部署与已安装 File Viewer 版本匹配的 viewer assets。若 renderer 锁定 0.3.48，浏览器网络面板应显示 `vendor/docx/docx.worker.js?file-viewer-docx=0.3.48`（可能位于自定义 `file-viewer/` 基址下），确认实际返回与部署包一致的 JavaScript，而不是 HTML 回退页或缓存的旧 Worker。如果锁定的是其他版本，使用其对应版本。只升级上游 DOCX 包并不会更新 renderer 或已部署的资源；若仍看到旧布局，请清理 CDN 或 Service Worker 缓存后重新加载文档。
 
 ## npm 11 安装时报 `Cannot read properties of null (reading 'matches')`
 
@@ -164,7 +164,7 @@ const file = new File([blobOrBuffer], 'report.xlsx')
 
 ## `html` 文件为什么是按文本显示的
 
-如果看到的是 HTML 标签，先检查 `options.text.htmlView`。设为 `source` 时会显示源码。改成 `preview` 或省略这项设置，就会默认预览页面。也可以用工具栏在两个视图之间切换。预览器会清理 HTML，在沙箱里显示页面，文件里的脚本不会运行。
+因为当前版本把 `html` 放在代码/文本类型里处理，它会展示并高亮源内容，而不会把文件当作网页直接执行。这是为了保证预览行为更安全、更可控，也更适合代码和模板查看。
 
 ## DWG 能直接预览吗
 

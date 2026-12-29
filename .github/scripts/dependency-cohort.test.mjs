@@ -56,7 +56,7 @@ test('cold Angular consumer uses the patched Vite pinned by its builder', () => 
 
 test('only frozen CAD sources are excluded from npm updates', () => {
   const root = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
-  const block = root.match(/^    exclude-paths:\n((?:      - .+\n)+)/m)?.[1]
+  const block = root.match(/^ {4}exclude-paths:\n((?: {6}- .+\n)+)/m)?.[1]
   assert.deepEqual(block?.trimEnd().split('\n'), [
     "      - 'packages/build-support/cad-source-snapshots/**'",
     "      - 'packages/build-support/testdata/cad-source-legacy-3.3.3/**'"
@@ -66,8 +66,8 @@ test('only frozen CAD sources are excluded from npm updates', () => {
 })
 test('Dependabot leaves version-bound dependencies to coordinated upgrades', () => {
   const root = read('.github/dependabot.yml').split('  - package-ecosystem: npm')[1]
-  const rules = root.split(/^      - dependency-name: /m).slice(1)
-  const patched = [...read('pnpm-workspace.yaml').matchAll(/^  (\S+)@[\d.]+: patches\//gm)]
+  const rules = root.split(/^ {6}- dependency-name: /m).slice(1)
+  const patched = [...read('pnpm-workspace.yaml').matchAll(/^ {2}(\S+)@[\d.]+: patches\//gm)]
   const coordinated = new Set([
     ...patched.map(([, name]) => name),
     '@types/react',
@@ -83,8 +83,8 @@ test('Dependabot leaves version-bound dependencies to coordinated upgrades', () 
   for (const rule of rules) {
     const name = rule.split('\n', 1)[0].replaceAll("'", '')
     if (!rule.includes('version-update:semver-patch')) continue
-    assert.match(rule, /\n        update-types:/)
-    assert.doesNotMatch(rule, /\n        versions:/)
+    assert.match(rule, /\n {8}update-types:/)
+    assert.doesNotMatch(rule, /\n {8}versions:/)
     assert.match(rule, /version-update:semver-major/)
     assert.match(rule, /version-update:semver-minor/)
     held.add(name)
@@ -133,7 +133,7 @@ test('thumbnail declares and physically installs the reviewed happy-dom security
 test('root and thumbnail declarations agree with the reviewed workspace Vitest cohort', () => {
   const root = JSON.parse(read('package.json'))
   const thumbnail = JSON.parse(read('packages/thumbnail/package.json'))
-  const override = read('pnpm-workspace.yaml').match(/^  vitest: (\S+)$/m)?.[1]
+  const override = read('pnpm-workspace.yaml').match(/^ {2}vitest: (\S+)$/m)?.[1]
   assert.ok(override)
   assert.ok(
     [override, `^${override}`].includes(root.devDependencies.vitest),
@@ -142,7 +142,7 @@ test('root and thumbnail declarations agree with the reviewed workspace Vitest c
   assert.equal(thumbnail.devDependencies.vitest, override)
 })
 test('root and thumbnail physically installed Vitest runtimes agree with the workspace override', () => {
-  const override = read('pnpm-workspace.yaml').match(/^  vitest: (\S+)$/m)?.[1]
+  const override = read('pnpm-workspace.yaml').match(/^ {2}vitest: (\S+)$/m)?.[1]
   assert.ok(override)
   for (const path of ['package.json', 'packages/thumbnail/package.json']) {
     // Resolve from each package; root hoisting alone must not conceal a split runner installation.
@@ -153,7 +153,7 @@ test('root and thumbnail physically installed Vitest runtimes agree with the wor
   }
 })
 test('docs and Vite physically install the declared PostCSS workspace cohort', () => {
-  const override = read('pnpm-workspace.yaml').match(/^  postcss: (\S+)$/m)?.[1]
+  const override = read('pnpm-workspace.yaml').match(/^ {2}postcss: (\S+)$/m)?.[1]
   assert.ok(override)
   const manifest = JSON.parse(read('apps/docs-site/package.json'))
   assert.ok(
@@ -249,8 +249,8 @@ test('Demo query parsing uses the reviewed qs security patch without losing nest
   assert.equal({}.fileViewerPolluted, undefined)
 })
 test('DOMPurify manifests, override and installed runtimes use the reviewed security release', () => {
-  const patchedVersion = '3.5.1'
-  const override = read('pnpm-workspace.yaml').match(/^  dompurify: (\S+)$/m)?.[1]
+  const patchedVersion = '3.5.2'
+  const override = read('pnpm-workspace.yaml').match(/^ {2}dompurify: (\S+)$/m)?.[1]
   assert.equal(override, patchedVersion, 'Workspace override must not restore vulnerable DOMPurify')
   for (const path of [
     'packages/core/package.json',
@@ -294,7 +294,7 @@ test('docs-site Next uses the reviewed sharp security runtime', async () => {
   const decoded = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   assert.deepEqual([decoded.info.width, decoded.info.height, decoded.info.channels], [1, 1, 4])
   assert.deepEqual(decoded.data, pixel, 'The image codec loaded by Next must decode its own PNG')
-  const override = read('pnpm-workspace.yaml').match(/^  'sharp@<0\.35\.6': (\S+)$/m)?.[1]
+  const override = read('pnpm-workspace.yaml').match(/^ {2}'sharp@<0\.35\.6': (\S+)$/m)?.[1]
   assert.equal(override, patchedVersion, 'Workspace override must retain the reviewed sharp fix')
 })
 test('Dependabot groups version and security Angular updates in the nested fixture', () => {

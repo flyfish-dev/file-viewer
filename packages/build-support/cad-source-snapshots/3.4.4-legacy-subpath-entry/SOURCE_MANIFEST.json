@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "3.4.3",
-  "sourceRevision": "core-text-encoding",
-  "priorArchiveSha256": "1dd7ea780d49944c1f99136ded4c57497727597fa8cd24fd55831347af0a3669",
+  "releaseVersion": "3.4.4",
+  "sourceRevision": "legacy-subpath-entry",
+  "priorArchiveSha256": "264acae4a408759f9292eba462f8fac80a43721bdab843aeee06339e0711f84f",
   "preferredSourceInputs": [
     {
       "path": "packages/components/web-full/scripts/offline-asset-sanitize.mjs",
@@ -19,8 +19,8 @@
     {
       "path": "packages/core/package.json",
       "hashMode": "json",
-      "sha256": "3bfc50bf5a73ed19421b967535dbca532f8b4765341793593286731e853dee46",
-      "archiveSha256": "1cda3c873e5b6dcb0965eefc9a1916608d83cd9f7c23c43db09816385ec7c0f2"
+      "sha256": "b06c3f7156c1f0d08a985804f9876bb7371d1610caa7f3d4495575f36a4733c6",
+      "archiveSha256": "33957fb74d7fbfaf01fdfa72db4731cd2894dccd9ad02a1918a6796acd78c47a"
     },
     {
       "path": "packages/core/scripts/build-locale-exports.mjs",
@@ -211,8 +211,8 @@
     {
       "path": "packages/core/src/features/document/viewState.ts",
       "hashMode": "bytes",
-      "sha256": "c71925378d8484f2dbbd847645bf601e20e7902d7ea0e05236728a1a2cf16c38",
-      "archiveSha256": "c71925378d8484f2dbbd847645bf601e20e7902d7ea0e05236728a1a2cf16c38"
+      "sha256": "b47c3cff59ac55785251c929e751856a044c943bd5442a0c7c6c401941096115",
+      "archiveSha256": "b47c3cff59ac55785251c929e751856a044c943bd5442a0c7c6c401941096115"
     },
     {
       "path": "packages/core/src/features/document/zoom.ts",
@@ -433,8 +433,8 @@
     {
       "path": "packages/core/src/platform/assets.ts",
       "hashMode": "bytes",
-      "sha256": "d75f9d5424a8f293d1fe09f0c4f2ef2e97f35dbb02caccedad290f6af8e9da67",
-      "archiveSha256": "d75f9d5424a8f293d1fe09f0c4f2ef2e97f35dbb02caccedad290f6af8e9da67"
+      "sha256": "df8065ef59965f2c8826378d601f2fb35852d80aad5e11b5c33ea975cd206a96",
+      "archiveSha256": "df8065ef59965f2c8826378d601f2fb35852d80aad5e11b5c33ea975cd206a96"
     },
     {
       "path": "packages/core/src/platform/copiedAssets.ts",
@@ -587,6 +587,18 @@
       "archiveSha256": "c6c14b40095fa0eac3b381ba0ea44a292f24aab791b8ec0f70c9a00e80eaec8f"
     },
     {
+      "path": "packages/core/text-encoding.d.ts",
+      "hashMode": "bytes",
+      "sha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9",
+      "archiveSha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9"
+    },
+    {
+      "path": "packages/core/text-encoding.js",
+      "hashMode": "bytes",
+      "sha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6",
+      "archiveSha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6"
+    },
+    {
       "path": "packages/core/tsconfig.json",
       "hashMode": "json",
       "sha256": "bf42a86d380d1011fffbe212a114e7658472c584a504975706343f1e2f961765",
@@ -595,8 +607,8 @@
     {
       "path": "packages/renderers/cad/package.json",
       "hashMode": "json",
-      "sha256": "72ad952ad05374f89be88773e748114a5905005dfdfe35a36644fb2bb4c2de77",
-      "archiveSha256": "bdd24a1598ebfa867c815cb5c730ebb8462bbd0f5cd90d77ab5bf63ed2a27cdc"
+      "sha256": "de684b33f370682461f65f0480411c1f6e238cc9252649697ff2900af7bf507d",
+      "archiveSha256": "5866b31670784d8bae0e492feaeacc426ba68679715154c55a28b646d3032c2c"
     },
     {
       "path": "packages/renderers/cad/src/cad.ts",
@@ -650,25 +662,25 @@
         {
           "group": "dependencies",
           "name": "@file-viewer/core",
-          "from": "workspace:3.4.3",
-          "to": "3.4.3"
+          "from": "workspace:3.4.4",
+          "to": "3.4.4"
         }
       ]
     },
     {
       "path": "package.json",
       "kind": "standalone-release-version",
-      "version": "3.4.3"
+      "version": "3.4.4"
     },
     {
       "path": "package-lock.json",
       "kind": "local-workspace-metadata-only",
-      "version": "3.4.3"
+      "version": "3.4.4"
     },
     {
       "path": "README.md",
       "kind": "generated-source-instructions",
-      "retainedPriorReadme": "PRIOR_QUALIFICATION_3.4.3-dec23-docx047_README.md"
+      "retainedPriorReadme": "PRIOR_QUALIFICATION_3.4.4_README.md"
     }
   ],
   "producerInputs": [
@@ -676,8 +688,8 @@
       "path": "package.json",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "e6f1698362a6d80326b5e3f08516a09534740b65",
-      "sha256": "2bef434f374964b182b9e76645b57dedab5dbe1144de352c1ceffc033e2438c5"
+      "gitBlob": "bfc64a4fe8ffa749a9a70687de3e49988ddbee65",
+      "sha256": "60ee4d9ccfb8c2e40c86f211d9da791b86ac86a1acf361668ebefaca5f9ae850"
     },
     {
       "path": "packages/build-support/cad-corresponding-source.mjs",
@@ -690,8 +702,8 @@
       "path": "packages/build-support/cad-preferred-source.mjs",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "cc37fb0f1ef76b1e6b49ffbbdda7d91c727dc0e6",
-      "sha256": "d6b783ee7ced84d1537a8b27b95a56e923bf9b3fa371643b3e0ff84baea86b40"
+      "gitBlob": "26f9b88c43c4cc49ccc3d39e2a8b4c273628ac85",
+      "sha256": "0457cacf2c1701adc69a77509f375e6bd93d6bbe2cbc1e5a067e897a0e0827e3"
     },
     {
       "path": "packages/build-support/cad-rebuild-toolchain.mjs",
@@ -704,15 +716,15 @@
       "path": "packages/build-support/cad-source-offer.mjs",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "8ca9bf7181c7fe4ba1c1d4a581e913d25b9ffdee",
-      "sha256": "f7fec48480b1c2fc3be36908518aad0082dfda0a3845fb8d810d3b5c84e51e01"
+      "gitBlob": "a32c62335a4c30e23cb8af0eef114dace5b12c87",
+      "sha256": "6c3117e7b45c46bf592489c2b2c57eac5629734eac606b9f2a9be878170cebc4"
     },
     {
       "path": "packages/build-support/cad-source-producer.mjs",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "4d368bb514e8e25cc6b52a922312fb7c62d8a6f3",
-      "sha256": "27e63b09447eb273cca0d75be984ebd98bcfc170e51c75ae42a52f507a1db5cb"
+      "gitBlob": "0dfd0b2d07166382fe1f0967b2de015d20f7d669",
+      "sha256": "23c0ace6f8e31bb302c72042d1a47b1269f41244eea27dd355f3c6605ea6e744"
     },
     {
       "path": "packages/build-support/generate-cad-source-snapshot.mjs",
@@ -739,8 +751,8 @@
       "path": "packages/core/package.json",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "26ca1716750beff368b7d9add821002b64b2ee00",
-      "sha256": "e8663e241b9fc2f89eac57d53411c40838629887690d796442885ea624bc6c11"
+      "gitBlob": "854ab6ac4d623978e024e85ef7fdbdb7b6e22351",
+      "sha256": "c93c9d930404a12d5b99b99c9a4f710b9e8b115f911c34e094c8973c1df801a1"
     },
     {
       "path": "packages/core/scripts/build-locale-exports.mjs",
@@ -963,8 +975,8 @@
       "path": "packages/core/src/features/document/viewState.ts",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "3f98b9f4df9c97da9dbcb6a05214a3c76652916b",
-      "sha256": "c71925378d8484f2dbbd847645bf601e20e7902d7ea0e05236728a1a2cf16c38"
+      "gitBlob": "3e8b1a93387adba8ad2fc4bf8db0f01be5373194",
+      "sha256": "b47c3cff59ac55785251c929e751856a044c943bd5442a0c7c6c401941096115"
     },
     {
       "path": "packages/core/src/features/document/zoom.ts",
@@ -1222,8 +1234,8 @@
       "path": "packages/core/src/platform/assets.ts",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "3780ccad6882f482bdd4f43be3f27dee8296e207",
-      "sha256": "d75f9d5424a8f293d1fe09f0c4f2ef2e97f35dbb02caccedad290f6af8e9da67"
+      "gitBlob": "627ec5c181e5d0caef6699eb7c75ce67a0941614",
+      "sha256": "df8065ef59965f2c8826378d601f2fb35852d80aad5e11b5c33ea975cd206a96"
     },
     {
       "path": "packages/core/src/platform/copiedAssets.ts",
@@ -1401,6 +1413,20 @@
       "sha256": "c6c14b40095fa0eac3b381ba0ea44a292f24aab791b8ec0f70c9a00e80eaec8f"
     },
     {
+      "path": "packages/core/text-encoding.d.ts",
+      "gitMode": "100644",
+      "workingMode": "100644",
+      "gitBlob": "c13137c172c7165e4da5dba1706d8814137bd64b",
+      "sha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9"
+    },
+    {
+      "path": "packages/core/text-encoding.js",
+      "gitMode": "100644",
+      "workingMode": "100644",
+      "gitBlob": "e92e2e5f1e1e4ca6867ed392d384e0ca6aa9bc32",
+      "sha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6"
+    },
+    {
       "path": "packages/core/tsconfig.json",
       "gitMode": "100644",
       "workingMode": "100644",
@@ -1411,15 +1437,15 @@
       "path": "packages/renderers/cad/CORRESPONDING_SOURCE.zip",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "f06676262687fef3cfed96e19d627abccefa962e",
-      "sha256": "1dd7ea780d49944c1f99136ded4c57497727597fa8cd24fd55831347af0a3669"
+      "gitBlob": "eee6a8c837e62ee17bdcd32750f3fc7b1c1a4d88",
+      "sha256": "264acae4a408759f9292eba462f8fac80a43721bdab843aeee06339e0711f84f"
     },
     {
       "path": "packages/renderers/cad/package.json",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "3da9bbc0dc91d700fd31271c8cc1b2fc109d4e6c",
-      "sha256": "a5df995a43a8aea9dc502e84683a41bbcd73857b3e6945913af17598870d3b63"
+      "gitBlob": "1fee10d5ac582d07e8a0ce180313d48651281b67",
+      "sha256": "c4c60a833ddb2d17c02d3337ed0fc5e15ec8908dc1096b2cbd8834c1da1d4990"
     },
     {
       "path": "packages/renderers/cad/src/cad.ts",
@@ -1460,14 +1486,14 @@
       "path": "pnpm-lock.yaml",
       "gitMode": "100644",
       "workingMode": "100644",
-      "gitBlob": "64d176aeb346c2dbd51081eb45043efb411b310c",
-      "sha256": "20ff077094ff493bdc107509e90385ada437c7058fa74c9384f724a576989811"
+      "gitBlob": "0bfc29abac2b3afff931db6873ad4396d2e7cd1e",
+      "sha256": "cb8d0c48c550234ed09619ebb915407eb7b77671ee53f32e9b0a93a16695db49"
     }
   ],
   "controllerInputs": [
     {
       "path": "packages/build-support/cad-source-offer.mjs",
-      "sha256": "f7fec48480b1c2fc3be36908518aad0082dfda0a3845fb8d810d3b5c84e51e01"
+      "sha256": "6c3117e7b45c46bf592489c2b2c57eac5629734eac606b9f2a9be878170cebc4"
     },
     {
       "path": "packages/build-support/cad-corresponding-source.mjs",
@@ -1475,7 +1501,7 @@
     },
     {
       "path": "packages/build-support/cad-preferred-source.mjs",
-      "sha256": "d6b783ee7ced84d1537a8b27b95a56e923bf9b3fa371643b3e0ff84baea86b40"
+      "sha256": "0457cacf2c1701adc69a77509f375e6bd93d6bbe2cbc1e5a067e897a0e0827e3"
     },
     {
       "path": "packages/build-support/cad-rebuild-toolchain.mjs",
@@ -1483,7 +1509,7 @@
     },
     {
       "path": "packages/build-support/cad-source-producer.mjs",
-      "sha256": "27e63b09447eb273cca0d75be984ebd98bcfc170e51c75ae42a52f507a1db5cb"
+      "sha256": "23c0ace6f8e31bb302c72042d1a47b1269f41244eea27dd355f3c6605ea6e744"
     },
     {
       "path": "packages/build-support/generate-cad-source-snapshot.mjs",
@@ -1491,8 +1517,8 @@
     }
   ],
   "runtime": {
-    "bytes": 862434,
-    "sha256": "bf6ea9f774b427b8677f69b3d357cbe14d934b9cfabed9e18d8a32f33bfe7f19"
+    "bytes": 862449,
+    "sha256": "a1029fd2e1bbe5c4bc2bdb4fd620c7f5c7ef5a466bb3d0675ee025158d73af30"
   },
   "upstream": "upstream-sources.json; all original license texts retained",
   "toolchain": {
@@ -1582,12 +1608,20 @@
       "sha256": "530c4ff6d2fefc9f742402bcdb004246e9f02c6aa346190a2c79c235615dae43"
     },
     {
+      "path": "PRIOR_QUALIFICATION_3.4.3-core-text-encoding_README.md",
+      "sha256": "69617ec922ad5094862c9071986afdabeeaad7b3abff78f100826d10413e7647"
+    },
+    {
       "path": "PRIOR_QUALIFICATION_3.4.3-dec23-docx047_README.md",
       "sha256": "65071e79773bd5eb2cb694f96869090e1e6925f861d800308b51e1f50fae1ea5"
     },
     {
       "path": "PRIOR_QUALIFICATION_3.4.3_README.md",
       "sha256": "1f4b5a42e989b17f8ad3af36d5d722942a0ffc97aa43eb373871cf2c6eeb5938"
+    },
+    {
+      "path": "PRIOR_QUALIFICATION_3.4.4_README.md",
+      "sha256": "6ec84cff4d11f6be4eded1a41779bd25777a4fdb3a5d8e2d4668daf645d34b43"
     },
     {
       "path": "PRIOR_SOURCE_ARCHIVE_LICENSE_NOTICES.txt",
@@ -1599,7 +1633,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "69617ec922ad5094862c9071986afdabeeaad7b3abff78f100826d10413e7647"
+      "sha256": "15acc43c00af7df611e7d7edf4b334cad993beae2a435538c6f5cf0802bdb8fd"
     },
     {
       "path": "build.mjs",
@@ -1607,11 +1641,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "6ab337c74e0bdf25d8e59672b0e5ba175efc6bcf047281079838b354509638e3"
+      "sha256": "5c1a61aaccbe97df519ade334b906b04a64f8fcf9fab2f258532cac2e066ba24"
     },
     {
       "path": "package.json",
-      "sha256": "584f32d315e465e439cb621ad5b674867efdc623989bfb461ffac1e2a0e899f7"
+      "sha256": "21f08562635f80dd4afa73049797b38ae76eee3e59570298753dbbdcb2651e2f"
     },
     {
       "path": "packages/components/web-full/scripts/offline-asset-sanitize.mjs",
@@ -1627,7 +1661,7 @@
     },
     {
       "path": "packages/core/package.json",
-      "sha256": "1cda3c873e5b6dcb0965eefc9a1916608d83cd9f7c23c43db09816385ec7c0f2"
+      "sha256": "33957fb74d7fbfaf01fdfa72db4731cd2894dccd9ad02a1918a6796acd78c47a"
     },
     {
       "path": "packages/core/scripts/build-locale-exports.mjs",
@@ -1755,7 +1789,7 @@
     },
     {
       "path": "packages/core/src/features/document/viewState.ts",
-      "sha256": "c71925378d8484f2dbbd847645bf601e20e7902d7ea0e05236728a1a2cf16c38"
+      "sha256": "b47c3cff59ac55785251c929e751856a044c943bd5442a0c7c6c401941096115"
     },
     {
       "path": "packages/core/src/features/document/zoom.ts",
@@ -1903,7 +1937,7 @@
     },
     {
       "path": "packages/core/src/platform/assets.ts",
-      "sha256": "d75f9d5424a8f293d1fe09f0c4f2ef2e97f35dbb02caccedad290f6af8e9da67"
+      "sha256": "df8065ef59965f2c8826378d601f2fb35852d80aad5e11b5c33ea975cd206a96"
     },
     {
       "path": "packages/core/src/platform/copiedAssets.ts",
@@ -2006,6 +2040,14 @@
       "sha256": "c6c14b40095fa0eac3b381ba0ea44a292f24aab791b8ec0f70c9a00e80eaec8f"
     },
     {
+      "path": "packages/core/text-encoding.d.ts",
+      "sha256": "086a4ef982249c2295289235ad6c477545117e6ed6df87c22170710da86b1ae9"
+    },
+    {
+      "path": "packages/core/text-encoding.js",
+      "sha256": "3641b263b236257f8461e99ff34b94cb9e94debfa3b4be6b0ba85f12d15001b6"
+    },
+    {
       "path": "packages/core/tsconfig.json",
       "sha256": "bd9497eae60485609ac7e81e174417786f67e3a9f623d8cd0fc97ee9b8006aab"
     },
@@ -2015,7 +2057,7 @@
     },
     {
       "path": "packages/renderers/cad/package.json",
-      "sha256": "bdd24a1598ebfa867c815cb5c730ebb8462bbd0f5cd90d77ab5bf63ed2a27cdc"
+      "sha256": "5866b31670784d8bae0e492feaeacc426ba68679715154c55a28b646d3032c2c"
     },
     {
       "path": "packages/renderers/cad/scripts/fix-core-esm-extensions.mjs",

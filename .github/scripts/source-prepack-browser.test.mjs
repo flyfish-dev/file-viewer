@@ -611,9 +611,9 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     )
   )
   const asset = {
-    path: 'served/88f8016d48f43cb2292cbf623fae674e956813ceeaacfee17a0ca1a3d9bee627.js',
-    bytes: 750877,
-    sha256: '88f8016d48f43cb2292cbf623fae674e956813ceeaacfee17a0ca1a3d9bee627'
+    path: 'served/1a12742aeedc0afe52e12d1dd2510578b5042ce1a4fdb08b84d8095efc0dce1c.js',
+    bytes: 757177,
+    sha256: '1a12742aeedc0afe52e12d1dd2510578b5042ce1a4fdb08b84d8095efc0dce1c'
   }
   for (const [runId, count] of [
     ['issue-211-spreadsheet-table-styles', 9],
@@ -629,28 +629,36 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     row.kind === 'served-runtime-asset' ? { ...row, bytes: asset.bytes, sha256: asset.sha256 } : row
   )
   assert.equal(collect({ required, events }).length, 6)
-  const legacy = {
-    path: 'served/42ed769b3366c5147f1990393f56f20ad0cd84a8da01539bd4184cc66b7e5d41.js',
-    bytes: 779759,
-    sha256: '42ed769b3366c5147f1990393f56f20ad0cd84a8da01539bd4184cc66b7e5d41'
+  for (const legacy of [
+    {
+      path: 'served/42ed769b3366c5147f1990393f56f20ad0cd84a8da01539bd4184cc66b7e5d41.js',
+      bytes: 779759,
+      sha256: '42ed769b3366c5147f1990393f56f20ad0cd84a8da01539bd4184cc66b7e5d41'
+    },
+    {
+      path: 'served/88f8016d48f43cb2292cbf623fae674e956813ceeaacfee17a0ca1a3d9bee627.js',
+      bytes: 750877,
+      sha256: '88f8016d48f43cb2292cbf623fae674e956813ceeaacfee17a0ca1a3d9bee627'
+    }
+  ]) {
+    assert.throws(
+      () =>
+        collect({ required: required.map((row) => ({ ...row, servedAssets: [legacy] })), events }),
+      /Independent required product bytes/
+    )
+    assert.throws(
+      () =>
+        collect({
+          required,
+          events: events.map((row) =>
+            row.kind === 'served-runtime-asset'
+              ? { ...row, bytes: legacy.bytes, sha256: legacy.sha256 }
+              : row
+          )
+        }),
+      /Independent required product bytes/
+    )
   }
-  assert.throws(
-    () =>
-      collect({ required: required.map((row) => ({ ...row, servedAssets: [legacy] })), events }),
-    /Independent required product bytes/
-  )
-  assert.throws(
-    () =>
-      collect({
-        required,
-        events: events.map((row) =>
-          row.kind === 'served-runtime-asset'
-            ? { ...row, bytes: legacy.bytes, sha256: legacy.sha256 }
-            : row
-        )
-      }),
-    /Independent required product bytes/
-  )
 })
 
 test('the browser plan matches the tracked PPTX and spreadsheet Workers', async () => {
@@ -738,7 +746,8 @@ test('the current profile rejects superseded Playwright and independently measur
     '873b623e1fe20ee390e47d0aeba360b1ac975e0c1bdde2c893628ba5439c701d',
     'b727f15222df59599e92e9cd9539852318f814aa40a2b85a72030c1542664e29',
     '5165977c1f33578a49618cb6641b6324c63cdbbf76a2e1acbec6bc25553a51b2',
-    '4f867501c70faf3ed01ed818046792d29e4ee4e1f9c7166453a7b79d6ec495ea'
+    '4f867501c70faf3ed01ed818046792d29e4ee4e1f9c7166453a7b79d6ec495ea',
+    'f64b4e9848ec3bc615352dc768ebb5629e203955d3768ae2d2129e0def3f28ba'
   ]) {
     const oldMetadata = { ...metadata, sha256 }
     assert.throws(
@@ -841,6 +850,12 @@ test('the current profile rejects superseded Playwright and independently measur
       738452,
       '52564ba755fde5bafcb89d875ea847452c49af76e686c1ee5c1e129276b06187'
     ],
+    [
+      'issue-200-pptx-layout',
+      515518,
+      '16564516476c18c669d957b7586c7f70ff13918e8ce91198a589cdb8d76e94fa'
+    ],
+    ['web-full-258', 515518, '16564516476c18c669d957b7586c7f70ff13918e8ce91198a589cdb8d76e94fa'],
     ['issue-208-tiff', 83504, '84587f5b6f559e2efead4dbb63dfa399e716c347db61d6199172f52e6bf082d4'],
     ['issue-208-tiff', 83066, '6da08af3fa208e2972d09ea417560b863b96b93399ec187417f279f39db90815']
   ]) {

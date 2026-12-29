@@ -40,7 +40,9 @@ export const stylePptxChartText = (surface: HTMLElement, model?: PptxChartModel,
   // Billboard replaces the bind target's children during initialization.
   // Keep scoped rules beside that target so they also apply during measurement.
   surface.parentNode?.appendChild(element);
-  const rules: string[] = [];
+  // Opacity suppresses only interim pixels, not the glyphs Billboard must
+  // measure. Do not use visibility/display: both are authored slide states.
+  const rules: string[] = ['@media screen{' + selector + '[data-pptx-chart-arranging]{opacity:0;pointer-events:none}}'];
   const rule = (suffix: string, font?: PptxChartFont) => {
     if (!font || !Object.values(font).some(value => value !== undefined)) return;
     const declaration = surface.ownerDocument.createElement('span').style;

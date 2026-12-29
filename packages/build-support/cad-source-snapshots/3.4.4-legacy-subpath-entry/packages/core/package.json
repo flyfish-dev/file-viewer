@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/core",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "private": false,
   "type": "module",
   "description": "Framework-neutral TypeScript APIs for browser-side file preview, renderer presets, search, zoom, page navigation, print and export.",
@@ -144,6 +144,8 @@
     "headless.d.ts",
     "print-mask.js",
     "print-mask.d.ts",
+    "text-encoding.js",
+    "text-encoding.d.ts",
     "vendor",
     "README.md",
     "README.en.md",
@@ -151,7 +153,7 @@
     "README.zh-CN.md"
   ],
   "dependencies": {
-    "dompurify": "3.5.1"
+    "dompurify": "3.5.2"
   },
   "license": "Apache-2.0"
 }

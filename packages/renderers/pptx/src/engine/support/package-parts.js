@@ -67,6 +67,7 @@ async function relationships(zip, source) {
 
 function indexPlaceholders(tree) {
   const idTable = Object.create(null), idxTable = Object.create(null), typeTable = Object.create(null);
+  const pageLabelKinds = Object.create(null);
   for (const nodes of Object.values(tree ?? {})) {
     for (const shape of list(nodes)) {
       const nv = shape?.['p:nvSpPr'];
@@ -76,9 +77,16 @@ function indexPlaceholders(tree) {
       if (id !== undefined) idTable[id] = shape;
       if (ph?.idx !== undefined) idxTable[ph.idx] = shape;
       if (ph?.type !== undefined) typeTable[ph.type] = shape;
+      if (ph) {
+        // For host labels only: idx defaults to zero in OOXML. A malformed
+        // layout assigning conflicting kinds to the same index is ambiguous.
+        const key = ph.idx ?? '0', kind = ph.type ?? 'obj';
+        const previous = pageLabelKinds[key];
+        pageLabelKinds[key] = previous === undefined || previous === kind ? kind : null;
+      }
     }
   }
-  return { idTable, idxTable, typeTable };
+  return { idTable, idxTable, typeTable, pageLabelKinds };
 }
 
 async function readTypes(zip) {
@@ -96,6 +104,29 @@ async function readTypes(zip) {
   return { slides, defaults, overrides };
 }
 
+function paragraphText(p, softBreak = '') {
+  return getDrawingTextRuns(p).map(run => run?.type === 'br' ? softBreak : run?.['a:t'])
+    .filter(value => typeof value === 'string').map(decodeXmlText).join('').trim();
+}
+
+/** A host label is the author's slide name or visible title, never guessed from body copy. */
+export function slidePageTitle(xml, layout) {
+  const content = xml?.['p:sld']?.['p:cSld'];
+  const name = decodeXmlText(content?.attrs?.name).trim();
+  if (name) return name;
+  for (const shape of list(content?.['p:spTree']?.['p:sp'])) {
+    const nv = shape?.['p:nvSpPr'];
+    if (['1', 'true'].includes(nv?.['p:cNvPr']?.attrs?.hidden)) continue;
+    const ph = nv?.['p:nvPr']?.['p:ph']?.attrs;
+    if (!ph) continue;
+    const kind = ph.type ?? layout?.pageLabelKinds?.[ph.idx ?? '0'];
+    if (kind !== 'title' && kind !== 'ctrTitle') continue;
+    const title = list(shape?.['p:txBody']?.['a:p']).map(p => paragraphText(p, ' ')).filter(Boolean).join(' ');
+    if (title) return title;
+  }
+  return '';
+}
+
 // Reading an outline does not resolve media, charts or layouts.
 function slideSummary(xml) {
   const lines = [];
@@ -107,8 +138,7 @@ function slideSummary(xml) {
     const kind = nv?.['p:nvPr']?.['p:ph']?.attrs?.type;
     if (['dt', 'ftr', 'sldNum', 'hdr'].includes(kind)) continue;
     for (const p of list(shape?.['p:txBody']?.['a:p'])) {
-      const line = getDrawingTextRuns(p).map(run => run?.['a:t'])
-        .filter(value => typeof value === 'string').map(decodeXmlText).join('').trim().slice(0, 512);
+      const line = paragraphText(p).slice(0, 512);
       if (!line) continue;
       if (!title && (kind === 'title' || kind === 'ctrTitle')) title = line;
       if (length < 512) { lines.push(line); length += line.length + 1; }

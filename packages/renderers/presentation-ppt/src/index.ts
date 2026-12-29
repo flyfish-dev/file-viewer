@@ -80,6 +80,21 @@ const createElement = <K extends keyof HTMLElementTagNameMap>(
   return element;
 };
 
+// [MS-PPT] §2.13.21: title/centered-title placeholders on slides and masters,
+// plus the vertical slide title. A subtitle or the first body paragraph is not a title.
+const titlePlaceholders = new Set([0x01, 0x03, 0x0d, 0x0f, 0x11]);
+
+const slidePageTitle = (slide?: PptDocument['model']['slides'][number]): string | undefined => {
+  for (const shape of slide?.shapes ?? []) {
+    if (shape.hidden || !shape.placeholder || !titlePlaceholders.has(shape.placeholder.type) || !shape.text) continue;
+    const text = shape.text.sourceText ?? shape.text.paragraphs
+      .map(paragraph => paragraph.runs.map(run => run.text).join('')).join(' ');
+    const title = text.replace(/[\r\n\v]+/g, ' ').trim();
+    if (title) return title;
+  }
+  return undefined;
+};
+
 const loadPptModule = async (moduleUrl?: string): Promise<PptModule> => {
   const module = moduleUrl
     // Both hints are intentional. Vite/Rolldown and legacy webpack 4 must
@@ -536,6 +551,8 @@ export default async function renderPpt(
       const page = element as HTMLElement;
       page.classList.add('ppt-binary-page');
       page.dataset.slideIndex = String(index);
+      const title = slidePageTitle(mounted.document.model?.slides?.[index]);
+      if (title) page.dataset.pageTitle = title;
       page.dataset.viewerPrintPageIndex = String(index);
       page.style.maxWidth = 'none';
       return page;

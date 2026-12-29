@@ -10,7 +10,7 @@ function nativeDecoder(label: string) {
   return cached.decoder
 }
 
-export async function resolveEncoding(label: string | undefined, codepage: string, load: LoadMsgCodepages) {
+export async function resolveEncoding(label: string | undefined, codepage: string, load: LoadMsgCodepages, optional = false) {
   // WHATWG maps ISO-8859-1 and its aliases to Windows-1252. MSG's explicit
   // Latin-1 page instead preserves controls in the 0x80–0x9f range.
   if (label && label !== 'iso-8859-1') {
@@ -22,7 +22,22 @@ export async function resolveEncoding(label: string | undefined, codepage: strin
     }
   }
   legacy ??= await load()
-  return legacy.supports(codepage) ? codepage : label || codepage
+  return legacy.supports(codepage) ? codepage : optional ? undefined : label || codepage
+}
+
+/** A hint may be wrong. Invalid byte sequences must not become replacement characters. */
+export function strictDecoder(label: string) {
+  const table = label.startsWith('cp') && legacy?.supports(label) ? legacy : undefined
+  const decoder = table ? undefined : new TextDecoder(label, { fatal: true })
+  return (bytes: Uint8Array): string | undefined => {
+    try {
+      const value = table ? table.decodeSingleByte(bytes, label) : decoder!.decode(bytes)
+      return value.includes('\ufffd') ? undefined : value
+    } catch (error) {
+      if (error instanceof TypeError) return undefined
+      throw error
+    }
+  }
 }
 
 export function decode(bytes: Uint8Array, label?: string) {

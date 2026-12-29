@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { createMsgFixture, writeCompoundFile, rtfEnvelope, PNG } from './fixtures/msg-fixture.mjs';
+import { createMsgFixture, createPropertyMsgFixture, writeCompoundFile, rtfEnvelope, PNG } from './fixtures/msg-fixture.mjs';
 
 // The default command exercises the emitted reader. UNIT_ONLY is an
 // explicitly reported offline subset, never a substitute for the integration gate.
@@ -22,7 +22,7 @@ const reader = load => ({ getFileData: () => fields(), getAttachment: load || ((
 
 for (const version of [3, 4]) {
   test(`CFB v${version}: directory, normal streams and MiniFAT are accepted`, () => {
-    assert.deepEqual(inspectMsgContainer(createMsgFixture({ version, largeAttachment: 8193 })), { messageCodepage: 65001 });
+    assert.deepEqual(inspectMsgContainer(createMsgFixture({ version, largeAttachment: 8193 })), { messageCodepage: 65001, internetCodepage: 65001 });
   });
 }
 test('CFB: ANSI codepage is available before MsgReader decodes strings', () => assert.equal(inspectMsgContainer(createMsgFixture({ ansi: true })).messageCodepage, 936));
@@ -375,6 +375,112 @@ test('installed reader: binary HTML and ANSI properties honor their own encoding
   assert.equal(bom.html, '<p>中文</p>');
 });
 
+// Independent stored bodies prove that a valid Rich Text tab is not a repair
+// for a misdecoded plain body. Bytes are authored, not extracted from email.
+const gbkLabel = Uint8Array.of(0xb9, 0xab, 0xca, 0xbd, 0x3a, 0x20, 0xd6, 0xd0, 0xce, 0xc4, 0);
+const gbkName = Uint8Array.of(0xd6, 0xd0, 0xce, 0xc4, 0);
+const rawLabel = String.fromCharCode(...gbkLabel.slice(0, -1));
+const readTags = (entries, recipients = []) => {
+  const unicode = !entries.some(([tag]) => (tag & 0xffff) === 0x1e);
+  const props = [[0x340d0003, unicode ? 0x40000 : 0], [unicode ? 0x001a001f : 0x001a001e, 'IPM.Note'], ...entries];
+  return parseMsg(createPropertyMsgFixture(props, recipients), 'test.msg', [], new Map());
+};
+const compressed = source => [0x10090102, rtfEnvelope(source, true)];
+const rtf936 = compressed(String.raw`{\rtf1\ansi\ansicpg936{\fonttbl{\f0\fcharset134 SimSun;}}\f0 RTF: \'d6\'d0\'ce\'c4}`);
+const envelope = [[0x0037001e, gbkLabel], [0x1000001e, gbkName]];
+test('MSG #623: a missing message code page may use a validated root RTF header; binary HTML keeps its own page', async () => {
+  const msg = await readTags([...envelope, [0x0c1a001e, gbkName], [0x0042001e, gbkLabel],
+    [0x3fde0003, 1252], [0x10130102, Buffer.from('<p>Caf\xe9</p>', 'latin1')], rtf936],
+    [[[0x3001001e, gbkName], [0x39fe001e, 'team@example.test'], [0x0c150003, 1]]]);
+  assert.equal(msg.subject, '公式: 中文');
+  assert.equal(msg.text, '中文');
+  assert.equal(msg.from[0].name, '公式: 中文');
+  assert.equal(msg.sender[0].name, '中文');
+  assert.equal(msg.to[0].name, '中文');
+  assert.equal(msg.to[0].address, 'team@example.test');
+  assert.equal(msg.html, '<p>Café</p>');
+  assert.equal(extractMsgRtf(new Uint8Array(msg.rtf)).text, 'RTF: 中文');
+});
+test('MSG #623: declared message code pages, including folder-context zero, are not replaced by RTF', async () => {
+  const dos = Uint8Array.of(67, 97, 102, 0x82, 0);
+  const msg = await readTags([[0x3ffd0003, 437], [0x0037001e, dos], [0x1000001e, dos], rtf936]);
+  assert.equal(msg.subject, 'Café');
+  assert.equal(msg.text, 'Café');
+  assert.equal(extractMsgRtf(new Uint8Array(msg.rtf)).text, 'RTF: 中文');
+  const zero = await readTags([[0x3ffd0003, 0], ...envelope, rtf936]);
+  assert.equal(zero.subject, rawLabel);
+  assert.equal(zero.text, 'ÖÐÎÄ');
+});
+test('MSG #623: InternetCodepage is body-specific, not an encoding for subject or recipients', async () => {
+  const cafe = Uint8Array.of(67, 97, 102, 0x82, 0);
+  const props = [[0x0037001e, gbkLabel], [0x1000001e, cafe], [0x3fde0003, 437]];
+  const plain = await readTags([...props, rtf936]);
+  assert.equal(plain.subject, '公式: 中文'); assert.equal(plain.text, 'Café');
+  const noRtf = await readTags(props);
+  assert.equal(noRtf.subject, rawLabel); assert.equal(noRtf.text, 'Café');
+  const both = await readTags([...envelope, [0x1013001e, cafe], [0x3fde0003, 437], rtf936]);
+  assert.equal(both.subject, '公式: 中文'); assert.equal(both.text, '中文'); assert.equal(both.html, 'Café');
+});
+test('MSG #623: Unicode, BOM and HTML-authored charset do not inherit the RTF hint', async () => {
+  const fields = [[0x0037001f, '件名 • 日本語'], [0x1000001f, '正文 • Ω'], rtf936];
+  const declared = '<meta charset="windows-1252"><p>Caf\xe9</p>';
+  const outputs = await Promise.all([
+    readTags([...fields, [0x10130102, Buffer.from(declared, 'latin1')]]),
+    readTags([...fields, [0x3fde0003, 1252], [0x10130102, Buffer.from('\ufeff<p>Ω</p>', 'utf16le')]]),
+    readTags([...fields, [0x1013001f, '<p>日本語</p>']]),
+  ]);
+  for (const msg of outputs) { assert.equal(msg.subject, '件名 • 日本語'); assert.equal(msg.text, '正文 • Ω'); }
+  assert.deepEqual(outputs.map(msg => msg.html), [declared, '<p>Ω</p>', '<p>日本語</p>']);
+});
+test('MSG #623: absent, untrustworthy and unsupported RTF hints preserve the no-label mapping', async () => {
+  const variants = [
+    [], [compressed(String.raw`{\rtf1\ansi Body}`)],
+    [compressed(String.raw`{\rtf1\ansi{\*\comment\ansicpg936 hidden}Body}`)],
+    [compressed(String.raw`{\rtf1\ansi \\ansicpg936 as text}`)],
+    [compressed(String.raw`{\rtf1\ansi\bin11 \ansicpg9360Body}`)],
+    [compressed(String.raw`{\rtf1\ansi\ansicpg93600 Enough}`)],
+    [compressed(String.raw`{\rtf1\ansi\ansicpg936x Invalid delimiter}`)],
+    [compressed(String.raw`{\rtf1\ansi\ansicpg1200 Not an ANSI page}`)],
+    [compressed('{\\rtf1\\ansi' + ' '.repeat(4096) + '\\ansicpg936 Late}')],
+    [compressed(String.raw`{\rtf1\ansi\ansicpg936 incomplete`)],
+    [[0x10090102, Uint8Array.of(1)]],
+  ];
+  for (const extra of variants) {
+    const msg = await readTags([...envelope, ...extra]);
+    assert.equal(msg.subject, rawLabel); assert.equal(msg.text, 'ÖÐÎÄ');
+  }
+});
+
+test('MSG #623: a well-formed RTF page cannot corrupt otherwise correct western fields', async () => {
+  const ansi = value => Buffer.from(value + '\0', 'latin1');
+  for (const page of [936, 1251]) {
+    // 936 fails strict decoding; 1251 produces plausible Cyrillic without a
+    // replacement character. Neither is evidence for the MAPI field's page.
+    for (const body of [String.raw`Caf\u233?`, 'Bonjour']) {
+      const msg = await readTags([[0x0037001e, ansi('Café')], [0x1000001e, ansi('Café')],
+        [0x0c1a001e, ansi('André')], compressed(`{\\rtf1\\ansi\\ansicpg${page}\\uc1 ${body}}`)],
+        [[[0x3001001e, ansi('Zoë')], [0x0c150003, 1]]]);
+      assert.deepEqual([msg.subject, msg.text, msg.from[0].name, msg.to[0].name], ['Café', 'Café', 'André', 'Zoë']);
+    }
+  }
+});
+test('MSG #623: evidence for the body is not carte blanche for unrelated ANSI fields', async () => {
+  const msg = await readTags([...envelope, [0x0c1a001e, Buffer.from('André\0', 'latin1')], rtf936]);
+  assert.equal(msg.subject, '公式: 中文'); assert.equal(msg.text, '中文'); assert.equal(msg.from[0].name, 'André');
+  const unrelated = await readTags([...envelope, compressed(String.raw`{\rtf1\ansi\ansicpg936 Bonjour}`)]);
+  assert.equal(unrelated.subject, rawLabel); assert.equal(unrelated.text, 'ÖÐÎÄ');
+});
+test('MSG #623: a corroborated subject or plain body cannot re-label its unrelated sibling', async () => {
+  const beijing = Uint8Array.of(0xb1, 0xb1, 0xbe, 0xa9, 0);
+  const previous = '±±¾©';
+  for (const [subject, body, expected] of [
+    [beijing, gbkName, [previous, '中文']],
+    [gbkName, beijing, ['中文', previous]],
+  ]) {
+    const result = await readTags([[0x0037001e, subject], [0x1000001e, body], rtf936]);
+    assert.deepEqual([result.subject, result.text], expected);
+  }
+});
 test('installed reader: the RTF code page can differ from the Unicode message', {
   skip: unitOnly && 'installed parser integration'
 }, async t => {
@@ -532,4 +638,25 @@ test('embedded MSG: enforce attachment limits before opening the child', () => {
   const streams = { [rootProps]: new Uint8Array(32), [embeddedPath + rootProps]: new Uint8Array(24) };
   for (let i = 0; i <= 1024; i++) streams[embeddedPath + '__attach_version1.0_#' + i + '/' + rootProps] = new Uint8Array(8);
   assert.throws(() => inspectMsgContainer(writeCompoundFile(streams)), /recipient\/attachment limit/);
+});
+
+test('installed reader: missing PidTagMessageCodepage falls back to the RTF header code page', { skip: unitOnly && 'installed parser integration' }, async t => {
+  const gbk = Uint8Array.of(0xb9, 0xab, 0xca, 0xbd, 0x3a, 0x20, 0xd6, 0xd0, 0xce, 0xc4, 0x00); // "公式: 中文"
+  const rtf = String.raw`{\rtf1\ansi\ansicpg936{\fonttbl{\f0\fswiss\fcharset134 Simsun;}}\f0 \'b9\'ab\'ca\'bd: \'d6\'d0\'ce\'c4}`;
+  const parsed = await parseMsg(createMsgFixture({
+    attachments: false, html: false, ansi: true, ansiBytes: gbk, representedAnsi: gbk, omitMessageCodepage: true, rtf, compressedRtf: true,
+  }), 'mail.msg', ...resources(t));
+  assert.equal(parsed.subject, '公式: 中文');
+  assert.equal(parsed.text, '公式: 中文');
+  assert.equal(parsed.from[0]?.name, '公式: 中文');
+});
+
+test('installed reader: explicit PidTagMessageCodepage takes precedence over RTF header code page', { skip: unitOnly && 'installed parser integration' }, async t => {
+  const gbk = Uint8Array.of(0xd6, 0xd0, 0xce, 0xc4, 0x00); // "中文" in GBK (cp936)
+  const rtf = String.raw`{\rtf1\ansi\ansicpg1252{\fonttbl{\f0 Arial;}}\f0 hello}`;
+  const parsed = await parseMsg(createMsgFixture({
+    attachments: false, html: false, ansi: true, ansiCodepage: 936, ansiBytes: gbk, rtf, compressedRtf: true,
+  }), 'mail.msg', ...resources(t));
+  assert.equal(parsed.subject, '中文');
+  assert.equal(parsed.text, '中文');
 });

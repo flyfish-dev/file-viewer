@@ -3,6 +3,7 @@ import { readFile, rm } from 'node:fs/promises'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { publicSchemaNames, readPublicSchema } from './scripts/public-schemas.mjs'
 
 const resolveSiteFile = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -19,6 +20,12 @@ export default defineConfig({
         server.middlewares.use(async (req, res, next) => {
           try {
             const path = req.url?.split('?')[0] ?? '/'
+            const schema = publicSchemaNames.find(name => path === `/schemas/${name}`)
+            if (schema) {
+              res.setHeader('Content-Type', 'application/schema+json; charset=utf-8')
+              res.end(await readPublicSchema(resolveSiteFile('../..'), schema))
+              return
+            }
             if (path === '/site-choices.js') {
               res.setHeader('Content-Type', 'text/javascript')
               res.end(await readFile(resolveSiteFile('../../docs/public/site-choices.js')))

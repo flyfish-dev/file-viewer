@@ -237,6 +237,7 @@ export default function process(setOnMessage, send) {
         for (const chart of result.charts) charts.MsgQueue.push(chart);
         postMessage({
           type: 'slide', ...address, data: result.html,
+          ...(result.pageTitle ? { pageTitle: result.pageTitle } : {}),
           ...(result.playback ? { playback: result.playback } : {}),
         });
         renderedSlideCount++;

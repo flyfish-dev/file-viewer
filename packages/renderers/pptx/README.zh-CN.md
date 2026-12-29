@@ -51,6 +51,10 @@ const outline = await deck.getOutline()
 const viewer = await PptxViewer.open(deck, stage, {
   mode: 'single', initialSlide: 1, externalLinkPolicy: 'block',
   onSlideChange(page) { counter.textContent = `${page} / ${deck.slideCount}` },
+  onStepChange({ canPrevStep, canNextStep }) {
+    prev.disabled = !canPrevStep
+    next.disabled = !canNextStep
+  },
 })
 prev.onclick = () => viewer.prevStep()
 next.onclick = () => viewer.nextStep()
@@ -66,6 +70,7 @@ function dispose() {
 
 - 页码从 1 开始。传入 `slides` 后只解析选中的页，按文稿顺序排列并去重。`viewer.slideCount` 是选中页数，`viewer.slideNumber` 和回调传回原页码。目标页不在选区内时，`goToSlide` 返回 `false`。
 - `nextStep()` 和 `prevStep()` 先播放或撤回页内动画，再翻页。左右对照时，在 `onSlideChange` 中调用 `otherViewer.goToSlide(page)` 即可同步页码。重复跳到当前页会保留动画进度。
+- `viewer.stepState` 给出当前原页码、已播放的点击步数 `stepIndex` 和可播放总步数 `stepCount`。工具栏直接用 `canPrevStep` 和 `canNextStep`，不要只看页码：第一页也可以撤回已播动画，最后一页也能继续播放。自动入场效果与点击特定对象的触发动画不占翻页步数。
 - 文稿内部链接在当前容器跳页。要自行处理跳转，让 `onInternalSlideLink(page)` 返回 `false`。外链默认允许，设为 `'block'` 可禁用。静态封面不会响应链接、指针或键盘焦点，也不会播放动画和音视频。
 - 打开文稿就能读到 `deck.slideCount` 和 `deck.slideDimensions`。需要目录时再调 `getOutline()`，它只读文字，不解压音视频。请把 `title` 和 `summary` 当纯文本显示。多个视图共用一个 Worker 和同一份压缩包，最多缓存 8 页解析结果。在最后一个视图关闭后销毁文稿。
 - 单页模式会等到舞台就绪。默认列表仍然逐页显示，等所有页处理完成可用 `await viewer.ready`。向视图传入 `signal` 可以单独取消本次加载。

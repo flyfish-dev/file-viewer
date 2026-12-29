@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { build } from 'vite'
+import { emitPublicSchemas } from './public-schemas.mjs'
 
 const siteRoot = fileURLToPath(new URL('..', import.meta.url))
 const pages = ['/', '/en/', '/cli/', '/en/cli/', '/commercial/', '/en/commercial/']
@@ -52,6 +53,7 @@ try {
     console.log(`[prerender] ${page.file}: ${body.length} bytes of HTML`)
   }
   const dist = join(siteRoot, 'dist')
+  await emitPublicSchemas(join(siteRoot, '../..'), dist)
   await copyFile(join(siteRoot, '../../docs/public/site-choices.js'), join(dist, 'site-choices.js'))
   for (const route of readingRoutes) {
     const file = join(dist, route.slice(1) + (route.endsWith('/') ? 'index.html' : ''))

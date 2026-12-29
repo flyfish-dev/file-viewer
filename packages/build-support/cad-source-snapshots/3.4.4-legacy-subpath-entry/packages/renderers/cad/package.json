@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/renderer-cad",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "private": false,
   "type": "module",
   "description": "Standalone CAD renderer plugin for File Viewer powered by @flyfish-dev/cad-viewer.",
@@ -59,7 +59,7 @@
     "README.zh-CN.md"
   ],
   "dependencies": {
-    "@file-viewer/core": "3.4.3",
+    "@file-viewer/core": "3.4.4",
     "@flyfish-dev/cad-viewer": "0.8.6"
   },
   "license": "Apache-2.0"

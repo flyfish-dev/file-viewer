@@ -20,7 +20,7 @@ export {
   sanitizeFileViewerRtfElement,
   sanitizeFileViewerRtfHtml,
   sanitizeFileViewerRtfHyperlink,
-} from './sanitizeRtf.js';
+} from './rtf-api/index.js';
 export type {
   FileViewerRtfExternalPolicy,
   FileViewerRtfSanitizeOptions,

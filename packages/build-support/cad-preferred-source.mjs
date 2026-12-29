@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { lstat, readdir } from 'node:fs/promises'
+import { lstat, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export const cadLocaleGenerator = 'packages/core/scripts/build-locale-exports.mjs'
@@ -46,6 +46,26 @@ export async function listCadPreferredSourcePaths(root) {
   // their actual membership, but require the generator for new output.
   if ((await readdir(join(root, 'packages/core/scripts'))).includes('build-locale-exports.mjs')) {
     paths.push(cadLocaleGenerator)
+  }
+  // The legacy text-decoder package entry was added after the original source
+  // snapshots. A current source tree must retain both physical entries and the
+  // corresponding npm file-list declarations; historical snapshots without
+  // either still have the same preferred-source membership.
+  const coreRoot = 'packages/core'
+  const legacyEntryNames = ['text-encoding.js', 'text-encoding.d.ts']
+  const coreManifest = JSON.parse(await readFile(join(root, coreRoot, 'package.json'), 'utf8'))
+  const entries = await readdir(join(root, coreRoot), { withFileTypes: true })
+  const declared = legacyEntryNames.filter(name => coreManifest.files?.includes(name))
+  const present = legacyEntryNames.filter(name => entries.some(entry => entry.name === name))
+  if (declared.length || present.length) {
+    assert.equal(declared.length, legacyEntryNames.length, 'CAD legacy text entry must declare both npm files')
+    assert.equal(present.length, legacyEntryNames.length, 'CAD legacy text entry must contain both physical files')
+    for (const name of legacyEntryNames) {
+      const path = `${coreRoot}/${name}`
+      const info = await lstat(join(root, path))
+      assert.ok(info.isFile() && !info.isSymbolicLink(), 'Unsafe CAD legacy text entry: ' + path)
+      paths.push(path)
+    }
   }
   await walk('packages/core/src')
   await walk('packages/renderers/cad/src')

@@ -175,12 +175,13 @@ export function openMsgContainer(buffer: ArrayBuffer) {
   }
   if (!properties) fail('CFB is not an Outlook message');
   const props = new DataView(properties!.buffer);
-  const info: { messageCodepage?: number } = {};
+  const info: { messageCodepage?: number; internetCodepage?: number } = {};
   for (let offset = 32; offset + 16 <= props.byteLength; offset += 16) {
-    if (props.getUint32(offset, true) === 0x3ffd0003) {
-      info.messageCodepage = props.getUint32(offset + 8, true);
-      break;
-    }
+    const tag = props.getUint32(offset, true);
+    if (!tag) break;
+    if (tag === 0x3ffd0003) info.messageCodepage ??= props.getUint32(offset + 8, true);
+    if (tag === 0x3fde0003) info.internetCodepage ??= props.getUint32(offset + 8, true);
+    if (info.messageCodepage !== undefined && info.internetCodepage !== undefined) break;
   }
   return { message, info };
 }

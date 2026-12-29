@@ -1,6 +1,6 @@
 {
   "name": "@file-viewer/pptx",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "private": false,
   "type": "module",
   "description": "Native PPTX renderer extracted from File Viewer",
@@ -94,11 +94,15 @@
     "verify:github-268": "node scripts/verify-github-268.mjs && node scripts/verify-chart-families.mjs",
     "verify:github-268-browser": "node scripts/verify-github-268-browser.mjs",
     "verify:drawing-semantics": "node scripts/verify-drawing-semantics.mjs",
+    "verify:host-slide-titles": "node scripts/verify-host-slide-titles.mjs",
+    "verify:embed-step-state": "node scripts/verify-embed-step-state.mjs",
+    "verify:chart-first-paint": "node scripts/verify-chart-first-paint.mjs",
+    "verify:thumbnail-first-paint": "node scripts/verify-thumbnail-first-paint.mjs",
     "verify:chart-glyph-layout": "node scripts/verify-chart-glyph-lifecycle.mjs"
   },
   "dependencies": {
     "@types/d3-format": "^3.0.4",
-    "dompurify": "3.5.1"
+    "dompurify": "3.5.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

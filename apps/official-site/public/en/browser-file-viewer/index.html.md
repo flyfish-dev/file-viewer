@@ -10,8 +10,8 @@ The `@file-viewer/*` packages include vanilla JavaScript, Web Components, Vue, R
 
 ## About this build
 
-- Build version: `3.4.3`
-- Main npm package line: `3.4.3` (`msdoc-viewer` compatibility alias: `0.2.23`)
+- Build version: `3.4.4`
+- Main npm package line: `3.4.4` (`msdoc-viewer` compatibility alias: `0.2.24`)
 - Registered extension mappings: `306`
 - Stable extension mappings: `256`
 - Experimental extension mappings: `50`

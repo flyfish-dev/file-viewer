@@ -1,25 +1,25 @@
 {
   "schemaVersion": 1,
   "mode": "runtime-only",
-  "sourceCommit": "13260db7f4f2949ff31efdf79c1369ac191a6dca",
-  "policyCatalogSha256": "8e5a33ed0474a9d937506664c9f6163f0195f74301f838bd998870661df8c8b9",
-  "version": "3.4.3",
-  "generatedAt": "2026-12-23T19:33:25.778Z",
+  "sourceCommit": "1877577958b558f5ca6634b0a3ced310e4bbdac0",
+  "policyCatalogSha256": "4506332e145e2eaa2b315acbe0084bcb7ce7984c5fc5346c7fdf4b6db6b55001",
+  "version": "3.4.4",
+  "generatedAt": "2026-12-29T10:30:26.397Z",
   "packageCount": 89,
   "packages": [
     {
       "id": "core",
       "kind": "core",
       "packageName": "@file-viewer/core",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/core",
-      "tarball": "file-viewer-core-3.4.3.tgz",
+      "tarball": "file-viewer-core-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": "https://github.com/flyfish-dev/file-viewer-core",
@@ -37,27 +37,27 @@
           "sha256": "e4e585c2d9af7500fc6001dceb020f8d4383747eae9e6d55fe2e8c896d88f245"
         }
       },
-      "integrity": "sha512-9Hc2ej6XL4HwR/lNd4fhzB6hUagmB2o4hSxDYZ4zhsYFXOVqHghubGOuVu3gSwi10L50QO3SDoebK2lWVI/jFQ==",
+      "integrity": "sha512-KmVEHPaUxeLNBQkKepGIkTE8HTqbw3XvhsppxoBKCEjvdsz63RpHHN1PF0Bu3xu/dBWLKoR9FsCgIS7oqKmDsQ==",
       "license": "Apache-2.0",
-      "tarballSize": 330452,
-      "sha256": "cc8f7768b84d797c3cb0f12d62cce920654b56e42bc5452a911138c444b38d37",
+      "tarballSize": 330568,
+      "sha256": "46b1e6bcaff3e3727b853d886f66f834d681f73f1dd77c5dd200cbfcf8d52458",
       "entrypointCount": 25,
       "assetCount": 184,
-      "fileCount": 197
+      "fileCount": 199
     },
     {
       "id": "asset-installer",
       "kind": "utility",
       "packageName": "@file-viewer/asset-installer",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/asset-installer",
-      "tarball": "file-viewer-asset-installer-3.4.3.tgz",
+      "tarball": "file-viewer-asset-installer-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -75,10 +75,10 @@
           "sha256": "a06badebc40d2d21bb1dafc8425fe8f8815f3c56e7a053965f5b03e8e917dccf"
         }
       },
-      "integrity": "sha512-JPOkjBTaCfGE95QEsJpC4LO6gLzIzKed922ZvYWSuol1ABqNfpALtEhJKzVd/hILT1c6S3DdC0tsqcBdkyC8fg==",
+      "integrity": "sha512-xiJCPWVZ2VGV1htr7o7PlM1G73c0FvcV86gA9+pRFv5cxB43AZzklzeGOgGlPVCF5407j0JuSu5WJ7ocFxAENg==",
       "license": "Apache-2.0",
       "tarballSize": 14415,
-      "sha256": "86491b7ad1c3767937253272b779b78c445220d9455bce9be844610296d7b650",
+      "sha256": "3b01349c10e3f26a54e716a6c9407125b779a1e6b218c76df0369cd6393fb8d8",
       "entrypointCount": 4,
       "assetCount": 4,
       "fileCount": 9
@@ -87,15 +87,15 @@
       "id": "assets-cad",
       "kind": "utility",
       "packageName": "@file-viewer/assets-cad",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-cad",
-      "tarball": "file-viewer-assets-cad-3.4.3.tgz",
+      "tarball": "file-viewer-assets-cad-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -113,10 +113,10 @@
           "sha256": "e778b5aff2780a74da0c7877a7c033461fc5048510b6ccdf03c5f9620515b7ad"
         }
       },
-      "integrity": "sha512-VPET7mQgvl7q9tNk8uTLBLoOUGJdLfnZWVd/k83dqqMi8pNHqqskQDzZA041HG3N798boRVk6ykabarrkL+jmQ==",
+      "integrity": "sha512-dNt7CGpX6za1Yve2TcSHZ5yqcRjuqJsrm201EvfNVq4hYPSRQEFYx0yk5WqPOugg8diqnvwJzBM3/X4wYnz9AQ==",
       "license": "Apache-2.0",
-      "tarballSize": 7119209,
-      "sha256": "384a0b85ee4a679628e178af89c84ae1f31f3013facfbba67a40f8f3f1d6ea68",
+      "tarballSize": 7119220,
+      "sha256": "091d442bf1cf7e08caf3b348db5b53c6b57779553b49a2902f2b155b1bca22dd",
       "entrypointCount": 3,
       "assetCount": 26,
       "fileCount": 33
@@ -125,15 +125,15 @@
       "id": "assets-typst",
       "kind": "utility",
       "packageName": "@file-viewer/assets-typst",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-typst",
-      "tarball": "file-viewer-assets-typst-3.4.3.tgz",
+      "tarball": "file-viewer-assets-typst-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -151,10 +151,10 @@
           "sha256": "417f75ca2c64167ec1c2de2ee92c472587ef3970694dc702c8dd75c6b2561530"
         }
       },
-      "integrity": "sha512-p1cHMQ04HMZgP9PhkkxnKp3ikDNJjnmHAaogFKeLRTCIavthaIjE5XCVSVfY/vDf+GaXE5Y6Vx+EKqcmfPvptA==",
+      "integrity": "sha512-CPg3Qv7Bh+kQFj6K2V2v198Z4dK+doNdC3z0XslYfSI17oFhSPQzVdppaTRa8NI/FxX8iNoENNovtZdzWxosdQ==",
       "license": "Apache-2.0",
-      "tarballSize": 17183023,
-      "sha256": "59e4179c7fb891ab42632b0b7dd52ef13379bc7f813d862c2ec9240c1691c61f",
+      "tarballSize": 17183018,
+      "sha256": "5e1baa6381b7d9b2cb2159a201b109424ce0f254e7fc454d1108a4cc5b38d6b9",
       "entrypointCount": 3,
       "assetCount": 26,
       "fileCount": 33
@@ -163,15 +163,15 @@
       "id": "assets-model",
       "kind": "utility",
       "packageName": "@file-viewer/assets-model",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-model",
-      "tarball": "file-viewer-assets-model-3.4.3.tgz",
+      "tarball": "file-viewer-assets-model-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -189,10 +189,10 @@
           "sha256": "aaf2f128a1469676a24a9c297d0568ac4ba54b911dd747ad13df917734097c62"
         }
       },
-      "integrity": "sha512-gC7GG3rBJ26DCmmZvejTFDgzwFWPvctxImKCan4vgSrX6rAQr+shaio716b/1WwfH1jzQm1s/x5mMEbFQaNdZQ==",
+      "integrity": "sha512-9FSkoaXjWBlVO1QG5VynqWOf/1KDwx75poejzHLFNZtlNNMQwPKC8hBHzoQPj314/MDryN4WOwX/tOazLXwehw==",
       "license": "Apache-2.0",
       "tarballSize": 3178488,
-      "sha256": "cc036a47cfcabfd1523a91a8046aa22256c0fc452ad554d41377470572d4c19b",
+      "sha256": "0f58d59df9a9f5c8ae4fb23740b9c26cf3199b29247fdf85f24d1b4846d45f2d",
       "entrypointCount": 3,
       "assetCount": 9,
       "fileCount": 16
@@ -201,15 +201,15 @@
       "id": "assets-drawing",
       "kind": "utility",
       "packageName": "@file-viewer/assets-drawing",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-drawing",
-      "tarball": "file-viewer-assets-drawing-3.4.3.tgz",
+      "tarball": "file-viewer-assets-drawing-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -227,10 +227,10 @@
           "sha256": "22c4a9525435e2671f56733a7260443b4117ebdeb02b4f48f73efcdf422c30cd"
         }
       },
-      "integrity": "sha512-2AvJVwaVRDxXopDnEJWcqPQ+5chK1x3QU/bRUcuOOP2184y6WVJpLpMVP/R6+sZxSbL4l2PB+d2L2a5a3GcxNw==",
+      "integrity": "sha512-+cQkAaVjFKjZxAz1kegsYGq9qrI7QPn0nMmDuyVHseG+2saBEikmujO9XgoPV8dwi9AqMxA1MqHnPIQWN6IciQ==",
       "license": "Apache-2.0",
-      "tarballSize": 10857127,
-      "sha256": "3fa7a33bc8f66f01d6e96afd19b0040ea4330a78e3adb4245632db404452a0dd",
+      "tarballSize": 10857128,
+      "sha256": "0567c2ee0ed6b20e36e4638947c64d6f8c714ed7a479337e50a2f04d7db4e3e0",
       "entrypointCount": 3,
       "assetCount": 2408,
       "fileCount": 2415
@@ -239,15 +239,15 @@
       "id": "assets-iwork",
       "kind": "utility",
       "packageName": "@file-viewer/assets-iwork",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-iwork",
-      "tarball": "file-viewer-assets-iwork-3.4.3.tgz",
+      "tarball": "file-viewer-assets-iwork-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -265,10 +265,10 @@
           "sha256": "35fbec7a063a45b703a2b4c8394b3931b52f1641c8d37b57fae73cbf35885d8e"
         }
       },
-      "integrity": "sha512-YgkZeRmynuvak/52ixnxaH9uFJh9/VSmu0i68m70s6HrM035FiRZHr87yeugNn4ex/TrqbrEKqYg83S94UdOYg==",
+      "integrity": "sha512-rndHtCgErA1Eb993ZUOVCLm8O4/jmGs4Toi/6LLBEzCFcmU5sbBSp5/F3arWMk+u1AUJZ7VGB1yu5dfujgWB6g==",
       "license": "Apache-2.0",
-      "tarballSize": 594523,
-      "sha256": "b829f2d962b5595daf0825ff465798120c9b6dc0c4dcf432a19d1d13ecf09564",
+      "tarballSize": 594524,
+      "sha256": "4b37f519ec98a6acf64a06426d157bea278a88e453c0bb17286508249597645e",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 11
@@ -277,15 +277,15 @@
       "id": "assets-ppt",
       "kind": "utility",
       "packageName": "@file-viewer/assets-ppt",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-ppt",
-      "tarball": "file-viewer-assets-ppt-3.4.3.tgz",
+      "tarball": "file-viewer-assets-ppt-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -303,10 +303,10 @@
           "sha256": "0d804700acf892718fbb497d4c991396dde2530d86e67e6bd32dc446cc8e1ad4"
         }
       },
-      "integrity": "sha512-0lDAnWPuaFyIjBw+3xDLihj1RzpttU3i00bmvli1fJzeUN9nk4XRKhHirmQ8UTnOrcwRvztgjU0nBr8JPE6lYA==",
+      "integrity": "sha512-nzjPF1iW1aqDmcNCH0W2vZNZ62/TL4DQuHpR+b/ERLCI23g94RGhxbh0Wg0S+2UPbSi8O3xFufhNNIXghVs0cw==",
       "license": "Apache-2.0",
       "tarballSize": 560180,
-      "sha256": "02f8be9945688c83f0d5d242f4e822684e2b3c3e51b9d95b35da2419e4a29aa6",
+      "sha256": "3259adfb78ff69a5d6d2a1fa721e1c9de3e8d223397afc4ffa9a2d0c48b65c65",
       "entrypointCount": 3,
       "assetCount": 98,
       "fileCount": 105
@@ -315,15 +315,15 @@
       "id": "assets-hangul",
       "kind": "utility",
       "packageName": "@file-viewer/assets-hangul",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-hangul",
-      "tarball": "file-viewer-assets-hangul-3.4.3.tgz",
+      "tarball": "file-viewer-assets-hangul-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -341,10 +341,10 @@
           "sha256": "f7d4213011db7105838a917613da84415d7f25ef94f5ac063678865658439a74"
         }
       },
-      "integrity": "sha512-tkF3emI8Cp9Fa61rnN8l0osDHyoNOxx2EkvJrGeLYKtFkgCcaCrDMCP1oIYdYJMZfeb92sNi3yotQKgJunD7gA==",
+      "integrity": "sha512-Uf4NW97XBEq+9KTUyNPfZTZtGNJ8figivjEf2gF+r/i0qG9rpo3+BiTW9Fib5my88qnpOzHraeAQZUWqDuA3/A==",
       "license": "Apache-2.0",
-      "tarballSize": 199190,
-      "sha256": "601613150124a6bd6373e3e4dc5497254488072b9b1924f73f28278bbaae3da6",
+      "tarballSize": 199192,
+      "sha256": "31528f564d61c5fccc3a6e2ff41fa6338671b40a5494643b1d6ef65ef9b31cbc",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 11
@@ -353,15 +353,15 @@
       "id": "assets-wordperfect",
       "kind": "utility",
       "packageName": "@file-viewer/assets-wordperfect",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-wordperfect",
-      "tarball": "file-viewer-assets-wordperfect-3.4.3.tgz",
+      "tarball": "file-viewer-assets-wordperfect-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -379,10 +379,10 @@
           "sha256": "fee6818797928c31abba58a6caac8d69ef7de2c83957b165171027a3e364e434"
         }
       },
-      "integrity": "sha512-wIPGz7kMR+8ECkQef9LEUlEJhRlgbw+Nxtm0nFEpITHP6Ez8Ng5xYDn9u6wdF2iu6TWFbiz6HWH2jrD10Dt88A==",
+      "integrity": "sha512-T4LCuP/7ZE2TWBH7kDjleO4SU5r4PT6JRa7T/JVN3JEUxbrdS0Q799KofHvZC1g598tDdWuf9IEZ2Mt4eND6UA==",
       "license": "Apache-2.0",
-      "tarballSize": 244651,
-      "sha256": "8fef41b4712f3e8989a7e85bdbdf1dc6d6bd5551bd8065ea0adba4fef1f02d60",
+      "tarballSize": 244644,
+      "sha256": "b561b71f8785528f94e270e80c81fbd8768db5f661e766a0c655a8e8363283bd",
       "entrypointCount": 3,
       "assetCount": 21,
       "fileCount": 28
@@ -391,15 +391,15 @@
       "id": "assets-chm",
       "kind": "utility",
       "packageName": "@file-viewer/assets-chm",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-chm",
-      "tarball": "file-viewer-assets-chm-3.4.3.tgz",
+      "tarball": "file-viewer-assets-chm-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -417,10 +417,10 @@
           "sha256": "087724214b3d004b6793ca0f867f24390d23191227a699e53011495be7dcfbd8"
         }
       },
-      "integrity": "sha512-39NipyFmtaZHTHyH8PJDZpCzpuzl14E0h3VHNEgmnMKRpe7V+gIlJBF4fSuap2bhPrtjj5TugLSu3U/Pfjsx/A==",
+      "integrity": "sha512-kf3usXDIbnX2ZxXW7BE216MkNI0jdKGsRUR4JKLAhw9q2wmnF3bpUo8XWnnNUPOz5fag9GJkaswvlTEFJl+0SA==",
       "license": "Apache-2.0",
-      "tarballSize": 281636,
-      "sha256": "5dff51c703f6d7082934e8d95436502ac8fbf1e11fcc6e0121dbf49936b5dc3d",
+      "tarballSize": 281634,
+      "sha256": "8f74bed0a1dc57cef8569bd8a43a366da3e5fee66af76bb70daa9310ea683544",
       "entrypointCount": 3,
       "assetCount": 9,
       "fileCount": 19
@@ -429,15 +429,15 @@
       "id": "assets-data",
       "kind": "utility",
       "packageName": "@file-viewer/assets-data",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-data",
-      "tarball": "file-viewer-assets-data-3.4.3.tgz",
+      "tarball": "file-viewer-assets-data-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -455,10 +455,10 @@
           "sha256": "e9d0ee6f10796fbb00c00b110f5af396ac38a3306bde2e1c10085f5ca707553e"
         }
       },
-      "integrity": "sha512-D3FScqwVFrCMleJuwte3upVBMOwfR+N8yqPfuoYLa8jrh8OXnhiBMoEK+T3QtF32arF7aFXP619VYBsQSYtVqw==",
+      "integrity": "sha512-XNhLQCAXoEun5tq1PpIL2kx+ME+W+E04EtNygi+TO1IKmMVXpA1Bv4svQAUdhpWp/helAM8+za3KG10z+8RQPg==",
       "license": "Apache-2.0",
       "tarballSize": 343956,
-      "sha256": "217ad601bccc532aacf6e9f98d81e55533c1d9b3506e091d6b09ed14fd8c5469",
+      "sha256": "2a8c7f4d446a6a667192f051a23b36261af540cc956d7872e0c22fa6ab60fb9d",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 11
@@ -467,15 +467,15 @@
       "id": "assets-design",
       "kind": "utility",
       "packageName": "@file-viewer/assets-design",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-design",
-      "tarball": "file-viewer-assets-design-3.4.3.tgz",
+      "tarball": "file-viewer-assets-design-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -493,10 +493,10 @@
           "sha256": "18f0638a5c041cc4e486a4d54597a0490d22b7b32105bab9e1156befeeaafad3"
         }
       },
-      "integrity": "sha512-3DdB8W/WuAPclr1ERKQkazWVjgwM6VOzZQabhjlwbtBOTrxd/VCDFNALMfUugMf96lmCJvqKCW7oxrST1w9/pg==",
+      "integrity": "sha512-RCVsoo2666brR1Xjnm0Dpzon+Ro0pneM29w5hnVQB82pDQsLQhCIPYXQaLoPIKQMyWttd5MfKrAIG5Yn0FesaA==",
       "license": "Apache-2.0",
       "tarballSize": 17555452,
-      "sha256": "b9cece24a5d984e1be4531014ff027fa04e8dff0989c2816839dafc547285107",
+      "sha256": "9aeeb41e6481a2f19784841bd9c67459598ea0f39a77170f79c2b1fb43c6291c",
       "entrypointCount": 3,
       "assetCount": 32,
       "fileCount": 39
@@ -505,15 +505,15 @@
       "id": "thumbnail",
       "kind": "utility",
       "packageName": "@file-viewer/thumbnail",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/thumbnail",
-      "tarball": "file-viewer-thumbnail-3.4.3.tgz",
+      "tarball": "file-viewer-thumbnail-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -531,10 +531,10 @@
           "sha256": "e85f180dd9ad8060ff064f1f06ff512f8bbaa4572576b7406c721fc330a4597b"
         }
       },
-      "integrity": "sha512-/q8mA4GWUxcQn+9ImFU7ThivRS1kkr1XdNwVqUNnHXG3yzIbkROwgz0MPLr+NVnb5tW77KNlCwIftBRIIqa+wQ==",
+      "integrity": "sha512-6bwJqsa8VYLetevx2alXi3J3VOaZAokoiWuuXJ+dy4QsrHbNY/N3jB1ManmTdgSUMbuV2vZoU842rCWuPgR3TA==",
       "license": "Apache-2.0",
-      "tarballSize": 157683,
-      "sha256": "2b98b64a82203c6735f43a303242e963fd587dfac739f4279eeba21d75155bed",
+      "tarballSize": 157684,
+      "sha256": "dfe0014d09c331f4b34c52e454dafdcea962352803786775933a1bbe6b752c05",
       "entrypointCount": 3,
       "assetCount": 18,
       "fileCount": 23
@@ -543,15 +543,15 @@
       "id": "copy-assets-cli",
       "kind": "utility",
       "packageName": "file-viewer-copy-assets",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/copy-assets",
-      "tarball": "file-viewer-copy-assets-3.4.3.tgz",
+      "tarball": "file-viewer-copy-assets-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -569,10 +569,10 @@
           "sha256": "e3995dd5fd29f6d8e611d0d4a7614b83e46cd85d3a771776044be968900de4f2"
         }
       },
-      "integrity": "sha512-ui5kXIEN/0+koxUrOmITyyOrisLcpkegqOCUyXOgDmpnduOl5Ao07VdoWNn1k6LhTalDVBzHVcbOYq3FBD58Wg==",
+      "integrity": "sha512-pQ1SE0aWv9iOtgU/Qf0tsLcWF0cYtwHuEDxZ0jlWoNPNXLOjBXuPinnKNWlT+MHbOfhu5T79s+HPMUZaGQd5+w==",
       "license": "Apache-2.0",
-      "tarballSize": 75552840,
-      "sha256": "7580e42001be1395e36d3073bd01af9846091620db32118a092aa8fac0cdce06",
+      "tarballSize": 75549694,
+      "sha256": "300baa3ab41a9b234ecedeb2ecca6965ebd30f405cc2e28827afe410c4c02364",
       "entrypointCount": 4,
       "assetCount": 2967,
       "fileCount": 2972
@@ -581,15 +581,15 @@
       "id": "assets-standard",
       "kind": "utility",
       "packageName": "@file-viewer/assets-standard",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/assets-standard",
-      "tarball": "file-viewer-assets-standard-3.4.3.tgz",
+      "tarball": "file-viewer-assets-standard-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -607,10 +607,10 @@
           "sha256": "90ecfceb3d1e1241101de11542290954741974c1644382ded1cff484da361bef"
         }
       },
-      "integrity": "sha512-Uhqyiz+UHKukE3d229Swv4C0TtuGJOkQmrBqsWUCDWzghbbPUg+lboSGw8/Gjz7UFtME4W42HwWaBP/PlVTcyg==",
+      "integrity": "sha512-MEeA7xlGW+PWYIPxZ7ugq7Amqd5BQFQwWzmH/SsQPZ3n7ptfUy90z6ELqUngX+jGyAmO+NoibaKor/1QVr+54Q==",
       "license": "Apache-2.0",
-      "tarballSize": 8047496,
-      "sha256": "b3f0ed7e8987b9fb516cc0d90d742b065e31119122fbec65fcaf77ceaff4209b",
+      "tarballSize": 8052430,
+      "sha256": "6fee79adda26980765212b1b4ec39375663df22ceb08169c831ba77d9a291162",
       "entrypointCount": 4,
       "assetCount": 316,
       "fileCount": 321
@@ -619,15 +619,15 @@
       "id": "integration-cli",
       "kind": "utility",
       "packageName": "@file-viewer/cli",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/tools/cli",
-      "tarball": "file-viewer-cli-3.4.3.tgz",
+      "tarball": "file-viewer-cli-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -645,10 +645,10 @@
           "sha256": "677a830329b6cacc3b1701d73e90c75e09a6907363848141a9359d0629a69e76"
         }
       },
-      "integrity": "sha512-tye3jwgyHt0SfZJAZNAVZw4QXyV6vQjYqnHb9ym51puAQAKMxbieIG3sSC0a/cUFv7m8oDdfbelaZzsKbc2HMA==",
+      "integrity": "sha512-b4tguPCNPmO4H8lzakVlke2zrWVtrNMWi5aJY37vrkq2TWhwQns20wrWR6tLKktmc6wQmZ5bg8bzgkCli35pAg==",
       "license": "Apache-2.0",
-      "tarballSize": 77371,
-      "sha256": "f4b1028c7bd89668faf249470e85cda290d0564f61fcf91eadf93ed2ab1a5c1f",
+      "tarballSize": 77372,
+      "sha256": "683d03324a6ed352b97736c959220875060231cda740b7ad4a87b66e7cc58882",
       "entrypointCount": 6,
       "assetCount": 15,
       "fileCount": 21
@@ -657,15 +657,15 @@
       "id": "renderer-pdf",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-pdf",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/pdf",
-      "tarball": "file-viewer-renderer-pdf-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-pdf-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -683,10 +683,10 @@
           "sha256": "41037b3f17a678ff083651eab7cd0afe0b761d8623ef2b305b4cb79df0dd2dd9"
         }
       },
-      "integrity": "sha512-/unFpQvFPOhqJJ3RcaWMp8eakT2A0BHY3vrmPlRyAvEYc2T809bek8W82JshpkQwchrVvjY3fpj3xyu2AWOscw==",
+      "integrity": "sha512-XMzvg0pOMzH3UAarof63bSanzVtAWmhvDQO/agZL/IztpISzKVlsAwggvawsTXxg5MA65CFOaipz0A1pjDw4tQ==",
       "license": "Apache-2.0",
-      "tarballSize": 2454586,
-      "sha256": "41d030df8cbbe3af05e0d2c9ed7fc0b21a14a9b5aa3aa6800cd6e0dee4dec25a",
+      "tarballSize": 2454677,
+      "sha256": "d2026f6e76ac707665556e49b36e9017409559e906be891eacd6c5d90f8210a4",
       "entrypointCount": 9,
       "assetCount": 227,
       "fileCount": 234
@@ -695,15 +695,15 @@
       "id": "capability-pdf-identity-repair",
       "kind": "utility",
       "packageName": "@file-viewer/capability-pdf-identity-repair",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/pdf-identity-repair",
-      "tarball": "file-viewer-capability-pdf-identity-repair-3.4.3.tgz",
+      "tarball": "file-viewer-capability-pdf-identity-repair-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -721,10 +721,10 @@
           "sha256": "466ba42c6ed6eba68b49bb48ee07129f19613d4632c037a52acab9983193edf9"
         }
       },
-      "integrity": "sha512-NFjG7puLrb5oPp3ggzKboS0BCWBc59DZd+VIVVuIwh1mt5aphrcDNRSfp99/VP2EavyhMOY5yzhRyghbmMUBOA==",
+      "integrity": "sha512-/BmBkHqhTy3oEsyNzSPpM0U5c3N3dvw9Kmd66l1SjEmh97YNKHOWn+RSu80rL2mbtiYJb1A2gXTbHRgAsbmUww==",
       "license": "Apache-2.0",
       "tarballSize": 194016,
-      "sha256": "d371bc2ad666bdc49d813712704c3c7bb44ceda8219514d2e38b54b034889da0",
+      "sha256": "ae068dab8964072d4508c06e7281c80abf359a9d967da58c611992f2f15b817b",
       "entrypointCount": 3,
       "assetCount": 9,
       "fileCount": 15
@@ -733,15 +733,15 @@
       "id": "renderer-ofd",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-ofd",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/ofd",
-      "tarball": "file-viewer-renderer-ofd-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-ofd-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -759,10 +759,10 @@
           "sha256": "ef2d6dad05ff8cac7bdf95446537dbc296b2c4a84490716acba930aff01d7aeb"
         }
       },
-      "integrity": "sha512-DYhxhDQPODAUwDo+SWrjqLPtT43VPxiWqF4r2w7izx8FGvu5MYqFj/puP7o97AeSIh+0FmiGgTs+pLtB10wP8g==",
+      "integrity": "sha512-/bRSLepgIFoB9LNzD5zkRJ6XVi30AHPNfbsBQLGMggHkYB5ir7NGmLDxD3uu2Ol0z3KAWALxErzCIO8oOf5cqA==",
       "license": "Apache-2.0",
       "tarballSize": 73448,
-      "sha256": "aff6230196b86d3a5da4e95cbd443dfbeedf3a495d09eee6bb8eee438c036768",
+      "sha256": "7baea5a6784f60e1fdae85adf4108afa145330e94953f525e9be6dc96397d05e",
       "entrypointCount": 3,
       "assetCount": 20,
       "fileCount": 27
@@ -771,15 +771,15 @@
       "id": "renderer-presentation-ppt",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-ppt",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/presentation-ppt",
-      "tarball": "file-viewer-renderer-ppt-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-ppt-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -797,10 +797,10 @@
           "sha256": "2973fca1dab9c5694c177aa9252dd57fbcee16f6fbad9651cafcbb8ebd9171c9"
         }
       },
-      "integrity": "sha512-MncMiXzD3pyAJ4pgkfkCKDP/6+zENrgGfqu67KgA3bp5hqm3SN3S+cryomSQw67UKzFZNC/sVWvDnbSLEUzoKw==",
+      "integrity": "sha512-tLEVkbtBPnP++Wpl+hbrnRsD1xczephW5r5lUHZ7ifQl33wQr6Nz5qD2HQ4qRbiPaO9JxegsIVy6xYq76Ds41w==",
       "license": "Apache-2.0",
-      "tarballSize": 12774,
-      "sha256": "14da86eef7aee63d1788daf97287c5aee6951ed257ea1672f536c3cd19cf3a86",
+      "tarballSize": 13055,
+      "sha256": "38828a749f552b291b0efe769aee3b923dad85458f19fd1884e4816a1f51af8c",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 8
@@ -809,15 +809,15 @@
       "id": "renderer-doc",
       "kind": "renderer",
       "packageName": "@file-viewer/doc",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/doc",
-      "tarball": "file-viewer-doc-3.4.3.tgz",
+      "tarball": "file-viewer-doc-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/docjs",
       "gitee": "https://gitee.com/flyfish-dev/docjs",
       "sourceRepository": null,
@@ -835,27 +835,27 @@
           "sha256": "197187c18f1fee11b8ae39774b915fb34b2a602ce19c2c083b69e6b902581ba4"
         }
       },
-      "integrity": "sha512-rIaG5utkw9GFU0vrv7xNtlyf1OOh08yrWxAsiW6lal+SvhDDGt+AMftofZewFKtpQVi5JoRG+5GxVrlUaXw0/Q==",
+      "integrity": "sha512-nuADGbeCOxyemB2zJJcIGmeOrivzDQEBXwePXEGykdKfrbJ5/wD2jal0FDewvn2OxcsHLJ3l1Er7QfpahuUsCw==",
       "license": "MIT",
-      "tarballSize": 90883,
-      "sha256": "ef421362d0db475bc435a6bd0d4bf202e3fc7d9e011805ec7b33d4791fed35ae",
+      "tarballSize": 92149,
+      "sha256": "076adbf9da93fc5fe1b4ab83a4817d20c3d1306955301909b30936b6d06e2cbe",
       "entrypointCount": 5,
-      "assetCount": 39,
-      "fileCount": 45
+      "assetCount": 40,
+      "fileCount": 46
     },
     {
       "id": "renderer-word",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-word",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/word",
-      "tarball": "file-viewer-renderer-word-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-word-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -873,27 +873,27 @@
           "sha256": "da42bb947d4a07b2b224a8ac07ffc114b92c4eb74765647f8596ef168ccddcdb"
         }
       },
-      "integrity": "sha512-XcUSIx1xLEXSoeU32uJKW64V35vMwD68BVtZ9HZVobfEd5YedrQMbusl/QVlF/KSNeTaz19w/4txtlzP5N4nzw==",
+      "integrity": "sha512-6rN1ywkQbNJuzLzO558IxN2NMqm9dq9r760c8foxhIpnYbB8piwROacNZW2GBGdDv4uuY9oMl96C0TztAe1DRw==",
       "license": "Apache-2.0",
-      "tarballSize": 36952,
-      "sha256": "4af4b86d58c5166f9cf058913b885911596264985a5bf9585a126cc5729ae432",
+      "tarballSize": 42403,
+      "sha256": "7a0cab67db8a3a153942cb834b47b864e9a547dffa54534307fc665093bbfe57",
       "entrypointCount": 3,
-      "assetCount": 17,
-      "fileCount": 23
+      "assetCount": 20,
+      "fileCount": 26
     },
     {
       "id": "capability-rtf",
       "kind": "utility",
       "packageName": "@file-viewer/capability-rtf",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/rtf",
-      "tarball": "file-viewer-capability-rtf-3.4.3.tgz",
+      "tarball": "file-viewer-capability-rtf-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -911,10 +911,10 @@
           "sha256": "e1025289f23676ad535c5b098c77f1968d21ca6be13d471be3c37931a158fa29"
         }
       },
-      "integrity": "sha512-PgUefQoBrW6/jS+AAb5FO4aBpvDXEOouy8nzSQXMRGXMNDOo7eF0jTiY1jn9ZasgpuGNIj/kSeNLg7jihl1jtw==",
+      "integrity": "sha512-mlOU/63cHUs5K8s6FlySZtofi0NtUnnqGW2RHUhAM7XJTNRsjfMj9fP1cISeot+gooucuqQkHhzzherJdwcYGQ==",
       "license": "Apache-2.0",
       "tarballSize": 4745,
-      "sha256": "4ceef9f37a9b0a8c04258b752fcc8ab576a2ac52b2d493dc2b41b8f924b1c412",
+      "sha256": "4fa3ef05025c3a6c273eea1508a270df020103f9e20ce2de125205d253f3e3e9",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 8
@@ -923,53 +923,53 @@
       "id": "renderer-spreadsheet",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-spreadsheet",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/spreadsheet",
-      "tarball": "file-viewer-renderer-spreadsheet-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-spreadsheet-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
       "readmes": {
         "README.md": {
-          "bytes": 8418,
-          "sha256": "0304d76eb7215704a705622fc79e64d385f4623e51130fc1d24c09cb60f30ea9"
+          "bytes": 8795,
+          "sha256": "596f127d8bc5227d00657a3f1a3748d82e2fb52d4e844acfe7313537e5098dad"
         },
         "README.en.md": {
-          "bytes": 8418,
-          "sha256": "0304d76eb7215704a705622fc79e64d385f4623e51130fc1d24c09cb60f30ea9"
+          "bytes": 8795,
+          "sha256": "596f127d8bc5227d00657a3f1a3748d82e2fb52d4e844acfe7313537e5098dad"
         },
         "README.zh-CN.md": {
-          "bytes": 7785,
-          "sha256": "d5a473b06a2e9a5a2db068c0cb2cd2cc11d8fb920ab52f61d22b3d07cacbf79b"
+          "bytes": 8038,
+          "sha256": "ae68e69e19e946dce5e183b6e9fa482c0bd15c71464e057c9badf14827db363c"
         }
       },
-      "integrity": "sha512-8Iy4nahRWDeQZ4vmNoUsrZUXfdC3w5vkNa43Nk0q2kpHGjbpxd/NEIXjRVZuCZAJl9wjXk/1EDo2wuYBgAEvtQ==",
+      "integrity": "sha512-xOFc2s9H1itDCqhM2Wi7dTEP9Mzqum+wmMT4s2rBWt8dRnjCqZMUk6R+oIXTO1NUnJkCZBRTMx8shjtFK4neXQ==",
       "license": "Apache-2.0",
-      "tarballSize": 607461,
-      "sha256": "f0d870812b562212ef55b3269bc9d2b5bce081011870b96d60213cf7e0ee5444",
+      "tarballSize": 613856,
+      "sha256": "04b22af7334a89ce66d3e1776a4e3b04b2755e98265c7097b57e046bd12c8de1",
       "entrypointCount": 9,
-      "assetCount": 54,
-      "fileCount": 61
+      "assetCount": 55,
+      "fileCount": 62
     },
     {
       "id": "renderer-iwork",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-iwork",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/iwork",
-      "tarball": "file-viewer-renderer-iwork-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-iwork-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -987,10 +987,10 @@
           "sha256": "a39697104d1fe107d35ee8b197ae3ce97d76abfffb6252f0dd11d1cb51492057"
         }
       },
-      "integrity": "sha512-H23E1GCZALFSKXT9Ip3QwCIc+bVifS2FRrO3tH/ILr/5tUTLnzV34FQ1+ka1gbqA/uLsyvDIiFh3EpdmLHoZuQ==",
+      "integrity": "sha512-v7Lxqzqyt9E0yXn4AS/bjcVV3QjA4s5FkoP4ZXKTr8Bvj0tQuqLq/Drtla2aYZRHTKCXLA4DtEcmD1JV5at2Vg==",
       "license": "Apache-2.0",
       "tarballSize": 603427,
-      "sha256": "b338ce343112332f0667e66fa633e3a131e86ae00d018b9df2548a13c7e9a6b6",
+      "sha256": "a9c99dcf09ac64abb531d7cecba81a98da73503839f4d10c99d4430689ebba2e",
       "entrypointCount": 6,
       "assetCount": 19,
       "fileCount": 25
@@ -999,15 +999,15 @@
       "id": "renderer-wordperfect",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-wordperfect",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/wordperfect",
-      "tarball": "file-viewer-renderer-wordperfect-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-wordperfect-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1025,10 +1025,10 @@
           "sha256": "1343d09ff58b337247dfac4b41d9f473d84405c8e512f56286379ae5aefb1217"
         }
       },
-      "integrity": "sha512-eYl+k0DEaq0vLCF8OrgRquWRC9ZQ8kB7cd5si7xQCnoNspusaci2eox0AZyQb+YtJurfcF473/FsUxT1Zz3yqQ==",
+      "integrity": "sha512-seSl98d4RihHSV1AfHnzdr8iNd+EcBMJsatfotKvW7Y1LsJilKLu8yHwC80C3++CHgXxvqquHW/h97aKz1zIYA==",
       "license": "Apache-2.0",
-      "tarballSize": 246846,
-      "sha256": "8939e178a6468573c3a7cf462476c9ce16da74aec868cad3cd12c3112f1a17d9",
+      "tarballSize": 246845,
+      "sha256": "5dfd2914376284bf7d9331051434ffde5eac09da503bdbf9eb7727e774aecf1e",
       "entrypointCount": 7,
       "assetCount": 26,
       "fileCount": 32
@@ -1037,15 +1037,15 @@
       "id": "renderer-hangul",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-hangul",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/hangul",
-      "tarball": "file-viewer-renderer-hangul-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-hangul-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1063,10 +1063,10 @@
           "sha256": "0ad509027dc23a859b37f3511e94c3797b9f91aca02f6424fd42a4ead42452cd"
         }
       },
-      "integrity": "sha512-S5y/IRSojJF6bAD88wzj6NujGfNDZdEZil9q12ywQeRioytFkkiaex9mT6HAhOSivgqVtEP/PyCyHAFqBXGkHQ==",
+      "integrity": "sha512-cHjvrhFaWymSXG/AYzv16ZvCLDq8KFJfoFlE7nm/NOZRYCIYm9BFgMyHfCV5klQXLbyvKI01TcYDT6m4Soi7JA==",
       "license": "Apache-2.0",
       "tarballSize": 379236,
-      "sha256": "5a0469682d0760dfdc2b25e25ca814faa11909f93c1ff42395b6bccd894eba2b",
+      "sha256": "d8dfdaa0c10e393823daf7a277f5b7ff13a6b93a6fbeebd456016fbe00384422",
       "entrypointCount": 6,
       "assetCount": 13,
       "fileCount": 19
@@ -1075,15 +1075,15 @@
       "id": "renderer-mindmap",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-mindmap",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/mindmap",
-      "tarball": "file-viewer-renderer-mindmap-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-mindmap-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1101,10 +1101,10 @@
           "sha256": "eea994ccf2bbd66c936e864ae97f5c111c78e159e389d64a1be5555ba54c6dab"
         }
       },
-      "integrity": "sha512-Y4jbC6LeqaVYU6j/MI//fqi7WTyfttaVvPhqLjdzgORVwVLhkzX8g/1wDFc1VAKGLNMbwtbII59h5uDsNBC9Wg==",
+      "integrity": "sha512-prZAIjvyFB/grZpjd7K+qgnfZk5sePYd91okpAJrmndDWcWoxH45TVtHB+NT3hVcm6AASR/lDDQIobkKx167Dw==",
       "license": "Apache-2.0",
-      "tarballSize": 57979,
-      "sha256": "bed4daf3ace44cd11487e4d1a63666fa33edcd7fd70857dccab95b9060d0f9a0",
+      "tarballSize": 57978,
+      "sha256": "25d9008de783a792e299fe28b6e7cf08ea1ef045872d84dae9a3bb37c4969ed8",
       "entrypointCount": 3,
       "assetCount": 6,
       "fileCount": 11
@@ -1113,15 +1113,15 @@
       "id": "renderer-cad",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-cad",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/cad",
-      "tarball": "file-viewer-renderer-cad-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-cad-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1139,10 +1139,10 @@
           "sha256": "b1f11d330e307270a89759b72dbe62f8e0843067bfc06e5f5be3e668a982e903"
         }
       },
-      "integrity": "sha512-bF0papD4zE/QgABO15UVzXOT8tzEhhXfuAmkn4R5ZF/kJthxzdZ4dVCJc1cC0Df8S4cFdsmZTrIxDYU3+7Thig==",
+      "integrity": "sha512-WqpGQ01Bi/4h47vLg4zOALzebUYuo+hO1OqJX+hrmkhSvIOiFDWhPAU5bRYR61VWbxCZoxnyh8IexLbjPdpFPQ==",
       "license": "Apache-2.0",
-      "tarballSize": 26682,
-      "sha256": "49968655482c829499787e32723723672ef20e0937c85e846703cf8f35158da3",
+      "tarballSize": 26685,
+      "sha256": "8ed23cc12e8ea9b6d42f8ee717c6dfceef8087ddbbea89111da95430287dd876",
       "entrypointCount": 3,
       "assetCount": 6,
       "fileCount": 12
@@ -1151,15 +1151,15 @@
       "id": "renderer-typst",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-typst",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/typst",
-      "tarball": "file-viewer-renderer-typst-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-typst-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1177,10 +1177,10 @@
           "sha256": "1b13e3e8734913bc769476d069e2e622d43577b3dde43ee14a31c738d2ec2f36"
         }
       },
-      "integrity": "sha512-pxSlasI5gA+heOgyUcwNUS5gYyGyJW2npF7J7s7/2usIeYC4FQjXt794QeIlkKmQk9azEyWRY4foIO/BE0/Zxg==",
+      "integrity": "sha512-N8m4OHYAWwblVNjb8VEcUIKbfOboGfuz8rp7R8Cls5HbwrEaOKSx7v5ZFXodgIZ60nl8VJIzxFGI9b8CuZiepw==",
       "license": "Apache-2.0",
       "tarballSize": 6012571,
-      "sha256": "7096c5a70595c87b8b9d85a0fd8a3d442df3d7981648153f6b6aba54d5d37800",
+      "sha256": "db2389e62b8092dd4bd3151cc270f6d0d16c8b1595e97ac7ba78c00a80e18545",
       "entrypointCount": 4,
       "assetCount": 8,
       "fileCount": 36
@@ -1189,15 +1189,15 @@
       "id": "renderer-archive",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-archive",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/archive",
-      "tarball": "file-viewer-renderer-archive-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-archive-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1215,10 +1215,10 @@
           "sha256": "c6eb20aa10c328442cd226d2f37e813f82d42f60dc7f5ad4df548fc7d975b312"
         }
       },
-      "integrity": "sha512-sOHnpalfkT0LE1diZ8WXlDYGGozVOvst+25ofolO3UMNocEzEWbJX8eyMiq9mvzauQyG+kNRd1+k0LJaOz8FLg==",
+      "integrity": "sha512-YY+CcQR7sVQkTFzQ5slTKaOmJBnguvvN045LWBypD+BP5ry9UsltxZ34jDJjijgMu0atXfJMaT1V3c0CB9CcDw==",
       "license": "Apache-2.0",
       "tarballSize": 30501,
-      "sha256": "9462a12bded0e1102fbb93055425883b9e17d81a8b36c353455941f819b3899a",
+      "sha256": "f7b1a9c05f30000422a54224adfab32e9cf2c505938810aff4b4ced9925f4e82",
       "entrypointCount": 3,
       "assetCount": 9,
       "fileCount": 15
@@ -1227,15 +1227,15 @@
       "id": "renderer-chm",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-chm",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/chm",
-      "tarball": "file-viewer-renderer-chm-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-chm-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1253,10 +1253,10 @@
           "sha256": "886c78ad81501d42d2613fc97e2e9ea973f79992259197c71f925f1652f8d7ea"
         }
       },
-      "integrity": "sha512-lcJjQ+rVfLovgnmZfnnft5YjFMv50p8M3SoT0fAivEdC9qCMGfLj+Aik1ompITw8q7Pg7cf2MXJhQxQkJhy2JQ==",
+      "integrity": "sha512-s3bndoTdllXWSH1dLxKTzDKlcuKTJ9zZ8sYeIcwvKSI1e4ogIVRQc7+/rUek+s8KZ5IlQmiP43NYdZD34tyGVg==",
       "license": "Apache-2.0",
-      "tarballSize": 276663,
-      "sha256": "a99e7b9ecb6633067bb39909159c85041ed2576e70b0217f8d85b5c4963bc989",
+      "tarballSize": 276666,
+      "sha256": "b942b45881ff2cb66246a14136491d1da2d5e3ad72c32526fb2113ade24cecbc",
       "entrypointCount": 9,
       "assetCount": 16,
       "fileCount": 28
@@ -1265,15 +1265,15 @@
       "id": "renderer-email",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-email",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/email",
-      "tarball": "file-viewer-renderer-email-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-email-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1291,10 +1291,10 @@
           "sha256": "da30e87560694cfbeb72823b0007f9060d2a5aeae927d54d91a8b64074071b08"
         }
       },
-      "integrity": "sha512-qDotHrh8aeXQ0gcoWy3HkRiguKxofm9pFSI3EN3lUl1BjoSVTuvWZa3MaSHgWhl/5cuQp02N4+9vceJ/aMD/cg==",
+      "integrity": "sha512-7gJEq0FyfKkII8lpLbpkReNIa59UmtrnxABiVEQVh7f+RYU4aK8ZcDrVH2q3izfTiVwAmY6WPI1d54GMIjhUYw==",
       "license": "Apache-2.0",
-      "tarballSize": 33216,
-      "sha256": "ccc3b2592f148cc366eed3890a43d671daf4d137bd91aa948f0bcd90126fafc0",
+      "tarballSize": 34185,
+      "sha256": "d3aade5b56e26f623edf0c7e9112900bef0259c5701f3980a006948b0cf6f7ad",
       "entrypointCount": 3,
       "assetCount": 12,
       "fileCount": 18
@@ -1303,15 +1303,15 @@
       "id": "renderer-ebook",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-epub",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/ebook",
-      "tarball": "file-viewer-renderer-epub-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-epub-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1329,10 +1329,10 @@
           "sha256": "3cbcaae8d6ba8dec84a02c1fb3421250a7eaf90f2889c93db8423548405c065e"
         }
       },
-      "integrity": "sha512-8NT/dvGAVDlmOl6laMrlhLVqkDVu9rsOQE/hk0FkuHs2vz1741LHhB3Rh+Zp8L2XAxqAUlAeT1q7mgajIOUQ1w==",
+      "integrity": "sha512-fM2blickn2vFeoqHRiiWsAJ2tUOBVZD3AOEhHuoSwHsPmf6qTMNkZY0aUrqsjlupmXECxghr5EvVpw2/xioOtw==",
       "license": "Apache-2.0",
-      "tarballSize": 173885,
-      "sha256": "11be5f54b53c55ea2b52898bc48616d44588bd9f8dde0d528217989a89cb52e1",
+      "tarballSize": 173886,
+      "sha256": "0e5bb865ddb31a4f8891d139eea58842dd9a7ad05501032289bba6d6ad1fc86e",
       "entrypointCount": 3,
       "assetCount": 16,
       "fileCount": 21
@@ -1341,15 +1341,15 @@
       "id": "renderer-text",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-text",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/text",
-      "tarball": "file-viewer-renderer-text-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-text-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1367,10 +1367,10 @@
           "sha256": "d5510cf5ee9b6004b9a341aac7f3768e5174bfe52a2810985a42aebd57ca574e"
         }
       },
-      "integrity": "sha512-aorkKNx1kfDx4J5m9s2HHjSQXKGKjPS87ty/7pKBPFABDSx16I86zMiIAhQXZ9HyhyrkIlQEvnVXebhquZc0Ww==",
+      "integrity": "sha512-wPRhJ5jKK/ADSTYKr6i+6OnEL2eictnBEgCNw/89nLw/I4A7LBLBa2LvEQFPr4g++b70VLIK3i7bY32QeTCwqg==",
       "license": "Apache-2.0",
       "tarballSize": 859139,
-      "sha256": "e3716a825a12910d01248c11a07e188feca95d8aab7099778220f33665175d15",
+      "sha256": "f7131dbc003ddb50cafdb62a446f83badf40da716e98a902672f6e1d11a46160",
       "entrypointCount": 6,
       "assetCount": 57,
       "fileCount": 71
@@ -1379,15 +1379,15 @@
       "id": "capability-mermaid",
       "kind": "utility",
       "packageName": "@file-viewer/capability-mermaid",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/mermaid",
-      "tarball": "file-viewer-capability-mermaid-3.4.3.tgz",
+      "tarball": "file-viewer-capability-mermaid-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1405,10 +1405,10 @@
           "sha256": "4de6066a09ceb61f4711fdfffdbe8480e9c5f840c361a5963293279d51a6df11"
         }
       },
-      "integrity": "sha512-W83xfKafuC87Dm+BA4UpYiHu1Vh4RmkKRneh4CO8li+ZLPnqcJCnYeV5y7JegB8Q/7seKrwvj6Id2M2eXjfIGQ==",
+      "integrity": "sha512-aUZ1v8B5zlmQ3FMPddFL2kig/qKy7hp/d0i/57BKkfk+EF/VphrbQZVnjSbQA9XEUnwScqLz/6NVVXUpPK02UQ==",
       "license": "Apache-2.0",
-      "tarballSize": 1882946,
-      "sha256": "01eccf14dfb7bcd8580b4cd24f881b9b1992e96938de588cf45c388fa1021c63",
+      "tarballSize": 1883582,
+      "sha256": "717f85d42789ff2a5b9ac3dcca29d41765071673ea8a3fafe02dfd1255c455b1",
       "entrypointCount": 5,
       "assetCount": 109,
       "fileCount": 115
@@ -1417,15 +1417,15 @@
       "id": "capability-text-tools",
       "kind": "utility",
       "packageName": "@file-viewer/capability-text-tools",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/text-tools",
-      "tarball": "file-viewer-capability-text-tools-3.4.3.tgz",
+      "tarball": "file-viewer-capability-text-tools-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1443,10 +1443,10 @@
           "sha256": "27a753c6eaf91244b55bcdeb43a9d0792cdff2276991d5a0a792893f1f265e3a"
         }
       },
-      "integrity": "sha512-rfbHE2p5IhIjSzTt5fPS40ePxvV313IEWKiEcRk6Xs3wJpZpyyOP6dPqnJxyGDnVYgnzn2OvK79KUL87hqKpSw==",
+      "integrity": "sha512-XaWuBE/vOHyEJJTaYA0VXodiT5MAspFFYTF3Ly5BC0DznI/nSrIUyYOP4VxjZpZdj2xw+WE5kKcN+Ca3cZMxXg==",
       "license": "Apache-2.0",
       "tarballSize": 28324,
-      "sha256": "79cede7e85b31529fa1478f9d8ba6cede2b348954d304a70a08da5c0a3e5f10f",
+      "sha256": "31c405b9e39823cecab0cfe41eb15f06f0ad825ace509bc3f9b877401d5c1557",
       "entrypointCount": 3,
       "assetCount": 5,
       "fileCount": 11
@@ -1455,15 +1455,15 @@
       "id": "renderer-drawing",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-drawing",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/drawing",
-      "tarball": "file-viewer-renderer-drawing-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-drawing-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1481,10 +1481,10 @@
           "sha256": "99c16059ad275d1aa2a2dab771b09120b45995ba9efbadb507bc60ea48a21262"
         }
       },
-      "integrity": "sha512-RsTIURFikTNgnvOEJXdnTz/3c0U0wZzL+cnRdQMLXQKLYKoMGmU5dpTPRYp1MsgkNQDGEf6iOOyR8g2W9fgKYg==",
+      "integrity": "sha512-BcMtfLwaiTefYOmZpDH8FuLx5x9JfkwOn41Eg7ztIlQLwMiof0zPw2EoSYRn6b/EH1d+a4Ux9zK8tycy+AODHA==",
       "license": "Apache-2.0",
       "tarballSize": 34446,
-      "sha256": "9fc626ef67a98bb2ac03bd6a7c9a7c01d71b90f56c303330a82d3a55e5993709",
+      "sha256": "a31158d20c893f6e3b059d5122dce881cff405a025e0a0fe26d1e8438679f003",
       "entrypointCount": 5,
       "assetCount": 9,
       "fileCount": 16
@@ -1493,15 +1493,15 @@
       "id": "capability-drawio-official",
       "kind": "utility",
       "packageName": "@file-viewer/capability-drawio-official",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/drawio-official",
-      "tarball": "file-viewer-capability-drawio-official-3.4.3.tgz",
+      "tarball": "file-viewer-capability-drawio-official-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1519,10 +1519,10 @@
           "sha256": "b4b019d5e5787ec9089b2e48e6eafafd5c693c0ec4d2c8533c0d79820e08e4c3"
         }
       },
-      "integrity": "sha512-5N2uAdXgVQm6pbFWLppy2yLsaUq3nqTxRW9RenWT/WfsYIF8nDZFsipFkSIcrGR1hrLUOVEsRIrexnxX3+Z8Zg==",
+      "integrity": "sha512-B30zG7L/zm4IZvkqc+9Q4fOAZyTeeCWdTGMr6u7HlnK/CtTHeatAE1vMjVybywMAgcOdmQs4hp7bYc9YmzE+nA==",
       "license": "Apache-2.0",
       "tarballSize": 4763,
-      "sha256": "dbafaf411d4f53d62a1d58e358c11ca6c00d9a417222381b2924d31a5c3c8c83",
+      "sha256": "3c74061dcc2b91035ad53afc3f60983f612878c4dc302848726cabd83276b0c8",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 8
@@ -1531,15 +1531,15 @@
       "id": "renderer-image",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-image",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/image",
-      "tarball": "file-viewer-renderer-image-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-image-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1557,10 +1557,10 @@
           "sha256": "387b4fdd5c8a6e641eded2b1afc639a9480005984c2aaf95512ab8d47cb15a11"
         }
       },
-      "integrity": "sha512-m7nM7IEjHusDTT7I8CC7Z68TshcYMio+dRpPELUfmbcpOti0D8NWJXPmTykU6XXZeJsyd/mEz8/WLYyQ76Bj6Q==",
+      "integrity": "sha512-Lho6y9M9Ss5z5qK+JMvb0dQZdpSIjRcr5W2zsEJhi8ikYYvx5jQ4IXVWXNwQRiILejHuAwHbI/EaRUnfWfkdHA==",
       "license": "Apache-2.0",
-      "tarballSize": 48418,
-      "sha256": "ddb0795b20ea385a4f13e09a1d218877eeeed8253b70f667ef4471c8ae44002c",
+      "tarballSize": 48416,
+      "sha256": "73588a552b510b38e48dc93867b49dfa2e01186ab6d73bf2c7473dd9cdd4020a",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 11
@@ -1569,15 +1569,15 @@
       "id": "renderer-dicom",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-dicom",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/dicom",
-      "tarball": "file-viewer-renderer-dicom-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-dicom-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1595,10 +1595,10 @@
           "sha256": "5999383085c970b6d79e73846765d8c633ee8173424f359f51d2425fea6aadea"
         }
       },
-      "integrity": "sha512-mWLHuFEAY+IP3uvqvvUpV6qtJB8KKkb3uEbdX+7ApkslDd/V/vHdlef/lOjw5DpD8xmyTGtrUoXx/rMme9NQKw==",
+      "integrity": "sha512-J+lQU6Lxi3dgzJFeB7u4/bnL084RLg3KiHw0HMw7nrgg0U7Mi7E24S+3nZIgXeP3QFUQ/EG7QYNfM63xrIhQHg==",
       "license": "Apache-2.0",
-      "tarballSize": 2214341,
-      "sha256": "ea838944cbd1425c0a1c29d15fb54744c046a35baeb98a4fe5f6069175037e4a",
+      "tarballSize": 2214349,
+      "sha256": "35bb80224abe54d57005070123001c8b95964616da7990c4f5bc6e4453b2d90e",
       "entrypointCount": 6,
       "assetCount": 9,
       "fileCount": 32
@@ -1607,15 +1607,15 @@
       "id": "renderer-signature",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-signature",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/signature",
-      "tarball": "file-viewer-renderer-signature-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-signature-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1633,10 +1633,10 @@
           "sha256": "87e282c73b8b12506288b0c62c58bea844e466e7a0502eac8f9447e86d217480"
         }
       },
-      "integrity": "sha512-GDvnB3lOFaEmr3b0mG752eWCJfiONKkE5zABQjPu6Hx6n8irlIUUaqKxpgm8gq9lG5eYf/3FT7Jv75dU7jer0w==",
+      "integrity": "sha512-UhCHRdHmZluNYRBBaVn9j5OV95bagniTebvVCJZH0HJvc5OPdcQ+MJaGZtSiqGSlXjray0d4CeEcm4KmFN+8cQ==",
       "license": "Apache-2.0",
-      "tarballSize": 738245,
-      "sha256": "edc68280a9b3ef3b1b25774f022b71574b71a1ae0b7a8e64a4ee883899ebb0bf",
+      "tarballSize": 738275,
+      "sha256": "b4d4eafa01efd497169dc8ae64ca71c03e23e7677007f5eda9049c3074dc3ef2",
       "entrypointCount": 10,
       "assetCount": 39,
       "fileCount": 47
@@ -1645,15 +1645,15 @@
       "id": "renderer-media",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-media",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/media",
-      "tarball": "file-viewer-renderer-media-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-media-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1671,10 +1671,10 @@
           "sha256": "772e1f161f73da6809ea9939a1c8cb30d7e62dceaa2c30b51cf665d466672700"
         }
       },
-      "integrity": "sha512-APVprNjoPOsRdj4gn26hL1RwfntDJNTsQzF/yxwYufPZBAZcThc5gdJPZjeug6FO4OZ+hNPdwyqFxrcFTg//LQ==",
+      "integrity": "sha512-zR3YuVuMDUj7ZxSDzOePX+SoPqqDC9H+vYdLajyvGme3DSgWqxXoQOFdJ06uo4wUIA4A+IMu0/2RvCxy5CDxYQ==",
       "license": "Apache-2.0",
       "tarballSize": 80898,
-      "sha256": "f14534a5c17cdf7e04b75c4d9c359a24e3ec17a8eb9c05f115b671d38b50ba9b",
+      "sha256": "5170484950bd85c3c214f6b3a278e9634df1c5503f4e685c8debf545c06e1c0c",
       "entrypointCount": 3,
       "assetCount": 15,
       "fileCount": 21
@@ -1683,15 +1683,15 @@
       "id": "capability-midi",
       "kind": "utility",
       "packageName": "@file-viewer/capability-midi",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/midi",
-      "tarball": "file-viewer-capability-midi-3.4.3.tgz",
+      "tarball": "file-viewer-capability-midi-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1709,10 +1709,10 @@
           "sha256": "6edcaeb2dbe5eb05fe6d496e7b665d6b2b533d6001d8b8a2cbf0939e783958fa"
         }
       },
-      "integrity": "sha512-ksrdN8JwhzjxygnpAZzLA/NAleMdU1+iPY0zVH94YXmYDcKolipazbJbtw4Q38ngmNVWTt0s6eHnCAHzQfG2fw==",
+      "integrity": "sha512-og8AyqNR+D0rc12Yf9aJoJ3h+qy0396tquzFYjcCu4V8UfkLXTZc6aA1cqZ9J3eHcBj9Xh/SF7tFGVouboS2sA==",
       "license": "Apache-2.0",
       "tarballSize": 4722,
-      "sha256": "79823c3e5cac52e3c6a6e4b6c88f2122b197a9ae081d7df248ce4d18870dd8bf",
+      "sha256": "975740aa595464655db2bf1d930fa5d07a80d2fd5e8e8e9ba9ddaae83eef5eee",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 8
@@ -1721,15 +1721,15 @@
       "id": "capability-streaming-media",
       "kind": "utility",
       "packageName": "@file-viewer/capability-streaming-media",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/streaming-media",
-      "tarball": "file-viewer-capability-streaming-media-3.4.3.tgz",
+      "tarball": "file-viewer-capability-streaming-media-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1747,10 +1747,10 @@
           "sha256": "8dbce09f6bf3ce47704f0970d48922f6f70c1d838e197984a3faaff2f6934772"
         }
       },
-      "integrity": "sha512-v46ki4/5tuh1rsQStSw5Di3WaUgifGWluoVA9Hu1bgEFpvaUMWmOOcNWoSaNxJGTL9hTL6Vx3dOAenufEzJ5RQ==",
+      "integrity": "sha512-lIIYx57283e7Dnplxhc/5LBG8qz1HdJuhOMWgA1Jn6BHUbhepKfaLDlIqpVPBJ0wR7C1WTNqz4sknlpthzKD7A==",
       "license": "Apache-2.0",
       "tarballSize": 4773,
-      "sha256": "1cc89788703a85320bf5cbbe3adc3c8be33d5ffa3f2d752a598357db5094a892",
+      "sha256": "f38b9b6357ff3cf2264a08001748409ad95f9b06f4bbde755a1d3c59dfd634a0",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 8
@@ -1759,15 +1759,15 @@
       "id": "renderer-geo",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-geo",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/geo",
-      "tarball": "file-viewer-renderer-geo-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-geo-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1785,10 +1785,10 @@
           "sha256": "11bf09a532035b9f7472eea8e0eba424adf6144d7cb13e94aef4d9b0c94b9d48"
         }
       },
-      "integrity": "sha512-C7s5GIxd9Ai+kn2u/2vBVH/wkzs4epJ+uAmvpitCr90ECvaJUbW0b/tOGUkUfmhS/nZvS6I0FzrGQ+i09OGBCQ==",
+      "integrity": "sha512-zZPst2/tvZ1yhAa5OxAe/TF26vWWOCqdgtpqq+fQKXWOj4dBoe8IRNFCnQ+jnye/U3s81G4ieJ+F14HQVpzrhw==",
       "license": "Apache-2.0",
-      "tarballSize": 179943,
-      "sha256": "252cde9f1e564237186bdb073ec1633b521b8c57d7690ba86b3759c967c83dad",
+      "tarballSize": 179941,
+      "sha256": "71cbb558f3577dbc87b96bbd2524a2fe1e1e561f28cd6d234a28d1a4a894bd9f",
       "entrypointCount": 3,
       "assetCount": 6,
       "fileCount": 11
@@ -1797,15 +1797,15 @@
       "id": "renderer-data",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-data",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/data",
-      "tarball": "file-viewer-renderer-data-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-data-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1823,10 +1823,10 @@
           "sha256": "0eedc8fe5eaec0276101c5be02cd1acc1dafeba8e19a1836117fd5754b2f9793"
         }
       },
-      "integrity": "sha512-1oON491BzJn8NJJt6PKiaU4hR+q0fKPtU1h80cC4XJzbHyn8dxDox/Ty9MBYGCXQk3g2ZsX2j0OeFe3J5o5arg==",
+      "integrity": "sha512-C75snQiQXWL59Kc0ObMNxECHaWIYAf96s5T2vm6wD1gEy6GnPgxSlJLICMfpZkQ7OGRNclu2NzRJlGp0avNedg==",
       "license": "Apache-2.0",
       "tarballSize": 167013,
-      "sha256": "c2157974cdd37b814a110fc1e5b3e8903b8c62f92fa5794b0378f5f25582ad13",
+      "sha256": "5f781667c5f5ad87ae63bd75b7dec70378365e46c291c79838262caf3baedfa8",
       "entrypointCount": 4,
       "assetCount": 12,
       "fileCount": 17
@@ -1835,15 +1835,15 @@
       "id": "renderer-design",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-design",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/design",
-      "tarball": "file-viewer-renderer-design-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-design-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1861,10 +1861,10 @@
           "sha256": "5222019da16d6ed8237dcadbfa0820fa3dfd451dbf5cda6515a8dee071a9681d"
         }
       },
-      "integrity": "sha512-n4Kz0SouvpzuBdaL6zW95gGutl88wFcExznnOxlUuM4jxSA/qZkWawJ/F0efAEEuz/zhSl3pG7tA/dkP/z/kug==",
+      "integrity": "sha512-AruAtGtwHQy9e6uC40FpUxz09A8m+l3MDDUTeULbZdVW7oKqrju0EM76/LxdRMLm5td92wa8K56nh8yLyf3HQw==",
       "license": "Apache-2.0",
-      "tarballSize": 12058525,
-      "sha256": "ccc3bc8d400a237764ca3dea04f0e5269891f1e984344b8264f2ff4068469cd8",
+      "tarballSize": 12058530,
+      "sha256": "38f6a132397f83e10c7682f165b34be7e0f991668815841e535edde996e2a0db",
       "entrypointCount": 32,
       "assetCount": 88,
       "fileCount": 117
@@ -1873,15 +1873,15 @@
       "id": "renderer-binary",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-binary",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/binary",
-      "tarball": "file-viewer-renderer-binary-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-binary-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1899,10 +1899,10 @@
           "sha256": "23502a6c94a10cdb214eb0426c34b2d6d27aff2136c0a76994baaf9f5c907072"
         }
       },
-      "integrity": "sha512-Wtn5UtCHbKqBKjBfatHl21vJTAAjzFk8D5oPTKyI/M5szq8cXT+5lXAJuz7TPAfLW3Es7Vhbt1b5yqvst3q4sg==",
+      "integrity": "sha512-x9RsyT06p62q1D4f4QyhFVXqxl0cq7j+wcUzhUCtbN3VoZ3f5x5kSJVF0kUDrBh7qI194RQLF1e5PK7vrUk7/g==",
       "license": "Apache-2.0",
-      "tarballSize": 14722,
-      "sha256": "cf2324e3dda040a4e07f65ec9b3587f6a2d7032c7793ad8e8d1857911f1d80ec",
+      "tarballSize": 14721,
+      "sha256": "dcdf581f9f7f5084881fa5441d03f41140772c09671d748b3beb86b81940a98b",
       "entrypointCount": 3,
       "assetCount": 7,
       "fileCount": 12
@@ -1911,15 +1911,15 @@
       "id": "renderer-eda-layout",
       "kind": "renderer",
       "packageName": "@file-viewer/eda-layout",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/eda-layout",
-      "tarball": "file-viewer-eda-layout-3.4.3.tgz",
+      "tarball": "file-viewer-eda-layout-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1937,10 +1937,10 @@
           "sha256": "d9fff55abf4b568508769ad01f3654b312528de0af1236e7d7878f79727b24b2"
         }
       },
-      "integrity": "sha512-4JVSArObVA//by/Px7c4geoi10LG3FKiwGxDnPaqXFb2rmpWAH7NxNB4XeEqHTdxFM2kzOKmbed7/KQzhaxTxw==",
+      "integrity": "sha512-U5aFl2m87g+cuQuP5EOoBn+Fjm4zShapVmk7C5DXvGsIRF4VWtSYRjzpL15fQ6gXnrX59+dRp4AV/IlsQM19Nw==",
       "license": "Apache-2.0",
       "tarballSize": 11086,
-      "sha256": "1c6505427f55e9a1e21edde87deaaf6ab25432101181d72096025855119c0680",
+      "sha256": "9c84719c7108da271b037360d360dda8a8f54b4e02162a36188870b04db3c259",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 7
@@ -1949,15 +1949,15 @@
       "id": "renderer-eda-orcad",
       "kind": "renderer",
       "packageName": "@file-viewer/eda-orcad",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/eda-orcad",
-      "tarball": "file-viewer-eda-orcad-3.4.3.tgz",
+      "tarball": "file-viewer-eda-orcad-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -1975,10 +1975,10 @@
           "sha256": "89dead03d7f490b5d42bce4fbc7fdc065eff140a681e2fae41abd1ad323be068"
         }
       },
-      "integrity": "sha512-xIr9pttObh3mVo1/NuznzBrjAs7fQ1fd8CtpdeMwwgoXhoy44bN1J3ls6IPX+AM4G7Gs7SjXAdnuowgYtRQRng==",
+      "integrity": "sha512-BQjKm+Cj9BDokJDgjeEvtuPMCi9AUZ4+MqP35NtlNEkh/Qf3oCL5NuDRzsGQOgVJqON64A7KbUgX4Tt8Pu5M2Q==",
       "license": "Apache-2.0",
       "tarballSize": 6859,
-      "sha256": "0fab3d506e0ada9fcb1b519363bc81876431b7164630116ec7dd47cdbe7b5bd3",
+      "sha256": "970fcfa59fa0c1ac926e50d57ec65288045f39297ccda186317828435a0eafa8",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 7
@@ -1987,15 +1987,15 @@
       "id": "renderer-geometry-engine",
       "kind": "renderer",
       "packageName": "@file-viewer/geometry-engine",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/geometry-engine",
-      "tarball": "file-viewer-geometry-engine-3.4.3.tgz",
+      "tarball": "file-viewer-geometry-engine-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2013,10 +2013,10 @@
           "sha256": "a98b0866d408a7a98ba96db102ab82368b37584e4bab4c9be13aa22d9c70844d"
         }
       },
-      "integrity": "sha512-tJqmgucxYQIz0pNTIqOwhCcNZnLZO1sSvGMRRktfxnsoR2KWfIQ30kU0JuzBUB+YtxKuDcnhqj0sUb6SV5yRnw==",
+      "integrity": "sha512-hJSmLFMAU2Z0wdfjJ9xBMp25ojUGxOwXtbDMZ1uoB6vvqh57h9JNfWUDI5uVmKLjd3OBdTBm7Os+J7kriqv+fA==",
       "license": "Apache-2.0",
       "tarballSize": 61553,
-      "sha256": "f4a56a510b82a472a4b9bb09cacbf114eba684c6ce34e41a83fedf676281d2bd",
+      "sha256": "cf04a72ce5b81b92f8fe0f21a1fdcd9df85da3ee04cc64ec9454874a853accb5",
       "entrypointCount": 3,
       "assetCount": 7,
       "fileCount": 13
@@ -2025,15 +2025,15 @@
       "id": "renderer-model",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-3d",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/3d",
-      "tarball": "file-viewer-renderer-3d-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-3d-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2051,10 +2051,10 @@
           "sha256": "43e348a97ccc1ae040fdeeebd1cefafb4abed40ed54da59d9a3752d23dad7a49"
         }
       },
-      "integrity": "sha512-zdoabMIjmx3ovliC0a6ElhqATZ4mUTii4LNb/ykNiikV5h5HPEfZRc0KQjeDUhKSoT/VlWnpsdjCg9r2dTvHZg==",
+      "integrity": "sha512-24j5H+vCQCGBqzqyF5rM77iIatNFDMVXOASqR8WNDKZ1LVr9xny8DZjuXNrvPxa8wjaQeePNfMCL32sVq+qEeg==",
       "license": "Apache-2.0",
       "tarballSize": 778839,
-      "sha256": "9626d99892447a0af4652145f426659e02f683d800f86897fa93bbecd54ca7e8",
+      "sha256": "99fc488f782018ce3fc744b4f0070e841aefc6f6477672ff03229fd3f80b3be5",
       "entrypointCount": 11,
       "assetCount": 62,
       "fileCount": 84
@@ -2063,15 +2063,15 @@
       "id": "renderer-eda",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-eda",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/eda",
-      "tarball": "file-viewer-renderer-eda-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-eda-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2089,10 +2089,10 @@
           "sha256": "acdebc92acdf5250b04ad9b3b76c44b51f586dc3cfad7e2bf0d54e33215b2346"
         }
       },
-      "integrity": "sha512-wpTjKhl02fLHqnJY87ARwGFxy53vfgpLQZiiFpFbBcqcWSgGlMoVTG53onYxUuTu6FmPvgx11x0RAZbc6Tmyiw==",
+      "integrity": "sha512-6gQpnXFLnpFV68m2DGqqxLcLOikCgE8XFB1HNbchuyPAkZrfrdxC4xBJ+IjNiCJHMfJsQnEykdYbJqiUVU36HQ==",
       "license": "Apache-2.0",
       "tarballSize": 34238,
-      "sha256": "ba325d83d12a1de3ee0b336236b3c0b8f127ba5949b6d45ffbf72b04d27d53e1",
+      "sha256": "d6bb7a1142c4d28d7fc839e7c56b4a34341a3b0f1c95f0d2b201baa3c75aaab2",
       "entrypointCount": 3,
       "assetCount": 13,
       "fileCount": 18
@@ -2101,36 +2101,36 @@
       "id": "renderer-pptx",
       "kind": "renderer",
       "packageName": "@file-viewer/pptx",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/pptx",
-      "tarball": "file-viewer-pptx-3.4.3.tgz",
+      "tarball": "file-viewer-pptx-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/pptxjs",
       "gitee": "https://gitee.com/flyfish-dev/pptxjs",
       "sourceRepository": null,
       "readmes": {
         "README.md": {
-          "bytes": 7821,
-          "sha256": "5b1e576745e3a7cbd0b59dc9d894643065fa41ff2887a10db73f3fb77c85282c"
+          "bytes": 8304,
+          "sha256": "5fd3dd3116bd3e892e257ff8b3f9e7bc7bfa268aa3945613b080cc96e2b1f060"
         },
         "README.en.md": {
-          "bytes": 7821,
-          "sha256": "5b1e576745e3a7cbd0b59dc9d894643065fa41ff2887a10db73f3fb77c85282c"
+          "bytes": 8304,
+          "sha256": "5fd3dd3116bd3e892e257ff8b3f9e7bc7bfa268aa3945613b080cc96e2b1f060"
         },
         "README.zh-CN.md": {
-          "bytes": 7459,
-          "sha256": "b90895c5524f48d050dab496786ea0fe79dc0c41571f4abe8d9637cff2d5f35a"
+          "bytes": 7917,
+          "sha256": "e3bfbc3c521cff786334223cef1617d34ef692ffefc996c39a9400a5403d5f8a"
         }
       },
-      "integrity": "sha512-7GBR6KP+h6/jIVZQ04IIc48YcM5/qRsdvoupeVA3VwSMANin6JLB/27/wUsEzqDlgCJcccTv5KbPrR0zxwOI5w==",
+      "integrity": "sha512-R+F1fP56b8WRqx2EcAduOjsm9588hkbiEmVpn1U/SBd3jRpeWmqTwgwuBrB4QnSXdk5Bwr1/yI1lgvEPKCe0ZQ==",
       "license": "Apache-2.0",
-      "tarballSize": 446351,
-      "sha256": "a9277beebed4a859b53f594c28717582b39174e2f5ce32e4497aa1ae4ae8c0e3",
+      "tarballSize": 447613,
+      "sha256": "9a9d4bc9a1f47e918be8a1c1cdae41a45cc62ca7f63ae1eb218cc629d4f4eac3",
       "entrypointCount": 7,
       "assetCount": 34,
       "fileCount": 39
@@ -2139,15 +2139,15 @@
       "id": "capability-pptx-charts",
       "kind": "utility",
       "packageName": "@file-viewer/capability-pptx-charts",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/capabilities/pptx-charts",
-      "tarball": "file-viewer-capability-pptx-charts-3.4.3.tgz",
+      "tarball": "file-viewer-capability-pptx-charts-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2165,10 +2165,10 @@
           "sha256": "2fc54864d7597d5be21a7fa36183c2ec796cabd96b784942d8c469ef9a160c15"
         }
       },
-      "integrity": "sha512-2y3Y7AovFph6oDDRZuoIWvcCz5geD8OLSDnqhoe5YUKY7rGR2/DtrZRNtTSfUQ+ukSfDWmCbuMdK1WhiEJ6M2w==",
+      "integrity": "sha512-U9a8xXxQpJb/cdkqDb+02Z5YAqalB5Tr4eu50RIthxQxuEz7LcTxEyxPfp9vYL5ignLfm2F1u8DgqYc58wuFpg==",
       "license": "Apache-2.0",
       "tarballSize": 130216,
-      "sha256": "e5d98a1958477450faa8bc40726f70242d3fc2435fca31f045a1ca276a1de20f",
+      "sha256": "dff43d5b4e9e90e6b11e88955a579d9f4d72196165b4bfb8b9ae5e6551baa784",
       "entrypointCount": 3,
       "assetCount": 5,
       "fileCount": 11
@@ -2177,15 +2177,15 @@
       "id": "renderer-presentation-pptx",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-pptx",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/presentation-pptx",
-      "tarball": "file-viewer-renderer-pptx-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-pptx-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2203,10 +2203,10 @@
           "sha256": "d28de0babc2f9ec021d7a942a471e9de88609578018af6490b51076e8ef78a2c"
         }
       },
-      "integrity": "sha512-IGd2YLDGeVUFtggqGkR32zunzO+4MWlJjfcXixY7OzaLsImBkZoAUhZCL/21C6YqoG2crih4NQG/vVPOIYQi1A==",
+      "integrity": "sha512-yPiATAStxbT6GHn2hkV7tqikk3fe5ugU9iTsBF8n5+BQ8RFakhCxq5wSiKNc4A/D+BydfrQETDg1l6S35uMpdA==",
       "license": "Apache-2.0",
-      "tarballSize": 13657,
-      "sha256": "d372a6a1dbf801e4574cd7e0493e4f0ba2c4a8fda53fa18bbc53de220a88403f",
+      "tarballSize": 13773,
+      "sha256": "8fa5151d7c6210df08a440c5f57e44db98641726cd6308364ae2ca8c1efb6064",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 8
@@ -2215,15 +2215,15 @@
       "id": "renderer-presentation",
       "kind": "renderer",
       "packageName": "@file-viewer/renderer-presentation",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/renderers/presentation",
-      "tarball": "file-viewer-renderer-presentation-3.4.3.tgz",
+      "tarball": "file-viewer-renderer-presentation-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2241,10 +2241,10 @@
           "sha256": "aabc88e5d653b2e9b6c6b04947dcd0167e5019fb09209b81d6f2480c015ab2de"
         }
       },
-      "integrity": "sha512-j1SAnrwFu39vl9ImRT3vcUlfvk587ozsNQol5BNpzWEJZR8V6Vjs/sQsl+YTsc9zeq7T08V5yIIL7p5YbGB/EA==",
+      "integrity": "sha512-29i42yqC0mr2BGWal7kLrUu2JTRz/olA0GGjuaSmboWawNcBj/+B8s5+1thVNIHDJ5EWwwM6Z7CwWCwp3AszWA==",
       "license": "Apache-2.0",
       "tarballSize": 7649,
-      "sha256": "1f1909c13b835a37a84116f6e985ecc9a0aeb20a6b8b95dbad059c86712a95a4",
+      "sha256": "2141c84bf9f87c042692892c3fc34fdbc62cac9704805d6100441e4d371fcd84",
       "entrypointCount": 7,
       "assetCount": 6,
       "fileCount": 11
@@ -2253,15 +2253,15 @@
       "id": "preset-all",
       "kind": "preset",
       "packageName": "@file-viewer/preset-all",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/presets/all",
-      "tarball": "file-viewer-preset-all-3.4.3.tgz",
+      "tarball": "file-viewer-preset-all-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2279,10 +2279,10 @@
           "sha256": "1e04aa784fe56a47740415f657ca2129b49077cafe758f72e7215f26c38038a3"
         }
       },
-      "integrity": "sha512-2sCnm9hk/M3KzwHLI2yxGk9A19lfs7ETcLrMoL3mb4VPrFc3BhUMrxSD80/w6AGfZ9T4qf5vhc8xLGQfP02q9Q==",
+      "integrity": "sha512-etdQKaQ6Np2T/x+pNPUJA3Re6NIiTzdyUM8yKxjZv/rHFNR38BH25fjzcKwDO/ApwpVG+VB+bfKlAusXHcmXaA==",
       "license": "Apache-2.0",
       "tarballSize": 12531,
-      "sha256": "cf07e0b237aefdaa25903bd85fc954bfb2df0484f30644a5068b3b803b6eff8e",
+      "sha256": "78f5078b4af87c22098b35964b0af01c1881b564e7b094b087794ae5c403bd3c",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 10
@@ -2291,15 +2291,15 @@
       "id": "preset-lite",
       "kind": "preset",
       "packageName": "@file-viewer/preset-lite",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/presets/lite",
-      "tarball": "file-viewer-preset-lite-3.4.3.tgz",
+      "tarball": "file-viewer-preset-lite-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2317,10 +2317,10 @@
           "sha256": "ed7a54e334b4975c35328d810c056361611d42e3689dc0c00f93688dd5ebb26f"
         }
       },
-      "integrity": "sha512-vIj1u33ChiZD6B86doMi3xwR9ZLgIHylqwxrtgprz71FT1/l5KCwgb0RngZiKK85Yh5iy8eyDAD8pAgBTp0kZQ==",
+      "integrity": "sha512-0NK/5bbYEJMquxbploH+cIZyeEpOuAyXTud+C1d3w2CAdX1iJj96fciU4fkC6lMiO1k3pfMTB263/d73Jax8bQ==",
       "license": "Apache-2.0",
       "tarballSize": 7182,
-      "sha256": "ffce0c461aae7af8daaea3227c2b7fe097df7e3e56b15f3f0d08ec5fa9886a30",
+      "sha256": "4cd3bcd1ed8ccc5c473a9b6cbad8b7d10ce6afaaf900ee49cf7723c163e1006d",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 7
@@ -2329,15 +2329,15 @@
       "id": "preset-standard",
       "kind": "preset",
       "packageName": "@file-viewer/preset-standard",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/presets/standard",
-      "tarball": "file-viewer-preset-standard-3.4.3.tgz",
+      "tarball": "file-viewer-preset-standard-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2355,10 +2355,10 @@
           "sha256": "e82c2aab22500c4b92f46c426e58c88ec737f8fe8d4ffe4d5bb531893fc2a98f"
         }
       },
-      "integrity": "sha512-lmuJDX7eN01Tm/vhvChk0E5iqVPUKUsGWKcaRSuHxdlHrjDjcreJp4fTe5tdXHd8Lt5Sh2UlYUmXj7GxoxzucA==",
+      "integrity": "sha512-cmB5mZGK0WG/QDcyKxawlXmFi2ZY2fLvh9SACB59fVHYCupivovACpXSsTj8gis8uVrLUSUa4PVFZy6S3U04tg==",
       "license": "Apache-2.0",
       "tarballSize": 8677,
-      "sha256": "6881ae4cc3337fb9b20f0d0af9af2782f60ec8151d77e02bbdc8dc22aee45050",
+      "sha256": "b2f503fd9c5aa6a153ab9d984bf75cb17a04a2cf881a5536be6213b2b8335b3b",
       "entrypointCount": 6,
       "assetCount": 6,
       "fileCount": 12
@@ -2367,15 +2367,15 @@
       "id": "preset-office",
       "kind": "preset",
       "packageName": "@file-viewer/preset-office",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/presets/office",
-      "tarball": "file-viewer-preset-office-3.4.3.tgz",
+      "tarball": "file-viewer-preset-office-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2393,10 +2393,10 @@
           "sha256": "9c292c3dd8d39c86bac9c8d2a21942abf03bc08ac4b1eae23a316d380755be89"
         }
       },
-      "integrity": "sha512-r4pECdkVjQADUK7liRcuLfLvixIuwWEJOHCpjejaTn3gObU/urAsFh+uHRXOcEhUtqEupkCj9jOTI7u3a/84pg==",
+      "integrity": "sha512-e5ER57gpk2WPJK01jkLGAF0QrvBq7OrNMU2h3rulsBEKb9eNkqmh7pciajR0qDqeLNnw5PZda26QT1ACIBb1rg==",
       "license": "Apache-2.0",
       "tarballSize": 7247,
-      "sha256": "ffe3ebea1a0546872284c5213bfee827eeed2972db12ae270360e2fb5922d108",
+      "sha256": "7be81997125fd9a77e69f9380be8740a1492d85f60d82a37a2c5d63fa45d1d71",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 7
@@ -2405,15 +2405,15 @@
       "id": "preset-engineering",
       "kind": "preset",
       "packageName": "@file-viewer/preset-engineering",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/presets/engineering",
-      "tarball": "file-viewer-preset-engineering-3.4.3.tgz",
+      "tarball": "file-viewer-preset-engineering-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2431,10 +2431,10 @@
           "sha256": "f553ed8a9b7d7abf30d0cd2382512e2f67389224052f306557000b46ca28dcb2"
         }
       },
-      "integrity": "sha512-0bkVSsIAZ+eFn4Pmvwn0FO9pl51DZ/jAMDzYNl873uVQjJCkuosoBWz8oIsdtQb4DFLXhrDHg7rPkb5FS1KIjg==",
+      "integrity": "sha512-LMSQGSXmchgqG9NHdymD3XSmD5OrWG9jzhHmR6cMvhgBc5ibukeN0wup0OhmYJVlXMmMt+CW8ReBkkmB7OXmBA==",
       "license": "Apache-2.0",
       "tarballSize": 7619,
-      "sha256": "42f2924a8c9dcc75e73ecac974905224366862748fc609999a9d5a7b5a5d44cb",
+      "sha256": "728257ca5c35490d35422f0559f4cbaf6b8b444e7e0c46807e8f5342090db105",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 7
@@ -2443,15 +2443,15 @@
       "id": "preset-vite-plugin",
       "kind": "preset",
       "packageName": "@file-viewer/vite-plugin",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/presets/vite-plugin",
-      "tarball": "file-viewer-vite-plugin-3.4.3.tgz",
+      "tarball": "file-viewer-vite-plugin-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer",
       "sourceRepository": null,
@@ -2469,10 +2469,10 @@
           "sha256": "ab6674b52e3434e55519a3cc834271ea99a95522b2a1b6918829f71919324994"
         }
       },
-      "integrity": "sha512-BxVH1GAbYi2NJe9BBoag5Eosi7z0menic/21qRztD+FnOCz1nLOajhWZldZ95hsr5EVBhwm6W5zBHjrWqoXCbw==",
+      "integrity": "sha512-jrvQEN4aV435HuJlcf7uXz/NB6x7+Cu1CaVw6MprDLC7ozak+e24u0ug0tTQrhvkeP+YuZsxQxfjiEoBl5o/Hg==",
       "license": "Apache-2.0",
-      "tarballSize": 34853,
-      "sha256": "33120eadad1c3e1776ac29f3529c3cb30efdb1efffd47995fc96f0c66ba4db80",
+      "tarballSize": 34854,
+      "sha256": "1fe6307b49bcb7b2c7323b63252b5907b09cdf33d3180e5f08460e882f707d90",
       "entrypointCount": 4,
       "assetCount": 2,
       "fileCount": 8
@@ -2481,15 +2481,15 @@
       "id": "msdoc-viewer-compat",
       "kind": "compatibility",
       "packageName": "msdoc-viewer",
-      "version": "0.2.23",
+      "version": "0.2.24",
       "packageDir": "packages/compat/msdoc-viewer",
-      "tarball": "msdoc-viewer-0.2.23.tgz",
+      "tarball": "msdoc-viewer-0.2.24.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": "@file-viewer/doc",
-      "releaseVersion": "0.2.23",
+      "releaseVersion": "0.2.24",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -2507,10 +2507,10 @@
           "sha256": "9164915f4db1bee45d395124cb27db889f771b23c39f885bd422fe50842d19e5"
         }
       },
-      "integrity": "sha512-ZprsgtNtgA3wkDEWqqPXI5xsyEm1VLtzfcDldHitlwQnswqBZ+w2pqGuIfAxHcMb68s2xqJwweluu+s/sVnyyA==",
+      "integrity": "sha512-F06DV0LZq+iSIb5eVn9kGZFeU4JJG+qzDnCZqmLybuM6To09KpWQPEbTJK1+UBGsH3iqmSk5w7kqcEozEV3Z9Q==",
       "license": "MIT",
       "tarballSize": 2039,
-      "sha256": "b1d10f92b9a1529e76d8dbe791060cff3124d389c1cc40343233dbbcf33fda3f",
+      "sha256": "1b3bd02cb150f8e413add87b07c0712b88645806a0a52f04d12957bf660c82c3",
       "entrypointCount": 5,
       "assetCount": 4,
       "fileCount": 9
@@ -2519,15 +2519,15 @@
       "id": "create-file-viewer",
       "kind": "compatibility",
       "packageName": "create-file-viewer",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/compat/create-file-viewer",
-      "tarball": "create-file-viewer-3.4.3.tgz",
+      "tarball": "create-file-viewer-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": "@file-viewer/cli",
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -2545,10 +2545,10 @@
           "sha256": "3a35367fbaf0c703241e3afafa2f9de7f00a7b3408570e0b07012356e342d78d"
         }
       },
-      "integrity": "sha512-9QKsQxzr96S9EhNDEoc2suvC1U2P9D5jIAfwlHdl+0HjeDfIMhAGv7EJXn3NuueOn9WOdPPDfCSVaBlTv5I7IQ==",
+      "integrity": "sha512-plel13q+gp1OUAYZCdobTMeN4rmSBl1opyrVRUTh2AxTFUh8kMy1LMaE3SiiGoaOWkZGzvMtKh9nufEIfrQz/g==",
       "license": "Apache-2.0",
       "tarballSize": 9850,
-      "sha256": "c201e0d54dbc1c2ad642a7f596d838014d5b31a9f8b33b89d7a12d7bc0f50934",
+      "sha256": "acef61957097ba8198fde542ff4cb2bfecdb2c74e98dcf2f5fa0adcfc7333eda",
       "entrypointCount": 1,
       "assetCount": 2,
       "fileCount": 7
@@ -2557,16 +2557,16 @@
       "id": "file-viewer-cli",
       "kind": "compatibility",
       "packageName": "file-viewer-cli",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/compat/file-viewer-cli",
-      "tarball": "file-viewer-cli-carrier-3.4.3.tgz",
+      "tarball": "file-viewer-cli-carrier-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true,
         "tarballBaseName": "file-viewer-cli-carrier"
       },
       "targetPackage": "@file-viewer/cli",
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -2584,10 +2584,10 @@
           "sha256": "72742be1e58cb63e18b739f306b5ea637936e6aeba966c7052c577c784f8da10"
         }
       },
-      "integrity": "sha512-37sEye0pWZWMeFXsruPrUpRJZjfpXD/kM8ZlX656I92u9YQ2jpAuoTU+a2dt1QuPcx71bVLOaG8943KL1mva5w==",
+      "integrity": "sha512-w9zJTCQ8GPuR4QRiOk/gSHNy2XHknpSLZAWPfBq66Tedc6++UaxmWo54zPC0CB46XI8cL+YQ5J86A95Un/RTjw==",
       "license": "Apache-2.0",
       "tarballSize": 1742,
-      "sha256": "f047fe4d7d7028faec593e27045ec8f2121d74fe37c1b2a6ac48b1e3b5a77cad",
+      "sha256": "4f612a9b3ca29e9e1cf1461a0eb2800421b2e8c24dd99d81108d2299808fc3ee",
       "entrypointCount": 1,
       "assetCount": 1,
       "fileCount": 6
@@ -2596,15 +2596,15 @@
       "id": "web",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/web",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/web",
-      "tarball": "file-viewer-web-3.4.3.tgz",
+      "tarball": "file-viewer-web-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-web",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-web",
       "sourceRepository": null,
@@ -2622,10 +2622,10 @@
           "sha256": "58eb3fe627e3f279ef886c44223f5f764504702a48f6d9cd429de72a33ecee37"
         }
       },
-      "integrity": "sha512-RxcD7q4leaXrwDywJ3OTR93dNsdrZ3Hz/kTp+YTV7o9sfGNUUobYdK7n8r33DLyI2zYMjvQ7NEb5oHueezIJ+w==",
+      "integrity": "sha512-FBCE7fFjbV8zxudK8M3vqZj1DTgE0J2GI8rlmjofInZUJ8U0oaKDfAcGqHAMAfphVN6Q6w2dYFLUftJkXcRXJA==",
       "license": "Apache-2.0",
-      "tarballSize": 382868,
-      "sha256": "0ca3d8cc9587711c9cfca2f21f8d2d0eb2724144ce1f828ae3dd4d2bb4fed99e",
+      "tarballSize": 384576,
+      "sha256": "b9d1d4b066aecc1f7ffa59cf7eacddcd9c64146e7c0624ab515765bb8ef86b9c",
       "entrypointCount": 6,
       "assetCount": 14,
       "fileCount": 19
@@ -2634,15 +2634,15 @@
       "id": "web-compat",
       "kind": "compatibility",
       "packageName": "@flyfish-group/file-viewer-web",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/compat/web",
-      "tarball": "flyfish-group-file-viewer-web-3.4.3.tgz",
+      "tarball": "flyfish-group-file-viewer-web-3.4.4.tgz",
       "publicSource": false,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": "@file-viewer/web",
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -2660,10 +2660,10 @@
           "sha256": "e1d59d54a76944668c10f03f8410521289fa65a4eddcd7696651d9de56ab0f0a"
         }
       },
-      "integrity": "sha512-tqZ7rLoiEriRcLGGJ6Q0j1HZQ4mhwiAdtljmP6TknQurEt6xOPa4r33IZHGMWrLAipEEu/xM1nd1pdn/n2XGNA==",
+      "integrity": "sha512-JTO91vzuBGbbuDOgvYHL3T6wNBHL6H0nLJ07Pzi5hb+cBnAayHok9cZwIEqKCFAGjbfDGnPU24eumAAOp14V+g==",
       "license": "Apache-2.0",
-      "tarballSize": 75728225,
-      "sha256": "1202b11fdd751984105c56ecaeb0204ac86ec518100673a8de2380c75d2736ea",
+      "tarballSize": 75725331,
+      "sha256": "bd747c04288ecbc3f503e08b544cbd3aa2fe60ecefa2fe78cb6d14850eac4c11",
       "entrypointCount": 6,
       "assetCount": 2971,
       "fileCount": 2977
@@ -2672,15 +2672,15 @@
       "id": "web-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/web-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/web-full",
-      "tarball": "file-viewer-web-full-3.4.3.tgz",
+      "tarball": "file-viewer-web-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-web-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-web-full",
       "sourceRepository": null,
@@ -2698,10 +2698,10 @@
           "sha256": "828d057b5f8f543268f611e63ff245a596ca75c50fc17f20c9af5e59568a0aa4"
         }
       },
-      "integrity": "sha512-RC9HIxYsrki5aApIO8job1yKLSGnQGrHQSODi9auGIXPTYf0i7NVQyT2RMPs7CwwBmejFVqxic7pLOtT2MHwgg==",
+      "integrity": "sha512-06Qno3kkeD6VCYLx7EOzFS74vmQq3AJ1JwT14wE/LtWKXmkmQSe2b6SnYjOPtfQ/qLiVhfYNfi3TUobSh2D7fg==",
       "license": "Apache-2.0",
-      "tarballSize": 37186383,
-      "sha256": "06b046424acf0f654e9b30949b4013481f36837259e36ab380a724f7b2fd32f5",
+      "tarballSize": 37209462,
+      "sha256": "1259ea590e69c72bbe4738f83130a09d15086ce0cf485b091d0ce68062363329",
       "entrypointCount": 5,
       "assetCount": 523,
       "fileCount": 529
@@ -2710,15 +2710,15 @@
       "id": "vue3",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/vue3",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/vue3",
-      "tarball": "file-viewer-vue3-3.4.3.tgz",
+      "tarball": "file-viewer-vue3-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-vue3",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-vue3",
       "sourceRepository": null,
@@ -2736,10 +2736,10 @@
           "sha256": "bc5a48f5f2b33c0d90b07f5edcb928131cfd4bac7428ea209ef977d2c5496b6b"
         }
       },
-      "integrity": "sha512-8ujnPCBxt4Tm9uPWL/1gW6nkKqUo+rpaKj0rBbmOPvJMtVgOzn6yX5pwSNLGe/KtoJOUmKu24q3djucbksOqJg==",
+      "integrity": "sha512-G+jZi9hOJNSh9sJVNgey5/K1yO/TwKQfMUapdGqbB3k8Ocl9wNfXQOE6+ZEd8FWgh/NdNKSJv95mn+zEXwcOFQ==",
       "license": "Apache-2.0",
-      "tarballSize": 57979,
-      "sha256": "d90cd658150c30370edf201b1831946583b00f16a5bdfb3eee8d76c577a34732",
+      "tarballSize": 57978,
+      "sha256": "f19640133ba299c24bd2d86e6f5ba1031dd60a6ca2464d810e3c925aa8732d85",
       "entrypointCount": 5,
       "assetCount": 35,
       "fileCount": 40
@@ -2748,15 +2748,15 @@
       "id": "vue3-compat-scoped",
       "kind": "compatibility",
       "packageName": "@flyfish-group/file-viewer3",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/compat/vue3-scoped",
-      "tarball": "flyfish-group-file-viewer3-3.4.3.tgz",
+      "tarball": "flyfish-group-file-viewer3-3.4.4.tgz",
       "publicSource": false,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": "@file-viewer/vue3",
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -2774,10 +2774,10 @@
           "sha256": "17c8dde3dc9f3eba7143f20dab1ce5a1e8672ebe9584dcdb6b72adf6e58083cc"
         }
       },
-      "integrity": "sha512-F56d8W1oS3HU7pkc5seDPIk3+QGa2n2fLm+o81SMeKxCQ6tmOujEPgN5vou2wULbX/hwTg5dx/GmYZyIv56rZA==",
+      "integrity": "sha512-GGi33wvZvRZMGHcF3G2hV4Pwov4mkglux19pjMGF9oyLD/h1VKWIC1zz2ncxW9SHwCB+WxtIXFiAjPvStafg9A==",
       "license": "Apache-2.0",
-      "tarballSize": 4787,
-      "sha256": "26a73295b11e6098630015e4dd6d20fbbc2e98f41d74c9f79fa89141ae529713",
+      "tarballSize": 4788,
+      "sha256": "521c1b275dbb025254e7a899e081b7b1304f027c45b76ba888232d818f91e105",
       "entrypointCount": 5,
       "assetCount": 3,
       "fileCount": 8
@@ -2786,15 +2786,15 @@
       "id": "vue3-compat-unscoped",
       "kind": "compatibility",
       "packageName": "file-viewer3",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/compat/vue3-unscoped",
-      "tarball": "file-viewer3-3.4.3.tgz",
+      "tarball": "file-viewer3-3.4.4.tgz",
       "publicSource": false,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": "@file-viewer/vue3",
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -2812,10 +2812,10 @@
           "sha256": "f12e53085a2220de3944967cdc6ee2f852cce3f49ca772a7f043b929dc1f51df"
         }
       },
-      "integrity": "sha512-VfSoYbG0sUj9x5hsc+Sv74CChgAbvJoxJlLi3k0L86WprjTbZLt6TykNEGFfAsZr9xnRXMN9m+XGOyjF5fEfbA==",
+      "integrity": "sha512-+0e4B0eTsc96SOBSj2/TnIQb/nwwZN0Ab7kSjbHOnSz+FbsRaLRzzHKxpFsmA/MkyinPmSYg5eTFqx1DMdbtuA==",
       "license": "Apache-2.0",
-      "tarballSize": 5219,
-      "sha256": "31d4a931dca0e36516c9c59984c448adec2cc76f0ebad57702bdb81047af196d",
+      "tarballSize": 5220,
+      "sha256": "3f4dc1cdc3e52477ee2c35d115db5871844e3d125c27b663690df5108c0f6658",
       "entrypointCount": 4,
       "assetCount": 3,
       "fileCount": 8
@@ -2824,15 +2824,15 @@
       "id": "vue3-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/vue3-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/vue3-full",
-      "tarball": "file-viewer-vue3-full-3.4.3.tgz",
+      "tarball": "file-viewer-vue3-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-vue3-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-vue3-full",
       "sourceRepository": null,
@@ -2850,10 +2850,10 @@
           "sha256": "ce4360b91e893486e70e85bab8b44c8d14da2904ddf0ff5c701638b78e550e55"
         }
       },
-      "integrity": "sha512-PoYoU2itF3YJVA+RIszkdVZ3fdpi5JejxUs1pVvevMyx3wQgC+tCv+Ki+FxlPaHYkqMjWTjjkPzwHe+I94gx3w==",
+      "integrity": "sha512-n5BT5XWaSJq6qldp1OOAr4U0NahwxQ/UyJnJ340FFeHELbQ1NaR7mLV1S1mJBcgybxK9UMfbZBO4PinZKXguXw==",
       "license": "Apache-2.0",
       "tarballSize": 15344,
-      "sha256": "0a09b67df07f7cb66add5577800c93f1792ed6210fc8a9bff39d7c9fec8cd78a",
+      "sha256": "eb84a4257c57a0adc94bd9692c6a000f43b693622eb847b11c7803211c1efc49",
       "entrypointCount": 4,
       "assetCount": 4,
       "fileCount": 10
@@ -2862,15 +2862,15 @@
       "id": "vue2.7",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/vue2.7",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/vue2.7",
-      "tarball": "file-viewer-vue2.7-3.4.3.tgz",
+      "tarball": "file-viewer-vue2.7-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-vue2.7",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-vue2.7",
       "sourceRepository": null,
@@ -2888,10 +2888,10 @@
           "sha256": "d8e913c35e15a8643e02d6f719c8101de0b42ad92ebced3ac8dc66053d20e324"
         }
       },
-      "integrity": "sha512-k1L8+gJx0liPwdbhaOezNn+kM5R2B6SKhfXYQuU/lkh4JBxe8q4XUrOr/pGDUm7PbaDpsDSuf0jQ49f3IC1pHw==",
+      "integrity": "sha512-WtfdZwQI0B200nJ0lQ74TGAj7dA8XwmMrVlq4PdIu4B89JriRcc9Ffl1kkDmnna6T3kxk5+tVOlUPv7cguwzTg==",
       "license": "Apache-2.0",
       "tarballSize": 17160,
-      "sha256": "b71e65f2fc9623ce140fc02bed69421a816ba67b306e76f0fa6372442de449d1",
+      "sha256": "e994afa2079670e194d82bf5efe0c79a6ea024c56dfda2f3a4a4a298b406679a",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 9
@@ -2900,15 +2900,15 @@
       "id": "vue27-compat-scoped",
       "kind": "compatibility",
       "packageName": "@flyfish-group/file-viewer",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/compat/vue2.7",
-      "tarball": "flyfish-group-file-viewer-3.4.3.tgz",
+      "tarball": "flyfish-group-file-viewer-3.4.4.tgz",
       "publicSource": false,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": "@file-viewer/vue2.7",
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -2926,10 +2926,10 @@
           "sha256": "8b9763d1efc64d2f373b459dbf9f23c8c8c1ed9beeff9fc3bf23e842139a6741"
         }
       },
-      "integrity": "sha512-fbyZ/qKvw/a8b8dveW5IiTTcEOB1zmMKY9GFMIKWqrdC0w46OJCIXnRhq6qvtyLea12s9uDtsybJv/0SHRa6tw==",
+      "integrity": "sha512-2WYutLbHLsniEh7umcu3WXdqeEdz3GPr1ldPEQP+KoBlJymiqAbKyV9fAaYeBsBTDBkfz+ayrxbRYY07v44q6g==",
       "license": "Apache-2.0",
       "tarballSize": 5144,
-      "sha256": "6340cedd517458da718614292c4c835385ffc6ff8d19bc502802cc869f29cbb4",
+      "sha256": "0270797d7353dfb2361666500631c22ff8f8b9b55214a252ca39e8b716a2164e",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 7
@@ -2938,15 +2938,15 @@
       "id": "vue2.7-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/vue2.7-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/vue2.7-full",
-      "tarball": "file-viewer-vue2.7-full-3.4.3.tgz",
+      "tarball": "file-viewer-vue2.7-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-vue2.7-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-vue2.7-full",
       "sourceRepository": null,
@@ -2964,10 +2964,10 @@
           "sha256": "21ecfe4a3502ed15675c5a7b7ede670f5b46054157ac917bd2453113e49df30f"
         }
       },
-      "integrity": "sha512-0xQ/85ek4rLDONIdhcUFM8DiZbWci2qU5wLbDbo1b4yjMDCj3gIWXjS7k/UjAj+xQ+iKLLJ0FXtnLD9d9bMr8A==",
+      "integrity": "sha512-lRlSfNAQoZbL/7uqchaTpxyYoDnV/ifZrIqG0pwkTUIH26tIzfty0lZ08ZqP4gDJGluYhUZteEe30HpOQzzRtA==",
       "license": "Apache-2.0",
       "tarballSize": 14841,
-      "sha256": "7285a8c0d495f84705bbd275383f0fe928be8c7879088b3495215fe9474c3257",
+      "sha256": "eb54e90ea085cde607d1b0c2fea4bfb87ae1cb4f567104f7b165487d190d13bf",
       "entrypointCount": 4,
       "assetCount": 4,
       "fileCount": 10
@@ -2976,15 +2976,15 @@
       "id": "vue2.6",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/vue2.6",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/vue2.6",
-      "tarball": "file-viewer-vue2.6-3.4.3.tgz",
+      "tarball": "file-viewer-vue2.6-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-vue2.6",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-vue2.6",
       "sourceRepository": null,
@@ -3002,10 +3002,10 @@
           "sha256": "1c9e69bf66d02ad01e94d1d2d90d5131b635ec336fe3439b7a3bb749be912886"
         }
       },
-      "integrity": "sha512-mK+aNOSQSd/nbhF7C6PyFuPc/mP6DdfJxmvawvOToAjuDANJfvZBpWrL+gizJYwBW92UlHL+IaR515hkd6JoDw==",
+      "integrity": "sha512-oTUQTtxjpuI2UtB21J0czERYYzsUiOL2kFhtIJ4nEZrYZw8wZdZNFa1p76UKd5GpH5YevNJue5+f8NAzJ8meqg==",
       "license": "Apache-2.0",
       "tarballSize": 17585,
-      "sha256": "d1b4f7190d6f60cec87d9d22769ed611cd73121a2acca198a63062295381d303",
+      "sha256": "03edbd76d722cde2de899bab11ef1f90efe8beb306eeea8f4957455763fe3017",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 9
@@ -3014,15 +3014,15 @@
       "id": "vue2.6-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/vue2.6-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/vue2.6-full",
-      "tarball": "file-viewer-vue2.6-full-3.4.3.tgz",
+      "tarball": "file-viewer-vue2.6-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-vue2.6-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-vue2.6-full",
       "sourceRepository": null,
@@ -3040,10 +3040,10 @@
           "sha256": "19616e59209046f21c9b3439330efa901e97ab74aab8f517ec69e511938c8ac4"
         }
       },
-      "integrity": "sha512-U87uYJ9lmYsrYapLT5GYY8vlGXjqAhAQwtkyILbDpkDbs/est2m+Ci7IYq+HMUCrJI3H8byYPeuwlX2NCxgvtQ==",
+      "integrity": "sha512-klzTWzXkIgLz48SXZi1w11Xt8W4waIMoRgdzISEw8aWdhiSV1OSZuUrBOOFdEvj6vNWAR9SLPYw21uiKU2UKDA==",
       "license": "Apache-2.0",
-      "tarballSize": 14796,
-      "sha256": "9e25a5616111ca32dd337bfa5b1a4f7c6a66aa76bbcde4422b39f93e38e4298d",
+      "tarballSize": 14795,
+      "sha256": "5f07b4a1c30d7ac6a4fd85d59ff8f50b3cb94ffa54a04b5d3840e67f1d7e1114",
       "entrypointCount": 4,
       "assetCount": 4,
       "fileCount": 10
@@ -3052,15 +3052,15 @@
       "id": "react",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/react",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/react",
-      "tarball": "file-viewer-react-3.4.3.tgz",
+      "tarball": "file-viewer-react-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-react",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-react",
       "sourceRepository": null,
@@ -3078,10 +3078,10 @@
           "sha256": "9b3993f5952f899b4dfb0cde0ccfefb5b9ff0f5a218f34b6adcf99d1085c573e"
         }
       },
-      "integrity": "sha512-plbdiIk7byeJ05gziA/FoeaSKIDTnXMjWizMX+sgSKkSDJmOvXdsNx96wTCQLv7BVctjBvsjAzMioZWMEwia8g==",
+      "integrity": "sha512-fqOPScFzZk6r0mID8rsnxRAq7IhNbKstAq0OGz/UDpJGbovgVw8I7CAZOhaxUmctAaHTPS5VO1n+SNoGPeEfAw==",
       "license": "Apache-2.0",
-      "tarballSize": 16805,
-      "sha256": "01d1b43d0fbe200d9481a1b8494183a98a88e83e3b52e03450169c1707f1dc13",
+      "tarballSize": 16804,
+      "sha256": "acf86ac1d053090b57d7e3c8581f33c3260f94f42f18a700ac6464a3fe91aa2a",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 9
@@ -3090,15 +3090,15 @@
       "id": "react-compat",
       "kind": "compatibility",
       "packageName": "@flyfish-group/file-viewer-react",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/compat/react",
-      "tarball": "flyfish-group-file-viewer-react-3.4.3.tgz",
+      "tarball": "flyfish-group-file-viewer-react-3.4.4.tgz",
       "publicSource": false,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": "@file-viewer/react",
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": null,
       "gitee": null,
       "sourceRepository": null,
@@ -3116,10 +3116,10 @@
           "sha256": "84047c06748077fe74aaab98af6fe9e9674804986854c87de87a620392e04203"
         }
       },
-      "integrity": "sha512-uah3WiG2kLohvG1XGOu+uQ64eNDUl2xPlZY69knmhJF6XZJl3EzzlKz/5M9YVpQux7UB5EB37mf5DCdVhE7COg==",
+      "integrity": "sha512-0u0XcLT9PQmO94nKgrdhV5gf+Skk12yaKLcyeQrIx+Rpca+DL4cEVOdJwx6qKlrxe8gD7ObJKxudWa1lHQuJww==",
       "license": "Apache-2.0",
       "tarballSize": 5854,
-      "sha256": "883318f3eb7a72e4aee903b6071da040c81e98e5575222a0afacb5e4df2131cc",
+      "sha256": "e36722fefaa321f0add6e366d19cea8a890a92d3aa3342a44fb8baf260496176",
       "entrypointCount": 3,
       "assetCount": 2,
       "fileCount": 7
@@ -3128,15 +3128,15 @@
       "id": "react-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/react-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/react-full",
-      "tarball": "file-viewer-react-full-3.4.3.tgz",
+      "tarball": "file-viewer-react-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-react-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-react-full",
       "sourceRepository": null,
@@ -3154,10 +3154,10 @@
           "sha256": "4256d27e737e9820bf903ade63e209d3659961cbf1c063a9c6df5e720a9e2618"
         }
       },
-      "integrity": "sha512-AqpgiprECAD8QAVKuQjLBHYVnHLSvJ4dJ3PHwT3XEMtSlhfkMaWF/XegKTs8XvLmX88Pnajyrlri3PKpTcyrvA==",
+      "integrity": "sha512-Oz7BDL1JLtUjW41OtOBvSFYf5UtYJU9/zdmxocMliKyn6KPsF88cVCEs3fBZQYeHBKNQiomgq/V+UKpnupeuNw==",
       "license": "Apache-2.0",
       "tarballSize": 14357,
-      "sha256": "773fe357d0bc90dc09e417ea97f9f9f119b28e76349458e062a88e252f0f2a45",
+      "sha256": "a8da020a5f1263ee19d190b2f450d3ad096f82082adb12364ccd28be25b6107c",
       "entrypointCount": 4,
       "assetCount": 2,
       "fileCount": 8
@@ -3166,15 +3166,15 @@
       "id": "react-legacy",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/react-legacy",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/react-legacy",
-      "tarball": "file-viewer-react-legacy-3.4.3.tgz",
+      "tarball": "file-viewer-react-legacy-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-react-legacy",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-react-legacy",
       "sourceRepository": null,
@@ -3192,10 +3192,10 @@
           "sha256": "e354db3162f04a061b489ea6277eb5604bbd7d7651e548780e1fe096957c61d5"
         }
       },
-      "integrity": "sha512-z7W9v47drzmnAHmgrv8TNH+avpwWJIi4DvzPDpFLhWnFPJobOziXoMk0vTFQts1RJBse0C5N6WUXd8GbhODcNQ==",
+      "integrity": "sha512-iam5GrUor/3HEZ5T8OXgVx0miAVkuxB10pDa0P9z00okYRU+kirasFnv7xyBKrQPLC0s0HdV4Z0MkKHvDnXRhw==",
       "license": "Apache-2.0",
       "tarballSize": 17016,
-      "sha256": "d5ba2d1a3460d29f56c2add2a54e881fdea2fa581955c77c31b944745323b499",
+      "sha256": "c7ff09003fb5d17f8869f65ab4123c8682095d655b6ccbb3adb464aae4fcc512",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 9
@@ -3204,15 +3204,15 @@
       "id": "react-legacy-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/react-legacy-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/react-legacy-full",
-      "tarball": "file-viewer-react-legacy-full-3.4.3.tgz",
+      "tarball": "file-viewer-react-legacy-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-react-legacy-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-react-legacy-full",
       "sourceRepository": null,
@@ -3230,10 +3230,10 @@
           "sha256": "9dd2c71093a2f6ecf3fdcdcfb28bd967bc62f1ace7b4492c215fedeedb1f78c1"
         }
       },
-      "integrity": "sha512-EceQOLjH5AfSM3l6hO/go0ElDbu/Th+/2OjgrPUtTWLR97HgOULQN9xN3upr38Td7hcQWNklqmRuU2ANpeGoHQ==",
+      "integrity": "sha512-s4yzA9efPPMtzxLfDX9ZxK2MIRiF9/bumq0l17NoVZltI5qqycguSvGy6FayMpUCF5vfuF/GFuz62MjNo5/YIA==",
       "license": "Apache-2.0",
       "tarballSize": 14389,
-      "sha256": "df70389c1bf0e116c0487d08708960a0337820828b57b6d6d95cd10cf8e8f29a",
+      "sha256": "b085294dcac7f130a127a7d5b99f208952429d464627249d89014f699376b2c9",
       "entrypointCount": 4,
       "assetCount": 2,
       "fileCount": 8
@@ -3242,15 +3242,15 @@
       "id": "jquery",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/jquery",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/jquery",
-      "tarball": "file-viewer-jquery-3.4.3.tgz",
+      "tarball": "file-viewer-jquery-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-jquery",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-jquery",
       "sourceRepository": null,
@@ -3268,10 +3268,10 @@
           "sha256": "7a7fd3697f26900aa8a9b8e7df22ef01ca8aee074048b49842bdf77240da81b0"
         }
       },
-      "integrity": "sha512-okxH7qMR/ICe2NYF2MbV/g+ot0L8hb7KdW/Y+AXA5na9lrit/nKPgPhhEvMuwm3sreuGev4zodMG7EJHJjw/mw==",
+      "integrity": "sha512-+jqv0wPtej2mf8fhazPA+mSNTcPwt1XLXlZHNtgzhaHZ0AwY/AHWPbHj7HDXH4FlU/2M4aisVlwteujDveEJ0Q==",
       "license": "Apache-2.0",
       "tarballSize": 17239,
-      "sha256": "d5c7d0cf92642bc24c11878d98645b209d6a9606d7416be81b38a03b1f7216e3",
+      "sha256": "deb583aa5216565997edc2b349beb5c374c04d30870b1c4ff2cea0de344f75f9",
       "entrypointCount": 3,
       "assetCount": 4,
       "fileCount": 9
@@ -3280,15 +3280,15 @@
       "id": "jquery-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/jquery-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/jquery-full",
-      "tarball": "file-viewer-jquery-full-3.4.3.tgz",
+      "tarball": "file-viewer-jquery-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-jquery-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-jquery-full",
       "sourceRepository": null,
@@ -3306,10 +3306,10 @@
           "sha256": "129ec2ea6ac99cac578d982695cd19e534c67a3d57343e12c4a9ae5506fbeec5"
         }
       },
-      "integrity": "sha512-QKYULR2x/9SGwk99sM8tsf4fvsh23An5mvcQLYO5RhHJ8ILQw2vCYpvYFvUrgyxc0161C/3ErfgGyMRpF0utBA==",
+      "integrity": "sha512-GL+xr+VmdVkEJ6APZtonhmpX2pSMpflU5lRjVn6r4HKE5/tWgPvS8t6UB8EMjNbMxUq5rs0kARx6Nc0Qn8weyg==",
       "license": "Apache-2.0",
       "tarballSize": 14700,
-      "sha256": "763e166dfc268b2122a312ccde6796efad2e4450b76c9fc75e161f5fb8a99149",
+      "sha256": "45f4e5733d692f6a134f5a805fa61b1400e400f4be2904306985580be8e73a4a",
       "entrypointCount": 4,
       "assetCount": 2,
       "fileCount": 8
@@ -3318,15 +3318,15 @@
       "id": "svelte",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/svelte",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/svelte",
-      "tarball": "file-viewer-svelte-3.4.3.tgz",
+      "tarball": "file-viewer-svelte-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-svelte",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-svelte",
       "sourceRepository": null,
@@ -3344,10 +3344,10 @@
           "sha256": "4f2e75a2e9958c8f673b0cf70f3769147c7911e2ca6cc38b3e8c9eea01595fed"
         }
       },
-      "integrity": "sha512-FKaaAHKESseY8gwyzk5XRUHMyUMDawe1eM8mm3ZzEFJyuoHu/reLLAk6ou2oVyBuLfNWZT3C0fy7lKzLW9tQNg==",
+      "integrity": "sha512-H2Z5okY5FH2SG9AhH3sLA8kzvyxEjC0oqk28XBiPxDp29jXSrna4iVB7Q4GMdcpjWBWtaFf3n9awWS7bPg+Q3g==",
       "license": "Apache-2.0",
       "tarballSize": 20100,
-      "sha256": "8bd3a3c4aeb87136f9811072754d01e1ea4357076f06701309be4a63e1928f68",
+      "sha256": "3971efb074320b6524a2e8124b49d1d75c4ef7829b436251096ff1d6240fe3e0",
       "entrypointCount": 8,
       "assetCount": 8,
       "fileCount": 13
@@ -3356,15 +3356,15 @@
       "id": "svelte-full",
       "kind": "standard-wrapper",
       "packageName": "@file-viewer/svelte-full",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "packageDir": "packages/components/svelte-full",
-      "tarball": "file-viewer-svelte-full-3.4.3.tgz",
+      "tarball": "file-viewer-svelte-full-3.4.4.tgz",
       "publicSource": true,
       "releaseArtifact": {
         "includeTarball": true
       },
       "targetPackage": null,
-      "releaseVersion": "3.4.3",
+      "releaseVersion": "3.4.4",
       "github": "https://github.com/flyfish-dev/file-viewer-svelte-full",
       "gitee": "https://gitee.com/flyfish-dev/file-viewer-svelte-full",
       "sourceRepository": null,
@@ -3382,10 +3382,10 @@
           "sha256": "d80daf58299355809df543faf85073afd34bcbef41d393c50c31222cacd7b70c"
         }
       },
-      "integrity": "sha512-tSFzK3mDHEZwQBFUD0sPPLXDvZQnJXE0mtZoLfobpMgsr7fdGnGp3lU77SxRoeJz9YviQZ+GVS90DV7f2pU6gw==",
+      "integrity": "sha512-sFme7dj48kgGf3d6fFK9j/vVf5PlnoWqV8QKto4Vsqh+xIAzzlN6orRHLhSFvb3YVjghGIpgbwIzo2lYSR/PZA==",
       "license": "Apache-2.0",
       "tarballSize": 17601,
-      "sha256": "c739d0c8de2b798404960626625441836c87aa68db9cdf2c1f0008a537b182c4",
+      "sha256": "d723755b7fe8053169743045252b856fe246b86a1e2793ee68f4e2db1cefedf8",
       "entrypointCount": 9,
       "assetCount": 8,
       "fileCount": 14

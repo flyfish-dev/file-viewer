@@ -91,6 +91,15 @@ export async function verifyPdfJsRuntimeProvenance(vendorRoot, { sourceRoot, pat
       throw new Error(`PDF.js staged runtime is missing its modification notice: ${target}`)
     }
     if (
+      target === pdfJsMainRuntimePath &&
+      (!source.includes('File Viewer modification: the worker may abandon a Fetch range before') ||
+        !source.includes('File Viewer modification: cancel each Fetch reader once.'))
+    ) {
+      throw new Error(
+        'PDF.js range cancellation patch was not applied; install with the frozen pnpm lockfile.'
+      )
+    }
+    if (
       target.endsWith('/pdf.worker.mjs') &&
       !source.includes('File Viewer modification: canceled initialization')
     ) {

@@ -26,11 +26,11 @@ Do not install another `preset-all` or asset copier version beside a full packag
 
 If a Worker or WASM still fails, inspect its URL: the response must be the real asset, not an SPA HTML fallback with status 200.
 
-## How can I verify the DOCX 0.3.31 fixes are active?
+## How can I verify the deployed DOCX engine and offline Worker?
 
-The current Word renderer uses `@file-viewer/docx@0.3.47` in both the main thread and the offline Worker. It applies the document's East Asian font to East Asian text, including mixed-script headings. It includes the Japanese text, VML text box, Apache POI `w:hMerge`, multi-section floating-shape, complex frame, section, positioned-page, revision, paragraph-mark, and soft-break fixes, and blocks external document resources by default.
+This source build pins the Word renderer to `@file-viewer/docx@0.3.48` in both the main thread and offline Worker. For an installed File Viewer release, first check the DOCX dependency declared by your installed `@file-viewer/renderer-word` and its resolved version (for example, run `npm ls @file-viewer/docx`). The engine applies document-defined East Asian fonts and includes the Japanese text, VML text box, Apache POI `w:hMerge`, multi-section floating-shape, complex frame, section, positioned-page, revision, paragraph-mark, and soft-break fixes; it blocks external document resources by default.
 
-After upgrading, redeploy the matching viewer assets and confirm the browser requests `vendor/docx/docx.worker.js?file-viewer-docx=0.3.47` (possibly below your `file-viewer/` base) as JavaScript. Do not reuse a Worker from an older package version. If the old layout remains, purge the CDN or service-worker cache and reload the document.
+Redeploy the viewer assets for your installed release. For a renderer pinned to 0.3.48, the browser's network panel should show `vendor/docx/docx.worker.js?file-viewer-docx=0.3.48` (possibly below your custom `file-viewer/` base). Confirm a genuine JavaScript response that matches the assets from the deployed package, not an HTML fallback or an old cached Worker. For another pin, use its matching version. Installing only the upstream DOCX package does not upgrade the renderer or its deployed assets; if the old layout remains, purge the CDN or service-worker cache and reload the document.
 
 ## Why does a full package still say the libarchive Worker did not load?
 

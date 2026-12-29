@@ -51,6 +51,10 @@ const outline = await deck.getOutline()
 const viewer = await PptxViewer.open(deck, stage, {
   mode: 'single', initialSlide: 1, externalLinkPolicy: 'block',
   onSlideChange(page) { counter.textContent = `${page} / ${deck.slideCount}` },
+  onStepChange({ canPrevStep, canNextStep }) {
+    prev.disabled = !canPrevStep
+    next.disabled = !canNextStep
+  },
 })
 prev.onclick = () => viewer.prevStep()
 next.onclick = () => viewer.nextStep()
@@ -66,6 +70,7 @@ function dispose() {
 
 - Pages start at 1 in presentation order. `slides` selects the pages to parse. It keeps that order and removes duplicates. `viewer.slideCount` counts selected pages. `viewer.slideNumber` and callbacks use the original page number. `goToSlide` returns `false` for an unavailable page.
 - `nextStep()` and `prevStep()` play or undo an animation step before changing pages. For synchronized page navigation, call `otherViewer.goToSlide(page)` from `onSlideChange`. Going to the current page preserves the current step.
+- Read `viewer.stepState` for the source slide number, consumed click steps (`stepIndex`), and playable click steps (`stepCount`). Use `canPrevStep` and `canNextStep` rather than page numbers for buttons: the first slide can have a step to undo and the last slide can have more to play. Timed entrance effects and object-specific triggers are not navigation steps.
 - Internal links stay in the viewer. Return `false` from `onInternalSlideLink(page)` to handle the jump yourself. External links default to `'allow'`. Static covers disable links, pointer interaction, focus and playback.
 - `deck.slideDimensions` and `deck.slideCount` are available at open. Request `getOutline()` only when needed. It reads slide text without loading media. Use `title` or `summary` as plain text. A deck shares its Worker and ZIP across viewers and caches up to eight parsed slides. Destroy the deck after the last viewer.
 - Single mode waits for the stage to be ready. The default list still opens progressively. Await `viewer.ready` for the full list. Pass an `AbortSignal` as `signal` to cancel a view independently.

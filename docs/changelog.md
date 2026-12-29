@@ -6,9 +6,22 @@
   The notable user-facing changes shipped from the current File Viewer mainline. GitHub Releases remains the source for downloadable artifacts and immutable release notes.
 </p>
 
+## File Viewer v3.4.4
+
+See [GitHub Releases](https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.4) for the official packages and release assets. The independently released Word engine is `@file-viewer/docx@0.3.48`.
+
+- Word: preserve page headers, footers and repeated table headings; improve section pagination and the large-table path. Restore supported legacy DOC header and footer content and positioned objects (#620, #622, #629).
+- Excel: choose readable default text on dark backgrounds while retaining authored colors, respect conditional-format priority, and reduce unnecessary repaint work on large worksheets (#611, #621). Saved spreadsheet values and formulas still use the existing preview model, not a full Excel recalculation engine.
+- Host navigation: expose authored PPT and PPTX slide titles and keep page/slide controls separate from animation stepping. Restore page count and navigation for the supported multi-page formats without changing the host's preview API (#603).
+- PowerPoint: preserve embed/animation-step state, improve cover and chart first paint, and keep authored chart geometry and axes.
+- Email: recover missing ANSI MSG code-page information only when lossless decoding is supported by corroborating RTF metadata; preserve explicit code-page precedence. Thanks to [@yuga-hashimoto's tests in PR #630](https://github.com/flyfish-dev/file-viewer/pull/630). The original customer MSG for #623 is still required to verify the report.
+- Update the DOMPurify dependency cohort to 3.5.2. Keep the public source projection free of temporary review evidence and retain the CAD corresponding source needed for the current release, without removing historical release records.
+
+Native CAD PRT and newer iPhone HDR HEIC support are not introduced by this update (#593, #631). Exact native Office pagination can also depend on the original application and font availability.
+
 ## File Viewer v3.4.3
 
-Release candidate. File Viewer 3.4.3 has not been published yet.
+File Viewer 3.4.3 is available. See the [release notes and downloads](https://github.com/flyfish-dev/file-viewer/releases/tag/v3.4.3).
 
 - Spreadsheet previews respect each worksheet's saved gridline setting. Wrapped rich text keeps its run-level sizing in merged cells, and supported conditional formats include positive data bars. This is not a full Excel formula engine.
 - A host toolbar can read the ready page, slide or sheet and set a one-based page number. In a PowerPoint presentation, moving to another slide remains separate from advancing an animation on the current slide.

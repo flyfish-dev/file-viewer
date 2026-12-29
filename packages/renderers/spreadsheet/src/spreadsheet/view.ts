@@ -958,11 +958,36 @@ const splitRichTextLines = (runs: SheetRichTextRun[]) => {
   return lines
 }
 
+// Workbook and Worker caches keep the original ink. In dark previews, choose
+// readable ordinary/automatic ink for the painted surface. An authored
+// foreground/background pair belongs to the source cell, not a blank cell
+// into which its text overflows. Preserve authored colors and data bars.
+const previewInk = (
+  color: string | undefined,
+  surface: CellStyleCache,
+  darkMode: boolean,
+  source: CellStyleCache = surface
+) => {
+  if (!darkMode || surface.dataBar) return color
+  if (color && color !== '#000000' && color !== '#202124') return color
+  if (!surface.backgroundColor) return EXCEL_DARK_BODY_TEXT
+  if (color && source.backgroundColor) return color
+  const paper = tinycolor(surface.backgroundColor)
+  const darkInk = color || '#202124'
+  // Perceived brightness alone misclassifies saturated red/orange fills.
+  // Compare WCAG contrast against the actual painted surface instead.
+  return tinycolor.readability(paper, EXCEL_DARK_BODY_TEXT) > tinycolor.readability(paper, darkInk)
+    ? EXCEL_DARK_BODY_TEXT
+    : darkInk
+}
+
 export const createTextLayer = (
   documentRef: Document,
   value: unknown,
   style: CellStyleCache,
-  padding: number
+  padding: number,
+  darkMode = false,
+  surface: CellStyleCache = style
 ) => {
   const text = documentRef.createElement('span')
 
@@ -982,7 +1007,7 @@ export const createTextLayer = (
     wordBreak: style.wrapText ? 'break-word' : 'normal',
     lineHeight: `${CELL_LINE_HEIGHT}`,
     textAlign: style.horizontalAlign || 'left',
-    color: style.color || 'inherit',
+    color: previewInk(style.color, surface, darkMode, style) || 'inherit',
     font: style.font || BODY_FONT,
     transform: style.shrinkToFit ? 'scale(0.92)' : 'none',
     transformOrigin: `${style.horizontalAlign || 'left'} center`
@@ -1021,7 +1046,7 @@ export const createTextLayer = (
           segment.style.fontSize = `${run.fontSize}px`
         }
         if (run.color) {
-          segment.style.color = run.color
+          segment.style.color = previewInk(run.color, surface, darkMode, style) || run.color
         }
         if (run.bold) {
           segment.style.fontWeight = 'bold'
@@ -1086,7 +1111,8 @@ const renderCellOverlay = (
   renderText: boolean,
   overflowLayout: TextOverflowLayout | undefined,
   zoomScale: number,
-  hideDataBar: boolean
+  hideDataBar: boolean,
+  darkMode: boolean
 ) => {
   const documentRef = cellEl.ownerDocument
   cellEl.replaceChildren()
@@ -1119,7 +1145,9 @@ const renderCellOverlay = (
     fragment.appendChild(fill)
   }
   if (renderText) {
-    const text = createTextLayer(documentRef, textValue, textStyle, scaleNumber(CELL_PADDING, zoomScale))
+    // Overflow mirrors paint source text on the destination's surface. Search
+    // highlights already supply a light background and their own foreground.
+    const text = createTextLayer(documentRef, textValue, textStyle, scaleNumber(CELL_PADDING, zoomScale), darkMode && !hideDataBar, borderStyle)
     applyOverflowLayout(text, overflowLayout)
     if (overflowLayout) {
       const clip = documentRef.createElement('div')
@@ -1285,6 +1313,9 @@ export const createTableConfig = ({
   for (let col = 0; col < columnCount; col += 1) {
     visibleColumnCounts[col + 1] = visibleColumnCounts[col]! + (isVisibleDataColumn(virtualState.columns[col]) ? 1 : 0)
   }
+  // e-virt-table replaces this array each time it lays out the header. Every
+  // cell in that paint sees the same ordered columns, including frozen ones.
+  let measuredLeafColumns: Column[] | undefined
   let firstVisibleColumn = frozenColumns + 1
   let firstVisibleRow = 0
   let frozenRows = 0
@@ -1374,7 +1405,8 @@ export const createTableConfig = ({
   const spanMethod: SpanMethod = ({ row, rowIndex, colIndex, column, visibleLeafColumns, headIndex }) => {
     firstVisibleRow = Math.max(headIndex ?? 0, 0)
     frozenRows = getFrozenRowCount?.() ?? 0
-    if (visibleLeafColumns?.length) {
+    if (visibleLeafColumns?.length && visibleLeafColumns !== measuredLeafColumns) {
+      measuredLeafColumns = visibleLeafColumns
       const visibleDataColumns = visibleLeafColumns.filter(item =>
         item.key !== INDEX_COLUMN_KEY && !item.fixed && isVisibleDataColumn(item)
       )
@@ -1430,7 +1462,10 @@ export const createTableConfig = ({
 
     const style = scaleCellStyle(virtualState.cellCache.get(projected?.anchorKey || getCellCacheKey(rowIndex, colIndex, column)), normalizedScale)
     const match = searchCell?.(sourceRowIndex, projected ? projected.merge.col - 1 : getDataColumnIndex(column, colIndex))
-    return match ? { ...style, backgroundColor: match === 'active' ? '#ffbf47' : '#fff1a8', color: '#202124' } : style
+    if (match) return { ...style, backgroundColor: match === 'active' ? '#ffbf47' : '#fff1a8', color: '#202124' }
+    // scaleCellStyle returns a display copy; never write preview ink into the cell cache.
+    if (darkMode && style) style.color = previewInk(style.color, style, darkMode)
+    return style
   }
 
   const renderMethod = ({
@@ -1490,7 +1525,14 @@ export const createTableConfig = ({
       )
       : undefined
     const match = searchCell?.(sourceRowIndex, dataColIndex)
-    const renderText = shouldRenderTextInOverlay(style, column) || !!overflowLayout || !!mirror || !!match
+    // Blank but formatted cells are common across whole workbooks. Their text
+    // layer paints nothing; border, bar, background, comment and search paints
+    // are independent. Keep whitespace, zero, rich runs and overflow mirrors.
+    const hasText = renderValue !== undefined && renderValue !== null && renderValue !== ''
+    const needsTextOverlay = shouldRenderTextInOverlay(style, column) || !!overflowLayout || !!mirror || !!match
+    // Keep the host and active highlight even for an empty match: e-virt-table
+    // composites its selection surface differently for custom-rendered cells.
+    const renderText = needsTextOverlay && (hasText || !!style?.richText?.length || !!mirror || !!match)
     let comment = commentsByCell.get(cellKey)
     if (comment && projected) {
       // Suppress a duplicate only when the frozen pane can actually paint a
@@ -1501,7 +1543,7 @@ export const createTableConfig = ({
         hasVisibleRows(projected.merge.row, frozenRows)
       if (hasFrozenColumn || hasFrozenRow) comment = undefined
     }
-    if (!style?.dataBar && !hasBorder(style) && !renderText && !comment) {
+    if (!style?.dataBar && !hasBorder(style) && !needsTextOverlay && !comment) {
       return undefined
     }
 
@@ -1531,7 +1573,8 @@ export const createTableConfig = ({
         renderText,
         mirror?.overflowLayout || overflowLayout,
         normalizedScale,
-        !!match
+        !!match,
+        darkMode
       )
       if (comment) {
         cellEl.style.pointerEvents = 'auto'

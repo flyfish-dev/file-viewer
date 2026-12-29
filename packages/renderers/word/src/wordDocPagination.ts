@@ -116,7 +116,10 @@ function extractTail(block: HTMLElement, cut: Cut) {
   return tail
 }
 
-function planPages(root: HTMLElement, height: number): Piece[][] {
+interface FlowSelectors { paragraph: string; table: string }
+const docSelectors: FlowSelectors = { paragraph: 'p.msdoc-paragraph', table: 'table.msdoc-table' }
+
+function planPages(root: HTMLElement, height: number, selectors: FlowSelectors): Piece[][] {
   const view = root.ownerDocument.defaultView!
   const style = view.getComputedStyle(root)
   const capacity = height - px(style.paddingTop) - px(style.paddingBottom)
@@ -146,7 +149,7 @@ function planPages(root: HTMLElement, height: number): Piece[][] {
     const withNext = keepNext && next ? Math.max(after, next.before) + next.height : 0
     const gap = Math.max(before, trailing)
     if (withNext && before + height + withNext <= capacity && used + gap + height + withNext > capacity) start()
-    if (height > capacity && block.matches('p.msdoc-paragraph')) {
+    if (height > capacity && block.matches(selectors.paragraph)) {
       const cuts = paragraphCuts(block, capacity, before, scale)
       if (cuts.length) {
         start()
@@ -160,7 +163,7 @@ function planPages(root: HTMLElement, height: number): Piece[][] {
         continue
       }
     }
-    if (height + before > capacity && block.matches('table.msdoc-table')) {
+    if (height + before > capacity && block.matches(selectors.table)) {
       const table = block as HTMLTableElement
       let piece: Piece | undefined
       for (const rows of rowGroups(Array.from(table.rows))) {
@@ -202,11 +205,11 @@ function fragment({ block, rows }: Piece) {
 }
 
 /** Measure the unscaled, sanitized flow once. Move existing nodes only after the read phase. */
-export function paginateDoc(pages: HTMLElement[]) {
+export function paginateDoc(pages: HTMLElement[], selectors: FlowSelectors = docSelectors) {
   const plans = pages.map(page => {
     const root = page.firstElementChild as HTMLElement
     const height = Number(page.dataset.msdocPageHeight)
-    return { page, root, parts: planPages(root, height) }
+    return { page, root, parts: planPages(root, height, selectors) }
   })
   const output: HTMLElement[] = []
   for (const { page, root, parts } of plans) {

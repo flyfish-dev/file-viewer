@@ -1,7 +1,8 @@
 diff --git a/legacy/build/pdf.mjs b/legacy/build/pdf.mjs
+index 06ae86565220354fb7fe3286a6ebaad15f6521c4..66367a98a41e64fd9053db990ed35efe8dd9ab67 100644
 --- a/legacy/build/pdf.mjs
 +++ b/legacy/build/pdf.mjs
-@@ -17996,7 +17996,14 @@
+@@ -17996,7 +17996,14 @@ class CanvasGraphics {
            scaledX += (width - measuredWidth) / 2000 * fontSize / fontSizeScale;
          }
        }
@@ -17,7 +18,80 @@ diff --git a/legacy/build/pdf.mjs b/legacy/build/pdf.mjs
          if (simpleFillText && !accent) {
            ctx.fillText(character, scaledX, scaledY);
            this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, measure ? {
-@@ -20562,6 +20569,10 @@
+@@ -19606,6 +19613,25 @@ function fetch_stream_getArrayBuffer(val) {
+   warn(`getArrayBuffer - unexpected data format: ${val}`);
+   return new Uint8Array(val).buffer;
+ }
++// File Viewer modification: cancel each Fetch reader once. WebKit can
++// reject native stream cancellation after its own Fetch has been aborted.
++// Observe only that explicit teardown's AbortError; other failures remain
++// visible and active reads still await their original promises.
++function cancelFetchStreamReader(reader, reason, abortController) {
++  if (abortController.signal.aborted) {
++    return;
++  }
++  try {
++    const cancellation = reader?.cancel(reason);
++    cancellation?.catch(error => {
++      if (!(abortController.signal.aborted && error?.name === "AbortError")) {
++        throw error;
++      }
++    });
++  } finally {
++    abortController.abort();
++  }
++}
+ class PDFFetchStream extends BasePDFStream {
+   _responseOrigin = null;
+   constructor(source) {
+@@ -19677,13 +19703,13 @@ class PDFFetchStreamReader extends BasePDFStreamReader {
+     };
+   }
+   cancel(reason) {
+-    this._reader?.cancel(reason);
+-    this._abortController.abort();
++    cancelFetchStreamReader(this._reader, reason, this._abortController);
+   }
+ }
+ class PDFFetchStreamRangeReader extends BasePDFStreamRangeReader {
+   _abortController = new AbortController();
+   _readCapability = Promise.withResolvers();
++  _readStarted = false;
+   _reader = null;
+   constructor(stream, begin, end) {
+     super(stream, begin, end);
+@@ -19702,6 +19728,7 @@ class PDFFetchStreamRangeReader extends BasePDFStreamRangeReader {
+     }).catch(this._readCapability.reject);
+   }
+   async read() {
++    this._readStarted = true;
+     await this._readCapability.promise;
+     const {
+       value,
+@@ -19719,8 +19746,20 @@ class PDFFetchStreamRangeReader extends BasePDFStreamRangeReader {
+     };
+   }
+   cancel(reason) {
+-    this._reader?.cancel(reason);
+-    this._abortController.abort();
++    // File Viewer modification: the worker may abandon a Fetch range before
++    // the first pull attaches a reader to its readiness capability. Observe
++    // that pending rejection once, before explicitly aborting this request.
++    // Do not replace the original promise or consume active read failures:
++    // read() must continue to deliver the underlying network error.
++    if (!this._readStarted && !this._abortController.signal.aborted) {
++      this._readCapability.promise.catch(error => {
++        if (!this._readStarted &&
++            !(this._abortController.signal.aborted && error?.name === "AbortError")) {
++          throw error;
++        }
++      });
++    }
++    cancelFetchStreamReader(this._reader, reason, this._abortController);
+   }
+ }
+ 
+@@ -20562,6 +20601,10 @@ class TextLayer {
      if (!ctx) {
        const canvas = document.createElement("canvas");
        canvas.className = "hiddenCanvasElement";
@@ -29,7 +103,7 @@ diff --git a/legacy/build/pdf.mjs b/legacy/build/pdf.mjs
        document.body.append(canvas);
        ctx = canvas.getContext("2d", {
 diff --git a/legacy/build/pdf.worker.mjs b/legacy/build/pdf.worker.mjs
-index b7416c415e6490b16f642562003f54e78ab345f8..e6ba8ba311fe6d589897ae7d5a894d032250aedb 100644
+index b7416c415e6490b16f642562003f54e78ab345f8..58e3c839ec78c2f95b2c517aa6c8eece6941870e 100644
 --- a/legacy/build/pdf.worker.mjs
 +++ b/legacy/build/pdf.worker.mjs
 @@ -41418,7 +41418,9 @@ class PartialEvaluator {

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { read, write, utils } from 'styled-exceljs'
 import JSZip from 'jszip'
+import { createSpreadsheetParserContext, parseSpreadsheetWorkbook, parseSpreadsheetSheet } from '../dist/spreadsheet/worker/sheetjs/parser.js'
 import { prepareRepeatedBlankStyles } from '../dist/spreadsheet/worker/sheetjs/repeatedBlankStyles.js'
 import { largestWorksheetPart, STYLE_COMPACTION_MIN } from '../dist/spreadsheet/worksheetSize.js'
 
@@ -45,6 +46,20 @@ for (const [r,row] of expectedCells.entries()) {
   }
 }
 assert.equal(actualCells[2][50].z, '0.00')
+// Repeated blank XF objects may be shared inside the reader. The writable
+// display metadata that the public sheet API returns must never alias.
+const context = createSpreadsheetParserContext()
+assert.equal((await parseSpreadsheetWorkbook(context, bytes))[0].type, 'sheets')
+const window = () => parseSpreadsheetSheet(context, {sheet: 0, startRow: 1, pageSize: 3})[0].payload.sheetData
+const shown = window()
+const left = shown.cell['0-0'].style, right = shown.cell['0-1'].style
+assert.deepEqual(left, right)
+assert.notEqual(left, right)
+assert.equal(left.backgroundColor.toUpperCase(), '#CC3366')
+assert.equal(right.borderLeft, left.borderLeft)
+left.backgroundColor = '#ED9900'
+assert.equal(right.backgroundColor.toUpperCase(), '#CC3366')
+assert.equal(window().cell['0-0'].style.backgroundColor.toUpperCase(), '#CC3366')
 source.file(part,large.replace('<sheetData>','<sheetData><row r="103"><c r="A103"><f t="array" ref="A103:A104">1</f><v>1</v></c></row>'))
 assert.equal(await prepareRepeatedBlankStyles(await source.generateAsync({type:'arraybuffer'})), undefined)
 source.file(part,large.replace('</sheetData>','<row r="102"><c r="B102" s="1"/></row></sheetData>'))

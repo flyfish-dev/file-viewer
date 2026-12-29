@@ -36,6 +36,13 @@ let sourceRoot: string
 let vendorRoot: string
 let patchFile: string
 const worker = 'legacy/build/pdf.worker.mjs'
+// These are independent fixture excerpts from the locked main-runtime patch.
+// A valid fixture must first satisfy both cancellation guards, so unrelated
+// tampering tests reach the intended provenance check.
+const mainPatchMarkers = [
+  'File Viewer modification: the worker may abandon a Fetch range before',
+  'File Viewer modification: cancel each Fetch reader once.'
+]
 const manifestPath = () => join(vendorRoot, 'provenance.json')
 const verify = () => verifyPdfJsRuntimeProvenance(vendorRoot, { sourceRoot, patchFile })
 
@@ -56,9 +63,10 @@ beforeEach(async () => {
   )
   const runtimeFiles = []
   for (const path of pdfJsRuntimePaths) {
-    const source = `const __webpack_exports__ = {};\n${
-      path === worker ? '// File Viewer modification: canceled initialization\n' : ''
-    }`
+    const markers = path === pdfJsMainRuntimePath
+      ? mainPatchMarkers
+      : path === worker ? ['File Viewer modification: canceled initialization'] : []
+    const source = `const __webpack_exports__ = {};\n${markers.map(marker => `// ${marker}\n`).join('')}`
     const transformed = await projectPdfJsRuntime(source, path)
     await put(join(sourceRoot, path), source)
     await put(join(vendorRoot, path), transformed.output)
@@ -153,7 +161,28 @@ describe('PDF.js installed runtime provenance', () => {
       runtimeBindingReplacements: transformed.replacements
     })
     await put(manifestPath(), JSON.stringify(manifest))
-    await expect(verify()).rejects.toThrow('cancellation patch was not applied')
+    await expect(verify()).rejects.toThrow('PDF.js startup cancellation patch was not applied')
+  })
+
+  it.each(mainPatchMarkers)('rejects a self-consistent main runtime missing %s', async (marker) => {
+    const path = pdfJsMainRuntimePath
+    const originalSource = await readFile(join(sourceRoot, path), 'utf8')
+    expect(originalSource).toContain(marker)
+    const source = originalSource.replace(`// ${marker}\n`, '')
+    expect(source).not.toContain(marker)
+    const transformed = await projectPdfJsRuntime(source, path)
+    await put(join(sourceRoot, path), source)
+    await put(join(vendorRoot, path), transformed.output)
+    const manifest = JSON.parse(await readFile(manifestPath(), 'utf8'))
+    const mainRecord = manifest.runtimeFiles.find((item: { path: string }) => item.path === path)
+    Object.assign(mainRecord, record(path, transformed.output), {
+      sourceSha256: digest(source),
+      sourceSize: Buffer.byteLength(source),
+      runtimeBindingReplacements: transformed.replacements,
+      projection: transformed.projection
+    })
+    await put(manifestPath(), JSON.stringify(manifest))
+    await expect(verify()).rejects.toThrow('PDF.js range cancellation patch was not applied')
   })
 
   it('rejects duplicated entries that leave another runtime uncovered', async () => {

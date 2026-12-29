@@ -2,12 +2,23 @@ type Bounds = { left: number; right: number; top: number; bottom: number };
 const sides = ['left', 'right', 'top', 'bottom'] as const;
 const emptySpace = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
 
-/** SVG geometry in an ancestor's logical coordinates, never slide/screen pixels. */
+/** Use the chart's own viewport, including when the HTML host has scale(0).
+ * Across nested SVG viewports, fall back to the common screen coordinates. */
+const localMatrix = (node: SVGGraphicsElement, owner: SVGGraphicsElement) => {
+  const viewport = (element: SVGGraphicsElement) => element.ownerSVGElement || element;
+  const sameViewport = viewport(node) === viewport(owner);
+  const from = sameViewport ? node.getCTM() : node.getScreenCTM();
+  const to = sameViewport ? owner.getCTM() : owner.getScreenCTM();
+  return from && to ? to.inverse().multiply(from) : undefined;
+};
+
+/** Geometry within this chart SVG's viewport, never its host's screen transform.
+ * A CSS scale(0) on the embedding page preserves SVG layout, but can make
+ * getScreenCTM singular (or an identity fallback in Firefox). */
 const localBounds = (node: SVGGraphicsElement, owner: SVGGraphicsElement): Bounds | undefined => {
   try {
-    const box = node.getBBox(), from = node.getScreenCTM(), to = owner.getScreenCTM();
-    if (!from || !to || !box.height) return;
-    const matrix = to.inverse().multiply(from);
+    const box = node.getBBox(), matrix = localMatrix(node, owner);
+    if (!matrix || !box.height) return;
     const points = [box.x, box.x + box.width].flatMap(x => [box.y, box.y + box.height]
       .map(y => ({ x: matrix.a * x + matrix.c * y + matrix.e, y: matrix.b * x + matrix.d * y + matrix.f })));
     const result = { left: Math.min(...points.map(p => p.x)), right: Math.max(...points.map(p => p.x)),
@@ -21,6 +32,33 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
   const view = surface.ownerDocument.defaultView!;
   let internal: any, originalPadding: any, wrappedPadding: any, originalMax: any, wrappedMax: any;
   let frame = 0, timer = 0, deadline = 0, stopped = false, flushing = false, passes = 0, inputKey = '', fitKey = '', observations = 0;
+  let firstPaintPending = false, firstPaintDeadline = 0;
+  // Keep the chart measurable while its first set of real tick glyphs is
+  // being laid out. Hide only the chart surface, never the slide or stage.
+  // Once presented, later font/resize/legend changes must not hide it again.
+  const stopFirstPaintDeadline = () => {
+    if (firstPaintDeadline) view.clearTimeout(firstPaintDeadline);
+    firstPaintDeadline = 0;
+  };
+  const present = () => {
+    stopFirstPaintDeadline();
+    if (!firstPaintPending) return;
+    firstPaintPending = false;
+    delete surface.dataset.pptxChartArranging;
+  };
+  const hasLayout = () => surface.isConnected && surface.clientWidth > 0 && surface.clientHeight > 0;
+  const startFirstPaintDeadline = () => {
+    if (!firstPaintPending) return;
+    if (!hasLayout()) { stopFirstPaintDeadline(); return; }
+    if (firstPaintDeadline) return;
+    // An external chart integration may continuously redraw, postponing every
+    // scheduled layout pass. Bound the initial blank independently of redraws;
+    // fail open to the existing chart and continue ordinary layout corrections.
+    firstPaintDeadline = view.setTimeout(() => {
+      firstPaintDeadline = 0;
+      if (hasLayout()) present();
+    }, 1500);
+  };
   const extra = emptySpace();
   const measured = new Map<string, { width: number; height: number; ticks: number[] }>();
   let awaitingReveal = false, revealMutations: MutationObserver | undefined;
@@ -80,6 +118,7 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     }
   };
   const watchHiddenSurface = () => {
+    stopFirstPaintDeadline();
     if (awaitingReveal) return;
     awaitingReveal = true;
     if (observer) { observer.observe(surface); return; }
@@ -97,6 +136,7 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
   const visible = (node: SVGGraphicsElement) => view.getComputedStyle(node).visibility !== 'hidden';
   const diagnostic = (status: string, overflow = emptySpace()) => {
     surface.dataset.pptxChartLayoutStatus = status;
+    if (status !== 'pending' && status !== 'hidden') present();
     surface.dataset.pptxChartLayoutDiagnostic = JSON.stringify({ passes, observations, overflow });
   };
   const canReserve = (side: typeof sides[number]) => {
@@ -140,7 +180,7 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
       for (let owner: Element | null = node; owner && owner !== surface; owner = owner.parentElement) {
         const id = /#([^"')]+)["']?\)/.exec(view.getComputedStyle(owner).clipPath || '')?.[1];
         const clip = id && [...svg.querySelectorAll<SVGClipPathElement>('clipPath')].find(value => value.id === id)?.querySelector('rect');
-        if (!clip || !(owner as SVGGraphicsElement).getScreenCTM) continue;
+        if (!clip || !(owner as SVGGraphicsElement).getCTM) continue;
         const box = localBounds(node, owner as SVGGraphicsElement);
         if (!box) continue;
         let record = records.get(clip);
@@ -159,7 +199,7 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     for (const [clip, { bounds, owner, axis }] of records) {
       if (axis) {
         // Ancestor axis clips always remain inside the authored chart surface.
-        const transform = owner.getScreenCTM()?.inverse().multiply(svg.getScreenCTM()!);
+        const transform = localMatrix(svg, owner);
         if (!transform) continue;
         const corners = [0, internal.state.current.width].flatMap(x => [0, internal.state.current.height]
           .map(y => ({ x: transform.a * x + transform.c * y + transform.e, y: transform.b * x + transform.d * y + transform.f })));
@@ -178,9 +218,12 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     if (stopped || !internal) return;
     observations++;
     const svg = surface.querySelector<SVGSVGElement>('svg');
-    const rect = svg?.getBoundingClientRect();
-    if (!svg || !rect?.width || rect.height === 0 || surface.isConnected === false) {
-      if (surface.isConnected === false || surface.getBoundingClientRect?.().width === 0 || rect?.height === 0) watchHiddenSurface();
+    // A CSS scale/transform on an enclosing modal is not a hidden layout box.
+    // Only defer when the actual layout is unavailable; a transform-only
+    // reveal does not notify ResizeObserver and needs no layout work of its own.
+    if (!svg || !svg.clientWidth || !svg.clientHeight || surface.isConnected === false) {
+      if (surface.isConnected === false || !surface.clientWidth || !surface.clientHeight) watchHiddenSurface();
+      else present(); // A chart without an SVG box must not stay paint-gated.
       diagnostic('hidden');
       return;
     }
@@ -266,6 +309,7 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
   };
   const schedule = (duration = 0, external = true) => {
     if (stopped || flushing || !internal || !view.requestAnimationFrame) return;
+    startFirstPaintDeadline();
     if (external) { passes = 0; observations = 0; fitKey = ''; }
     diagnostic('pending');
     // A synchronous corrective flush must not shorten an in-flight animation's
@@ -273,14 +317,29 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     deadline = Math.max(deadline, Date.now() + Math.max(0, duration));
     if (timer) view.clearTimeout(timer);
     if (frame) view.cancelAnimationFrame(frame);
-    timer = view.setTimeout(() => { timer = 0; deadline = 0; frame = view.requestAnimationFrame(measure); }, Math.max(0, deadline - Date.now()));
+    timer = view.setTimeout(() => {
+      timer = 0;
+      deadline = 0;
+      frame = view.requestAnimationFrame(() => {
+        // A host measurement error must not strand an invisible SVG.
+        try {
+          measure();
+        } catch (error) {
+          present();
+          throw error;
+        }
+      });
+    }, Math.max(0, deadline - Date.now()));
   };
   return {
     init(value: any) {
       if (!value?.axis || typeof value.getCurrentPaddingByDirection !== 'function' || !surface.querySelectorAll) return;
       internal = value;
-      const initial = surface.getBoundingClientRect?.();
-      if (surface.isConnected === false || initial?.width === 0 || initial?.height === 0) watchHiddenSurface();
+      if (value.state?.hasAxis && typeof view.requestAnimationFrame === 'function') {
+        firstPaintPending = true;
+        surface.dataset.pptxChartArranging = '';
+      }
+      if (surface.isConnected === false || !surface.clientWidth || !surface.clientHeight) watchHiddenSurface();
       originalPadding = internal.getCurrentPaddingByDirection;
       wrappedPadding = function (this: any, side: typeof sides[number], ...args: any[]) {
         // Replace the library's character-count/rotation overflow estimate with
@@ -304,6 +363,7 @@ export const createPptxAxisLayout = (surface: HTMLElement) => {
     invalidate() { Object.assign(extra, emptySpace()); measured.clear(); inputKey = fitKey = ''; },
     destroy() {
       stopped = true;
+      present();
       if (awaitingReveal) stopWatchingReveal();
       observer?.disconnect(); observed.clear();
       if (timer) view.clearTimeout(timer); if (frame) view.cancelAnimationFrame(frame);

@@ -15,8 +15,8 @@ const repository = 'https://github.com/flyfish-dev/file-viewer'
 const contact: Link = ['admin@flyfish.dev', 'mailto:admin@flyfish.dev']
 const adCenter = 'https://myadcenter.google.com/'
 const partnerSites = 'https://policies.google.com/technologies/partner-sites'
-const vendors = 'https://support.google.com/adsense/answer/94149'
-const optOut = 'https://optout.aboutads.info/'
+const vendors = 'https://developers.google.com/third-party-ads/googleads-vendors'
+const optOut = 'https://youradchoices.com/control'
 
 export const information: Record<'zh' | 'en', Record<InfoId, Information>> = {
   zh: {
@@ -101,7 +101,7 @@ export const information: Record<'zh' | 'en', Record<InfoId, Information>> = {
         { id: 'cookies', heading: 'Google AdSense and third-party cookies', text: 'Some pages on the website and documentation site use Google AdSense. If you allow ads, Google and other third-party vendors may use cookies, device identifiers, IP addresses and browser information to serve and measure ads and prevent fraud. Where permitted and with the required consent, Google and its partners may personalise ads based on your previous visits to this or other websites.',
           links: [['How Google uses data from partner sites', partnerSites + '?hl=en'], ['Third-party vendors certified by Google', vendors + '?hl=en']] },
         { heading: 'How to change your ad preferences', text: 'You can decline ads and keep reading. To stop loading ads, open Cookie settings on the site where you allowed them and choose Decline. If Google asked for your consent separately, you can also choose Open Google privacy settings on that page to change your answer. The main site and the documentation site remember your choices separately. Your browser can restrict or delete cookies. You can disable personalised Google ads in My Ad Center or opt out with other participating companies below.',
-          links: [['My Ad Center', adCenter], ['Other ad providers', optOut], ['Documentation site', 'https://doc.file-viewer.app/guide/usage?no_lang_redirect=1']] },
+          links: [['My Ad Center', adCenter], ['Other ad providers’ opt-out choices', optOut], ['Documentation site', 'https://doc.file-viewer.app/guide/usage?no_lang_redirect=1']] },
         { heading: 'Contact and data requests', text: 'We use your email address and the information you send to answer questions and investigate problems. Please share only sanitised examples. To ask about access, corrections or deletion of correspondence, contact us with the relevant site and approximate date. External sites and public issue trackers have their own policies.', links: [contact] }
       ]
     },
