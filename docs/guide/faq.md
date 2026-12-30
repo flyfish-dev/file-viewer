@@ -28,9 +28,9 @@ If a Worker or WASM still fails, inspect its URL: the response must be the real 
 
 ## How can I verify the deployed DOCX engine and offline Worker?
 
-This source build pins the Word renderer to `@file-viewer/docx@0.3.48` in both the main thread and offline Worker. For an installed File Viewer release, first check the DOCX dependency declared by your installed `@file-viewer/renderer-word` and its resolved version (for example, run `npm ls @file-viewer/docx`). The engine applies document-defined East Asian fonts and includes the Japanese text, VML text box, Apache POI `w:hMerge`, multi-section floating-shape, complex frame, section, positioned-page, revision, paragraph-mark, and soft-break fixes; it blocks external document resources by default.
+This source build pins the Word renderer to `@file-viewer/docx@0.3.50` in both the main thread and offline Worker. For an installed File Viewer release, first check the DOCX dependency declared by your installed `@file-viewer/renderer-word` and its resolved version (for example, run `npm ls @file-viewer/docx`). The engine applies document-defined East Asian fonts and includes the Japanese text, VML text box, Apache POI `w:hMerge`, multi-section floating-shape, complex frame, section, positioned-page, revision, paragraph-mark, and soft-break fixes; it blocks external document resources by default.
 
-Redeploy the viewer assets for your installed release. For a renderer pinned to 0.3.48, the browser's network panel should show `vendor/docx/docx.worker.js?file-viewer-docx=0.3.48` (possibly below your custom `file-viewer/` base). Confirm a genuine JavaScript response that matches the assets from the deployed package, not an HTML fallback or an old cached Worker. For another pin, use its matching version. Installing only the upstream DOCX package does not upgrade the renderer or its deployed assets; if the old layout remains, purge the CDN or service-worker cache and reload the document.
+Redeploy the viewer assets for your installed release. For a renderer pinned to 0.3.50, the browser's network panel should show `vendor/docx/docx.worker.js?file-viewer-docx=0.3.50` (possibly below your custom `file-viewer/` base). Confirm a genuine JavaScript response that matches the assets from the deployed package, not an HTML fallback or an old cached Worker. For another pin, use its matching version. Installing only the upstream DOCX package does not upgrade the renderer or its deployed assets; if the old layout remains, purge the CDN or service-worker cache and reload the document.
 
 ## Why does a full package still say the libarchive Worker did not load?
 
@@ -79,6 +79,10 @@ After reinstalling, run your application's build to check its dependency graph. 
 Open a PPTX file and start the slide show. Click or press the right arrow to advance one animation step. Click a shape to play its trigger. Embedded audio and video use the browser’s codecs and may need a click to start.
 
 The player supports motion paths, chart builds, transitions and Morph between matching objects, words or characters. GLB models use WebGL 2. Browsers without WebGL 2 show the saved picture. Lighting, particle effects and complex transitions can differ from PowerPoint. Test your deck on the devices you’ll use.
+
+## Can I open a PTC Creo or Siemens NX part?
+
+File Viewer does not currently read native Creo or NX parts. Both programs use the `.prt` extension; Creo files may also end in a version number, such as `.prt.1`. To preview the geometry, export the part as STEP in the CAD program that created it, then open the exported `.step` or `.stp` file in File Viewer. Renaming the original file does not convert it.
 
 ## Can I deploy without public CDNs?
 
