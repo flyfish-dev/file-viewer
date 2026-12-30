@@ -93,6 +93,27 @@ export function polygon(x: number, y: number, sides: number, diameter: number): 
   }))
 }
 
+function detectLayerSide(id: string, type: string, hint: string): Layer['side'] {
+  if (/\btop\b/.test(hint) || /^gt[lsopa]$/.test(type)) return 'top'
+  if (/\bbot(?:tom)?\b/.test(hint) || /^gb[lsopa]$/.test(type)) return 'bottom'
+  if (/\binr\b/.test(hint)) return 'inner'
+  if (/(?:^|[_.-])(?:f|top)[_.-]/.test(id)) return 'top'
+  if (/(?:^|[_.-])(?:b|bot|bottom)[_.-]/.test(id)) return 'bottom'
+  return 'both'
+}
+
+function detectLayerKind(id: string, type: string, hint: string): Layer['kind'] {
+  if (/plated|drill|rout/.test(hint) || /^(drl|xln|exc|ncd|xnc|excellon|gdd)$/.test(type))
+    return 'drill'
+  if (/profile|outline/.test(hint) || /^(gko|gm1|gml)$/.test(type) || /edge[_-]?cuts/.test(id))
+    return 'outline'
+  if (/legend|silk/.test(hint) || /^g[bt]o$/.test(type) || /silk/.test(id)) return 'ink'
+  if (/mask/.test(hint) || /^g[bt]s$/.test(type) || /mask/.test(id)) return 'mask'
+  if (/paste/.test(hint) || /^g[bt]p$/.test(type) || /paste/.test(id)) return 'paste'
+  if (/copper/.test(hint) || /^g[bt]l$/.test(type) || /[_.-]cu\./.test(id)) return 'copper'
+  return 'other'
+}
+
 export function layerInfo(
   name: string,
   type: string,
@@ -100,31 +121,9 @@ export function layerInfo(
 ): Pick<Layer, 'name' | 'side' | 'kind'> {
   const id = name.toLowerCase()
   const hint = role.toLowerCase()
-  const side =
-    /\btop\b/.test(hint) || /^gt[lsopa]$/.test(type)
-      ? 'top'
-      : /\bbot(?:tom)?\b/.test(hint) || /^gb[lsopa]$/.test(type)
-        ? 'bottom'
-        : /\binr\b/.test(hint)
-          ? 'inner'
-          : /(?:^|[_.-])(?:f|top)[_.-]/.test(id)
-            ? 'top'
-            : /(?:^|[_.-])(?:b|bot|bottom)[_.-]/.test(id)
-              ? 'bottom'
-              : 'both'
-  const kind =
-    /plated|drill|rout/.test(hint) || /^(drl|xln|exc|ncd|xnc|excellon|gdd)$/.test(type)
-      ? 'drill'
-      : /profile|outline/.test(hint) || /^(gko|gm1|gml)$/.test(type) || /edge[_-]?cuts/.test(id)
-        ? 'outline'
-        : /legend|silk/.test(hint) || /^g[bt]o$/.test(type) || /silk/.test(id)
-          ? 'ink'
-          : /mask/.test(hint) || /^g[bt]s$/.test(type) || /mask/.test(id)
-            ? 'mask'
-            : /paste/.test(hint) || /^g[bt]p$/.test(type) || /paste/.test(id)
-              ? 'paste'
-              : /copper/.test(hint) || /^g[bt]l$/.test(type) || /[_.-]cu\./.test(id)
-                ? 'copper'
-                : 'other'
-  return { name, side, kind }
+  return {
+    name,
+    side: detectLayerSide(id, type, hint),
+    kind: detectLayerKind(id, type, hint)
+  }
 }

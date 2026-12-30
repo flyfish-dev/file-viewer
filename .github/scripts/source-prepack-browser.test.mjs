@@ -530,6 +530,63 @@ test('DICOM source, built Viewer and packed owners retain distinct exact Worker-
   }
 })
 
+test('previous PDF Worker bytes cannot satisfy the compacted owner runtime contract', async () => {
+  const plan = JSON.parse(
+    await readFile(
+      join(workspaceRoot, 'packages/build-support/browser-gates/prepack-browser-manifest.json')
+    )
+  )
+  const current = {
+    path: 'served/fe4ff806549d1bdb587c6d58ef90432f268b3f3c676afcb0d344f2a1f08fa4f7.mjs',
+    bytes: 1564465,
+    sha256: 'fe4ff806549d1bdb587c6d58ef90432f268b3f3c676afcb0d344f2a1f08fa4f7'
+  }
+  const previous = {
+    path: 'served/8a7a14f316883c7d4740da0a0a3c6a9036575b0c77c567a33a0df9001262cceb.mjs',
+    bytes: 2144871,
+    sha256: '8a7a14f316883c7d4740da0a0a3c6a9036575b0c77c567a33a0df9001262cceb'
+  }
+  const rows = plan.requiredCases.filter((row) =>
+    row.servedAssets.some((asset) => asset.sha256 === current.sha256)
+  )
+  assert.equal(rows.length, 1100)
+  assert(
+    rows.every((row) =>
+      row.servedAssets.some((asset) => JSON.stringify(asset) === JSON.stringify(current))
+    )
+  )
+  assert.deepEqual(
+    plan.requiredCases.filter((row) =>
+      row.servedAssets.some((asset) => asset.sha256 === previous.sha256)
+    ),
+    []
+  )
+  const required = requiredPlan().map((row) => ({ ...row, servedAssets: [current] }))
+  const events = actualEvents().map((row) =>
+    row.kind === 'served-runtime-asset'
+      ? { ...row, path: '/pdf.worker.mjs', bytes: current.bytes, sha256: current.sha256 }
+      : row
+  )
+  assert.equal(collect({ required, events }).length, 6)
+  assert.throws(
+    () =>
+      collect({ required: required.map((row) => ({ ...row, servedAssets: [previous] })), events }),
+    /Independent required product bytes/
+  )
+  assert.throws(
+    () =>
+      collect({
+        required,
+        events: events.map((row) =>
+          row.kind === 'served-runtime-asset'
+            ? { ...row, bytes: previous.bytes, sha256: previous.sha256 }
+            : row
+        )
+      }),
+    /Independent required product bytes/
+  )
+})
+
 test('previous DICOM Worker bytes cannot satisfy the current exact owner contracts', async () => {
   const plan = JSON.parse(
     await readFile(
@@ -611,9 +668,9 @@ test('all spreadsheet owners require the Worker built from the actual current Co
     )
   )
   const asset = {
-    path: 'served/1a12742aeedc0afe52e12d1dd2510578b5042ce1a4fdb08b84d8095efc0dce1c.js',
-    bytes: 757177,
-    sha256: '1a12742aeedc0afe52e12d1dd2510578b5042ce1a4fdb08b84d8095efc0dce1c'
+    path: 'served/0fe3f772332b60f98ebe71cca1b8e07ce9feaff7f951b609df91d4d54a09886c.js',
+    bytes: 764862,
+    sha256: '0fe3f772332b60f98ebe71cca1b8e07ce9feaff7f951b609df91d4d54a09886c'
   }
   for (const [runId, count] of [
     ['issue-211-spreadsheet-table-styles', 9],
@@ -630,6 +687,11 @@ test('all spreadsheet owners require the Worker built from the actual current Co
   )
   assert.equal(collect({ required, events }).length, 6)
   for (const legacy of [
+    {
+      path: 'served/1a12742aeedc0afe52e12d1dd2510578b5042ce1a4fdb08b84d8095efc0dce1c.js',
+      bytes: 757177,
+      sha256: '1a12742aeedc0afe52e12d1dd2510578b5042ce1a4fdb08b84d8095efc0dce1c'
+    },
     {
       path: 'served/42ed769b3366c5147f1990393f56f20ad0cd84a8da01539bd4184cc66b7e5d41.js',
       bytes: 779759,

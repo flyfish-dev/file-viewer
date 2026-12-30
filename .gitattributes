@@ -68,3 +68,7 @@ packages/build-support/reviews/dompurify-LICENSE-MPL -text -whitespace
 
 # 头条搜索站长平台 ownership files must stay byte-exact (no trailing newline).
 **/ByteDanceVerify.html -text -whitespace
+
+# Preserve HEIC historical and active source-bound notices byte-for-byte.
+packages/renderers/image/history/heic2any-0.0.4-THIRD_PARTY_NOTICES.md -text whitespace=cr-at-eol,-blank-at-eof
+packages/capabilities/heif-codec/THIRD_PARTY_NOTICES.md -text whitespace=-blank-at-eol,-blank-at-eof

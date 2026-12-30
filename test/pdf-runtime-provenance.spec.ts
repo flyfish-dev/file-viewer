@@ -18,6 +18,7 @@ import {
   pdfJsRuntimeModificationNotice,
   pdfJsMainRuntimePath,
   pdfJsMainRuntimeProjection,
+  pdfJsWorkerRuntimeProjection,
   projectPdfJsRuntime
 } from '../packages/renderers/pdf/scripts/pdfjs-runtime-transform.mjs'
 
@@ -36,12 +37,32 @@ let sourceRoot: string
 let vendorRoot: string
 let patchFile: string
 const worker = 'legacy/build/pdf.worker.mjs'
+const openJpegFixture = `class JpxImage {
+  static #wasmUrl = '/wasm/'
+  static async #getJsModule() {
+    const path = \`\${this.#wasmUrl}openjpeg_nowasm_fallback.js\`;
+    let instance = null;
+    try {
+      const mod = await import(
+      /*webpackIgnore: true*/
+      /*@vite-ignore*/
+      path);
+      instance = mod.default();
+    } catch {}
+    return instance;
+  }
+}`
+
 // These are independent fixture excerpts from the locked main-runtime patch.
 // A valid fixture must first satisfy both cancellation guards, so unrelated
 // tampering tests reach the intended provenance check.
 const mainPatchMarkers = [
   'File Viewer modification: the worker may abandon a Fetch range before',
   'File Viewer modification: cancel each Fetch reader once.'
+]
+const workerPatchMarkers = [
+  'File Viewer modification: preserve composite CMap decoding when a CID',
+  'File Viewer modification: canceled initialization'
 ]
 const manifestPath = () => join(vendorRoot, 'provenance.json')
 const verify = () => verifyPdfJsRuntimeProvenance(vendorRoot, { sourceRoot, patchFile })
@@ -65,8 +86,8 @@ beforeEach(async () => {
   for (const path of pdfJsRuntimePaths) {
     const markers = path === pdfJsMainRuntimePath
       ? mainPatchMarkers
-      : path === worker ? ['File Viewer modification: canceled initialization'] : []
-    const source = `const __webpack_exports__ = {};\n${markers.map(marker => `// ${marker}\n`).join('')}`
+      : path === worker ? workerPatchMarkers : []
+    const source = `const __webpack_exports__ = {};\n${markers.map(marker => `// ${marker}\n`).join('')}${path === worker ? openJpegFixture : ''}`
     const transformed = await projectPdfJsRuntime(source, path)
     await put(join(sourceRoot, path), source)
     await put(join(vendorRoot, path), transformed.output)
@@ -146,9 +167,12 @@ describe('PDF.js installed runtime provenance', () => {
     await expect(verify()).rejects.toThrow(`runtime hash mismatch: ${worker}`)
   })
 
-  it('rejects a patch declaration without the applied Worker patch', async () => {
-    const source = 'const __webpack_exports__ = {};\n'
-    const transformed = isolatePdfJsWebpackRuntime(source)
+  it.each(workerPatchMarkers)('rejects a self-consistent Worker runtime missing %s', async (marker) => {
+    const original = await readFile(join(sourceRoot, worker), 'utf8')
+    expect(original).toContain(marker)
+    const source = original.replace(`// ${marker}\n`, '')
+    expect(source).not.toContain(marker)
+    const transformed = await projectPdfJsRuntime(source, worker)
     await put(join(sourceRoot, worker), source)
     await put(join(vendorRoot, worker), transformed.output)
     const manifest = JSON.parse(await readFile(manifestPath(), 'utf8'))
@@ -158,10 +182,13 @@ describe('PDF.js installed runtime provenance', () => {
     Object.assign(workerRecord, record(worker, transformed.output), {
       sourceSha256: digest(source),
       sourceSize: Buffer.byteLength(source),
-      runtimeBindingReplacements: transformed.replacements
+      runtimeBindingReplacements: transformed.replacements,
+      projection: transformed.projection
     })
     await put(manifestPath(), JSON.stringify(manifest))
-    await expect(verify()).rejects.toThrow('PDF.js startup cancellation patch was not applied')
+    await expect(verify()).rejects.toThrow(marker === workerPatchMarkers[0]
+      ? 'PDF.js composite CID patch was not applied'
+      : 'PDF.js startup cancellation patch was not applied')
   })
 
   it.each(mainPatchMarkers)('rejects a self-consistent main runtime missing %s', async (marker) => {
@@ -207,8 +234,8 @@ describe('PDF.js installed runtime provenance', () => {
   })
 })
 
-describe('PDF.js main-only normal projection', () => {
-  it('retains the complete leading grants and observable exports and string values', async () => {
+describe('PDF.js main and Worker normal projections', () => {
+  it.each([pdfJsMainRuntimePath, worker])('retains the complete leading grants and observable exports and string values: %s', async (target) => {
     const leading = '/** Copyright Original Holder — complete grant\r\n * @license Apache-2.0\r\n */\r\n// original leading attribution\n'
     const source = `${leading}
       const __webpack_exports__ = { literal: '© 原字节', pattern: '\\\\s+' };
@@ -218,12 +245,17 @@ describe('PDF.js main-only normal projection', () => {
         return \`x(\${value}) \` + \`translate(\${value})\`;
       }
     `
-    const isolated = isolatePdfJsWebpackRuntime(source)
-    const projected = await projectPdfJsRuntime(source, pdfJsMainRuntimePath)
+    const actual = target === worker ? source + openJpegFixture : source
+    const isolated = isolatePdfJsWebpackRuntime(actual)
+    const projected = await projectPdfJsRuntime(actual, target)
     expect(projected.output.startsWith(pdfJsRuntimeModificationNotice + leading)).toBe(true)
     expect(projected.replacements).toBe(isolated.replacements)
-    expect(projected.projection).toEqual(pdfJsMainRuntimeProjection)
-    expect(Buffer.byteLength(projected.output)).toBeLessThan(Buffer.byteLength(isolated.output))
+    expect(projected.projection).toEqual(target === worker ? pdfJsWorkerRuntimeProjection : pdfJsMainRuntimeProjection)
+    if (target === worker) {
+      expect(projected.output).toContain('/*webpackIgnore: true*//*@vite-ignore*/path')
+      expect(projected.output).toContain('whitespace-only Worker projection')
+    }
+    if (target !== worker) expect(Buffer.byteLength(projected.output)).toBeLessThan(Buffer.byteLength(isolated.output))
     const moduleUrl = (code: string) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
     // Execute only this synthetic control module, never the real PDF runtime.
     const check = spawnSync(process.execPath, ['--input-type=module', '-e', `
@@ -239,11 +271,20 @@ describe('PDF.js main-only normal projection', () => {
     expect(check.stdout).toContain('synthetic exports and string semantics preserved')
   })
 
-  it.each(['legacy/build/pdf.worker.mjs', 'legacy/web/pdf_viewer.mjs', 'other/pdf.mjs'])
-    ('keeps the original isolate API and non-main bytes for %s', async (path) => {
+  it.each(['legacy/web/pdf_viewer.mjs', 'other/pdf.mjs'])
+    ('keeps the original isolate API and non-projected bytes for %s', async (path) => {
       const source = '/** Copyright unchanged */\nconst __webpack_exports__ = { original: true };\n'
       expect(await projectPdfJsRuntime(source, path)).toEqual(isolatePdfJsWebpackRuntime(source))
     })
+
+  it.each([
+    openJpegFixture.replace('/*@vite-ignore*/', ''),
+    openJpegFixture.replace('openjpeg_nowasm_fallback.js', 'unexpected.js'),
+    openJpegFixture + '\n/*webpackIgnore: true*/',
+  ])('rejects unreviewed Worker import annotations', async (fixture) => {
+    await expect(projectPdfJsRuntime('const __webpack_exports__ = {};\n' + fixture, worker))
+      .rejects.toThrow('Worker OpenJPEG import')
+  })
 
   it('rejects main source that the reviewed formatter cannot parse', async () => {
     await expect(projectPdfJsRuntime('const __webpack_exports__ = ;', pdfJsMainRuntimePath))
@@ -266,26 +307,39 @@ describe('PDF.js main-only normal projection', () => {
     await expect(verify()).rejects.toThrow('main projection recipe')
   })
 
-  it.each(['legacy/build/pdf.worker.mjs', 'legacy/web/pdf_viewer.mjs'])
-    ('rejects the main-only recipe on %s', async (path) => {
+  it.each([pdfJsMainRuntimeProjection, pdfJsWorkerRuntimeProjection])
+    ('rejects any projection recipe on the viewer: %s', async (recipe) => {
       const manifest = JSON.parse(await readFile(manifestPath(), 'utf8'))
-      manifest.runtimeFiles.find((row: { path: string }) => row.path === path).projection = pdfJsMainRuntimeProjection
+      manifest.runtimeFiles.find((row: { path: string }) => row.path === 'legacy/web/pdf_viewer.mjs').projection = recipe
       await put(manifestPath(), JSON.stringify(manifest))
-      await expect(verify()).rejects.toThrow('must not change Worker or viewer')
+      await expect(verify()).rejects.toThrow('must not change viewer')
     })
 
-  it.each(['uncompacted', 'altered', 'leading-grant-removed'])
-    ('rejects a self-consistent main payload and own hash: %s', async (mode) => {
-      const source = await readFile(join(sourceRoot, pdfJsMainRuntimePath), 'utf8')
-      const original = await projectPdfJsRuntime(source, pdfJsMainRuntimePath)
+  it.each(['missing', 'main-only', 'syntax', 'unreviewed'])
+    ('rejects a wrong Worker projection recipe: %s', async (mode) => {
+      const manifest = JSON.parse(await readFile(manifestPath(), 'utf8'))
+      const record = manifest.runtimeFiles.find((row: { path: string }) => row.path === worker)
+      if (mode === 'missing') delete record.projection
+      else if (mode === 'main-only') record.projection = pdfJsMainRuntimeProjection
+      else if (mode === 'syntax') record.projection.options.minifySyntax = true
+      else record.projection.id = 'unreviewed'
+      await put(manifestPath(), JSON.stringify(manifest))
+      await expect(verify()).rejects.toThrow('Worker projection recipe')
+    })
+
+  it.each([pdfJsMainRuntimePath, worker].flatMap(path =>
+    ['uncompacted', 'altered', 'leading-grant-removed'].map(mode => ({ path, mode }))))
+    ('rejects a self-consistent payload and own hash: $path $mode', async ({ path, mode }) => {
+      const source = await readFile(join(sourceRoot, path), 'utf8')
+      const original = await projectPdfJsRuntime(source, path)
       const changed = mode === 'uncompacted' ? isolatePdfJsWebpackRuntime(source).output
         : mode === 'leading-grant-removed' ? original.output.slice(pdfJsRuntimeModificationNotice.length)
           : original.output + '\nthrow new Error("changed runtime");\n'
-      await put(join(vendorRoot, pdfJsMainRuntimePath), changed)
+      await put(join(vendorRoot, path), changed)
       const manifest = JSON.parse(await readFile(manifestPath(), 'utf8'))
-      Object.assign(manifest.runtimeFiles.find((row: { path: string }) => row.path === pdfJsMainRuntimePath),
-        record(pdfJsMainRuntimePath, changed))
+      Object.assign(manifest.runtimeFiles.find((row: { path: string }) => row.path === path),
+        record(path, changed))
       await put(manifestPath(), JSON.stringify(manifest))
-      await expect(verify()).rejects.toThrow(`runtime hash mismatch: ${pdfJsMainRuntimePath}`)
+      await expect(verify()).rejects.toThrow(`runtime hash mismatch: ${path}`)
     })
 })

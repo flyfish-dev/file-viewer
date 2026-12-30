@@ -3,6 +3,8 @@
   "release": "2.4.0",
   "policy": "legacy-compatible-frozen",
   "additiveExtensions": [
+    { "extension": "cfg", "rendererId": "code", "scope": "Configuration source text; no new engine, package, or assets" },
+    { "extension": "config", "rendererId": "code", "scope": "Configuration source text; no new engine, package, or assets" },
     { "extension": "lrc", "rendererId": "code", "scope": "Static lyrics through the existing text renderer; no new package or assets" },
     { "extension": "gbr", "rendererId": "eda", "scope": "PCB layer via lazy Canvas2D, no additional dependencies" },
     { "extension": "ger", "rendererId": "eda", "scope": "PCB layer via lazy Canvas2D, no additional dependencies" },

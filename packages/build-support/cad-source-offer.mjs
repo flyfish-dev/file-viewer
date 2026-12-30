@@ -6,12 +6,12 @@ import { CAD_SOURCE_ARCHIVE_NAME, readCadCorrespondingSource, verifyCadPreferred
 // This immutable public snapshot was read back and cold-built on Linux arm64.
 // The normal release verifier separately compares its canonical and actual Full runtimes.
 export const CAD_PUBLIC_CORRESPONDING_SOURCE = Object.freeze({
-  sourceCommit: '233ba6074f9f01d0290e3b94007c2c80cf6b309f',
-  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/233ba6074f9f01d0290e3b94007c2c80cf6b309f',
-  sha256: '32f9ffa0e43bcbf4d4ae3b8abd93d518f3afd2da3e89eba2a076c1825bada6d0',
-  bytes: 203209192,
-  buildDirectory: 'packages/build-support/cad-source-snapshots/3.4.4-legacy-subpath-entry',
-  runtimeSha256: 'a1029fd2e1bbe5c4bc2bdb4fd620c7f5c7ef5a466bb3d0675ee025158d73af30'
+  sourceCommit: '7213308e5fef84bbc48e8e6a195393bcf91bc3c1',
+  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/7213308e5fef84bbc48e8e6a195393bcf91bc3c1',
+  sha256: '5972b2769956d84e2e7a4b25d045ce78fd7a7f50ee943acdaf6ea108ab303079',
+  bytes: 203300871,
+  buildDirectory: 'packages/build-support/cad-source-snapshots/3.4.5-page-navigation-raf',
+  runtimeSha256: 'b31097ec1eb77738c32bd2936f8eb3db2052a43edcd536b6f149ecf039d4496f'
 })
 
 // Native preferred sources are distinct from the File Viewer integration source.
@@ -42,16 +42,16 @@ export function reviewedCadNativeSource(owner) {
 }
 
 export const CAD_INTEGRATION_SOURCE = Object.freeze({
-  releaseVersion: '3.4.4',
-  sourceRevision: 'legacy-subpath-entry',
-  sha256: 'b83936d397ca122daa612517083b446fc5a4f5ef2075b122daf90ececa2934b0',
-  bytes: 502451,
-  files: 140,
-  runtimeBytes: 862449,
-  runtimeSha256: 'a1029fd2e1bbe5c4bc2bdb4fd620c7f5c7ef5a466bb3d0675ee025158d73af30',
+  releaseVersion: '3.4.5',
+  sourceRevision: 'page-navigation-raf',
+  sha256: '6d5a58903a363d7d1207b52c3a5b123db94a8ff9c5ebec1bf685511f00899c34',
+  bytes: 505088,
+  files: 142,
+  runtimeBytes: 863478,
+  runtimeSha256: 'b31097ec1eb77738c32bd2936f8eb3db2052a43edcd536b6f149ecf039d4496f',
   cadVersion: '0.8.6',
   dwfVersion: '0.6.9',
-  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/233ba6074f9f01d0290e3b94007c2c80cf6b309f'
+  url: 'https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/7213308e5fef84bbc48e8e6a195393bcf91bc3c1'
 })
 
 export function cadIntegrationSourceNotice(releaseVersion) {

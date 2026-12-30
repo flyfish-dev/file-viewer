@@ -199,6 +199,10 @@ export const createDocxOptions = (
     // flow mode. Only measured/fixed-height pagination remains opt-in.
     breakPages: true,
     fixedPageHeight: usePagedLayout,
+    // Preserve explicit true/false. The engine only opts an otherwise
+    // continuous preview into measured pages for a referenced repeated
+    // story containing a page-sensitive field.
+    autoPageLayout: docxOptions?.visualPagination === undefined,
     ignoreLastRenderedPageBreak: docxOptions?.ignoreLastRenderedPageBreak ?? !usePagedLayout,
     externalLinkPolicy,
     externalResourcePolicy,
@@ -337,7 +341,10 @@ function installResponsiveStyle(target: HTMLDivElement) {
 function makeDocxResponsive(target: HTMLDivElement, context?: FileRenderContext) {
   target.classList.add('docx-fit-viewer')
   const style = installResponsiveStyle(target)
-  const pagedLayout = context?.options?.docx?.visualPagination === true
+  const renderedLayout = target.querySelector<HTMLElement>('.docx-wrapper')?.dataset.docxPageLayout
+  const pagedLayout = renderedLayout === 'paged' || (
+    renderedLayout !== 'flow' && context?.options?.docx?.visualPagination === true
+  )
   let frames: HTMLElement[] = []
   const view = getTargetWindow(target)
   const ResizeObserverCtor = view?.ResizeObserver

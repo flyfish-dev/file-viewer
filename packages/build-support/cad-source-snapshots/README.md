@@ -1,6 +1,6 @@
 # CAD corresponding source
 
-[Open the active source](3.4.4-legacy-subpath-entry/) for File Viewer 3.4.4. A snapshot suffix, when present, identifies the exact source revision used to build its release; it is not a separate product version.
+[Open the active source](3.4.5-page-navigation-raf/) for File Viewer 3.4.5. A snapshot suffix, when present, identifies the exact source revision used to build its release; it is not a separate product version.
 
 Main carries one standalone tree: the directory named in the [published source offer](../cad-source-offer.mjs). Earlier trees remain available at their original paths in the release commits below. For the original build instructions, open the snapshot you need. The 3.3.3 producer regression test retains its original preferred source offline: the private source history contains the original snapshot, and the public checkout uses the [legacy test fixture](https://github.com/flyfish-dev/file-viewer/tree/882b1124b0905e464af3a91d72ad11b477fd9ed4/packages/build-support/testdata/cad-source-legacy-3.3.3).
 
@@ -15,7 +15,10 @@ Main carries one standalone tree: the directory named in the [published source o
 | v3.4.1 | [`3.4.0-dev-integration-341`](https://github.com/flyfish-dev/file-viewer/tree/76f862c2e096329629da365fe7bc9b0ac6eb6c6c/packages/build-support/cad-source-snapshots/3.4.0-dev-integration-341), [`3.4.1`](https://github.com/flyfish-dev/file-viewer/tree/76f862c2e096329629da365fe7bc9b0ac6eb6c6c/packages/build-support/cad-source-snapshots/3.4.1) |
 | v3.4.2 | [`3.4.2`](https://github.com/flyfish-dev/file-viewer/tree/e9667bffda45e14f9bcce15f9f92dfd2947844d6/packages/build-support/cad-source-snapshots/3.4.2) |
 | v3.4.3 | [`3.4.3`](https://github.com/flyfish-dev/file-viewer/tree/b236b3700adebf7b513a0b865e24692353a36030/packages/build-support/cad-source-snapshots/3.4.3), [`3.4.3-dec23-docx047`](https://github.com/flyfish-dev/file-viewer/tree/b236b3700adebf7b513a0b865e24692353a36030/packages/build-support/cad-source-snapshots/3.4.3-dec23-docx047), [`3.4.3-core-text-encoding`](https://github.com/flyfish-dev/file-viewer/tree/e31ff19167d313ba0802325017970bb54325723b/packages/build-support/cad-source-snapshots/3.4.3-core-text-encoding) |
+| v3.4.4 | [`3.4.4-legacy-subpath-entry`](https://github.com/flyfish-dev/file-viewer/tree/233ba6074f9f01d0290e3b94007c2c80cf6b309f/packages/build-support/cad-source-snapshots/3.4.4-legacy-subpath-entry) |
 
-The earlier [3.4.4 qualification candidate](https://github.com/flyfish-dev/file-viewer/tree/1f9836ab244f34bc97ffbe5e4eda9261e4214d8d/packages/build-support/cad-source-snapshots/3.4.4) is retained at its immutable source commit; the active revision includes the legacy text-decoder entry files and supersedes that candidate.
+The earlier [3.4.4 qualification candidate](https://github.com/flyfish-dev/file-viewer/tree/1f9836ab244f34bc97ffbe5e4eda9261e4214d8d/packages/build-support/cad-source-snapshots/3.4.4) is retained at its immutable source commit; the released 3.4.4 revision includes the legacy text-decoder entry files and superseded that candidate.
+
+The earlier [3.4.5 qualification candidate](https://github.com/flyfish-dev/file-viewer/tree/eff8098b08beb78e9cbcfba39e0f4d8c3d561487/packages/build-support/cad-source-snapshots/3.4.5) remains available at its immutable source commit. The active revision supersedes it with the page-navigation ResizeObserver scheduling correction.
 
 When promoting a release, replace the active tree and update this index. Do not restore historical snapshots to main or change an existing source offer. See the [producer instructions](../CAD-SOURCE-PRODUCER.md) for the qualification workflow.

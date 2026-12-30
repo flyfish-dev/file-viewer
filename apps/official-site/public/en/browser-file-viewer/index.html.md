@@ -10,13 +10,13 @@ The `@file-viewer/*` packages include vanilla JavaScript, Web Components, Vue, R
 
 ## About this build
 
-- Build version: `3.4.4`
-- Main npm package line: `3.4.4` (`msdoc-viewer` compatibility alias: `0.2.24`)
-- Registered extension mappings: `306`
-- Stable extension mappings: `256`
+- Build version: `3.4.5`
+- Main npm package line: `3.4.5` (`msdoc-viewer` compatibility alias: `0.2.25`)
+- Registered extension mappings: `308`
+- Stable extension mappings: `258`
 - Experimental extension mappings: `50`
 - Preview pipelines: `47`
-- npm targets: `89`
+- npm targets: `90`
 - Main package `@file-viewer/core`
 - [Source](https://github.com/flyfish-dev/file-viewer)
 - [Official site](https://file-viewer.app/)

@@ -3,7 +3,7 @@
 <div class="doc-kicker">Format Truth</div>
 
 <p class="doc-lead">
-  The canonical catalog registers 306 file extensions across 47 preview pipelines: 256 stable and 50 experimental.
+  The canonical catalog registers 308 file extensions across 47 preview pipelines: 258 stable and 50 experimental.
   Renderers are loaded on demand, so opening a lightweight text file does not force the browser to load every heavy document engine.
 </p>
 

@@ -8,7 +8,7 @@ import { createMsgFixture, createPropertyMsgFixture, writeCompoundFile, rtfEnvel
 // The default command exercises the emitted reader. UNIT_ONLY is an
 // explicitly reported offline subset, never a substitute for the integration gate.
 const dist = process.env.MSG_TEST_DIST ? pathToFileURL(resolve(process.env.MSG_TEST_DIST) + '/') : new URL('../dist/', import.meta.url);
-const { inspectMsgContainer } = await import(new URL('msgCfb.js', dist));
+const { inspectMsgContainer, openMsgContainer } = await import(new URL('msgCfb.js', dist));
 const { decompressMsgRtf, extractMsgRtf, rtfCrc32 } = await import(new URL('msgRtf.js', dist));
 const { decodeEmailHtmlBytes } = await import(new URL('msgEncoding.js', dist));
 const { createEmailImageResource } = await import(new URL('emailHtml.js', dist));
@@ -481,6 +481,158 @@ test('MSG #623: a corroborated subject or plain body cannot re-label its unrelat
     assert.deepEqual([result.subject, result.text], expected);
   }
 });
+// Independent, authored CFB fixtures: do not use customer addresses or mail.
+// A valid RTF code page alone is insufficient evidence to re-label MAPI.
+const recoveryIconv = createRequire(import.meta.url)('iconv-lite');
+const recoveryBytes = value => Buffer.concat([recoveryIconv.encode(value, 'gbk'), Buffer.from([0])]);
+const recoveryRaw = value => recoveryBytes(value).subarray(0, -1).toString('latin1');
+const encodedWord = value => '=?UTF-8?B?' + Buffer.from(value).toString('base64') + '?=';
+const recoveryRtf = value => {
+  const escaped = Array.from(recoveryIconv.encode(value, 'gbk'), byte => "\\'" + byte.toString(16).padStart(2, '0')).join('');
+  return compressed(String.raw`{\rtf1\ansi\ansicpg936{\fonttbl{\f0\fcharset134 SimSun;}}\f0 ` + escaped + '}');
+};
+const recoverySubject = '部署报告';
+const recoveryPlain = '配置 已 启用';
+const recoveryFields = [[0x0037001e, recoveryBytes(recoverySubject)], [0x1000001e, recoveryBytes(recoveryPlain)]];
+const recoveryTransport = value => [0x007d001e, value];
+const recoveryPerson = (name, address, type) => [[0x3001001e, recoveryBytes(name)], [0x39fe001e, address], [0x0c150003, type]];
+test('MSG #623: independently witnessed subject, whitespace-only body differences, and the same SMTP names recover together', async () => {
+  const transport = [
+    'Subject: ' + encodedWord('部署') + '\r\n\t' + encodedWord('报告'),
+    'From: ' + encodedWord('王五') + ' <represented@example.test>',
+    'Sender: ' + encodedWord('张三') + ' <sender@EXAMPLE.TEST>',
+    'To: ' + encodedWord('李四') + ' <recipient@example.test>',
+    'Cc: ' + encodedWord('赵六') + ' <copy@example.test>', '', ''
+  ].join('\r\n');
+  const result = await readTags([...recoveryFields, recoveryTransport(transport), recoveryRtf('配置已启用'),
+    [0x0c1a001e, recoveryBytes('张三')], [0x5d01001e, 'sender@example.test'],
+    [0x0042001e, recoveryBytes('王五')], [0x5d02001e, 'represented@example.test']],
+    [recoveryPerson('李四', 'recipient@example.test', 1), recoveryPerson('赵六', 'copy@example.test', 2)]);
+  assert.equal(result.subject, recoverySubject); assert.equal(result.text, recoveryPlain);
+  assert.deepEqual(result.from, [{ name: '王五', address: 'represented@example.test' }]);
+  assert.deepEqual(result.sender, [{ name: '张三', address: 'sender@example.test' }]);
+  assert.deepEqual(result.to, [{ name: '李四', address: 'recipient@example.test' }]);
+  assert.deepEqual(result.cc, [{ name: '赵六', address: 'copy@example.test' }]);
+});
+test('MSG #623: exact subject and full-body evidence never re-label unrelated sibling fields', async () => {
+  const good = 'Subject: ' + encodedWord(recoverySubject) + '\r\n\r\n';
+  const body = await readTags([...recoveryFields, recoveryTransport(good), recoveryRtf('配置已启用了')]);
+  assert.equal(body.subject, recoverySubject); assert.equal(body.text, recoveryRaw(recoveryPlain));
+  const subject = await readTags([...recoveryFields, recoveryTransport('Subject: ' + encodedWord('其他报告') + '\r\n\r\n'), recoveryRtf('配置已启用')]);
+  assert.equal(subject.subject, recoveryRaw(recoverySubject)); assert.equal(subject.text, recoveryPlain);
+  // Even when a matching name occurs in transport text, unrelated metadata
+  // with valid but ambiguous GBK bytes must retain its original mapping.
+  const names = await readTags([...recoveryFields, recoveryTransport('To: ' + encodedWord('李四') + ' <other@example.test>\r\n\r\n'), recoveryRtf('配置已启用')],
+    [recoveryPerson('李四', 'recipient@example.test', 1)]);
+  assert.equal(names.to[0].name, recoveryRaw('李四'));
+});
+test('MSG #623: duplicate, body-injected, malformed, oversized and mismatched transport subjects provide no evidence', async () => {
+  const line = 'Subject: ' + encodedWord(recoverySubject);
+  const variants = [
+    line + '\r\nsubject: ' + encodedWord('冲突') + '\r\n\r\n',
+    'From: a@example.test\r\n\r\n' + line,
+    'not a header\r\n' + line + '\r\n\r\n',
+    'X-Long: ' + 'x'.repeat(65536) + '\r\n' + line + '\r\n\r\n',
+    'Subject: ' + encodedWord('其他报告') + '\r\n\r\n',
+    'Subject: ' + encodedWord(recoverySubject + '\n') + '\r\n\r\n',
+  ];
+  for (const header of variants) {
+    const msg = await readTags([...recoveryFields, recoveryTransport(header), recoveryRtf('配置已启用')]);
+    assert.equal(msg.subject, recoveryRaw(recoverySubject)); assert.equal(msg.text, recoveryPlain);
+  }
+});
+test('MSG #623: display-name recovery requires an identical mailbox, correct role and unambiguous transport name', async () => {
+  const from = 'From: ' + encodedWord('张三') + ' <sender@example.test>';
+  const to = 'To: ' + encodedWord('李四') + ' <recipient@example.test>';
+  const variants = [
+    [from + ', ' + encodedWord('其他人') + ' <sender@example.test>', to + ', ' + encodedWord('其他人') + ' <recipient@example.test>'],
+    [from + '\r\nSender: ' + encodedWord('其他人') + ' <sender@example.test>', to.replace('To:', 'Cc:')],
+    [from + '\r\nSender: ' + encodedWord('张三') + ' <sender@example.test>\r\nSender: ' + encodedWord('其他人') + ' <sender@example.test>', 'To: ' + encodedWord('李四') + ' <Recipient@example.test>'],
+    [from.replace('sender@example.test', 'other@example.test'), to.replace('recipient@example.test', 'other@example.test')],
+  ];
+  for (const lines of variants) {
+    const msg = await readTags([...recoveryFields, recoveryTransport(lines.join('\r\n') + '\r\n\r\n'), recoveryRtf('配置已启用'),
+      [0x0c1a001e, recoveryBytes('张三')], [0x5d01001e, 'sender@example.test']], [recoveryPerson('李四', 'recipient@example.test', 1)]);
+    assert.equal(msg.from[0].name, recoveryRaw('张三')); assert.equal(msg.to[0].name, recoveryRaw('李四'));
+    assert.equal(msg.from[0].address, 'sender@example.test'); assert.equal(msg.to[0].address, 'recipient@example.test');
+  }
+});
+test('MSG #623: mailbox witnesses must follow the address actually selected for display', async () => {
+  const transport = recoveryTransport([
+    'From: ' + encodedWord('张三') + ' <sender@example.test>',
+    'To: ' + encodedWord('李四') + ' <recipient@example.test>', '', ''
+  ].join('\r\n'));
+  const base = [[0x0037001e, 'Subject'], [0x1000001e, 'Body'], transport,
+    compressed(String.raw`{\rtf1\ansi\ansicpg936 Body}`), [0x0c1a001e, recoveryBytes('张三')],
+    [0x0c1f001e, 'sender@example.test']];
+  const recipient = [[0x3001001e, recoveryBytes('李四')], [0x3003001e, 'recipient@example.test'], [0x0c150003, 1]];
+  const invalidAddress = 'not-an-smtp-mailbox';
+  const cases = [
+    { sender: [[0x5d01001e, invalidAddress]], recipient: [[0x39fe001e, invalidAddress]], shown: [invalidAddress, invalidAddress], recovered: false },
+    { sender: [], recipient: [], shown: ['sender@example.test', 'recipient@example.test'], recovered: true },
+    { sender: [[0x5d01001e, '']], recipient: [[0x39fe001f, '']], shown: ['sender@example.test', 'recipient@example.test'], recovered: true },
+    { sender: [[0x5d01001f, 'sender@example.test']], recipient: [[0x39fe001f, 'recipient@example.test']], shown: ['sender@example.test', 'recipient@example.test'], recovered: true },
+    { sender: [[0x5d01001e, 'other@example.test'], [0x5d01001f, 'sender@example.test']], recipient: [[0x39fe001e, 'other@example.test'], [0x39fe001f, 'recipient@example.test']], shown: ['sender@example.test', 'recipient@example.test'], recovered: false },
+    { sender: [[0x5d01001e, 'sender@example.test'], [0x5d01001f, 'sender@example.test']], recipient: [[0x39fe001e, 'recipient@example.test'], [0x39fe001f, 'recipient@example.test']], shown: ['sender@example.test', 'recipient@example.test'], recovered: true },
+    { sender: [[0x5d01001e, 'sender@example.test'], [0x5d01001f, 'other@example.test']], recipient: [[0x39fe001e, 'recipient@example.test'], [0x39fe001f, 'other@example.test']], shown: ['other@example.test', 'other@example.test'], recovered: false },
+  ];
+  for (const row of cases) {
+    const msg = await readTags([...base, ...row.sender], [[...recipient, ...row.recipient]]);
+    assert.deepEqual([msg.from[0].address, msg.to[0].address], row.shown);
+    assert.deepEqual([msg.from[0].name, msg.to[0].name], row.recovered ? ['张三', '李四'] : [recoveryRaw('张三'), recoveryRaw('李四')]);
+  }
+  // The represented sender uses the same preferred-SMTP display contract.
+  const represent = 'From: ' + encodedWord('王五') + ' <represented@example.test>\r\n\r\n';
+  for (const primary of [invalidAddress, '']) {
+    const msg = await readTags([[0x0042001e, recoveryBytes('王五')], [0x5d02001e, primary],
+      [0x0065001e, 'represented@example.test'], recoveryTransport(represent), compressed(String.raw`{\rtf1\ansi\ansicpg936 Body}`)]);
+    assert.equal(msg.from[0].name, primary ? recoveryRaw('王五') : '王五');
+    assert.equal(msg.from[0].address, primary || 'represented@example.test');
+  }
+});
+
+test('MSG #623: ambiguous case-variant or competing transport streams never supply a name or subject witness', async () => {
+  const good = 'Subject: ' + encodedWord(recoverySubject) + '\r\n\r\n';
+  const bad = 'Subject: ' + encodedWord('完全不同') + '\r\n\r\n';
+  const entries = [[0x340d0003, 0], [0x001a001e, 'IPM.Note'], [0x0037001e, recoveryBytes(recoverySubject)],
+    [0x1000001e, 'Body'], compressed(String.raw`{\rtf1\ansi\ansicpg936 Body}`)];
+  const base = createPropertyMsgFixture([...entries, recoveryTransport(good)]);
+  const flatten = (storage, prefix = '') => Object.fromEntries(storage.children.flatMap(item => 'read' in item
+    ? [[prefix + item.name, item.read()]] : Object.entries(flatten(item, prefix + item.name + '/'))));
+  for (const [first, duplicate] of [[good, bad], [bad, good]]) {
+    const streams = flatten(openMsgContainer(base).message);
+    streams['__substg1.0_007D001E'] = text.encode(first);
+    streams['__substg1.0_007d001e'] = text.encode(duplicate);
+    const msg = await parseMsg(writeCompoundFile(streams), 'synthetic-duplicate.msg', [], new Map());
+    // Keep the established reader's displayed raw header; refuse to use the
+    // ambiguous other representation as corroboration for a subject.
+    assert.equal(msg.headers, duplicate); assert.equal(msg.subject, recoveryRaw(recoverySubject));
+  }
+  for (const unicode of [good, bad]) {
+    const msg = await parseMsg(createPropertyMsgFixture([...entries, recoveryTransport(good), [0x007d001f, unicode]]), 'synthetic-mixed.msg', [], new Map());
+    assert.equal(msg.headers, unicode); assert.equal(msg.subject, recoveryRaw(recoverySubject));
+  }
+  for (const header of [recoveryTransport(good), [0x007d001f, good]]) {
+    const msg = await parseMsg(createPropertyMsgFixture([...entries, header]), 'synthetic-unique.msg', [], new Map());
+    assert.equal(msg.headers, good); assert.equal(msg.subject, recoverySubject);
+  }
+});
+
+test('MSG #623: transport witnesses cannot override explicit page metadata, Unicode, or an invalid RTF hint', async () => {
+  const transport = recoveryTransport('Subject: ' + encodedWord(recoverySubject) + '\r\n\r\n');
+  for (const page of [0, 1252]) {
+    const msg = await readTags([[0x3ffd0003, page], ...recoveryFields, transport, recoveryRtf('配置已启用')]);
+    const decode = bytes => page ? new TextDecoder('windows-1252').decode(bytes).split('\0', 1)[0] : bytes.subarray(0, -1).toString('latin1');
+    assert.equal(msg.subject, decode(recoveryBytes(recoverySubject))); assert.equal(msg.text, decode(recoveryBytes(recoveryPlain)));
+  }
+  const unicode = await readTags([...recoveryFields, [0x0037001f, 'Unicode 件名'], [0x1000001f, 'Unicode 正文'], transport, recoveryRtf('配置已启用')]);
+  assert.equal(unicode.subject, 'Unicode 件名'); assert.equal(unicode.text, 'Unicode 正文');
+  const invalid = await readTags([...recoveryFields, transport, compressed(String.raw`{\rtf1\ansi Text not declaring a page}`)]);
+  assert.equal(invalid.subject, recoveryRaw(recoverySubject)); assert.equal(invalid.text, recoveryRaw(recoveryPlain));
+  const western = await readTags([[0x0037001e, Buffer.from('Café\0', 'latin1')], [0x1000001e, Buffer.from('André\0', 'latin1')], transport, recoveryRtf('配置已启用')]);
+  assert.equal(western.subject, 'Café'); assert.equal(western.text, 'André');
+});
+
 test('installed reader: the RTF code page can differ from the Unicode message', {
   skip: unitOnly && 'installed parser integration'
 }, async t => {

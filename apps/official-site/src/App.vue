@@ -111,7 +111,7 @@ const compareUrl = 'https://demo.file-viewer.app/compare.html'
 const githubUrl = 'https://github.com/flyfish-dev/file-viewer'
 const githubApiUrl = 'https://api.github.com/repos/flyfish-dev/file-viewer'
 const releasesUrl = 'https://github.com/flyfish-dev/file-viewer/releases'
-const currentReleaseVersion = '3.4.4'
+const currentReleaseVersion = '3.4.5'
 const currentReleaseUrl = releasesUrl
 const registeredExtensionCount = FORMAT_CATALOG_SUMMARY.registeredExtensionCount
 const stableExtensionCount = FORMAT_CATALOG_SUMMARY.stableExtensionCount
@@ -399,8 +399,8 @@ const metrics = computed<MetricItem[]>(() =>
         },
         {
           title: 'npm 包',
-          value: '89',
-          detail: '81 个标准包、8 个历史兼容包，msdoc-viewer 独立版本',
+          value: '90',
+          detail: '82 个标准包、8 个历史兼容包，msdoc-viewer 独立版本',
           tone: 'amber'
         }
       ]
@@ -425,9 +425,9 @@ const metrics = computed<MetricItem[]>(() =>
         },
         {
           title: 'npm packages',
-          value: '89',
+          value: '90',
           detail:
-            '81 standard packages, 8 legacy-compatible packages, and independently versioned msdoc-viewer',
+            '82 standard packages, 8 legacy-compatible packages, and independently versioned msdoc-viewer',
           tone: 'amber'
         }
       ]

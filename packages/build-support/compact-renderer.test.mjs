@@ -44,6 +44,30 @@ test('fold only one-owner leaves; keep the public entry, shared identity and laz
   assert.equal((await view.more()).state, view.state)
 })
 
+test('only the email owner compacts its public ESM entry while preserving exports and lazy loading', async t => {
+  const index = 'export const open = () => import("./view.js"); export const label = "email"; export default open;'
+  for (const name of ['@file-viewer/renderer-email', '@file-viewer/renderer-email-other']) {
+    const root = await fixture(t, { index })
+    const manifestPath = join(root, 'package.json')
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+    await writeFile(manifestPath, JSON.stringify({ ...manifest, name }))
+    const entry = join(root, 'dist/index.js')
+    const before = await readFile(entry)
+    await compactRenderer(root)
+    const output = await readFile(entry)
+    if (name === '@file-viewer/renderer-email') assert.ok(output.length < before.length)
+    else assert.deepEqual(output, before)
+    const api = await import(pathToFileURL(entry))
+    assert.deepEqual(Object.keys(api).sort(), ['default', 'label', 'open'])
+    assert.equal(api.default, api.open)
+    assert.equal(api.label, 'email')
+    await unlink(join(root, 'dist/leaf.js'))
+    const view = await api.open()
+    assert.equal(view.value, '✓')
+    assert.equal((await view.more()).state, view.state)
+  }
+})
+
 test('reject missing, shared, dynamically loaded or non-local leaves before writing', async t => {
   for (const [code, extra] of [
     [{ view: 'export {}' }],

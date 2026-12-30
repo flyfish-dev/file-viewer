@@ -249,7 +249,7 @@ export const rendererModularizationLines = [
     phase: 3,
     status: 'partially-extracted',
     renderers: ['image'],
-    dependencies: ['heic2any', 'utif']
+    dependencies: ['@file-viewer/codec-heif', 'utif']
   },
   {
     id: 'medical-dicom',

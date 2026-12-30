@@ -1227,7 +1227,9 @@ export const runFileViewerReadAndRenderFile = async <Session = unknown>({
     fallbackFilename,
   }));
 
-  const session = await mountRenderedContent(buffer, file, version, sourceUrl);
+  const session = signal
+    ? await mountRenderedContent(buffer, file, version, sourceUrl, undefined, signal)
+    : await mountRenderedContent(buffer, file, version, sourceUrl);
   if (!isCurrent(version) || signal?.aborted) {
     destroyRenderSession?.(session);
     return {
@@ -1716,6 +1718,7 @@ export const runFileViewerRemoteFilePreview = async <Session = unknown>({
     const read = await runFileViewerReadAndRenderFile({
       file: download.source.file,
       version,
+      signal: controller?.signal,
       source: 'url',
       sourceUrl,
       previewTarget,

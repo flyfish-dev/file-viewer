@@ -213,8 +213,12 @@ function wrapAsWordPages(targetWindow: Window, rendered: WordDocument, paginate:
   const doc = targetWindow.document
   const stage = doc.createElement('div')
   stage.className = 'msdoc-stage'
-  let activeSection: number | undefined = paginate ? parsed?.pageSections?.[0]?.headerFooterIndex : undefined
-  let sheet = paginate ? docSheet(MSDOC_PAGE_SIZE) : undefined
+  // Running stories also belong to explicitly split pages. Disabling measured
+  // pagination must not discard authored section identity or margins.
+  const hasRunningSections = !!(parsed?.headerFooters && rendered.headerFooterHtml?.length && parsed.pageSections?.length)
+  const useSections = paginate || hasRunningSections
+  let activeSection: number | undefined = useSections ? parsed?.pageSections?.[0]?.headerFooterIndex : undefined
+  let sheet = useSections ? docSheet(MSDOC_PAGE_SIZE) : undefined
   const newPage = (authored?: DocSheet) => {
     const size = authored ?? sheet
     const page = doc.createElement('section')
@@ -246,7 +250,7 @@ function wrapAsWordPages(targetWindow: Window, rendered: WordDocument, paginate:
   if (paginate) stage.lang = ''
   const content = sanitizeMsDocHtml(html, targetWindow)
   const contentBlockCount = content.childNodes.length
-  const sections = paginate ? parsed?.pageSections ?? [] : []
+  const sections = useSections ? parsed?.pageSections ?? [] : []
   const mapped = sections.length < 2 || parsed?.blocks.length === contentBlockCount
   if (!mapped) activeSection = undefined
   const starts = new Map(sections.map(row => [row.blockIndex, row]))
@@ -266,7 +270,13 @@ function wrapAsWordPages(targetWindow: Window, rendered: WordDocument, paginate:
       const next = docSheet(MSDOC_PAGE_SIZE, section)
       const different = next.width !== sheet?.width || next.height !== sheet.height || next.padding !== sheet.padding
       sheet = next
-      if (different || section.breakKind !== 0) {
+      // Only measured mode may split solely because of a geometry change.
+      // In explicit-break mode, MS-DOC 2.9.235 permits a page boundary for the
+      // new/even/odd page operands (2–4), not continuous or new-column breaks.
+      // An incomplete or invalid SEPX cannot establish such a boundary.
+      const authoredPageBreak = section.status !== 'invalid' && !section.budgetExceeded
+        && (section.breakKind === 2 || section.breakKind === 3 || section.breakKind === 4)
+      if (paginate ? different || section.breakKind !== 0 : authoredPageBreak) {
         if (!root.hasChildNodes()) root.parentElement?.remove()
         root = newPage()
       }
@@ -628,7 +638,9 @@ function makeMsDocResponsive(
 export default async function render(buffer: ArrayBuffer, target: HTMLDivElement, context?: FileRenderContext): Promise<AppWrapper> {
   const paginate = context?.options?.docx?.visualPagination !== false
   const rendered = await parseMsDocToHtml(buffer, {
-    parseOptions: { includePageGeometry: paginate },
+    // Section metadata is required to select a running story even when the
+    // host requests explicit breaks only. The measure flag remains independent.
+    parseOptions: { includePageGeometry: true },
     renderOptions: {
       reviewMode: context?.options?.docx?.reviewMode ?? 'all',
       css: defaultMsDocCss(),

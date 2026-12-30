@@ -8,7 +8,7 @@ import {
   compareConditionalValues, compileConditionalFormula, consumeConditionalText, evaluateConditionalFormula,
   formulaBlank, formulaError, formulaUnknown, type FormulaSheet,
 } from './conditionalFormula.js'
-import { createConditionalDomBudget, prepareConditionalXml, type ConditionalDomBudget } from './conditionalXml.js'
+import { createConditionalDomBudget, exactNumericDateSerial, prepareConditionalXml, type ConditionalDomBudget, type ConditionalDateValues } from './conditionalXml.js'
 import { readBoundedZipText, type XmlReadBudget } from './xmlBudget.js'
 
 const x14 = 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/main'
@@ -78,7 +78,7 @@ function dateSerial(date: Date, date1904: boolean) {
   return !date1904 && days >= 60 ? days + 1 : days
 }
 
-async function readPart(zip: JSZip, path: string, budget: AdmissionBudget, worksheet = false) {
+async function readPart(zip: JSZip, path: string, budget: AdmissionBudget, worksheet = false, dates?: ConditionalDateValues) {
   const file = zip.file(path)
   if (!file) return null
   // One non-sensitive notice for the workbook; do not reveal authored values.
@@ -90,7 +90,7 @@ async function readPart(zip: JSZip, path: string, budget: AdmissionBudget, works
     return refuse()
   }
   if (worksheet && !source.includes('conditionalFormatting')) return null
-  const admitted = prepareConditionalXml(source, worksheet, budget.dom)
+  const admitted = prepareConditionalXml(source, worksheet, budget.dom, dates)
   if (admitted === null) return refuse()
   try {
     return new DOMParser({ onError() { throw new Error('Invalid conditional-format metadata') } })
@@ -146,23 +146,30 @@ const linkedId = (node: XmlElement) => {
 }
 
 function sheetRules(
-  xml: XmlElement, dense: CellObject[][], date1904: boolean, styles: Format[], theme: string[], sampleBudget: { remaining: number }, noteLimit: NoteLimit,
+  xml: XmlElement, dense: CellObject[][], date1904: boolean, styles: Format[], theme: string[], sampleBudget: { remaining: number }, noteLimit: NoteLimit, rawDateSerials: WeakMap<CellObject, number>,
 ): State {
   const state: State = {
     date1904,
     noteLimit,
     rules: [],
     rows: new Map(),
+    knownNonBlank(row, col) {
+      const cell = dense[row]?.[col]
+      if (!cell || !(cell.v instanceof Date)) return false
+      // A parsed nonblank date is not an absent formula cache, even when
+      // the extra numeric precision cannot be established.
+      return !((cell.f || cell.F) && (cell.t === 'z' || (cell.f && cell.w === '=' + cell.f)))
+    },
     value(row, col) {
       if (row < 0 || col < 0 || row >= 1048576 || col >= 16384) return formulaError
       const cell = dense[row]?.[col]
       if (cell?.t === 'e') return formulaError
       if (cell && (cell.f || cell.F) && (cell.t === 'z' || cell.v == null || (cell.f && cell.w === '=' + cell.f))) return formulaUnknown
       if (cell?.t === 'z') return formulaBlank
-      if (cell?.v instanceof Date) {
-        const value = dateSerial(cell.v, date1904)
-        return Number.isFinite(value) ? value : formulaError
-      }
+      // Date() has already lost sub-millisecond Excel precision (and can
+      // normalize serial 60). The bounded worksheet scan retains the original
+      // numeric value. An unavailable cache cannot establish a comparison.
+      if (cell?.v instanceof Date) return rawDateSerials.get(cell) ?? formulaUnknown
       if (cell?.v == null) return cell?.f ? formulaError : formulaBlank
       return cell.v
     },
@@ -258,6 +265,7 @@ function sheetRules(
         }
         let min = Infinity
         let max = -Infinity
+        let unknownNumericDate = false
         for (const { s, e } of spill ? [...sqref, spill.box] : sqref) {
           for (let row = s.r; row <= e.r && row < dense.length && sampleBudget.remaining >= 0; row++) {
             if (--sampleBudget.remaining < 0) break
@@ -269,11 +277,16 @@ function sheetRules(
               if (typeof value === 'number' && Number.isFinite(value)) {
                 min = Math.min(min, value)
                 max = Math.max(max, value)
+              } else if (value === formulaUnknown && state.knownNonBlank?.(row, col)) {
+                unknownNumericDate = true
               }
             }
           }
         }
-        if (sampleBudget.remaining < 0 || !Number.isFinite(min) || min < 0) {
+        // An unresolved numeric date is part of the population, not a
+        // blank value. Dropping it changes the scale of other data bars.
+        if (sampleBudget.remaining < 0 || !Number.isFinite(min) || min < 0 ||
+            (unknownNumericDate && kinds.some(kind => kind !== 'num'))) {
           unsupported()
           continue
         }
@@ -324,6 +337,9 @@ export async function readConditionalFormatting(bytes: ArrayBuffer, workbook: Wo
   const styles = childList(child(styleRoot, 'dxfs'), 'dxf').map(node => readFormat(node, theme))
   const date1904 = !!workbook.Workbook?.WBProps?.date1904
   const sampleBudget = { remaining: 500000 }
+  // Bound additional metadata across all admitted worksheets. For a date
+  // that cannot be proven we preserve the base style, not a guessed color.
+  let remainingDates = 65536
   for (const sheet of childList(child(root, 'sheets'), 'sheet').slice(0, 96)) {
     if (budget.remainingBytes <= 0 || budget.dom.characters <= 0) { noteLimit(); break }
     const worksheet = workbook.Sheets[attribute(sheet, 'name')]
@@ -331,9 +347,47 @@ export async function readConditionalFormatting(bytes: ArrayBuffer, workbook: Wo
     const part = relationships.find(item => item.id === id && item.type.endsWith('/worksheet'))?.target
     const dense = worksheet && (Array.isArray(worksheet) ? worksheet : worksheet['!data'])
     if (!Array.isArray(dense) || !part) continue
-    const xml = (await readPart(zip, part, budget, true))?.documentElement
+    let rawDateSerials = new WeakMap<CellObject, number>()
+    const dateCellAt = (address: string): CellObject | undefined => {
+      if (!/^[A-Z]{1,3}[1-9]\d{0,6}$/.test(address)) return
+      const { r, c } = utils.decode_cell(address)
+      if (r >= 1048576 || c >= 16384) return
+      const cell = dense[r]?.[c] as CellObject | undefined
+      return cell?.v instanceof Date ? cell : undefined
+    }
+    const seen = new WeakSet<CellObject>()
+    const dates: ConditionalDateValues = {
+      isDateCell(address) {
+        const cell = dateCellAt(address)
+        if (!cell) return false
+        // Duplicate coordinates cannot prove which source cache the cell
+        // parser selected, even when one of the occurrences is malformed.
+        if (seen.has(cell)) { rawDateSerials.delete(cell); return false }
+        if (remainingDates <= 0) { noteLimit(); return false }
+        seen.add(cell)
+        remainingDates--
+        return true
+      },
+      record(address, type, value) {
+        const cell = dateCellAt(address)
+        if (!cell) return
+        let serial: number | undefined
+        if (type === 'n') {
+          serial = exactNumericDateSerial(value, cell.v as Date, date1904)
+        } else if (type === 'd' &&
+          /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(value) &&
+          new Date(value).getTime() === (cell.v as Date).getTime()) {
+          // ISO date text with at most millisecond precision has no discarded
+          // sub-millisecond fraction. Preserve the parsed calendar semantics.
+          serial = dateSerial(cell.v as Date, date1904)
+        }
+        if (serial !== undefined && Number.isFinite(serial)) rawDateSerials.set(cell, serial)
+      },
+      invalidateAll() { rawDateSerials = new WeakMap() },
+    }
+    const xml = (await readPart(zip, part, budget, true, dates))?.documentElement
     if (!xml || !isMain(xml)) continue
-    const state = sheetRules(xml, dense as CellObject[][], date1904, styles, theme, sampleBudget, noteLimit)
+    const state = sheetRules(xml, dense as CellObject[][], date1904, styles, theme, sampleBudget, noteLimit, rawDateSerials)
     if (state.rules.length) states.set(worksheet, state)
   }
 }
@@ -412,7 +466,11 @@ export function getConditionalCellMetadata(worksheet: WorkSheet, row: number, co
       // Later rules cannot invalidate a proven higher fill, font or bar.
       if (work < 0) { state.noteLimit(); break }
       const value = evaluateConditionalFormula(rule.formula, state, rule.origin, row, col, textBudget)
-      const test = rule.operator ? compareConditionalValues(rule.operator, state.value(row, col), value, textBudget) : value
+      // A missing value referenced by a cellIs comparison is the numeric
+      // limit zero, not a text value inferred from the target cell. General
+      // expressions still distinguish blank, empty text and ISBLANK normally.
+      const operand = rule.operator && value === formulaBlank ? 0 : value
+      const test = rule.operator ? compareConditionalValues(rule.operator, state.value(row, col), operand, textBudget) : value
       if (textBudget.remaining < 0) { state.noteLimit(); break }
       match = test === formulaUnknown ? undefined : test === true || (typeof test === 'number' && test !== 0)
     }

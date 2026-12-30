@@ -27,3 +27,17 @@ test('altChunk opt-out is independent of the existing link/resource policies', (
   assert.equal(result.externalLinkPolicy, 'allow')
   assert.equal(result.externalResourcePolicy, 'allow')
 })
+
+test('omitted visualPagination allows the engine to select page-sensitive layout', () => {
+  const auto = options({})
+  assert.equal(auto.autoPageLayout, true)
+  assert.equal(auto.fixedPageHeight, false)
+  assert.equal(auto.ignoreLastRenderedPageBreak, true)
+  for (const visualPagination of [false, true]) {
+    const explicit = options({ visualPagination })
+    assert.equal(explicit.autoPageLayout, false)
+    assert.equal(explicit.fixedPageHeight, visualPagination)
+    assert.equal(explicit.ignoreLastRenderedPageBreak, !visualPagination)
+  }
+  assert.equal(options({ ignoreLastRenderedPageBreak: false }).ignoreLastRenderedPageBreak, false)
+})

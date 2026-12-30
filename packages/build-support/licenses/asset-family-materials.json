@@ -14,12 +14,12 @@
     },
     {
       "sourcePath": "packages/components/web/viewer/wasm/cad/CORRESPONDING_SOURCE_NOTICE.txt",
-      "sha256": "1b14bb302ee8653b644cc5db2f3208f566fa895a1a41e5bc934ded2549a99b39",
-      "bytes": 6437,
+      "sha256": "048bbc352e2a473d7e7e7ea72c17a352620302f6d4dc3981af138975ad2e54f8",
+      "bytes": 6436,
       "kind": "generated-corresponding-source-offer",
       "component": "CAD runtime@0.8.6",
       "declaredLicense": null,
-      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/233ba6074f9f01d0290e3b94007c2c80cf6b309f (SHA-256 32f9ffa0e43bcbf4d4ae3b8abd93d518f3afd2da3e89eba2a076c1825bada6d0). All 140 snapshot files were verified against the public archive and its standalone cold build reproduced the declared runtime on Linux arm64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
+      "source": "Immutable public preferred-source snapshot at https://codeload.github.com/flyfish-dev/file-viewer/tar.gz/7213308e5fef84bbc48e8e6a195393bcf91bc3c1 (SHA-256 5972b2769956d84e2e7a4b25d045ce78fd7a7f50ee943acdaf6ea108ab303079). All 142 snapshot files were verified against the public archive and its standalone cold build reproduced the declared runtime on Linux arm64. The normal workspace verifier separately checks the actual Full integration before release. Original native owner source URLs remain in the notice.",
       "initialOccurrences": 10
     },
     {

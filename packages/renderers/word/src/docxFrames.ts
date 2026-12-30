@@ -17,8 +17,18 @@ export function observeDocxFrames(
   let frames: HTMLElement[] = []
 
   const sync = () => {
+    // Await the new engine's explicit physical-layout completion signal,
+    // including the resource-wait interval before pagination is scheduled.
+    // Legacy engines without this signal and continuous flow retain their
+    // existing behavior. A real layout error leaves the document accessible.
+    const awaitingPhysicalLayout = wrapper.dataset.docxPageLayout === 'paged' &&
+      wrapper.dataset.docxPaginated !== 'true' &&
+      !wrapper.dataset.docxLayoutError
+    // A detached target still owns its completed pages. Ancestor mounting
+    // does not mutate this wrapper and must not be needed to initialize frames.
     if (
-      disposed ||
+      disposed || !target.contains(wrapper) ||
+      awaitingPhysicalLayout ||
       wrapper.dataset.docxPaginating === 'true' ||
       wrapper.dataset.docxPaginationScheduled === 'true'
     )
@@ -57,7 +67,8 @@ export function observeDocxFrames(
     attributeFilter: [
       'data-docx-paginating',
       'data-docx-pagination-scheduled',
-      'data-docx-paginated'
+      'data-docx-paginated',
+      'data-docx-layout-error'
     ]
   })
   sync()

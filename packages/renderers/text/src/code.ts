@@ -11,6 +11,7 @@ import {
 } from '@file-viewer/core'
 import {
   escapeHtml,
+  isConfigExtension,
   loadHighlighter,
   registerLanguageOnce,
   resolveLanguage
@@ -238,9 +239,11 @@ export default async function renderText(
     textOptions?.fallbackEncoding
   ).text
   const formattedText = prettyPrintResult?.formatted ? prettyPrintResult.text : null
-  const language = resolveLanguage(extension)
+  const language = resolveLanguage(normalizedExtension, originalText)
   const showToolbar = textOptions?.toolbar !== false
-  const showLineNumbers = textOptions?.lineNumbers === true
+  const showLineNumbers = textOptions?.lineNumbers === undefined
+    ? isConfigExtension(normalizedExtension)
+    : textOptions.lineNumbers === true
   const wrapLongLines = textOptions?.wrapLongLines === true
   const documentRef = target.ownerDocument
   const bindings = createFileViewerI18nBindings(context?.i18n)

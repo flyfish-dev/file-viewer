@@ -283,3 +283,41 @@ test('pretty-print limit never replaces the existing virtualized original-source
     harness.restore()
   }
 })
+
+test('config files keep source text, select only evidenced grammars, and respect explicit gutter options', async () => {
+  const harness = createHarness()
+  try {
+    const xml = '<?xml version="1.0"?>\n<configuration><label>太原 &amp; 東京</label></configuration>'
+    const utf16 = Uint8Array.from(Buffer.from('\ufeff' + xml, 'utf16le')).buffer
+    const cases = [
+      ['CFG', toBuffer('; settings\r\n[main]\r\nmode = "local"'), 'ini', true, '; settings\n[main]\nmode = "local"'],
+      ['config', toBuffer('mode=local'), 'ini', true, 'mode=local'],
+      ['CONFIG', utf16, 'xml', true, xml],
+      ['cfg', toBuffer('plain text, not an assignment'), 'plaintext', false, 'plain text, not an assignment', { lineNumbers: false }],
+      ['config', toBuffer('looks like <b>markup</b> in prose'), 'plaintext', true, 'looks like <b>markup</b> in prose'],
+      ['txt', toBuffer('mode=local'), 'plaintext', false, 'mode=local'],
+      ['txt', toBuffer('explicitly on'), 'plaintext', true, 'explicitly on', { lineNumbers: true }],
+      ['txt', toBuffer('legacy invalid option'), 'plaintext', false, 'legacy invalid option', { lineNumbers: 'false' }],
+      ['ini', toBuffer('mode=local'), 'ini', false, 'mode=local'],
+      ['xml', toBuffer('<tag/>'), 'xml', false, '<tag/>'],
+    ]
+    for (const [type, buffer, language, numbered, expected, text = {}] of cases) {
+      const before = Uint8Array.from(new Uint8Array(buffer))
+      const result = await renderFileViewerCode(buffer, harness.target, type, {
+        options: { text, ...(type === 'CONFIG' ? { xml: {} } : {}) }
+      })
+      try {
+        const code = harness.target.querySelector('code')
+        assert.ok(code.classList.contains('language-' + language), type)
+        assert.equal(code.textContent, expected, type)
+        assert.equal(!!harness.target.querySelector('.code-line-numbers'), numbered, type)
+        assert.equal(code.querySelector('label,b,configuration,tag'), null, type)
+        assert.deepEqual(new Uint8Array(buffer), before)
+      } finally {
+        result.unmount()
+      }
+    }
+  } finally {
+    harness.restore()
+  }
+})

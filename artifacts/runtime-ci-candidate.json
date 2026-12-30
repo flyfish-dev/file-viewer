@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "1877577958b558f5ca6634b0a3ced310e4bbdac0",
-  "manifestSha256": "e750b1a875a1cc17294a87b4a3fa3dcf2ef7ed933024338594841062ae1d9c24",
-  "tag": "v3.4.4-candidate-e750b1a875a1",
+  "sourceCommit": "c661855809d1f86d8222b76444aff1b734484fca",
+  "manifestSha256": "685b93482e867e3ad730efc44986883bc8d664c98c204772f05f4811442a014b",
+  "tag": "v3.4.5-candidate-685b93482e86",
   "registrySupport": [
     {
       "packageName": "@file-viewer/docx",
-      "version": "0.3.48",
-      "tarball": "docxjs-v0.3.48.tgz",
-      "tarballSize": 728510,
-      "sha256": "1b6b3b5612e6b091100a4e1f64ade49f91da8caf123218148169bf1750dfbeff",
-      "integrity": "sha512-K9q9uN7KVfjZZ8vuEZiobYa6zkNba1hus6nnlrRmqjb/MPKRpIV0hYGSRVaAb44D/lnst+5ZtGJxawgCbf9aQw=="
+      "version": "0.3.50",
+      "tarball": "file-viewer-docx-0.3.50.tgz",
+      "tarballSize": 734678,
+      "sha256": "52720963d0161ffa9ebdf0453e73b4e3cd0079d2b16c018b3abb8c2cf88d7626",
+      "integrity": "sha512-RJLNwQPTlrrVmv/Trnwkd9YayaQ58iaEvd7R6UDa7GvM4i2jutljmbwAF/rboJsXIsuApRR1ZhVje/MpKx8kFg=="
     },
     {
       "packageName": "styled-exceljs",
@@ -30,21 +30,21 @@
     }
   ],
   "productionAuditPayloadSha256": {
-    "web-standard": "f9511500f859ec89ba1cfe164c443c8260600aca18667fdfec89d9bc1769f87a",
-    "web-full": "5a2b9f93aabf372e2c1226f7db07aa6a7ac7e2c16bd9f48da389db36783c95d5",
-    "vue3-standard": "4489d0a5333010cc9459b6ea8232463a310ddd3c82da6d420feb94a8ea4860af",
-    "vue3-full": "df169fb6cafa6416dca78b0355fd799bd783ba660919e87bb13a8658da0fa70c",
-    "vue2.7-standard": "4f8764790e7bc88b05c219802e37605aafdde080505ead7ffa5dbce478bdc6dc",
-    "vue2.7-full": "c51aa9330b03b25fd0d0c337a6531870dd479e7454689940dda86a586c973ec8",
-    "vue2.6-standard": "53ba973114f3c182d4dbb465aed487cdc5f521327714651c2b47b56e013a6ce2",
-    "vue2.6-full": "6b4502922fc93c3db47c41dba90641855c7a6ed8730c21a80587044b14b5eab5",
-    "react-standard": "7df98c85570f39fed0a5e56a384780d35f46abb55d1821515f20dffaf9209430",
-    "react-full": "1af251d887499f94294ec5a36de4053107b2b65397631c7c96be8f0774cf3b6c",
-    "react-legacy-standard": "55481c6e8d9f7c648b16eb6ee28cba55061c691f97a907036dea4ab1ade6301f",
-    "react-legacy-full": "e00d89290428d3684bc2d76949c1c6ed908b618815e22724f44edd23aa7ee225",
-    "svelte-standard": "251c5a5ab07366358a9910687c6d2957ebc95953b2349d87ce539dd5842b6600",
-    "svelte-full": "38f287260651e3333ff3b00d2c3b82b40fbdcb13e970eed88a4e9e6344c17411",
-    "jquery-standard": "d36befd16704699d2171f964dbb0ea5d8e815391e117603bd4685bfb08cad9bd",
-    "jquery-full": "47237deddfa971dcb6c2cb2cf5d02e0b071ad0fb08065fbc285ab0f85cd9cf21"
+    "web-standard": "36b18c87b73b198ebfd3b4e04895c2ba927f3ff135242aefd815a65d833be090",
+    "web-full": "7cb19a6769488699f515ba8a8b095c86d0bd9ba378807cc2208891e34e842e89",
+    "vue3-standard": "18e45214fc07f863cf8cab50fecd81d75313d165925e57b73fbe7a295b28d18a",
+    "vue3-full": "37784cd69dfe7c8e040a4c31d5450072780edad7a9ca659400be5a2dc99f24d4",
+    "vue2.7-standard": "b7b06f046c1886af14b70f8021b0667d9b9c29238660a684eb99c95e50152d1f",
+    "vue2.7-full": "e62f3c335b52c5acad3d3b22b714251341bd0bbbd50c5ac5eb7143ac44834f87",
+    "vue2.6-standard": "ee9f7927b6b03666013adc56278ac4e08d197d1f766ed469408493fa6185bceb",
+    "vue2.6-full": "4128267d19a0cea87bd423978d82f9f4bdb8ccf76ade87bcb92d56f21a729adf",
+    "react-standard": "1b8a90940049118f4c7d5ad354b7cfb258c2862157ffce4906b4bc7aa72a6b3c",
+    "react-full": "19b77b6bd2eae23c7bd14e875190cee62120b8d54112d3b7b0852df29b634b02",
+    "react-legacy-standard": "d8d7e4596c9b5e5e154d5ea8cea06be77a8069d312b7a1e908a63a13a7389416",
+    "react-legacy-full": "92879d283d2fae2dc9cd895a4975cfb94a0b9b8878829f697ec574b753e77c06",
+    "svelte-standard": "6d67dde3c9f32631b65da241e041011d1cd20db39c5507768a416a011ed5a422",
+    "svelte-full": "4e2d7917b93d79918d05d516a2013f9a1b915a8dfd1f17422abff05eaeb60211",
+    "jquery-standard": "3a72e77eb5bc0281b57285321b781c642e99fbf9e9c4c8c40aa11f04ed4d1935",
+    "jquery-full": "e7daaa3c1690aa63f57d1827794e3a8c53edb37ccf32b943befa65cb41bbf909"
   }
 }

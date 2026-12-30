@@ -17,6 +17,7 @@ import {
 import type { SheetCellImage, SheetChartDefinition, SheetComment, SheetDefinition, SheetRegion, SheetOccupiedRegion, SheetSourceDiscovery, SheetSourceObjectEntry } from '../type.js';
 import { parseSpreadsheetCellImages } from './richDataParser.js';
 import { recoverUncachedFormulaValues } from './formulaValues.js';
+import { readFormulaDateSerials, type FormulaDateTargets } from './formulaDateValues.js';
 import { readWorkbookDefaultFont } from './workbookFont.js';
 import { decryptSpreadsheetPackage, SpreadsheetEncryptionError } from './encryption.js';
 
@@ -602,7 +603,31 @@ export const parseSpreadsheetWorkbook = async (
     }
     context.workbook = optimized ?? readWorkbookWithMergeRecovery(input);
     const workbook = context.workbook;
-    recoverUncachedFormulaValues(workbook);
+    const signature = data.byteLength >= 2 ? new DataView(data).getUint16(0, false) : 0;
+    let missingDates: FormulaDateTargets = new Map();
+    const requestedDates = new WeakSet<CellObject>();
+    const rawDateSerials = new Map<CellObject, number>();
+    let dateCount = 0;
+    const onMissingDate = (sheet: string, row: number, col: number, cell: CellObject) => {
+      if (signature !== 0x504b || dateCount >= 1024 || requestedDates.has(cell)) return;
+      requestedDates.add(cell);
+      dateCount++;
+      const addresses = missingDates.get(sheet) || new Map();
+      addresses.set(utils.encode_cell({ r: row, c: col }), cell);
+      missingDates.set(sheet, addresses);
+    };
+    recoverUncachedFormulaValues(workbook, { onMissingDate });
+    // A resolved IF condition may reveal another necessary date. At most
+    // two bounded, targeted scans; an ordinary cached workbook never enters
+    // this loop. Repeated/unproven date cells are never requested again.
+    for (let round = 0; round < 2 && missingDates.size; round++) {
+      const targets = missingDates;
+      missingDates = new Map();
+      const exact = await readFormulaDateSerials(data, targets, !!workbook.Workbook?.WBProps?.date1904).catch(() => undefined);
+      if (!exact?.size) break;
+      for (const [cell, serial] of exact) rawDateSerials.set(cell, serial);
+      recoverUncachedFormulaValues(workbook, { rawDateSerials, onMissingDate });
+    }
     context.displayFormats = { locale: source.locale, date1904: !!workbook.Workbook?.WBProps?.date1904 };
     const commentResult = await parseSpreadsheetComments(data, workbook).catch(error => {
       console.warn('[file-viewer] Spreadsheet comment parsing failed; continuing with notes.', error);
@@ -610,7 +635,6 @@ export const parseSpreadsheetWorkbook = async (
     });
     context.comments = commentResult.comments;
     context.commentsError = commentResult.hasError;
-    const signature = data.byteLength >= 2 ? new DataView(data).getUint16(0, false) : 0;
     if (signature === 0x504b) {
       const [charts, cellImages] = await Promise.all([
         parseSpreadsheetCharts(data, context.workbook).catch((error) => {

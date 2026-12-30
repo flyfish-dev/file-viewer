@@ -431,6 +431,8 @@ const rendererModules: readonly RendererModuleDescriptor[] = [
       'yml',
       'toml',
       'ini',
+      'cfg',
+      'config',
       'htm',
       'html',
       'css',

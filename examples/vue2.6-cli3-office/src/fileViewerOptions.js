@@ -46,6 +46,10 @@ export function createViewerOptions(theme) {
     toolbar: {
       position: 'auto'
     },
+    image: {
+      heicWorkerUrl: `${fileViewerAssetBaseUrl}vendor/heif/worker/heicWorker.classic.js`,
+      heicWorkerType: 'classic'
+    },
     pdf: {
       workerUrl: `${fileViewerAssetBaseUrl}vendor/pdf/pdf.worker.mjs`,
       cMapUrl: `${fileViewerAssetBaseUrl}vendor/pdf/cmaps/`,

@@ -11,6 +11,7 @@ export const fullWorkspaceLicensePackages = Object.freeze([
   { packageName: '@file-viewer/renderer-hangul', directory: 'packages/renderers/hangul' },
   { packageName: '@file-viewer/renderer-iwork', directory: 'packages/renderers/iwork' },
   { packageName: '@file-viewer/renderer-image', directory: 'packages/renderers/image', noticeFiles: ['THIRD_PARTY_NOTICES.md'] },
+  { packageName: '@file-viewer/codec-heif', directory: 'packages/capabilities/heif-codec', noticeFiles: ['LICENSE.file-viewer.txt', 'THIRD_PARTY_NOTICES.md'] },
   { packageName: '@file-viewer/renderer-ofd', directory: 'packages/renderers/ofd', noticeFiles: ['THIRD_PARTY_NOTICES.md'] },
   { packageName: '@file-viewer/renderer-wordperfect', directory: 'packages/renderers/wordperfect', noticeFiles: ['THIRD_PARTY_NOTICES.md'] },
   { packageName: '@file-viewer/renderer-pdf', directory: 'packages/renderers/pdf', noticeFiles: ['THIRD_PARTY_NOTICES.md'] }
@@ -32,13 +33,24 @@ export async function verifyFullWorkspaceNotices(root) {
     const id = `${metadata.name}@${metadata.version}`
     const matches = sections.filter((section) => section.startsWith(id + '\n\n'))
     assert.equal(matches.length, 1, `Full must associate exactly one original grant with ${id}`)
+    // The HEIF notice book embeds a second exact copy of its native LGPL
+    // license. A different embedded copy must not authenticate a damaged or
+    // missing named original grant in the collected physical-owner section.
+    const retains = (filename, bytes) => {
+      const section = Buffer.from(matches[0])
+      if (owner.packageName !== '@file-viewer/codec-heif') return section.includes(bytes)
+      const marker = Buffer.from('--- ' + filename + ' ---\n')
+      const start = section.indexOf(marker)
+      return start >= 0 && section.indexOf(marker, start + marker.length) === -1 &&
+        section.subarray(start + marker.length, start + marker.length + bytes.length).equals(bytes)
+    }
     const original = await readFile(join(root, owner.directory, 'LICENSE'))
     assert.ok(
-      Buffer.from(matches[0]).includes(original),
+      retains('LICENSE', original),
       `Full must retain every original LICENSE byte for ${id}`
     )
     for (const filename of owner.noticeFiles || []) {
-      assert.ok(Buffer.from(matches[0]).includes(await readFile(join(root, owner.directory, filename))),
+      assert.ok(retains(filename, await readFile(join(root, owner.directory, filename))),
         `Full must retain every original ${filename} byte for ${id}`)
     }
     checked.push({

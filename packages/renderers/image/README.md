@@ -31,13 +31,13 @@ const options = {
 ## Features
 
 - Common image formats use native browser decoding without extra runtime work.
-- HEIC / HEIF dynamically imports `heic2any` only when those formats are opened.
+- HEIC/HEIF opens the first top-level image in a local module Worker. Serve its separate WASM next to the built Worker; it is not downloaded for PNG, JPEG or other ordinary images. The default preview is SDR.
 - Rotates left or right in 90° steps and refits both the main view and lightbox without clipping.
 - Includes lightbox viewing, unified zoom and view-state providers, a theme-aware background, and unmount cleanup.
 
 ## Migration Note
 
-`@file-viewer/core` still keeps lightweight native image preview for browser-supported PNG / JPEG / SVG / WebP formats, but it no longer installs `heic2any` by default. Install this package explicitly, or use `@file-viewer/preset-all`, when HEIC / HEIF conversion or the full standalone image renderer is required.
+`@file-viewer/core` still keeps lightweight native image preview for browser-supported PNG / JPEG / SVG / WebP formats, but it does not install the HEIC codec by default. Install this package explicitly, or use `@file-viewer/preset-all`, when HEIC / HEIF conversion or the full standalone image renderer is required.
 
 ## Mouse drag panning
 
@@ -46,3 +46,5 @@ Set `image: { handTool: true }` in the viewer options to pan a zoomed image with
 TIFF page and lightbox previews disable native image dragging.
 
 Ordinary image clicks and keyboard activation still open the lightbox (TIFF uses double-click or keyboard activation). A completed drag suppresses its accidental click. Controls, scrollbars and native touch scrolling/pinch retain their normal behavior; pointer cancellation, blur, source abort and unmount release the drag.
+
+Legacy bundlers can use the same installed codec asset tree via `image.heicWorkerUrl` and `image.heicWorkerType: "classic"`; see the codec package for self-hosted installation. Modern bundlers use the default lazy module Worker.
