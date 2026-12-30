@@ -48,6 +48,8 @@ export async function compactRenderer(directory) {
   const root = await realpath(directory)
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
   const names = modules(pkg.files, '.d.ts')
+  // The email entry is also ordinary owned ESM with stable named exports.
+  if (pkg.name === '@file-viewer/renderer-email') names.push('index')
   // The parser is lazy and internal, but its result types are part of the API.
   if (pkg.name === '@file-viewer/renderer-eda') names.push('edaParser')
   const dist = join(root, 'dist')
@@ -78,7 +80,8 @@ export async function compactRenderer(directory) {
     absWorkingDir: root, entryPoints: entries, outbase: dist, outdir: dist,
     write: false, bundle: true, platform: 'neutral', format: 'esm',
     charset: 'utf8', target: 'esnext', legalComments: 'inline', logLevel: 'silent',
-    minifyWhitespace: true, minifyIdentifiers: true, treeShaking: false,
+    minifyWhitespace: true, minifyIdentifiers: true,
+    minifySyntax: pkg.name === '@file-viewer/renderer-email', treeShaking: false,
     plugins: [{
       name: 'single-owner-leaves',
       setup(builder) {

@@ -144,8 +144,26 @@ const languageLoaders = new Map(
 
 let highlighterPromise: Promise<HLJSApi> | undefined
 
-export const resolveLanguage = (type: string) => {
+export const isConfigExtension = (extension: string) => extension === 'cfg' || extension === 'config'
+
+// Configuration suffixes describe a use, not a syntax. Inspect only a small
+// decoded prefix for familiar shapes. This selects a highlighter, never a parser.
+const configLanguage = (source: string) => {
+  const prefix = source.slice(0, 4096).trimStart()
+  if (/^<\?xml(?=\s|\?>)|^<[A-Za-z_][\w.:-]*(?:\s[^<>]*)?\/?>/.test(prefix)) return 'xml'
+  for (const raw of prefix.split(/\r\n?|\n/)) {
+    const line = raw.trim()
+    if (!line || line.startsWith(';') || line.startsWith('#')) continue
+    return /^(?:\[[^\]\r\n]+\](?:\s*[;#].*)?$|[A-Za-z_][\w.-]*\s*=)/.test(line)
+      ? 'ini'
+      : 'plaintext'
+  }
+  return 'plaintext'
+}
+
+export const resolveLanguage = (type: string, source = '') => {
   const normalized = type.trim().toLowerCase()
+  if (isConfigExtension(normalized)) return configLanguage(source)
   if (Object.prototype.hasOwnProperty.call(languageMap, normalized)) return languageMap[normalized]
   return languageLoaders.has(normalized) ? normalized : 'plaintext'
 }

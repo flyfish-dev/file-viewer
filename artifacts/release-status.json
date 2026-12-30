@@ -1,30 +1,30 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T10:49:44.963Z",
-  "version": "3.4.4",
+  "generatedAt": "2026-12-30T01:24:55.501Z",
+  "version": "3.4.5",
   "sourcePolicy": "private-complete-original-workspace",
   "openSourcePolicy": "public-open-source-main-repository",
   "sourceBaseline": {
     "repository": "https://git.flyfish.dev/flyfish-group/file-viewer.git",
     "branch": "main",
     "policy": "private-complete-original-workspace",
-    "authoritativeCommit": "1877577958b558f5ca6634b0a3ced310e4bbdac0",
+    "authoritativeCommit": "c661855809d1f86d8222b76444aff1b734484fca",
     "localBranch": "main",
-    "localCommit": "1877577958b558f5ca6634b0a3ced310e4bbdac0",
+    "localCommit": "c661855809d1f86d8222b76444aff1b734484fca",
     "inSync": true,
     "note": "Private Gitea main is the complete original aggregate workspace. The local checkout branch is only the execution context and can be transitional during branch cutover."
   },
   "local": {
     "branch": "main",
-    "commit": "1877577958b558f5ca6634b0a3ced310e4bbdac0",
-    "shortCommit": "1877577",
+    "commit": "c661855809d1f86d8222b76444aff1b734484fca",
+    "shortCommit": "c661855",
     "dirty": false
   },
   "sourceRemote": {
     "url": "https://git.flyfish.dev/flyfish-group/file-viewer.git",
     "branch": "main",
     "ok": true,
-    "hash": "1877577958b558f5ca6634b0a3ced310e4bbdac0",
+    "hash": "c661855809d1f86d8222b76444aff1b734484fca",
     "error": ""
   },
   "openSourceMain": {
@@ -32,7 +32,7 @@
       "url": "https://github.com/flyfish-dev/file-viewer",
       "branch": "main",
       "ok": true,
-      "hash": "882b1124b0905e464af3a91d72ad11b477fd9ed4",
+      "hash": "d3c6c78fa99f76e38368c200929f899614cd3521",
       "error": ""
     },
     "gitee": {
@@ -45,14 +45,14 @@
     "inSync": false,
     "syncMode": "unchecked",
     "treeChecked": false,
-    "referenceTree": "48ec33513ebc1e2c7fc54b7a0d64562b1ed3efa6",
+    "referenceTree": "1f596736c7d8ee6d0c68c4a46e71add5ee070be2",
     "giteeTree": "",
-    "treeError": "local public repository 233ba6074f9f does not match GitHub 882b1124b090",
+    "treeError": "local public repository 7213308e5fef does not match GitHub d3c6c78fa99f",
     "reportHashNote": "The open-source main repository mirrors the current public source tree and records the private source commit in the public commit body for traceability. The observed remote hash can trail until that mirror commit is pushed. Gitee can intentionally use a shallow snapshot commit; inSync is true when the file tree matches even if commit hashes differ. Use pnpm audit:ecosystem-status for live remote heads."
   },
   "githubRelease": {
     "ok": false,
-    "tag": "v3.4.4",
+    "tag": "v3.4.5",
     "url": "",
     "assetCount": 0,
     "hasManifest": false,
@@ -68,7 +68,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-core",
         "branch": "main",
         "ok": true,
-        "hash": "86a359c0296ca3245fe6445a9d7aa6ee17526142",
+        "hash": "b3f5df39028fcaa7aea6cf3d399212cadc8c0381",
         "error": ""
       },
       "gitee": {
@@ -86,7 +86,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-web",
         "branch": "main",
         "ok": true,
-        "hash": "786d2c92351bd6dd8a386271cdec1963081d6119",
+        "hash": "90760cc0ad16bae0dbe0a7cb2ddc84bbbe2fc51a",
         "error": ""
       },
       "gitee": {
@@ -104,7 +104,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-web-full",
         "branch": "main",
         "ok": true,
-        "hash": "0308cd9dd058cbb36cdf37d15c6c0d5846aec00f",
+        "hash": "bd775f43e85f1cb3c5362689559c2c00d6cbb588",
         "error": ""
       },
       "gitee": {
@@ -122,7 +122,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-vue3",
         "branch": "main",
         "ok": true,
-        "hash": "ad1d30fc659e45161753c000ae54b005443b855f",
+        "hash": "c19ef94eab34f52fb72d78be56ee7f26086d9c74",
         "error": ""
       },
       "gitee": {
@@ -140,7 +140,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-vue3-full",
         "branch": "main",
         "ok": true,
-        "hash": "97a125e44fe7f4ff65d68792bdd51dd05182ce44",
+        "hash": "69807ebecb5099176a480ab9ec05f5c53a004e1d",
         "error": ""
       },
       "gitee": {
@@ -158,7 +158,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-vue2.7",
         "branch": "main",
         "ok": true,
-        "hash": "f898ecb438a999ed1bbb922900d3d0e6f2cfa9f7",
+        "hash": "450125ae98d69c12f8750e02729ea891c0c8ac10",
         "error": ""
       },
       "gitee": {
@@ -176,7 +176,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-vue2.7-full",
         "branch": "main",
         "ok": true,
-        "hash": "6386f1e86835904b20258a19e1c4e895b5a27682",
+        "hash": "b06b29dafbf1fe3a6be858b425db3f86f5d5f0f0",
         "error": ""
       },
       "gitee": {
@@ -194,7 +194,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-vue2.6",
         "branch": "main",
         "ok": true,
-        "hash": "4fb24c70fcd67730d2338e736a2875a7af7699c9",
+        "hash": "bcb6c396f84b6c67045e792432887e390ed713f7",
         "error": ""
       },
       "gitee": {
@@ -212,7 +212,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-vue2.6-full",
         "branch": "main",
         "ok": true,
-        "hash": "e8a3a340334cb74f36453f97e6f3c80cd6bed359",
+        "hash": "2c31fc19d058e2f2e7dfb8d6018b637d61e80af6",
         "error": ""
       },
       "gitee": {
@@ -230,7 +230,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-react",
         "branch": "main",
         "ok": true,
-        "hash": "e079f59c334eff484a22d5160d1e113308746243",
+        "hash": "3ec9d40fca1eec4c0eeb75b9c0ecf0032c519923",
         "error": ""
       },
       "gitee": {
@@ -248,7 +248,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-react-full",
         "branch": "main",
         "ok": true,
-        "hash": "e6098f07efa3f644bb5a82fc186d2f6e488c663a",
+        "hash": "5e757af402a9375bb9d0bde97a4c28c3cd6fbe23",
         "error": ""
       },
       "gitee": {
@@ -266,7 +266,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-react-legacy",
         "branch": "main",
         "ok": true,
-        "hash": "8708d8056bbb5b512ce5002130bc22098d3b1a60",
+        "hash": "29904e25bf641232504c8d4bc2a658da6f864730",
         "error": ""
       },
       "gitee": {
@@ -284,7 +284,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-react-legacy-full",
         "branch": "main",
         "ok": true,
-        "hash": "57def6d4e38c20b939ab9bd062bed91ae798483c",
+        "hash": "6bd07a0989fe21b8289227d028884ad6284f09e4",
         "error": ""
       },
       "gitee": {
@@ -302,7 +302,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-jquery",
         "branch": "main",
         "ok": true,
-        "hash": "887d683fbeb7cae9864f562fd3fdb399f8720323",
+        "hash": "7d537158e4cd14a18fd0f168a494b0615e3a8ecc",
         "error": ""
       },
       "gitee": {
@@ -320,7 +320,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-jquery-full",
         "branch": "main",
         "ok": true,
-        "hash": "35f1b19ef8e0a6a0b9b04ce9c83b5b3e2dbc5bba",
+        "hash": "ed5faecab219ff83b4f44408bcc9cf540bf9321e",
         "error": ""
       },
       "gitee": {
@@ -338,7 +338,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-svelte",
         "branch": "main",
         "ok": true,
-        "hash": "882c416b900c27daa437690bed56116aee203025",
+        "hash": "d026985c63a5c0a706b0633d15c74bc9943f8d9a",
         "error": ""
       },
       "gitee": {
@@ -356,7 +356,7 @@
         "url": "https://github.com/flyfish-dev/file-viewer-svelte-full",
         "branch": "main",
         "ok": true,
-        "hash": "2f333824e21fcc52c868039508916f3320db07fa",
+        "hash": "d6478556e85ab98a12f48953904c0c39398fea19",
         "error": ""
       },
       "gitee": {
@@ -371,727 +371,735 @@
   "npmPackages": [
     {
       "packageName": "@file-viewer/core",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/asset-installer",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-cad",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-typst",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-model",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-drawing",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-iwork",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-ppt",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-hangul",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-wordperfect",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-chm",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-data",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-design",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/thumbnail",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "file-viewer-copy-assets",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/assets-standard",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/cli",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/capability-pdf-identity-repair",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/capability-pptx-charts",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
+    },
+    {
+      "packageName": "@file-viewer/codec-heif",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": null,
+      "ok": false,
+      "error": "npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/@file-viewer%2fcodec-heif - Not found\nnpm error 404\nnpm error 404  The requested resource '@file-viewer/codec-heif@*' could not be found or you do not have permission to access it.\nnpm error 404\nnpm error 404 Note that you can also install from a\nnpm error 404 tarball, folder, http url, or git url.\nnpm error A complete log of this run can be found in: <npm-debug-log>"
     },
     {
       "packageName": "@file-viewer/capability-mermaid",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/capability-midi",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/capability-rtf",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/capability-streaming-media",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/capability-text-tools",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/capability-drawio-official",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-pdf",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-ofd",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-presentation",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-pptx",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-ppt",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/doc",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-word",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-spreadsheet",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-drawing",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-iwork",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-wordperfect",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-hangul",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-3d",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-mindmap",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-cad",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-typst",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-archive",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-chm",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-email",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-epub",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-text",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-image",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-dicom",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-signature",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-media",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-geo",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-design",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-data",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-binary",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/eda-layout",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/eda-orcad",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/geometry-engine",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/renderer-eda",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/pptx",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/preset-all",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/preset-lite",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/preset-standard",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/preset-office",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/preset-engineering",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/vite-plugin",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@flyfish-group/file-viewer3",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "file-viewer3",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@flyfish-group/file-viewer",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@flyfish-group/file-viewer-web",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@flyfish-group/file-viewer-react",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "msdoc-viewer",
-      "expectedVersion": "0.2.24",
-      "publishedVersion": "0.2.23",
+      "expectedVersion": "0.2.25",
+      "publishedVersion": "0.2.24",
       "ok": false,
-      "error": "expected 0.2.24"
+      "error": "expected 0.2.25"
     },
     {
       "packageName": "create-file-viewer",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "file-viewer-cli",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/web",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/web-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/vue3",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/vue3-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/vue2.7",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/vue2.7-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/vue2.6",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/vue2.6-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/react",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/react-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/react-legacy",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/react-legacy-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/jquery",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/jquery-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/svelte",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     },
     {
       "packageName": "@file-viewer/svelte-full",
-      "expectedVersion": "3.4.4",
-      "publishedVersion": "3.4.3",
+      "expectedVersion": "3.4.5",
+      "publishedVersion": "3.4.4",
       "ok": false,
-      "error": "expected 3.4.4"
+      "error": "expected 3.4.5"
     }
   ],
   "gaps": [
-    "GitHub Release v3.4.4 missing",
-    "@file-viewer/core npm 3.4.3 !== 3.4.4",
-    "@file-viewer/asset-installer npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-cad npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-typst npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-model npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-drawing npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-iwork npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-ppt npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-hangul npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-wordperfect npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-chm npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-data npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-design npm 3.4.3 !== 3.4.4",
-    "@file-viewer/thumbnail npm 3.4.3 !== 3.4.4",
-    "file-viewer-copy-assets npm 3.4.3 !== 3.4.4",
-    "@file-viewer/assets-standard npm 3.4.3 !== 3.4.4",
-    "@file-viewer/cli npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-pdf-identity-repair npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-pptx-charts npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-mermaid npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-midi npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-rtf npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-streaming-media npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-text-tools npm 3.4.3 !== 3.4.4",
-    "@file-viewer/capability-drawio-official npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-pdf npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-ofd npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-presentation npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-pptx npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-ppt npm 3.4.3 !== 3.4.4",
-    "@file-viewer/doc npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-word npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-spreadsheet npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-drawing npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-iwork npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-wordperfect npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-hangul npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-3d npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-mindmap npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-cad npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-typst npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-archive npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-chm npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-email npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-epub npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-text npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-image npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-dicom npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-signature npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-media npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-geo npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-design npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-data npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-binary npm 3.4.3 !== 3.4.4",
-    "@file-viewer/eda-layout npm 3.4.3 !== 3.4.4",
-    "@file-viewer/eda-orcad npm 3.4.3 !== 3.4.4",
-    "@file-viewer/geometry-engine npm 3.4.3 !== 3.4.4",
-    "@file-viewer/renderer-eda npm 3.4.3 !== 3.4.4",
-    "@file-viewer/pptx npm 3.4.3 !== 3.4.4",
-    "@file-viewer/preset-all npm 3.4.3 !== 3.4.4",
-    "@file-viewer/preset-lite npm 3.4.3 !== 3.4.4",
-    "@file-viewer/preset-standard npm 3.4.3 !== 3.4.4",
-    "@file-viewer/preset-office npm 3.4.3 !== 3.4.4",
-    "@file-viewer/preset-engineering npm 3.4.3 !== 3.4.4",
-    "@file-viewer/vite-plugin npm 3.4.3 !== 3.4.4",
-    "@flyfish-group/file-viewer3 npm 3.4.3 !== 3.4.4",
-    "file-viewer3 npm 3.4.3 !== 3.4.4",
-    "@flyfish-group/file-viewer npm 3.4.3 !== 3.4.4",
-    "@flyfish-group/file-viewer-web npm 3.4.3 !== 3.4.4",
-    "@flyfish-group/file-viewer-react npm 3.4.3 !== 3.4.4",
-    "msdoc-viewer npm 0.2.23 !== 0.2.24",
-    "create-file-viewer npm 3.4.3 !== 3.4.4",
-    "file-viewer-cli npm 3.4.3 !== 3.4.4",
-    "@file-viewer/web npm 3.4.3 !== 3.4.4",
-    "@file-viewer/web-full npm 3.4.3 !== 3.4.4",
-    "@file-viewer/vue3 npm 3.4.3 !== 3.4.4",
-    "@file-viewer/vue3-full npm 3.4.3 !== 3.4.4",
-    "@file-viewer/vue2.7 npm 3.4.3 !== 3.4.4",
-    "@file-viewer/vue2.7-full npm 3.4.3 !== 3.4.4",
-    "@file-viewer/vue2.6 npm 3.4.3 !== 3.4.4",
-    "@file-viewer/vue2.6-full npm 3.4.3 !== 3.4.4",
-    "@file-viewer/react npm 3.4.3 !== 3.4.4",
-    "@file-viewer/react-full npm 3.4.3 !== 3.4.4",
-    "@file-viewer/react-legacy npm 3.4.3 !== 3.4.4",
-    "@file-viewer/react-legacy-full npm 3.4.3 !== 3.4.4",
-    "@file-viewer/jquery npm 3.4.3 !== 3.4.4",
-    "@file-viewer/jquery-full npm 3.4.3 !== 3.4.4",
-    "@file-viewer/svelte npm 3.4.3 !== 3.4.4",
-    "@file-viewer/svelte-full npm 3.4.3 !== 3.4.4"
+    "GitHub Release v3.4.5 missing",
+    "@file-viewer/core npm 3.4.4 !== 3.4.5",
+    "@file-viewer/asset-installer npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-cad npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-typst npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-model npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-drawing npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-iwork npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-ppt npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-hangul npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-wordperfect npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-chm npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-data npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-design npm 3.4.4 !== 3.4.5",
+    "@file-viewer/thumbnail npm 3.4.4 !== 3.4.5",
+    "file-viewer-copy-assets npm 3.4.4 !== 3.4.5",
+    "@file-viewer/assets-standard npm 3.4.4 !== 3.4.5",
+    "@file-viewer/cli npm 3.4.4 !== 3.4.5",
+    "@file-viewer/capability-pdf-identity-repair npm 3.4.4 !== 3.4.5",
+    "@file-viewer/capability-pptx-charts npm 3.4.4 !== 3.4.5",
+    "@file-viewer/codec-heif npm unpublished !== 3.4.5",
+    "@file-viewer/capability-mermaid npm 3.4.4 !== 3.4.5",
+    "@file-viewer/capability-midi npm 3.4.4 !== 3.4.5",
+    "@file-viewer/capability-rtf npm 3.4.4 !== 3.4.5",
+    "@file-viewer/capability-streaming-media npm 3.4.4 !== 3.4.5",
+    "@file-viewer/capability-text-tools npm 3.4.4 !== 3.4.5",
+    "@file-viewer/capability-drawio-official npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-pdf npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-ofd npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-presentation npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-pptx npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-ppt npm 3.4.4 !== 3.4.5",
+    "@file-viewer/doc npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-word npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-spreadsheet npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-drawing npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-iwork npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-wordperfect npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-hangul npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-3d npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-mindmap npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-cad npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-typst npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-archive npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-chm npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-email npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-epub npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-text npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-image npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-dicom npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-signature npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-media npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-geo npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-design npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-data npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-binary npm 3.4.4 !== 3.4.5",
+    "@file-viewer/eda-layout npm 3.4.4 !== 3.4.5",
+    "@file-viewer/eda-orcad npm 3.4.4 !== 3.4.5",
+    "@file-viewer/geometry-engine npm 3.4.4 !== 3.4.5",
+    "@file-viewer/renderer-eda npm 3.4.4 !== 3.4.5",
+    "@file-viewer/pptx npm 3.4.4 !== 3.4.5",
+    "@file-viewer/preset-all npm 3.4.4 !== 3.4.5",
+    "@file-viewer/preset-lite npm 3.4.4 !== 3.4.5",
+    "@file-viewer/preset-standard npm 3.4.4 !== 3.4.5",
+    "@file-viewer/preset-office npm 3.4.4 !== 3.4.5",
+    "@file-viewer/preset-engineering npm 3.4.4 !== 3.4.5",
+    "@file-viewer/vite-plugin npm 3.4.4 !== 3.4.5",
+    "@flyfish-group/file-viewer3 npm 3.4.4 !== 3.4.5",
+    "file-viewer3 npm 3.4.4 !== 3.4.5",
+    "@flyfish-group/file-viewer npm 3.4.4 !== 3.4.5",
+    "@flyfish-group/file-viewer-web npm 3.4.4 !== 3.4.5",
+    "@flyfish-group/file-viewer-react npm 3.4.4 !== 3.4.5",
+    "msdoc-viewer npm 0.2.24 !== 0.2.25",
+    "create-file-viewer npm 3.4.4 !== 3.4.5",
+    "file-viewer-cli npm 3.4.4 !== 3.4.5",
+    "@file-viewer/web npm 3.4.4 !== 3.4.5",
+    "@file-viewer/web-full npm 3.4.4 !== 3.4.5",
+    "@file-viewer/vue3 npm 3.4.4 !== 3.4.5",
+    "@file-viewer/vue3-full npm 3.4.4 !== 3.4.5",
+    "@file-viewer/vue2.7 npm 3.4.4 !== 3.4.5",
+    "@file-viewer/vue2.7-full npm 3.4.4 !== 3.4.5",
+    "@file-viewer/vue2.6 npm 3.4.4 !== 3.4.5",
+    "@file-viewer/vue2.6-full npm 3.4.4 !== 3.4.5",
+    "@file-viewer/react npm 3.4.4 !== 3.4.5",
+    "@file-viewer/react-full npm 3.4.4 !== 3.4.5",
+    "@file-viewer/react-legacy npm 3.4.4 !== 3.4.5",
+    "@file-viewer/react-legacy-full npm 3.4.4 !== 3.4.5",
+    "@file-viewer/jquery npm 3.4.4 !== 3.4.5",
+    "@file-viewer/jquery-full npm 3.4.4 !== 3.4.5",
+    "@file-viewer/svelte npm 3.4.4 !== 3.4.5",
+    "@file-viewer/svelte-full npm 3.4.4 !== 3.4.5"
   ],
   "gapSummary": {
-    "total": 90,
-    "externalBlockers": 90,
+    "total": 91,
+    "externalBlockers": 91,
     "localActionable": 0,
     "byChannel": {
       "github-release": 1,
-      "npm": 89
+      "npm": 90
     },
     "externalBlockerChannels": [
       "github-release",
@@ -1101,723 +1109,731 @@
   },
   "gapDetails": [
     {
-      "id": "github-release-github-release-v3.4.4-missing",
+      "id": "github-release-github-release-v3.4.5-missing",
       "channel": "github-release",
       "scope": "release-assets",
       "externalBlocker": true,
-      "message": "GitHub Release v3.4.4 missing",
+      "message": "GitHub Release v3.4.5 missing",
       "nextAction": "Upload the missing GitHub Release metadata or artifact and rerun verify:github-release-assets."
     },
     {
-      "id": "npm-@file-viewer-core-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-core-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/core npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/core npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-asset-installer-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-asset-installer-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/asset-installer npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/asset-installer npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-cad-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-cad-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-cad npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-cad npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-typst-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-typst-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-typst npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-typst npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-model-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-model-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-model npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-model npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-drawing-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-drawing-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-drawing npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-drawing npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-iwork-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-iwork-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-iwork npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-iwork npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-ppt-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-ppt-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-ppt npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-ppt npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-hangul-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-hangul-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-hangul npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-hangul npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-wordperfect-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-wordperfect-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-wordperfect npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-wordperfect npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-chm-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-chm-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-chm npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-chm npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-data-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-data-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-data npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-data npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-design-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-design-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-design npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-design npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-thumbnail-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-thumbnail-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/thumbnail npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/thumbnail npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-file-viewer-copy-assets-npm-3.4.3-3.4.4",
+      "id": "npm-file-viewer-copy-assets-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "file-viewer-copy-assets npm 3.4.3 !== 3.4.4",
+      "message": "file-viewer-copy-assets npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-assets-standard-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-assets-standard-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/assets-standard npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/assets-standard npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-cli-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-cli-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/cli npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/cli npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-pdf-identity-repair-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-pdf-identity-repair-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-pdf-identity-repair npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-pdf-identity-repair npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-pptx-charts-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-pptx-charts-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-pptx-charts npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-pptx-charts npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-mermaid-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-codec-heif-npm-unpublished-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-mermaid npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/codec-heif npm unpublished !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-midi-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-mermaid-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-midi npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-mermaid npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-rtf-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-midi-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-rtf npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-midi npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-streaming-media-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-rtf-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-streaming-media npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-rtf npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-text-tools-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-streaming-media-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-text-tools npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-streaming-media npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-capability-drawio-official-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-text-tools-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/capability-drawio-official npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-text-tools npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-pdf-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-capability-drawio-official-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-pdf npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/capability-drawio-official npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-ofd-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-pdf-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-ofd npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-pdf npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-presentation-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-ofd-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-presentation npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-ofd npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-pptx-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-presentation-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-pptx npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-presentation npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-ppt-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-pptx-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-ppt npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-pptx npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-doc-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-ppt-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/doc npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-ppt npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-word-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-doc-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-word npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/doc npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-spreadsheet-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-word-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-spreadsheet npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-word npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-drawing-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-spreadsheet-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-drawing npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-spreadsheet npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-iwork-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-drawing-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-iwork npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-drawing npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-wordperfect-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-iwork-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-wordperfect npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-iwork npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-hangul-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-wordperfect-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-hangul npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-wordperfect npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-3d-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-hangul-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-3d npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-hangul npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-mindmap-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-3d-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-mindmap npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-3d npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-cad-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-mindmap-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-cad npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-mindmap npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-typst-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-cad-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-typst npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-cad npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-archive-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-typst-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-archive npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-typst npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-chm-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-archive-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-chm npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-archive npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-email-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-chm-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-email npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-chm npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-epub-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-email-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-epub npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-email npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-text-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-epub-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-text npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-epub npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-image-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-text-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-image npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-text npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-dicom-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-image-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-dicom npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-image npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-signature-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-dicom-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-signature npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-dicom npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-media-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-signature-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-media npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-signature npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-geo-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-media-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-geo npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-media npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-design-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-geo-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-design npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-geo npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-data-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-design-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-data npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-design npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-binary-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-data-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-binary npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-data npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-eda-layout-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-binary-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/eda-layout npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-binary npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-eda-orcad-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-eda-layout-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/eda-orcad npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/eda-layout npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-geometry-engine-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-eda-orcad-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/geometry-engine npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/eda-orcad npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-renderer-eda-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-geometry-engine-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/renderer-eda npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/geometry-engine npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-pptx-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-renderer-eda-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/pptx npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/renderer-eda npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-preset-all-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-pptx-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/preset-all npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/pptx npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-preset-lite-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-preset-all-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/preset-lite npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/preset-all npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-preset-standard-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-preset-lite-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/preset-standard npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/preset-lite npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-preset-office-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-preset-standard-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/preset-office npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/preset-standard npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-preset-engineering-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-preset-office-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/preset-engineering npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/preset-office npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-vite-plugin-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-preset-engineering-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/vite-plugin npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/preset-engineering npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@flyfish-group-file-viewer3-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-vite-plugin-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@flyfish-group/file-viewer3 npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/vite-plugin npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-file-viewer3-npm-3.4.3-3.4.4",
+      "id": "npm-@flyfish-group-file-viewer3-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "file-viewer3 npm 3.4.3 !== 3.4.4",
+      "message": "@flyfish-group/file-viewer3 npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@flyfish-group-file-viewer-npm-3.4.3-3.4.4",
+      "id": "npm-file-viewer3-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@flyfish-group/file-viewer npm 3.4.3 !== 3.4.4",
+      "message": "file-viewer3 npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@flyfish-group-file-viewer-web-npm-3.4.3-3.4.4",
+      "id": "npm-@flyfish-group-file-viewer-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@flyfish-group/file-viewer-web npm 3.4.3 !== 3.4.4",
+      "message": "@flyfish-group/file-viewer npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@flyfish-group-file-viewer-react-npm-3.4.3-3.4.4",
+      "id": "npm-@flyfish-group-file-viewer-web-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@flyfish-group/file-viewer-react npm 3.4.3 !== 3.4.4",
+      "message": "@flyfish-group/file-viewer-web npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-msdoc-viewer-npm-0.2.23-0.2.24",
+      "id": "npm-@flyfish-group-file-viewer-react-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "msdoc-viewer npm 0.2.23 !== 0.2.24",
+      "message": "@flyfish-group/file-viewer-react npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-create-file-viewer-npm-3.4.3-3.4.4",
+      "id": "npm-msdoc-viewer-npm-0.2.24-0.2.25",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "create-file-viewer npm 3.4.3 !== 3.4.4",
+      "message": "msdoc-viewer npm 0.2.24 !== 0.2.25",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-file-viewer-cli-npm-3.4.3-3.4.4",
+      "id": "npm-create-file-viewer-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "file-viewer-cli npm 3.4.3 !== 3.4.4",
+      "message": "create-file-viewer npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-web-npm-3.4.3-3.4.4",
+      "id": "npm-file-viewer-cli-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/web npm 3.4.3 !== 3.4.4",
+      "message": "file-viewer-cli npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-web-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-web-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/web-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/web npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-vue3-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-web-full-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/vue3 npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/web-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-vue3-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-vue3-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/vue3-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/vue3 npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-vue2.7-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-vue3-full-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/vue2.7 npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/vue3-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-vue2.7-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-vue2.7-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/vue2.7-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/vue2.7 npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-vue2.6-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-vue2.7-full-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/vue2.6 npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/vue2.7-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-vue2.6-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-vue2.6-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/vue2.6-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/vue2.6 npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-react-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-vue2.6-full-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/react npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/vue2.6-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-react-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-react-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/react-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/react npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-react-legacy-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-react-full-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/react-legacy npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/react-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-react-legacy-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-react-legacy-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/react-legacy-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/react-legacy npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-jquery-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-react-legacy-full-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/jquery npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/react-legacy-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-jquery-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-jquery-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/jquery-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/jquery npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-svelte-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-jquery-full-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/svelte npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/jquery-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     },
     {
-      "id": "npm-@file-viewer-svelte-full-npm-3.4.3-3.4.4",
+      "id": "npm-@file-viewer-svelte-npm-3.4.4-3.4.5",
       "channel": "npm",
       "scope": "package-registry",
       "externalBlocker": true,
-      "message": "@file-viewer/svelte-full npm 3.4.3 !== 3.4.4",
+      "message": "@file-viewer/svelte npm 3.4.4 !== 3.4.5",
+      "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
+    },
+    {
+      "id": "npm-@file-viewer-svelte-full-npm-3.4.4-3.4.5",
+      "channel": "npm",
+      "scope": "package-registry",
+      "externalBlocker": true,
+      "message": "@file-viewer/svelte-full npm 3.4.4 !== 3.4.5",
       "nextAction": "Complete npm login/passkey and publish the ecosystem packages."
     }
   ],

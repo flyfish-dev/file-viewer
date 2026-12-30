@@ -1,5 +1,5 @@
 import type { CellObject, WorkBook, WorkSheet } from 'styled-exceljs'
-import { utils } from 'styled-exceljs'
+import { SSF, utils } from 'styled-exceljs'
 
 // Preview recovery, not a replacement for Excel calculation. Cached values are
 // authoritative. Unsupported or expensive uncached formulas remain visible as
@@ -199,7 +199,12 @@ function cellsOf(sheet: WorkSheet): Map<string, CellObject> {
   return result
 }
 
-export function recoverUncachedFormulaValues(workbook: WorkBook) {
+export interface FormulaRecoveryOptions {
+  rawDateSerials?: ReadonlyMap<CellObject, number>
+  onMissingDate?: (sheet: string, row: number, col: number, cell: CellObject) => void
+}
+
+export function recoverUncachedFormulaValues(workbook: WorkBook, options: FormulaRecoveryOptions = {}) {
   const sheets = new Map(
     workbook.SheetNames.map((name) => [
       name.toLowerCase(),
@@ -210,25 +215,42 @@ export function recoverUncachedFormulaValues(workbook: WorkBook) {
   const failed = new Set<CellObject>()
   const visiting = new Set<CellObject>()
   let steps = 0
+  let missingDateSequence = 0
   const tick = () => {
     if (++steps > MAX_STEPS) return unavailable()
   }
+  const chargeText = (text: string) => {
+    steps += text.length
+    if (steps > MAX_STEPS) return unavailable()
+  }
   const resolveSheet = (name: string) => sheets.get(name.toLowerCase()) ?? unavailable()
-  const readCell = (name: string, row: number, col: number, depth: number): Value => {
-    tick()
-    if (depth > MAX_DEPTH) return unavailable()
+  const lookupCell = (name: string, row: number, col: number): CellObject | undefined => {
     const { sheet } = resolveSheet(name)
     const data = Array.isArray(sheet)
       ? sheet
       : (sheet as WorkSheet & { '!data'?: CellObject[][] })['!data']
-    const cell: CellObject | undefined = data
-      ? data[row]?.[col]
-      : sheet[utils.encode_cell({ r: row, c: col })]
+    return data ? data[row]?.[col] : sheet[utils.encode_cell({ r: row, c: col })]
+  }
+  const readCell = (name: string, row: number, col: number, depth: number): Value => {
+    tick()
+    if (depth > MAX_DEPTH) return unavailable()
+    const cell = lookupCell(name, row, col)
     if (!cell) return null
     if (results.has(cell)) return results.get(cell)!
     if (failed.has(cell) || visiting.has(cell) || cell.t === 'e') return unavailable()
     if (!needsValue(cell)) {
-      if (cell.v instanceof Date) return unavailable()
+      if (cell.v instanceof Date) {
+        const serial = options.rawDateSerials?.get(cell)
+        if (serial !== undefined && Number.isFinite(serial)) return serial
+        // Do not reconstruct an Excel serial from a Date that has already
+        // lost submillisecond precision. The OOXML caller may recover only
+        // this referenced original value before retrying the missing result.
+        if (options.onMissingDate) {
+          missingDateSequence++
+          options.onMissingDate(resolveSheet(name).name, row, col, cell)
+        }
+        return unavailable()
+      }
       const value = cell.v ?? null
       return typeof value === 'number' && !Number.isFinite(value) ? unavailable() : value
     }
@@ -261,18 +283,40 @@ export function recoverUncachedFormulaValues(workbook: WorkBook) {
         maxCol = Math.max(start.col, end.col)
       if ((maxRow - minRow + 1) * (maxCol - minCol + 1) > MAX_STEPS - steps) return unavailable()
       const values: Value[] = []
-      for (let r = minRow; r <= maxRow; r++)
-        for (let c = minCol; c <= maxCol; c++)
-          values.push(readCell(node.sheet ?? sheet, r, c, depth + 1))
-      return values
+      let missingDates = false
+      for (let r = minRow; r <= maxRow; r++) {
+        for (let c = minCol; c <= maxCol; c++) {
+          const previous = missingDateSequence
+          try {
+            values.push(readCell(node.sheet ?? sheet, r, c, depth + 1))
+          } catch (error) {
+            if (missingDateSequence === previous) throw error
+            missingDates = true
+          }
+        }
+      }
+      // Still refuse partial data; the first pass only identifies exact
+      // date cells needed by an otherwise valid range.
+      return missingDates ? unavailable() : values
     }
     if (node.kind === 'unary') {
       const number = numeric(scalar(run(node.value)))
       return node.op === '-' ? -number : node.op === '%' ? number / 100 : number
     }
     if (node.kind === 'binary') {
-      const left = scalar(run(node.left)),
-        right = scalar(run(node.right))
+      const previous = missingDateSequence
+      let left: Value
+      try { left = scalar(run(node.left)) }
+      catch (error) {
+        // Both operands are required by these operators. Identify another
+        // missing date on the right only if the left requested date recovery;
+        // do not evaluate unused IF branches or guess at other failures.
+        if (missingDateSequence !== previous) {
+          try { run(node.right) } catch { /* still unavailable until retry */ }
+        }
+        throw error
+      }
+      const right = scalar(run(node.right))
       if (node.op === '&') return textValue(left) + textValue(right)
       if (['=', '<>', '<', '>', '<=', '>='].includes(node.op)) {
         // Excel compares text without case sensitivity. Different value types
@@ -328,6 +372,92 @@ export function recoverUncachedFormulaValues(workbook: WorkBook) {
       const truthy =
         typeof condition === 'string' ? condition.toUpperCase() === 'TRUE' : !!condition
       return truthy ? run(node.args[1]) : node.args[2] ? run(node.args[2]) : false
+    }
+    if (node.name === 'ISBLANK' && node.args.length === 1) {
+      const arg = node.args[0]
+      if (arg.kind === 'ref' && !arg.end) {
+        const { row, col } = position(arg.address)
+        const name = arg.sheet ?? sheet
+        const cell = lookupCell(name, row, col)
+        if (!cell) return true
+        // A known Date, error or formula result is nonblank without decoding
+        // its value. But a missing formula result is an actual dependency:
+        // evaluating it through readCell retains the existing cycle, depth,
+        // failed-formula and budget guards. Never infer its value from presence.
+        if (needsValue(cell)) {
+          readCell(name, row, col, depth + 1)
+          return false
+        }
+        if (cell.F && (cell.t === 'z' || cell.v == null)) return unavailable()
+        return !cell.f && !cell.F && (cell.t === 'z' || cell.v == null)
+      }
+      return scalar(run(arg)) === null
+    }
+    if ((node.name === 'AND' || node.name === 'OR') && node.args.length > 0) {
+      const all = node.name === 'AND'
+      let result = all, hasValue = false
+      for (const arg of node.args) {
+        const evaluated = run(arg)
+        const values = Array.isArray(evaluated) ? evaluated : [evaluated]
+        for (const value of values) {
+          // Cells/ranges containing text or blanks are ignored by logical
+          // aggregation, unlike scalar TRUE/FALSE text arguments.
+          if (arg.kind === 'ref' && (value === null || typeof value === 'string')) continue
+          if (typeof value === 'string' && !/^(TRUE|FALSE)$/i.test(value)) return unavailable()
+          const logical = typeof value === 'string' ? value.toUpperCase() === 'TRUE' : !!value
+          hasValue = true
+          result = all ? result && logical : result || logical
+        }
+      }
+      return hasValue ? result : unavailable()
+    }
+    if (['DAY', 'MONTH', 'YEAR'].includes(node.name) && node.args.length === 1) {
+      const serial = numeric(scalar(run(node.args[0])))
+      const date = SSF.parse_date_code(serial, { date1904: !!workbook.Workbook?.WBProps?.date1904 })
+      // Where the serial and SSF's midnight rounding disagree, the exact
+      // native Excel subsecond result is not established.
+      if (!date || date.D !== Math.floor(serial)) return unavailable()
+      return node.name === 'DAY' ? date.d : node.name === 'MONTH' ? date.m : date.y
+    }
+    if (node.name === 'COUNTIF' && node.args.length === 2) {
+      const range = node.args[0]
+      if (range.kind !== 'ref') return unavailable()
+      const evaluated = run(range)
+      const values = Array.isArray(evaluated) ? evaluated : [evaluated]
+      const criterion = scalar(run(node.args[1]))
+      // Deliberately support only unambiguous plain-word literals (including
+      // the reported Chinese criteria), exact empty text, and numeric inputs.
+      // Excel also accepts date strings and locale-dependent numeric text in
+      // criteria. Without that locale, e.g. 12/31/2010 or 1,000 is not a safe
+      // literal text comparison; leave the original formula visible instead.
+      const plainWord = /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u
+      const logicalWord = /^(TRUE|FALSE)$/i
+      const plainText = (value: string) => plainWord.test(value) && !logicalWord.test(value)
+      if (typeof criterion === 'string') {
+        chargeText(criterion)
+        if (criterion !== '' && !plainText(criterion)) return unavailable()
+        const text = criterion.normalize('NFC').toUpperCase()
+        return values.filter(value => {
+          if (criterion === '') return value === null || value === ''
+          if (typeof value !== 'string') return false
+          // A large range of long text must not evade the existing formula
+          // work bound merely because each reference itself is cheap.
+          chargeText(value)
+          return value.normalize('NFC').toUpperCase() === text
+        }).length
+      }
+      if (typeof criterion === 'number') {
+        if (values.some(value => {
+          if (typeof value !== 'string' || value === '') return false
+          chargeText(value)
+          // A punctuation-, digit-, or logical-shaped string may have a
+          // locale-sensitive numeric/date value. Do not quietly count it out.
+          return !plainText(value)
+        })) return unavailable()
+        return values.filter(value => value === criterion).length
+      }
+      // A missing criterion is not an authored numeric or text literal.
+      return unavailable()
     }
     if (node.name === 'ROW' && node.args.length <= 1) {
       if (!node.args.length) return row + 1

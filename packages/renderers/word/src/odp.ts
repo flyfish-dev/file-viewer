@@ -314,6 +314,10 @@ export async function renderOdp(
       const { width, height, properties, master } = page
       const article = doc.createElement('article')
       article.className = 'odf-page odp-slide'
+      // The host navigation contract consumes names from actual slide shells.
+      // Assign the names as data, not HTML; unnamed slides get the shared numeric fallback.
+      const name = attr(slide, 'name').trim()
+      if (name) article.dataset.pageTitle = name
       article.style.cssText =
         'padding:0;min-height:0;background:#fff;overflow:hidden;content-visibility:auto'
       article.style.aspectRatio = width + ' / ' + height

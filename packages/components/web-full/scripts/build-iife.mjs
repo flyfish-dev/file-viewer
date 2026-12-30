@@ -266,6 +266,18 @@ bucket[renderer.id] = renderer
     publicDir: false,
     logLevel: 'warn',
     plugins: [worker, bundleInventoryPlugin(), renderer.key !== 'cad' && collectCoreBindings],
+    // Full's lazy image renderer may live under a nested CDN path. Capture
+    // the actual renderer script URL when the IIFE executes, not at file-open.
+    ...(renderer.key === 'image' ? {
+      experimental: {
+        renderBuiltUrl(filename, { hostType }) {
+          if (hostType === 'js' && /^assets\/heicWorker-[\w-]+\.js$/.test(filename)) {
+            return { runtime: `new URL(${JSON.stringify(filename)}, fileViewerRendererScript.src).href` }
+          }
+          return { relative: true }
+        }
+      }
+    } : {}),
     worker: { plugins: () => [bundleInventoryPlugin()] },
     define: {
       '__FILE_VIEWER_RENDERER_CHANNEL__': JSON.stringify(data ? dataChannel : diagrams ? textChannel : presentationChannel),
@@ -304,7 +316,7 @@ bucket[renderer.id] = renderer
       rollupOptions: {
         external: renderer.key === 'cad' ? [] : coreEntries,
         output: {
-          ...(renderer.key === 'cad' ? isolateAmd : sharedRendererWrapper(presentation || diagrams || iwork || data || worker)),
+          ...(renderer.key === 'cad' ? isolateAmd : sharedRendererWrapper(presentation || diagrams || iwork || data || worker || renderer.key === 'image')),
           exports: 'none',
           extend: true
         }

@@ -1,5 +1,6 @@
 const fs = require('fs')
 const path = require('path')
+const { copyHeicAssets } = require('./copy-heic-assets.cjs')
 
 const projectRoot = path.resolve(__dirname, '..')
 const publicAssetRoot = path.join(projectRoot, 'public', 'file-viewer')
@@ -125,11 +126,13 @@ const pptRuntimeFiles = [
 
 removeDir(path.join(publicAssetRoot, 'vendor', 'ppt'))
 removeDir(path.join(publicAssetRoot, 'vendor', 'xlsx'))
+removeDir(path.join(publicAssetRoot, 'vendor', 'heif'))
 removeDir(path.join(publicAssetRoot, 'vendor', 'pdf', 'fonts'))
 removeDir(path.join(publicAssetRoot, 'wasm', 'cad'))
 removeDir(path.join(publicAssetRoot, 'wasm', 'model'))
 
 const copied = [
+  ...copyHeicAssets(copyFile),
   copyFile('pdfjs-dist', 'legacy/build/pdf.worker.mjs', 'vendor/pdf/pdf.worker.mjs'),
   copyDir('pdfjs-dist', 'cmaps', 'vendor/pdf/cmaps'),
   copyDir('pdfjs-dist', 'wasm', 'vendor/pdf/wasm'),

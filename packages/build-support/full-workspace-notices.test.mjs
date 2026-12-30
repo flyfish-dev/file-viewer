@@ -38,8 +38,9 @@ for (const [renderer, directory] of [
   })
 }
 
-test('HEIC image notice retains every fixed original byte and complete source/recombination references', async () => {
-  const notice = await readFile(new URL('../renderers/image/THIRD_PARTY_NOTICES.md', import.meta.url))
+test('Historical HEIC image notice retains every fixed original byte and complete source/recombination references', async () => {
+  const notice = await readFile(new URL('../renderers/image/history/heic2any-0.0.4-THIRD_PARTY_NOTICES.md', import.meta.url))
+  assert.equal(createHash('sha256').update(notice).digest('hex'), '5a8254c6a0368a1920734f07828153c33f4fd522acadd1e25c42c908a95f9b5b')
   for (const [filename, source, bytes, sha256] of [
     ['LICENSE.heic2any-0.0.4-MIT.txt', 'https://github.com/alexcorvi/heic2any/blob/3428539e643e112323a5b8a2c77c6402cb1372f6/LICENSE.md', 1088, '17e4c847dac6cf3ba1f6846464160a749e020accf7dd9f412c6c55bc96285009'],
     ['NOTICE.gifshot-Yahoo-original-header.txt', 'https://github.com/alexcorvi/heic2any/blob/3428539e643e112323a5b8a2c77c6402cb1372f6/src/gifshot.js', 1152, '6eb1bc439a13bbcceabbda6475855bd49e08cb489d66413b6b99658f8c021e4a'],
@@ -68,6 +69,38 @@ test('HEIC image notice retains every fixed original byte and complete source/re
   assert.match(text, /build-emscripten\.sh/)
   assert.match(text, /window\.__heic2any__worker/)
   assert.match(text, /replacement failure recovery is not qualified/)
+})
+
+test('Active HEIF codec preserves every exact upstream grant, separate project license, and replacement inputs', async () => {
+  const codec = new URL('../capabilities/heif-codec/', import.meta.url)
+  const notice = await readFile(new URL('THIRD_PARTY_NOTICES.md', codec))
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+  for (const [name, url, bytes, sha256] of [
+    ['libheif-js wrapper', 'https://github.com/catdad-experiments/libheif-js/blob/58e826020e6d52021d9351427a4c037cbc554212/LICENSE', 7652, 'e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118'],
+    ['libheif', 'https://github.com/strukturag/libheif/blob/12a259a5882dd99d45ec5fc77e296a3b620d1e2e/COPYING', 44366, 'fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596'],
+    ['libheif public header', 'https://github.com/strukturag/libheif/blob/12a259a5882dd99d45ec5fc77e296a3b620d1e2e/libheif/api/libheif/heif.h', 773, 'e6fe739a055b29f87ef3bd50d3b40cf0fa16619e9a6cdc9f05f36e91a4b3a44a'],
+    ['libde265', 'https://github.com/strukturag/libde265/blob/17bb8d9fcea62db8cdeb0fc7ef8d15dbd19a22e4/COPYING', 44339, '02cc1585a20677992e0ba578fa692635dc193735f2691dc81de924b51c4e8020'],
+    ['libde265 public header', 'https://github.com/strukturag/libde265/blob/17bb8d9fcea62db8cdeb0fc7ef8d15dbd19a22e4/libde265/de265.h', 793, '268805a715ec84e5fbaa1030a1a5c6780f422a76fb29e550973d95402c8e096c'],
+    ['Emscripten runtime LICENSE', 'https://github.com/emscripten-core/emscripten/blob/3.1.61/LICENSE', 5093, '620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86'],
+    ['Emscripten runtime system/lib/libc/musl/COPYRIGHT', 'https://github.com/emscripten-core/emscripten/blob/3.1.61/system/lib/libc/musl/COPYRIGHT', 6204, 'f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af'],
+    ['Emscripten runtime system/lib/libcxx/LICENSE.TXT', 'https://github.com/emscripten-core/emscripten/blob/3.1.61/system/lib/libcxx/LICENSE.TXT', 16703, '539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b'],
+    ['Emscripten runtime system/lib/libcxxabi/LICENSE.TXT', 'https://github.com/emscripten-core/emscripten/blob/3.1.61/system/lib/libcxxabi/LICENSE.TXT', 16706, 'e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c'],
+    ['Emscripten runtime system/lib/compiler-rt/LICENSE.TXT', 'https://github.com/emscripten-core/emscripten/blob/3.1.61/system/lib/compiler-rt/LICENSE.TXT', 16708, '1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d'],
+  ]) {
+    const marker = Buffer.from('===== ' + name + ' =====\nSource: ' + url + '\nSHA256: ' + sha256 + '\n\n')
+    const start = notice.indexOf(marker)
+    assert.notEqual(start, -1, 'Missing original HEIF grant: ' + name)
+    assert.equal(notice.indexOf(marker, start + marker.length), -1, 'Duplicate original HEIF grant: ' + name)
+    const original = notice.subarray(start + marker.length, start + marker.length + bytes)
+    assert.equal(original.length, bytes, name)
+    assert.equal(digest(original), sha256, name)
+  }
+  assert.equal(digest(await readFile(new URL('LICENSE', codec))), 'fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596')
+  assert.equal(digest(await readFile(new URL('LICENSE.file-viewer.txt', codec))), '55ce5d9fb8138a058b60c431cb9e68e13dd3f90691f73a757e38f06fed81e69b')
+  assert.equal(digest(await readFile(new URL('libheif.wasm', codec))), '9bf5bc3831018db9c8a44772afe4bdd4580d958564284178de141985606e3ede')
+  assert.equal(digest(await readFile(new URL('libheif.factory.js', codec))), '1ff32764c7afdff7bea7cfc5176d6f3c4215d8d890b2d963123f31e62e4645f4')
+  const text = notice.toString()
+  for (const expected of ['861c50b222f0adc1bd7beb396a02a4fbfdd340100870d9a97050dc5619d3a347', 'e08529036ec998e6f27ab5c88a487f2ba3fb6a8eb9bb3b51b1d69563e0f9450c', '00251986c29d34d3af7117ed05874950c875dd9292d016be29d3b3762666511d', '17b64845b6a1e93630881b56a5ab8518a5a185e6d15b91c4f262ca42ecf56089', 'build-emscripten.sh', 'prepare-browser-factory.mjs', 'Use the Worker-projected libheif.factory.js', 'rebuild the consuming Vue or other bundler project']) assert.ok(text.includes(expected), expected)
 })
 
 test('WordPerfect retains both independently pinned POLE source grants verbatim in its root notice', async () => {

@@ -177,6 +177,45 @@ test('HEIC image notice propagates once beside an existing decoder LICENSE and r
   assert.ok(!(await readFile(output)).includes(imageNotice), 'Unused image capability must not acquire an owner notice')
 })
 
+test('HEIF codec keeps all original physical-owner grants with its Worker and stops on missing or changed notices', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'file-viewer-heif-codec-notices-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const owner = join(root, 'packages/capabilities/heif-codec')
+  const full = join(root, 'packages/components/web-full')
+  await mkdir(join(owner, 'worker'), { recursive: true })
+  await mkdir(join(full, '.build'), { recursive: true })
+  await mkdir(join(full, 'dist'))
+  const actual = new URL('../capabilities/heif-codec/', import.meta.url)
+  const metadata = JSON.parse(await readFile(new URL('package.json', actual), 'utf8'))
+  await writeFile(join(owner, 'package.json'), JSON.stringify(metadata))
+  const grants = ['LICENSE', 'LICENSE.file-viewer.txt', 'THIRD_PARTY_NOTICES.md']
+  for (const file of grants) await writeFile(join(owner, file), await readFile(new URL(file, actual)))
+  const entry = join(owner, 'worker/heicWorker.js')
+  await writeFile(entry, 'export const used = true\n')
+  await writeFile(join(full, '.build/iife-inputs.json'), JSON.stringify({
+    purpose: 'private-actual-bundle-input-evidence', packages: [{ name: metadata.name, version: metadata.version }]
+  }))
+  const output = join(full, 'dist/THIRD_PARTY_LICENSES.txt')
+  await writeBundleNotices({ inputs: { [entry]: {} } }, output, { includeWorkspacePackages: fullWorkspaceLicensePackages.map(owner => owner.packageName) })
+  const complete = await readFile(output)
+  assert.equal(complete.toString().split(metadata.name + '@' + metadata.version + '\n\n').length - 1, 1)
+  assert.equal((await verifyFullWorkspaceNotices(root)).checked.length, 1)
+  for (const file of grants) {
+    const raw = await readFile(join(owner, file))
+    const marker = Buffer.from('--- ' + file + ' ---\n')
+    const start = complete.indexOf(Buffer.concat([marker, raw]))
+    assert.notEqual(start, -1, file)
+    const changed = Buffer.from(complete)
+    changed[start + marker.length] ^= 1
+    await writeFile(output, changed)
+    await assert.rejects(() => verifyFullWorkspaceNotices(root), /retain every original/)
+    await writeFile(output, complete)
+    await rm(join(owner, file))
+    await assert.rejects(() => verifyFullWorkspaceNotices(root), /ENOENT/)
+    await writeFile(join(owner, file), raw)
+  }
+})
+
 async function prebundledProducerFixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'file-viewer-producer-notice-'))
   t.after(() => rm(root, { recursive: true, force: true }))

@@ -962,6 +962,10 @@ const renderFileViewerSpreadsheet = async (
     width: 0,
     height: 0,
   };
+  // Sheets with no drawings must not read layout just to hide an empty layer.
+  // Measure again when the first actual drawing arrives or a cached drawing
+  // sheet is restored, rather than reusing a now-stale viewport.
+  let imageViewportNeedsMeasurement = true;
   let loadingState = true;
   let virtualState = createEmptyVirtualState();
   const sheetStateCache = new Map<number, VirtualSheetState>();
@@ -1287,7 +1291,28 @@ const renderFileViewerSpreadsheet = async (
     };
   };
 
+  const measureImageViewport = () => {
+    imageViewportState = {
+      scrollX: table?.ctx.scrollX || 0,
+      scrollY: table?.ctx.scrollY || 0,
+      width: tableHost.clientWidth || 0,
+      height: tableHost.clientHeight || 0,
+    };
+    imageViewportNeedsMeasurement = false;
+  };
+
   const renderImages = () => {
+    if (!sheetImages.length && !sheetCharts.length) {
+      imageViewportNeedsMeasurement = true;
+      renderedImages = [];
+      renderedCharts = [];
+      // Clear a previously visible drawing layer on sheet changes. Subsequent
+      // drawing-free windows need neither DOM mutations nor layout reads.
+      if (imageLayer.hasChildNodes()) imageLayer.replaceChildren();
+      if (!imageViewport.classList.contains('hidden')) setHidden(imageViewport, true);
+      return;
+    }
+    if (imageViewportNeedsMeasurement) measureImageViewport();
     const guard = getImageViewportScrollbarGuard();
     const width = Math.max(
       imageViewportState.width - scalePx(INDEX_COLUMN_WIDTH) - guard.vertical,
@@ -1591,12 +1616,7 @@ const renderFileViewerSpreadsheet = async (
   };
 
   const syncImageViewport = () => {
-    imageViewportState = {
-      scrollX: table?.ctx.scrollX || 0,
-      scrollY: table?.ctx.scrollY || 0,
-      width: tableHost.clientWidth || 0,
-      height: tableHost.clientHeight || 0,
-    };
+    if (sheetImages.length || sheetCharts.length) measureImageViewport();
     renderImages();
   };
 

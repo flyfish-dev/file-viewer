@@ -1,5 +1,5 @@
 ---
-description: "Add file previews to your app, choose a package and host the assets yourself. Check support for 306 registered extensions across 47 preview pipelines."
+description: "Add file previews to your app, choose a package and host the assets yourself. Check support for 308 registered extensions across 47 preview pipelines."
 ---
 
 # File Viewer Documentation

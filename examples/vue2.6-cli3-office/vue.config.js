@@ -14,7 +14,6 @@ const fileViewerModernDependencyRoots = [
   'styled-exceljs',
   'three',
   'hls.js',
-  'heic2any',
   'occt-import-js'
 ].map(packageName => resolveApp(`node_modules/${packageName}`))
 
@@ -35,7 +34,6 @@ module.exports = {
     /styled-exceljs/,
     /three/,
     /hls\.js/,
-    /heic2any/,
     /occt-import-js/
   ],
   configureWebpack: {

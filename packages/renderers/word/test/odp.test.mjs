@@ -89,6 +89,23 @@ test('ODP honors master layout, native vector geometry and visible content, excl
     assert.equal(pages[1].querySelector('ellipse'), null)
   })
 })
+test('ODP exposes namespace-qualified slide names as inert data, preserving unnamed slides', async () => {
+  await fixture(
+    slide('', 'd:name=" Intro &amp; overview "') +
+      slide('', 'd:name="&lt;img src=x onerror=alert(1)&gt;"') +
+      slide('', 'xmlns:ext="urn:vendor" ext:name="not-a-slide-name"') +
+      slide('', 'd:name="  "'),
+    (root) => {
+      const pages = [...root.querySelectorAll('.odf-shell > .odp-slide')]
+      assert.deepEqual(
+        pages.map((page) => page.dataset.pageTitle),
+        ['Intro & overview', '<img src=x onerror=alert(1)>', undefined, undefined]
+      )
+      assert.equal(root.querySelector('img,[onerror],script'), null)
+    }
+  )
+})
+
 test('ODP only uses recognized local raster bytes, deduplicates references, and releases resources', async () => {
   const local = picture('./Pictures/a%20b.png')
   const bad = [

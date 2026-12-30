@@ -1,4 +1,4 @@
-import type { MsgFields, MsgReaderLike } from './msg.js';
+import type { MsgAddressRole, MsgAddressWitness, MsgFields, MsgReaderLike } from './msg.js';
 import type { MsgStorage, MsgStream } from './msgCfb.js';
 import { decode } from './msgCodec.js';
 import { embeddedMessage } from './msgEmbedded.js';
@@ -40,6 +40,37 @@ function readProperties(fields: MsgFields, stream: MsgStream, header: number) {
   }
 }
 
+// An independent name witness is valid only for the same MAPI mailbox and
+// recipient role. Read the SMTP property directly before row-order decoding.
+function addressWitness(storage: MsgStorage, tags: readonly string[], roles: readonly MsgAddressRole[]): MsgAddressWitness | undefined {
+  for (const tag of tags) {
+    const streams = storage.children.filter((item): item is MsgStream => 'read' in item &&
+      (item.name.toUpperCase() === '__SUBSTG1.0_' + tag + '001E' || item.name.toUpperCase() === '__SUBSTG1.0_' + tag + '001F'));
+    const values: string[] = [];
+    for (const type of ['001F', '001E']) {
+      const matching = streams.filter(item => item.name.toUpperCase().endsWith(type));
+      if (matching.length > 1) return;
+      if (!matching.length) continue;
+      const stream = matching[0];
+      if (stream.size > 4096) return;
+      const raw = decode(stream.read(), type === '001F' ? 'utf-16le' : undefined);
+      // The supplemental sent-representing email retains only trailing-NUL
+      // removal; ordinary MAPI strings stop at the first terminator.
+      values.push(tag === '0065' ? raw.replace(/\0+$/, '') : raw.split('\0', 1)[0]);
+    }
+    // The display chooses Unicode before ANSI when both are supplied. An
+    // ambiguous representation (including case-variant duplicate streams)
+    // cannot prove a mailbox independently of that display order.
+    const value = values[0];
+    if (values.some(candidate => candidate !== value)) return;
+    // Match normalizeMsg's SMTP-or-email precedence: only a missing or empty
+    // preferred address lets the actual displayed address fall back. A
+    // nonempty non-SMTP address is not proof for any lower-priority mailbox.
+    if (!value) continue;
+    return /^[!-~]+@[a-z0-9.-]+$/i.test(value) ? { mailbox: value, roles } : undefined;
+  }
+}
+
 export default class MsgReader implements MsgReaderLike {
   private attachments = new Map<MsgFields, () => Uint8Array>();
 
@@ -47,11 +78,11 @@ export default class MsgReader implements MsgReaderLike {
     private root: MsgStorage,
     private limit: number,
     private ansiEncoding: string | undefined,
-    private supplemental: (fields: MsgFields, tag: number, stream: MsgStream) => void,
+    private supplemental: (fields: MsgFields, tag: number, stream: MsgStream, address?: MsgAddressWitness) => void,
     private bodyHints?: {
       plain?: (bytes: Uint8Array) => string | undefined;
       html?: (bytes: Uint8Array) => string | undefined;
-      fromRtf?: (bytes: Uint8Array, previous: string) => string | undefined;
+      fromRtf?: (bytes: Uint8Array, previous: string, field?: string, address?: MsgAddressWitness) => string | undefined;
     },
   ) {}
 
@@ -96,13 +127,22 @@ export default class MsgReader implements MsgReaderLike {
       const type = tag & 0xffff;
       if (type === 0x1f || type === 0x1e) {
         const key = strings[tag >>> 16];
-        if (!key) this.supplemental(fields, tag, item);
-        else {
+        if (!key) {
+          const address = type === 0x1e && !this.ansiEncoding && this.bodyHints?.fromRtf && tag >>> 16 === 0x0042 && kind === 'msg'
+            ? addressWitness(storage, ['5D02', '0065'], ['from']) : undefined;
+          this.supplemental(fields, tag, item, address);
+        } else {
           const raw = item.read();
           const charset = type === 0x1f ? 'utf-16le' : this.ansiEncoding;
           const previous = decode(raw, charset);
           const declaredBody = key === 'body' ? this.bodyHints?.plain : key === 'bodyHtml' ? this.bodyHints?.html : undefined;
-          const value = !charset ? declaredBody?.(raw) ?? (key !== 'bodyHtml' ? this.bodyHints?.fromRtf?.(raw, previous) : undefined) : undefined;
+          const role = kind === 'recipient' && fields.recipType === 1 ? 'to'
+            : kind === 'recipient' && fields.recipType === 2 ? 'cc' : kind === 'recipient' && fields.recipType === 3 ? 'bcc' : undefined;
+          const address = !charset && this.bodyHints?.fromRtf
+            ? key === 'senderName' && kind === 'msg' ? addressWitness(storage, ['5D01', '0C1F'], ['sender', 'from'])
+              : key === 'name' && role ? addressWitness(storage, ['39FE', '3003'], [role]) : undefined
+            : undefined;
+          const value = !charset ? declaredBody?.(raw) ?? (key !== 'bodyHtml' ? this.bodyHints?.fromRtf?.(raw, previous, key, address) : undefined) : undefined;
           fields[key] = (value ?? previous).split('\0', 1)[0];
         }
       } else if (tag === 0x10130102) fields.html = item.read();

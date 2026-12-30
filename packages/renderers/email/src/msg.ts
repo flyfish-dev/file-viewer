@@ -144,12 +144,124 @@ function visibleWords(value: string): string[] {
   }
   return words;
 }
-function witnessedDecoder(words: ReadonlySet<string>, strict: (bytes: Uint8Array) => string | undefined) {
+// Transport headers can independently corroborate a MAPI field even when
+// its display name or subject is absent from RTF. Never use the header as the
+// value: a strict decode of the original property must agree with it.
+const MAX_WITNESS_HEADER_BYTES = 64 * 1024;
+export type MsgAddressRole = 'from' | 'sender' | 'to' | 'cc' | 'bcc';
+export interface MsgAddressWitness {
+  mailbox: string;
+  roles: readonly MsgAddressRole[];
+}
+interface TransportEvidence {
+  subject?: string;
+  names: Map<MsgAddressRole, Map<string, string | null> | null>;
+}
+const witnessRoles: readonly MsgAddressRole[] = ['from', 'sender', 'to', 'cc', 'bcc'];
+function mailboxKey(value: string) {
+  // Match the actual complete SMTP address. Domain comparison is insensitive;
+  // do not guess the local part from a display name or Exchange legacy DN.
+  const hit = /^([!-9;-?A-~]+)@([a-z0-9.-]+)$/i.exec(value);
+  if (hit && !/[<>(),:;"\\]/.test(hit[1])) return hit[1] + '@' + hit[2].toLowerCase();
+}
+function validWitness(value: string) {
+  return value.length <= 32768 && /[^\x00-\x7f]/.test(value) && !/[\x00-\x1f\x7f\ufffd]/.test(value);
+}
+async function transportEvidence(stream: MsgStream | undefined, unicode: boolean): Promise<TransportEvidence | undefined> {
+  if (!stream || !stream.size || stream.size > MAX_WITNESS_HEADER_BYTES) return;
+  let headers: string;
+  try {
+    headers = new TextDecoder(unicode ? 'utf-16le' : 'windows-1252', { fatal: true }).decode(stream.read()).replace(/\0+$/, '');
+  } catch { return; }
+  if (headers.includes('\0')) return;
+  // Unfold only actual header continuation lines, never text after the blank
+  // line ending the header. Duplicate witness fields are ambiguous.
+  const fields = new Map<string, string | null>();
+  let current: string | undefined;
+  const trim = (value: string) => value.replace(/^[ \t]+|[ \t]+$/g, '');
+  for (const line of headers.split(/\r\n|\n/)) {
+    if (!line) break;
+    if (line.includes('\r')) return;
+    if (/^[ \t]/.test(line)) {
+      if (!current) return;
+      const prior = fields.get(current);
+      if (prior != null) fields.set(current, prior + ' ' + trim(line));
+      continue;
+    }
+    const header = /^([!-9;-~]+):([^\r\n]*)$/.exec(line);
+    if (!header) return;
+    current = header[1].toLowerCase();
+    if (current === 'subject' || witnessRoles.includes(current as MsgAddressRole))
+      fields.set(current, fields.has(current) ? null : trim(header[2]));
+  }
+  // For an ANSI transport header, its ASCII encoded words are the independent
+  // evidence. Non-ASCII header bytes do not have a known page of their own.
+  const get = (key: string) => {
+    const value = fields.get(key);
+    return value && (unicode || !/[^\x09\x20-\x7e]/.test(value)) ? value : undefined;
+  };
+  const evidence: TransportEvidence = { names: new Map() };
+  try {
+    const { decodeWords, addressParser } = await import('postal-mime');
+    const subject = get('subject');
+    if (subject) {
+      const decoded = decodeWords(subject);
+      if (validWitness(decoded)) evidence.subject = decoded;
+    }
+    for (const role of witnessRoles) {
+      const value = get(role);
+      if (!value) {
+        if (fields.has(role)) evidence.names.set(role, null);
+        continue;
+      }
+      const names = new Map<string, string | null>();
+      for (const entry of addressParser(value, { flatten: true })) {
+        if (!('address' in entry) || !entry.address) continue;
+        const key = mailboxKey(entry.address);
+        if (key) names.set(key, names.has(key) ? null : entry.name || '');
+      }
+      evidence.names.set(role, names);
+    }
+    return evidence;
+  } catch { /* Optional malformed evidence must not change the message. */ }
+}
+function witnessedName(evidence: TransportEvidence | undefined, address: MsgAddressWitness | undefined) {
+  if (!evidence || !address) return;
+  const mailbox = mailboxKey(address.mailbox);
+  if (!mailbox) return;
+  if (address.roles.some(role => evidence.names.get(role) === null)) return;
+  const names = address.roles.flatMap(role => {
+    const values = evidence.names.get(role);
+    return values?.has(mailbox) ? [values.get(mailbox)] : [];
+  });
+  const first = names[0];
+  if (first && names.every(value => value === first) && validWitness(first)) return first;
+}
+
+// The complete plain body can agree with the RTF despite line wrapping or
+// different whitespace. Unlike a partial word match, this is restricted to
+// the Body property and retains every non-whitespace character exactly.
+function comparableBody(value: string): string | undefined {
+  if (value.length > EVIDENCE_CHARS + 1) return;
+  const compact = value.split('\0', 1)[0].replace(/[ \t\r\n]+/g, '');
+  if (compact.length <= EVIDENCE_CHARS && [...compact].length >= 2 && /[^\x00-\x7f]/.test(compact)) return compact;
+}
+function witnessedDecoder(
+  words: ReadonlySet<string>, strict: (bytes: Uint8Array) => string | undefined,
+  transport?: TransportEvidence, plainBody?: string
+) {
   const seen = (value: string) => visibleWords(value).some(word => words.has(word));
-  return (bytes: Uint8Array, previous: string) => {
-    if (!words.size || !/[\u0080-\uffff]/.test(previous.slice(0, EVIDENCE_CHARS)) || seen(previous)) return;
+  return (bytes: Uint8Array, previous: string, field?: string, address?: MsgAddressWitness) => {
+    const exact = field === 'subject' ? transport?.subject : witnessedName(transport, address);
+    const fullBodyMatch = field === 'body' && plainBody !== undefined;
+    const completeMatch = (value: string) => exact !== undefined
+      ? value.split('\0', 1)[0] === exact
+      : fullBodyMatch && comparableBody(value) === plainBody;
+    // Preserve the prior value if it already agrees with independent evidence.
+    if ((!words.size && exact === undefined && !fullBodyMatch) ||
+        !/[\u0080-\uffff]/.test(previous.slice(0, EVIDENCE_CHARS)) || seen(previous) || completeMatch(previous)) return;
     const decoded = strict(bytes);
-    return decoded !== undefined && decoded !== previous && seen(decoded) ? decoded : undefined;
+    return decoded !== undefined && decoded !== previous && (seen(decoded) || completeMatch(decoded)) ? decoded : undefined;
   };
 }
 
@@ -324,8 +436,17 @@ export async function parseMsg(
   const hint = hasAnsi ? rootAnsiPage(bodyRtf.bytes) : undefined;
   const declared = await resolve(messageCodepage);
   const words = new Set(hint && bodyRtf && 'bytes' in bodyRtf ? visibleWords(bodyRtf.text) : []);
-  const weak = words.size ? await resolve(hint, true) : undefined;
-  const fromRtf = weak ? witnessedDecoder(words, module.strictDecoder(weak)) : undefined;
+  // A case-variant duplicate or competing ANSI/Unicode representation could
+  // make rootStream's first match differ from the reader's displayed headers.
+  // Only one semantic transport property is admissible as independent evidence.
+  const headerStreams = hint ? message.children.filter((item): item is MsgStream =>
+    'read' in item && /^__substg1\.0_007d001[ef]$/i.test(item.name)) : [];
+  const header = headerStreams.length === 1 ? headerStreams[0] : undefined;
+  const transport = header ? await transportEvidence(header, /001f$/i.test(header.name)) : undefined;
+  const witnessedBody = hint && bodyRtf && 'bytes' in bodyRtf && rootStream('1000001E') && !rootStream('1000001F')
+    ? comparableBody(bodyRtf.text) : undefined;
+  const weak = words.size || transport?.subject || transport?.names.size || witnessedBody ? await resolve(hint, true) : undefined;
+  const fromRtf = weak ? witnessedDecoder(words, module.strictDecoder(weak), transport, witnessedBody) : undefined;
   // InternetCodepage can describe HTML *or* the text body; it never describes
   // the subject/addresses. With both bodies present, keep it scoped to HTML.
   const htmlString8 = missing && !!internetCodepage && rootStream('1013001E');
@@ -335,9 +456,12 @@ export async function parseMsg(
   signal?.throwIfAborted();
   const western = fromRtf ? new TextDecoder('windows-1252') : undefined;
   const decodeAnsi = declared ? (bytes: Uint8Array) => module.decode(bytes, declared)
-    : fromRtf ? (bytes: Uint8Array) => { const previous = western!.decode(bytes); return fromRtf(bytes, previous) ?? previous; } : undefined;
+    : fromRtf ? (bytes: Uint8Array, address?: MsgAddressWitness) => {
+      const previous = western!.decode(bytes);
+      return fromRtf(bytes, previous, address ? 'sentRepresentingName' : undefined, address) ?? previous;
+    } : undefined;
   const reader = new module.default(message, MAX_MSG_BYTES, declared,
-    (fields, tag, stream) => captureMsgProperty(fields, tag, stream, decodeAnsi),
+    (fields, tag, stream, address) => captureMsgProperty(fields, tag, stream, decodeAnsi && (bytes => decodeAnsi(bytes, address))),
     { plain: plainOnly ? body : undefined, html: htmlString8 ? body : undefined, fromRtf });
   const initialUrls = objectUrls.length;
   const initialCids = new Map(cidUrls);

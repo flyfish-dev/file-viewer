@@ -1148,6 +1148,8 @@ export const DEFAULT_RENDERER_DEFINITIONS = [
       "yaml",
       "yml",
       "ini",
+      "cfg",
+      "config",
       "sh",
       "bash",
       "sql",

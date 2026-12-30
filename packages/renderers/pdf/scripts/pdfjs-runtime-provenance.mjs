@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import {
   projectPdfJsRuntime,
   pdfJsMainRuntimePath,
-  pdfJsMainRuntimeProjection,
+  pdfJsRuntimeProjection,
   pdfJsRuntimeIsolationTransform,
   pdfJsRuntimeModificationNotice
 } from './pdfjs-runtime-transform.mjs'
@@ -66,12 +66,13 @@ export async function verifyPdfJsRuntimeProvenance(vendorRoot, { sourceRoot, pat
     const content = await readFile(resolve(vendorRoot, target))
     const source = await readFile(resolve(sourceRoot, target))
     const expected = await projectPdfJsRuntime(source.toString('utf8'), target)
-    if (target === pdfJsMainRuntimePath) {
-      if (JSON.stringify(record.projection) !== JSON.stringify(pdfJsMainRuntimeProjection)) {
-        throw new Error('PDF.js main projection recipe does not match the reviewed formatter')
+    const projection = pdfJsRuntimeProjection(target)
+    if (projection) {
+      if (JSON.stringify(record.projection) !== JSON.stringify(projection)) {
+        throw new Error(`PDF.js ${target === pdfJsMainRuntimePath ? 'main' : 'Worker'} projection recipe does not match the reviewed formatter`)
       }
     } else if (Object.hasOwn(record, 'projection')) {
-      throw new Error(`PDF.js main projection must not change Worker or viewer: ${target}`)
+      throw new Error(`PDF.js projection must not change viewer: ${target}`)
     }
     if (
       record.sourceSha256 !== sha256(source) ||
@@ -98,6 +99,12 @@ export async function verifyPdfJsRuntimeProvenance(vendorRoot, { sourceRoot, pat
       throw new Error(
         'PDF.js range cancellation patch was not applied; install with the frozen pnpm lockfile.'
       )
+    }
+    if (
+      target.endsWith('/pdf.worker.mjs') &&
+      !source.includes('File Viewer modification: preserve composite CMap decoding when a CID')
+    ) {
+      throw new Error('PDF.js composite CID patch was not applied; install with the frozen pnpm lockfile.')
     }
     if (
       target.endsWith('/pdf.worker.mjs') &&

@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { utils, write } from 'styled-exceljs'
 
 // Independently generated OOXML. No reporter document bytes are embedded.
 export async function createFormulaWorkbook() {
@@ -28,4 +29,62 @@ export async function createFormulaWorkbook() {
     row(8, '<c r="C8" t="str"><f>FALSE&amp;""</f><v>authored</v></c>') +
     row(9, formula('C9', 'C8&":"&FALSE'))))
   return zip.generateAsync({ type: 'arraybuffer' })
+}
+
+
+// Synthetic #611 formula families. No customer data or saved results copied.
+export async function createFormulaFamilyWorkbook(ambiguousRow = false) {
+  const book=utils.book_new()
+  const inputs=utils.aoa_to_sheet([
+    ['Control','Value'],['Date',45663.5],['Close date',45663.500000001],
+    ['Text','完成'],['Text','完成'],['Text','Pending'],['Explicit empty',''],['Absent']
+  ])
+  inputs.B2.z='yyyy-mm-dd hh:mm:ss.000';inputs.B3.z=inputs.B2.z
+  utils.book_append_sheet(book,inputs,'Inputs')
+  const cases=[
+    ['YEAR','YEAR(Inputs!B2)',2025],
+    ['MONTH','MONTH(Inputs!B2)',1],
+    ['DAY','DAY(Inputs!B2)',6],
+    ['COUNTIF','COUNTIF(Inputs!B4:B6,"完成")',2],
+    ['Empty result','IF(OR(ISBLANK(Inputs!B8),FALSE),"",999)',''],
+    ['Explicit empty nonblank','ISBLANK(Inputs!B7)',false],
+    ['Missing cell blank','ISBLANK(Inputs!B8)',true],
+    ['Logical range','OR(Inputs!B4,TRUE)',true],
+    ['Lazy IF','IF(FALSE,UNKNOWN(),7)',7],
+    ['Broken reference','#REF!+1','=#REF!+1'],
+    ['Saved zero','999',0,true],
+    ['Unsupported wildcard','COUNTIF(Inputs!B4:B6,"*")','=COUNTIF(Inputs!B4:B6,"*")'],
+    ['Exact date equality','IF(Inputs!B2=45663.5,"same","different")','same'],
+    ['Distinct date equality','IF(Inputs!B2=Inputs!B3,"same","different")','different'],
+    ['Direct circular presence','ISBLANK(B16)','=ISBLANK(B16)'],
+    ['Indirect circular presence','ISBLANK(B18)','=ISBLANK(B18)'],
+    ['Indirect circular reference','B17','=B17'],
+    ['Unknown function','UNKNOWN()','=UNKNOWN()'],
+    ['Unknown reference presence','ISBLANK(B19)','=ISBLANK(B19)'],
+    ['Locale date criterion','COUNTIF(Inputs!B2:B3,"1/6/2025")','=COUNTIF(Inputs!B2:B3,"1/6/2025")'],
+    ['Locale grouped number criterion','COUNTIF(Inputs!B2:B3,"45,663.5")','=COUNTIF(Inputs!B2:B3,"45,663.5")'],
+    ['Numeric criterion','COUNTIF(Inputs!B2:B3,45663.5)',1],
+    ['Known date presence','ISBLANK(Inputs!B2)',false],
+    ['Known recovered empty text','ISBLANK(B6)',false],
+
+  ]
+  const resultSheet=utils.aoa_to_sheet([['Formula','Result'],...cases.map(([label])=>[label,0])])
+  utils.book_append_sheet(book,resultSheet,'Results')
+  const zip=await JSZip.loadAsync(write(book,{type:'array',bookType:'xlsx'}))
+  const inputPart='xl/worksheets/sheet1.xml',resultPart='xl/worksheets/sheet2.xml'
+  let inputXml=await zip.file(inputPart).async('string')
+  inputXml=inputXml.replace(/<c r="B7"[^>]*>.*?<\/c>/,'<c r="B7" t="inlineStr"><is><t></t></is></c>')
+  if(ambiguousRow) inputXml=inputXml.replace(' r="B3"','').replace(/(<row r="2"[^>]*>.*?)(<\/row>)/,'$1</row >')
+  zip.file(inputPart,inputXml)
+  let resultXml=await zip.file(resultPart).async('string')
+  const escape=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  cases.forEach(([,formula,,saved],index)=>{
+    const address='B'+(index+2)
+    const original=new RegExp('<c r="'+address+'"(?:[^>]*?)><v>0</v></c>')
+    if(!original.test(resultXml))throw Error('missing synthetic formula target '+address)
+    resultXml=resultXml.replace(original,'<c r="'+address+'"><f>'+escape(formula)+'</f><v>'+(saved?'0':'')+'</v></c>')
+  })
+  zip.file(resultPart,resultXml)
+  const expected=cases.map((x,index)=>ambiguousRow&&([0,1,2,12,13,21].includes(index))?'='+x[1]:x[2])
+  return {bytes:await zip.generateAsync({type:'arraybuffer'}),expected}
 }

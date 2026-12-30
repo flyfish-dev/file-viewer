@@ -20,6 +20,7 @@ import {
   type FileViewerViewStateChangeSource,
   type FileViewerZoomState,
 } from '@file-viewer/core';
+import { decodeHeicPreview } from './heic.js';
 
 const imageMimeMap: Record<string, string> = {
   avif: 'image/avif',
@@ -72,41 +73,19 @@ const createStyle = (documentRef: Document) => {
   return style;
 };
 
-const getImageBlobType = (type?: string) => {
-  const normalized = (type || '').trim().toLowerCase();
-  return imageMimeMap[normalized] || 'image/*';
-};
+const getImageBlobType = (normalizedType: string) => imageMimeMap[normalizedType] || 'image/*';
 
-const readBlobDataUrl = async (blob: Blob): Promise<string> => {
-  return await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = event => {
-      const result = event.target?.result;
-      if (typeof result === 'string') {
-        resolve(result);
-        return;
-      }
-      reject(new Error('Unable to read image data URL.'));
-    };
-    reader.onerror = () => reject(reader.error || new Error('Unable to read image data URL.'));
-    reader.readAsDataURL(blob);
-  });
-};
+const readBlobDataUrl = (blob: Blob): Promise<string> => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  const fail = () => reject(reader.error || new Error('Unable to read image data URL.'));
+  reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : fail();
+  reader.onerror = fail;
+  reader.readAsDataURL(blob);
+});
 
-const renderHeic = async (buffer: ArrayBuffer, type?: string) => {
-  const { default: heic2any } = await import('heic2any');
-  const result = await heic2any({
-    blob: new Blob([buffer], { type: getImageBlobType(type) }),
-    toType: 'image/png',
-  });
-  const blob = Array.isArray(result) ? result[0] : result;
-  return readBlobDataUrl(blob);
-};
-
-const resolveImageUrl = async (buffer: ArrayBuffer, type?: string) => {
-  const normalizedType = (type || '').trim().toLowerCase();
+const resolveImageUrl = async (buffer: ArrayBuffer, normalizedType: string, documentRef: Document, signal?: AbortSignal, options?: FileRenderContext['options']) => {
   if (normalizedType === 'heic' || normalizedType === 'heif') {
-    return renderHeic(buffer, normalizedType);
+    return readBlobDataUrl(await decodeHeicPreview(buffer, documentRef, signal, options?.image?.heicWorkerUrl, options?.image?.heicWorkerType));
   }
   return readBlobDataUrl(new Blob([buffer], { type: getImageBlobType(normalizedType) }));
 };
@@ -273,7 +252,8 @@ export default async function renderImage(
   const t = createFileViewerTranslator(context?.i18n || context?.options);
   const rotationEnabled = context?.options?.image?.rotation !== false;
   const documentRef = target.ownerDocument || document;
-  const src = await resolveImageUrl(buffer, type);
+  const src = await resolveImageUrl(buffer, normalizedType, documentRef, context?.signal, context?.options);
+  if (context?.signal?.aborted) throw new DOMException('Image preview cancelled.', 'AbortError');
   let userZoom = 1;
   let fitScale = 1;
   let currentScale = 1;

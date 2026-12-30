@@ -242,3 +242,111 @@ describe('uncached spreadsheet formula preview (#414)', () => {
     for (const cell of Object.values(cells)) expect(cell.w).toBe(`=${cell.f}`)
   })
 })
+
+describe('bounded formula families reported in #611', () => {
+  it('distinguishes missing cells, empty text, saved formula values and logical ranges', () => {
+    const data = {
+      A1: { t:'s', v:'' }, A2: { t:'n', v:1 }, A3: { t:'s', f:'""', v:'', w:'' },
+      A4: { t:'b', v:false }, A5: formula('UNKNOWN()'),
+      C1: formula('ISBLANK(B1)'), C2: formula('ISBLANK(A1)'), C3: formula('ISBLANK(A3)'),
+      C4: formula('ISBLANK(A5)'), C5: formula('OR(A1:A4)'), C6: formula('AND(A1:A4)'),
+      C7: formula('OR(A1,B1)'), C8: formula('OR("TRUE",FALSE)'),
+      C9: formula('ISBLANK(NoSuchSheet!A1)'), C10: formula('IF(OR(ISBLANK(B1),FALSE),"",#REF!)')
+    }
+    recoverUncachedFormulaValues(workbook({ Data: data }))
+    expect([data.C1.v,data.C2.v,data.C3.v,data.C4.v,data.C5.v,data.C6.v,data.C8.v])
+      .toEqual([true,false,false,0,true,false,true])
+    for(const cell of [data.A5,data.C4,data.C7,data.C9,data.C10]) expect(cell.w).toBe(`=${cell.f}`)
+    expect(data.A3).toEqual({t:'s',f:'""',v:'',w:''})
+  })
+  it('counts supported exact literal criteria, preserves empty strings and refuses ambiguous criteria',()=>{
+    const data={
+      A1:{t:'s',v:'完成'}, A2:{t:'s',v:'完成'}, A3:{t:'s',v:'Pending'},
+      A4:{t:'s',v:''}, A5:{t:'s',v:'5'}, A6:number(5),
+      A8:{t:'s',v:'PENDING'}, B1:formula('COUNTIF(A1:A8,"完成")'),
+      B2:formula('COUNTIF(A1:A8,"pending")'),B3:formula('COUNTIF(A1:A8,"")'),
+      B4:formula('COUNTIF(A1:A8,"*")'),B5:formula('COUNTIF(A1:A8,"5")'),
+      B6:formula('COUNTIF(A1:A8,5)'), B7:formula('COUNTIF(A6:A7,5)')
+    }
+    recoverUncachedFormulaValues(workbook({Data:data}))
+    expect([data.B1.v,data.B2.v,data.B3.v,data.B7.v]).toEqual([2,2,2,1])
+    for(const cell of [data.B4,data.B5,data.B6])expect(cell.w).toBe(`=${cell.f}`)
+  })
+  it.each([false,true])('uses the original numeric serial for date components; epoch %s',date1904=>{
+    const serial=45663.5-(date1904?1462:0)
+    const date={t:'d',v:new Date('2025-01-06T12:00:00.000Z')}
+    const cells={A1:date,A2:number(serial),A3:formula('YEAR(A1)'),A4:formula('MONTH(A1)'),A5:formula('DAY(A1)'),A6:formula('DAY(A2)'),A7:formula('YEAR(A2)')}
+    const book=workbook({Data:cells})
+    book.Workbook={WBProps:{date1904}}
+    const requests=[]
+    recoverUncachedFormulaValues(book,{onMissingDate:(sheet,row,col,cell)=>requests.push([sheet,row,col,cell])})
+    expect(requests.length).toBeGreaterThan(0)
+    expect(cells.A3.w).toBe('=YEAR(A1)')
+    expect([cells.A6.v,cells.A7.v]).toEqual([6,2025])
+    recoverUncachedFormulaValues(book,{rawDateSerials:new Map([[date as any,serial]])})
+    expect([cells.A3.v,cells.A4.v,cells.A5.v]).toEqual([2025,1,6])
+    expect(date.v.toISOString()).toBe('2025-01-06T12:00:00.000Z')
+  })
+})
+
+it.each([false,true])('recovers actual uncached OOXML formula families with precise date source; ambiguous row %s', async ambiguousRow=>{
+  const {createFormulaFamilyWorkbook}=await import('../packages/renderers/spreadsheet/test/formulaWorkbook.mjs')
+  const {createSpreadsheetParserContext,parseSpreadsheetWorkbook}=await import('../packages/renderers/spreadsheet/src/spreadsheet/worker/sheetjs/parser')
+  const {bytes,expected}=await createFormulaFamilyWorkbook(ambiguousRow)
+  const ctx=createSpreadsheetParserContext()
+  expect((await parseSpreadsheetWorkbook(ctx,bytes,{filename:'synthetic.xlsx',fileType:'xlsx'}))[0].type).toBe('sheets')
+  const data=ctx.workbook!.Sheets.Results['!data']!
+  const values=expected.map((want,index)=>{
+    const cell=data[index+1][1]
+    return typeof want==='string'&&want.startsWith('=')?cell.w:cell.v
+  })
+  expect(values).toEqual(expected)
+  expect(data[11][1].v).toBe(0) // saved zero, not recalculated as 999
+})
+
+it('bounds COUNTIF text work, retains original formula and leaves saved results untouched',()=>{
+  const text='x'.repeat(32767)
+  const cells: Record<string,any>={B1:formula('COUNTIF(A1:A100,"x")'),B2:{t:'n',f:'COUNTIF(A1:A100,"x")',v:123}}
+  for(let row=1;row<=100;row++)cells['A'+row]={t:'s',v:text}
+  const result=recoverUncachedFormulaValues(workbook({Data:cells}))
+  expect(result).toEqual({calculated:0,unavailable:1})
+  expect(cells.B1.w).toBe('=COUNTIF(A1:A100,"x")')
+  expect(cells.B2.v).toBe(123)
+})
+
+
+it('keeps ISBLANK dependencies circular or unknown without guessing; known values need no date recovery', () => {
+  const date = {t:'d',v:new Date('2025-01-06T12:00:00Z')}
+  const cells = {
+    A1: formula('ISBLANK(A1)'), A2: formula('ISBLANK(B2)'), B2: formula('A2'),
+    A3: formula('ISBLANK(Data!A3)'), A4: formula('ISBLANK(B4)'), B4: formula('ISBLANK(A4)'),
+    C1: formula('UNKNOWN()'), C2: formula('1/0'), C3: formula('ISBLANK(C1)'), C4: formula('ISBLANK(C2)'),
+    D1: {t:'e',v:7}, D2: formula('ISBLANK(D1)'), D3: formula('ISBLANK(D4)'),
+    E1: date, E2: formula('ISBLANK(E1)'), E3: formula('""'), E4: formula('ISBLANK(E3)'),
+    F1: {t:'z',F:'F1:F2'}, F2: formula('ISBLANK(F1)')
+  }
+  let dateRequests = 0
+  recoverUncachedFormulaValues(workbook({Data:cells}),{onMissingDate:()=>dateRequests++})
+  for (const cell of [cells.A1,cells.A2,cells.B2,cells.A3,cells.A4,cells.B4,cells.C1,cells.C2,cells.C3,cells.C4,cells.F2]) {
+    expect(cell.w).toBe(`=${cell.f}`)
+    expect(cell.v).toBe(0)
+    expect(cell.t).toBe('z')
+  }
+  expect([cells.D2.v,cells.D3.v,cells.E2.v,cells.E3.v,cells.E4.v]).toEqual([false,true,false,'',false])
+  expect(dateRequests).toBe(0)
+})
+
+it('preserves locale-sensitive COUNTIF criteria and text instead of inventing numeric or date matches', () => {
+  const cells = {
+    A1: number(40613), A2: number(40179), A3: number(40543), A4: number(40359),
+    B1: formula('COUNTIF(A1:A4,"12/31/2010")'), B2: formula('COUNTIF(A1:A4,40543)'),
+    B3: formula('COUNTIF(A1:A4,"1,000")'), B4: formula('COUNTIF(A1:A4,"TRUE")'),
+    C1: {t:'s',v:'1,000'}, C2: number(1000), C3: formula('COUNTIF(C1:C2,1000)'),
+    C4: {t:'s',v:'12/31/2010'}, C5: formula('COUNTIF(C4,40543)'),
+    D1: {t:'s',v:'完成'}, D2: {t:'s',v:'完成'}, D3: formula('COUNTIF(D1:D2,"完成")'),
+    D4: {t:'s',v:'Pending'}, D5: formula('COUNTIF(D4,"pending")'), D6: formula('COUNTIF(D4,1000)')
+  }
+  recoverUncachedFormulaValues(workbook({Data:cells}))
+  for(const cell of [cells.B1,cells.B3,cells.B4,cells.C3,cells.C5])expect(cell.w).toBe(`=${cell.f}`)
+  expect([cells.B2.v,cells.D3.v,cells.D5.v,cells.D6.v]).toEqual([1,2,1,0])
+})

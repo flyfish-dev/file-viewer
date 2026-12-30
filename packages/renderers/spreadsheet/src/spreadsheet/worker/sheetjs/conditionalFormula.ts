@@ -17,6 +17,8 @@ type Formula =
 export interface FormulaSheet {
   date1904: boolean
   value(row: number, col: number): Value
+  /** Date presence can be proven without proving its numeric precision. */
+  knownNonBlank?(row: number, col: number): boolean
 }
 
 const precedence: Record<string, number> = {
@@ -201,8 +203,12 @@ function evaluateFunction(name: string, args: Value[], date1904: boolean, budget
   if (weekdayMode === formulaUnknown) return formulaUnknown
   if (name === 'WEEKDAY' && typeof weekdayMode === 'number' && Number.isInteger(weekdayMode)
     && (args.length === 1 || args.length === 2) && ([1, 2, 3].includes(weekdayMode) || (weekdayMode >= 11 && weekdayMode <= 17))) {
-    const date = SSF.parse_date_code(Math.floor(first), { date1904 })
+    // At a rollover where the real serial and SSF's date rounding disagree,
+    // neither weekday is proven. Native Excel's exact subsecond threshold
+    // is not specified here, so preserve the authored format in that case.
+    const date = SSF.parse_date_code(first, { date1904 })
     if (!date) return formulaError
+    if (date.D !== Math.floor(first)) return formulaUnknown
     // Modes 11–17 number the week from 1, starting Monday through Sunday.
     if (weekdayMode >= 11) return (date.q + 7 - (weekdayMode - 10) % 7) % 7 + 1
     return weekdayMode === 1 ? date.q + 1 : (date.q + 6) % 7 + (weekdayMode === 2 ? 1 : 0)
@@ -215,20 +221,30 @@ export function evaluateConditionalFormula(
 ): Value {
   if (budget.remaining < 0) return formulaError
   const evaluate = (node: Formula) => evaluateConditionalFormula(node, sheet, origin, row, col, budget)
+  const reference = (node: Extract<Formula, { kind: 'ref' }>) => {
+    // Relative references wrap over worksheet edges from the range union
+    // anchor, including direct existence checks.
+    const r = node.row + (node.fixedRow ? 0 : row - origin.r)
+    const c = node.col + (node.fixedCol ? 0 : col - origin.c)
+    return { row: (r + 1048576) % 1048576, col: (c + 16384) % 16384 }
+  }
   switch (formula.kind) {
     case 'literal': return formula.value
     case 'ref': {
       // Relative CF references wrap over worksheet edges. The range union's
       // anchor still comes from the applicable worksheet, not the viewport.
-      const r = formula.row + (formula.fixedRow ? 0 : row - origin.r)
-      const c = formula.col + (formula.fixedCol ? 0 : col - origin.c)
-      return sheet.value((r + 1048576) % 1048576, (c + 16384) % 16384)
+      const position = reference(formula)
+      return sheet.value(position.row, position.col)
     }
     case 'unary': {
       const value = number(evaluate(formula.argument), budget)
       return typeof value !== 'number' ? value : formula.operator === '-' ? -value : value
     }
     case 'call':
+      if (formula.name === 'ISBLANK' && formula.args.length === 1 && formula.args[0].kind === 'ref') {
+        const position = reference(formula.args[0])
+        if (sheet.knownNonBlank?.(position.row, position.col)) return false
+      }
       if (formula.name === 'AND' || formula.name === 'OR')
         return evaluateLogical(formula.name, formula.args, evaluate)
       return evaluateFunction(formula.name, formula.args.map(evaluate), sheet.date1904, budget)

@@ -1,0 +1,57 @@
+{
+  "name": "@file-viewer/codec-heif",
+  "version": "3.4.5",
+  "private": false,
+  "type": "module",
+  "description": "Separately replaceable libheif HEIC/HEIF WebAssembly codec for File Viewer",
+  "license": "(LGPL-3.0-only AND Apache-2.0)",
+  "main": "./libheif.js",
+  "module": "./libheif.js",
+  "types": "./libheif.d.ts",
+  "exports": {
+    ".": {
+      "types": "./libheif.d.ts",
+      "default": "./libheif.js"
+    },
+    "./libheif.js": {
+      "types": "./libheif.d.ts",
+      "default": "./libheif.js"
+    },
+    "./libheif.wasm": "./libheif.wasm",
+    "./package.json": "./package.json",
+    "./worker/heicWorker.js": "./worker/heicWorker.js",
+    "./worker/heicWorker.classic.js": "./worker/heicWorker.classic.js"
+  },
+  "files": [
+    "libheif.js",
+    "libheif.d.ts",
+    "libheif.wasm",
+    "LICENSE",
+    "README.md",
+    "README.en.md",
+    "README.zh-CN.md",
+    "THIRD_PARTY_NOTICES.md",
+    "libheif.factory.js",
+    "worker/heicWorker.js",
+    "worker/heicWorker.classic.js",
+    "worker/heicWorker.runtime.js",
+    "worker/heicProfile.runtime.js",
+    "LICENSE.file-viewer.txt"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "type-check": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flyfish-dev/file-viewer.git",
+    "directory": "packages/capabilities/heif-codec"
+  }
+}

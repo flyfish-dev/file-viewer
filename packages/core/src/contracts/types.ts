@@ -1628,8 +1628,8 @@ export interface FileViewerTextOptions {
   toolbar?: boolean
   /**
    * Shows a non-selectable, screen-reader-hidden line-number gutter for code and text.
-   * Defaults to false for regular files. The virtual large-text view keeps its
-   * historical visible gutter when this option is omitted; pass false to hide it.
+   * Defaults to true for .cfg/.config and virtualized large text, false for
+   * other regular files. Pass false to hide the gutter in either view.
    */
   lineNumbers?: boolean
   /**
@@ -1810,6 +1810,10 @@ export interface FileViewerOptions {
      * Set false for compact previews. Decoder/EXIF orientation is unchanged.
      */
     rotation?: boolean
+    /** Optional installed same-origin HTTP(S) or extension HEIC Worker URL for legacy/non-bundled hosts. */
+    heicWorkerUrl?: string | URL
+    /** Explicit installed Worker kind; defaults to module. Classic requires heicWorkerUrl. */
+    heicWorkerType?: 'module' | 'classic'
   }
   iwork?: FileViewerIworkOptions
   wordPerfect?: FileViewerWordPerfectOptions
