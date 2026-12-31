@@ -93,24 +93,34 @@ export function polygon(x: number, y: number, sides: number, diameter: number): 
   }))
 }
 
+const DETECT_LAYER_SIDE_RULES = [
+  ['top', /\btop\b/, /^gt[lsopa]$/, null],
+  ['bottom', /\bbot(?:tom)?\b/, /^gb[lsopa]$/, null],
+  ['inner', /\binr\b/, null, null],
+  ['top', null, null, /(?:^|[_.-])(?:f|top)[_.-]/],
+  ['bottom', null, null, /(?:^|[_.-])(?:b|bot|bottom)[_.-]/]
+] as const
+
 function detectLayerSide(id: string, type: string, hint: string): Layer['side'] {
-  if (/\btop\b/.test(hint) || /^gt[lsopa]$/.test(type)) return 'top'
-  if (/\bbot(?:tom)?\b/.test(hint) || /^gb[lsopa]$/.test(type)) return 'bottom'
-  if (/\binr\b/.test(hint)) return 'inner'
-  if (/(?:^|[_.-])(?:f|top)[_.-]/.test(id)) return 'top'
-  if (/(?:^|[_.-])(?:b|bot|bottom)[_.-]/.test(id)) return 'bottom'
+  for (const [result, hintRe, typeRe, idRe] of DETECT_LAYER_SIDE_RULES) {
+    if (hintRe?.test(hint) || typeRe?.test(type) || idRe?.test(id)) return result
+  }
   return 'both'
 }
 
+const DETECT_LAYER_KIND_RULES = [
+  ['drill', /plated|drill|rout/, /^(drl|xln|exc|ncd|xnc|excellon|gdd)$/, null],
+  ['outline', /profile|outline/, /^(gko|gm1|gml)$/, /edge[_-]?cuts/],
+  ['ink', /legend|silk/, /^g[bt]o$/, /silk/],
+  ['mask', /mask/, /^g[bt]s$/, /mask/],
+  ['paste', /paste/, /^g[bt]p$/, /paste/],
+  ['copper', /copper/, /^g[bt]l$/, /[_.-]cu\./]
+] as const
+
 function detectLayerKind(id: string, type: string, hint: string): Layer['kind'] {
-  if (/plated|drill|rout/.test(hint) || /^(drl|xln|exc|ncd|xnc|excellon|gdd)$/.test(type))
-    return 'drill'
-  if (/profile|outline/.test(hint) || /^(gko|gm1|gml)$/.test(type) || /edge[_-]?cuts/.test(id))
-    return 'outline'
-  if (/legend|silk/.test(hint) || /^g[bt]o$/.test(type) || /silk/.test(id)) return 'ink'
-  if (/mask/.test(hint) || /^g[bt]s$/.test(type) || /mask/.test(id)) return 'mask'
-  if (/paste/.test(hint) || /^g[bt]p$/.test(type) || /paste/.test(id)) return 'paste'
-  if (/copper/.test(hint) || /^g[bt]l$/.test(type) || /[_.-]cu\./.test(id)) return 'copper'
+  for (const [result, hintRe, typeRe, idRe] of DETECT_LAYER_KIND_RULES) {
+    if (hintRe.test(hint) || typeRe.test(type) || idRe?.test(id)) return result
+  }
   return 'other'
 }
 
