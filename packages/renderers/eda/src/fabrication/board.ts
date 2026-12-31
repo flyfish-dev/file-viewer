@@ -55,15 +55,28 @@ export async function assemble(primary: Layer, size: number, others: Related, si
   return layers
 }
 
-const order = ['other', 'copper', 'mask', 'paste', 'ink', 'outline', 'drill']
-export function projectBoard(layers: Layer[], side: Side) {
-  const visible = (
+const LAYER_ORDER: Record<Layer['kind'], number> = {
+  other: 0,
+  copper: 1,
+  mask: 2,
+  paste: 3,
+  ink: 4,
+  outline: 5,
+  drill: 6
+}
+
+function selectVisibleLayers(layers: Layer[], side: Side): Layer[] {
+  return (
     side === 'single'
       ? layers.slice(0, 1)
       : layers.filter((layer) => layer.side === side || layer.side === 'both')
   )
-    .filter((layer) => layer.plot.marks.length)
-    .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+    .filter((layer) => layer.plot.marks.length > 0)
+    .sort((a, b) => LAYER_ORDER[a.kind] - LAYER_ORDER[b.kind])
+}
+
+export function projectBoard(layers: Layer[], side: Side) {
+  const visible = selectVisibleLayers(layers, side)
   const box = bounds()
   for (const { plot } of side === 'single' ? visible : layers) {
     if (!plot.marks.length) continue
